@@ -1238,20 +1238,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void requestProjectAlarmNotificationPermission() { if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQ_PROJECT_ALARM_NOTIFICATION)); }
         @JavascriptInterface
         public void openDocumentLibrary() {
-            runOnUiThread(() -> webView.evaluateJavascript("localStorage.getItem('creativeStudioStoryHandFont') || 'system'", value -> {
+            runOnUiThread(() -> webView.evaluateJavascript("(function(){var f=getComputedStyle(document.documentElement).getPropertyValue('--app-font');if(/Kkubulim/i.test(f))return 'mono';if(/PrettyNight|Fix21Pretty|Fix23Pretty/i.test(f))return 'light';if(/Nuri/i.test(f))return 'condensed';return localStorage.getItem('creativeStudioStoryHandFont')||'system';})()", value -> {
                 String key="system";
                 try { Object parsed=new org.json.JSONTokener(value).nextValue(); if(parsed instanceof String)key=(String)parsed; } catch(Exception ignored){}
                 getSharedPreferences("creative_studio_prefs",MODE_PRIVATE).edit().putString("viewer_font",key).apply();
-                startActivity(new Intent(MainActivity.this, DocumentLibraryActivity.class));
+                startActivity(new Intent(MainActivity.this, DocumentLibraryActivity.class).putExtra("viewer_font",key));
             }));
         }
         @JavascriptInterface
         public void openVideoLibrary() {
-            runOnUiThread(() -> webView.evaluateJavascript("localStorage.getItem('creativeStudioStoryHandFont') || 'system'", value -> {
+            runOnUiThread(() -> webView.evaluateJavascript("(function(){var f=getComputedStyle(document.documentElement).getPropertyValue('--app-font');if(/Kkubulim/i.test(f))return 'mono';if(/PrettyNight|Fix21Pretty|Fix23Pretty/i.test(f))return 'light';if(/Nuri/i.test(f))return 'condensed';return localStorage.getItem('creativeStudioStoryHandFont')||'system';})()", value -> {
                 String key="system";
                 try { Object parsed=new org.json.JSONTokener(value).nextValue(); if(parsed instanceof String)key=(String)parsed; } catch(Exception ignored){}
                 getSharedPreferences("creative_studio_prefs",MODE_PRIVATE).edit().putString("viewer_font",key).apply();
-                startActivity(new Intent(MainActivity.this, VideoLibraryActivity.class));
+                startActivity(new Intent(MainActivity.this, VideoLibraryActivity.class).putExtra("viewer_font",key));
             }));
         }
 
