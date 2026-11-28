@@ -18,7 +18,8 @@ public class ViewerFontActivity extends Activity {
     private Typeface viewerFont;
     private Typeface normalFont() {
         if(viewerFont!=null)return viewerFont;
-        String key=getSharedPreferences("creative_studio_prefs",MODE_PRIVATE).getString("viewer_font","system");
+        String key=getIntent().getStringExtra("viewer_font");
+        if(key==null)key=getSharedPreferences("creative_studio_prefs",MODE_PRIVATE).getString("viewer_font","system");
         String asset=null;
         switch(key){
             case "mono": asset="fonts/BMKkubulimTTF.ttf";break;
@@ -26,18 +27,20 @@ public class ViewerFontActivity extends Activity {
             case "condensed": asset="fonts/HangeulNuriR.ttf";break;
         }
         try { viewerFont=asset!=null?Typeface.createFromAsset(getAssets(),asset):Typeface.create("serif".equals(key)?"serif":"sans-serif",Typeface.NORMAL); }
-        catch(Exception e){viewerFont=Typeface.DEFAULT;}
+        catch(Exception e){android.util.Log.e("ViewerFont","Cannot load "+key,e);viewerFont=Typeface.DEFAULT;}
         return viewerFont;
     }
     private void applyFont(View view){
         if(view instanceof TextView){
             TextView t=(TextView)view;
             int style=t.getTypeface()==null?Typeface.NORMAL:t.getTypeface().getStyle();
-            Typeface desired=Typeface.create(normalFont(),style);
-            if(!desired.equals(t.getTypeface()))t.setTypeface(desired);
+            Typeface base=normalFont();
+            if(t.getTag(android.R.id.custom)!=base){t.setTypeface(base,style);t.setTag(android.R.id.custom,base);}
         }
         if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++)applyFont(g.getChildAt(i));}
     }
+    protected void refreshViewerFont(){View root=findViewById(android.R.id.content);if(root!=null)applyFont(root);}
+    @Override public void setContentView(View view){super.setContentView(view);applyFont(view);view.post(()->applyFont(view));}
     @Override public void onContentChanged(){
         super.onContentChanged();
         View root=findViewById(android.R.id.content);
