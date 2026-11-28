@@ -16,6 +16,7 @@ import android.view.Menu;
 
 public class ViewerFontActivity extends Activity {
     private Typeface viewerFont;
+    private final java.util.WeakHashMap<TextView,Typeface> appliedFonts=new java.util.WeakHashMap<>();
     private Typeface normalFont() {
         if(viewerFont!=null)return viewerFont;
         String key=getIntent().getStringExtra("viewer_font");
@@ -35,7 +36,7 @@ public class ViewerFontActivity extends Activity {
             TextView t=(TextView)view;
             int style=t.getTypeface()==null?Typeface.NORMAL:t.getTypeface().getStyle();
             Typeface base=normalFont();
-            if(t.getTag(android.R.id.custom)!=base){t.setTypeface(base,style);t.setTag(android.R.id.custom,base);}
+            if(appliedFonts.get(t)!=base){t.setTypeface(base,style);appliedFonts.put(t,base);}
         }
         if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++)applyFont(g.getChildAt(i));}
     }
