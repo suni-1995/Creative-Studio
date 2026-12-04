@@ -110,11 +110,13 @@ function ledgerMonthToDate(m,day){const rows=entries().filter(x=>month(x.date)==
 function ledgerFourGrid(t,title){return '<div class="ledgerDayFourGroup"><h4>'+title+'</h4><div class="ledgerDayFourGrid"><div><small>수입</small><strong class="ledgerIncome">'+money(t.income)+'</strong></div><div><small>지출 (카드 입금 포함)</small><strong class="ledgerExpense">'+money(t.expense)+'</strong></div><div><small>적금 입금</small><strong class="ledgerSavingColor">'+money(t.savingTotal)+'</strong></div><div><small>기타 비용 사용</small><strong class="ledgerBudgetColor">'+(t.budget?'-'+money(t.budget):money(0))+'</strong></div></div>'+(t.allocatedTotal?'<div class="ledgerDayExtra">기타 비용 잔여 <strong class="ledgerBudgetColor">'+money(t.budgetRemaining)+'</strong></div>':'')+'<div class="ledgerDayBalance">잔액 <strong>'+money(t.balance)+'</strong></div></div>'}
 function ledgerSummaryFour(m){
  const t=ledgerMonthSummary(m);
+ const budgetIds=new Set(items('ledgerBudgets').map(b=>b.id));
+ const budgetRemaining=entries().filter(x=>x.type==='budget'&&budgetIds.has(x.targetId)&&month(x.date)<=m).reduce((n,x)=>n+(x.action==='deposit'?1:-1)*(Number(x.amount)||0),0);
  return '<div class="ledgerSummary ledgerSummaryFour">'+
  '<div class="ledgerSumCard"><span>총 수입</span><b class="ledgerIncome">'+money(t.income)+'</b></div>'+
  '<div class="ledgerSumCard"><span>총 지출</span><b class="ledgerExpense">'+money(t.expense)+'</b></div>'+
  '<div class="ledgerSumCard"><span>적금 입금</span><b class="ledgerSavingColor">'+money(t.savingTotal)+'</b></div>'+
- '<div class="ledgerSumCard"><span>기타 비용 잔여</span><b class="ledgerBudgetColor">'+money(t.budgetRemaining)+'</b></div>'+
+ '<div class="ledgerSumCard"><span>기타 비용 잔여</span><b class="ledgerBudgetColor">'+money(budgetRemaining)+'</b></div>'+
  '<div class="ledgerSumCard ledgerBalanceCard"><span>잔액</span><b>'+money(t.balance)+'</b></div></div>';
 }
 function inputView(x){
