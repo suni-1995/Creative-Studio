@@ -2,7 +2,10 @@
 const labels={settings:"설정",characters:"캐릭터",relations:"관계",organization:"조직",timeline:"타임라인",stories:"장문",serials:"연재본",sseol:"썰",characterRelations:"캐릭터 관계"};
 const str=v=>typeof v==="string"?v:"";
 const esc=v=>str(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const style=document.createElement("style");style.textContent=`#modalCard #creativeImportRows label{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;color:inherit!important;font-size:inherit!important} #modalCard #creativeImportRows input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;box-shadow:none!important;accent-color:var(--accent,#7b61a8)!important} #modalCard #creativeImportRows details{margin:5px 0 0 28px;font-size:.9em} #modalCard #creativeImportApply{width:100%;margin-top:12px}`;document.head.appendChild(style);
 const arr=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
+function repairImportedRelations(){let changed=false;for(const r of db.relations||[]){if(r.ranks&&!Array.isArray(r.ranks)){r.ranks=[];changed=true;}if(r.rankNotes&&!Array.isArray(r.rankNotes)){r.rankNotes=[];changed=true;}if(Array.isArray(r.members)){r.members=r.kind==="소속"?"":r.members.map(id=>(db.characters||[]).find(c=>c.id===id)?.name||id).join(", ");changed=true;}}if(changed)persist();}
+repairImportedRelations();
 window.studioCreativeImport=function(){
 const project=currentProjectId, p=db.projects.find(x=>x.id===project),type=p?.projectType||"general";
 if(!p||!["advanced","general","short","fanwork"].includes(type))return;
@@ -30,19 +33,19 @@ for(const r of chosen){r.id=uid();if(r.x.key){if(keys.has(r.x.key))throw Error("
 const ref=(key,kind)=>{if(!key)return "";const r=keys.get(key);if(!r||r.k!==kind)throw Error("선택되지 않았거나 잘못된 참조: "+key);return r.id;};
 const add=(k,v)=>{(stage[k]||(stage[k]=[])).push(v);};
 for(const r of chosen){
-const {x,k,n,body,id}=r,base={id,project,updated:now},common={...base,title:n,tags:arr(x.tags),body,bodyHtml:esc(body).replace(/\n/g,"<br>"),commonData:{status:"아이디어",favorite:false,linkedIds:[]}};
+const {x,k,n,body,id}=r,base={id,project,updated:now},common={...base,title:n,tags:Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags),body,bodyHtml:esc(body).replace(/\n/g,"<br>"),status:"아이디어",favorite:false,linkedIds:[]};
 if(k==="settings")add(k,{...common,type:str(x.type)||"기타"});
 else if(k==="characters")add(k,{...common,name:n,alias:str(x.alias),age:str(x.age),role:str(x.role),raceId:ref(x.raceKey,"settings"),regionId:ref(x.regionKey,"settings"),portraitId:"",musicTracks:[],relationIds:[],relationNotes:{},relationRanks:{}});
-else if(k==="relations"||k==="organization")add("relations",{...common,kind:k==="organization"?"소속":str(x.relationKind)||"관계",members:arr(x.members).map(v=>ref(v,"characters")),ranks:{},rankNotes:{}});
+else if(k==="relations"||k==="organization")add("relations",{...common,kind:k==="organization"?"소속":str(x.relationKind)||"관계",members:k==="organization"?"":arr(x.members).map(v=>{ref(v,"characters");return keys.get(v).n;}).join(", "),ranks:arr(x.ranks),rankNotes:arr(x.rankNotes)});
 else if(k==="characterRelations")add(k,{...base,a:ref(x.a,"characters"),b:ref(x.b,"characters"),direction:x.direction==="out"?"out":"both",label:n,note:body,visual:{},created:now});
 else if(k==="timeline")add(k,{...common,dateLabel:str(x.dateLabel),order:Number.isFinite(x.order)?x.order:0});
 else if(k==="stories")add(k,{...common,imageIds:[]});
-else if(k==="serials")add(k,{...common,episode:str(x.episode),status:str(x.status)||"작성중",favorite:false});
+else if(k==="serials")add(k,{...common,episode:str(x.episode),status:str(x.status)||"초안",favorite:false});
 else if(k==="sseol"){const posts=arr(x.posts);if(!posts.length&&body)posts.push(body);if(!posts.length)throw Error("썰 내용이 없습니다.");add("socialThreads",{...base,name:n,created:now});posts.forEach((v,i)=>add("socialPosts",{id:uid(),project,threadId:id,text:v,quote:null,threadLinkId:"",liked:false,created:now+i,updated:now+i,images:[]}));}
 }
 const old={};for(const k of Object.keys(stage)){old[k]=db[k];db[k]=[...(db[k]||[]),...stage[k]];}
-try{persist();}catch(e){for(const k of Object.keys(old))db[k]=old[k];throw e;}
-closeModal();renderAll();alert(chosen.length+"개 항목을 가져왔습니다.");
+try{renderAll();persist();}catch(e){for(const k of Object.keys(old))db[k]=old[k];try{renderAll();}catch(_){}throw e;}
+closeModal();alert(chosen.length+"개 항목을 가져왔습니다.");
 }catch(e){alert("가져오기 실패: "+e.message);}
 };
 }catch(e){alert("파일 읽기 실패: "+e.message);}
