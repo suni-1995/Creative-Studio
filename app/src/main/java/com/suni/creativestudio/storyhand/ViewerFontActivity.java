@@ -27,9 +27,25 @@ public class ViewerFontActivity extends Activity {
             case "light": asset="fonts/Cafe24Oneprettynight-v2.0.ttf";break;
             case "condensed": asset="fonts/HangeulNuriR.ttf";break;
         }
-        try { viewerFont=asset!=null?Typeface.createFromAsset(getAssets(),asset):Typeface.create("serif".equals(key)?"serif":"sans-serif",Typeface.NORMAL); }
+        try { viewerFont=asset!=null?Typeface.createFromAsset(getAssets(),asset):systemKoreanFont("serif".equals(key)); }
         catch(Exception e){android.util.Log.e("ViewerFont","Cannot load "+key,e);viewerFont=Typeface.DEFAULT;}
         return viewerFont;
+    }
+    private Typeface systemKoreanFont(boolean serif){
+        // Generic serif can fall back to the same Korean sans glyphs on Android.
+        String[] candidates=serif
+            ? new String[]{"NotoSerifCJK-Regular.ttc","NotoSerifCJKkr-Regular.otf","NotoSerifKR-Regular.otf","NotoSerifKR-Regular.ttf","NotoSerifCJK-Regular.otf"}
+            : new String[]{"NotoSansCJK-Regular.ttc","NotoSansCJKkr-Regular.otf","NotoSansKR-Regular.otf","NotoSansKR-Regular.ttf"};
+        for(String name:candidates){
+            java.io.File file=new java.io.File("/system/fonts",name);
+            if(!file.isFile())continue;
+            try{
+                if(name.endsWith(".ttc") && android.os.Build.VERSION.SDK_INT>=26)
+                    return new Typeface.Builder(file).setTtcIndex(1).build();
+                if(!name.endsWith(".ttc"))return Typeface.createFromFile(file);
+            }catch(Exception e){android.util.Log.w("ViewerFont","System font "+name,e);}
+        }
+        return Typeface.create(serif?"serif":"sans-serif",Typeface.NORMAL);
     }
     private void applyFont(View view){
         if(view instanceof TextView){
