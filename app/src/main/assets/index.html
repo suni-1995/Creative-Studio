@@ -5949,7 +5949,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
     if(!p?.lockEnabled||unlockedProjects.has(p.id))return Promise.resolve(true);
     return new Promise(resolve=>{
       pinRequest={project:p,resolve};
-      openModal(`<div class="stack"><h2>${esc(p.secretMode?'시크릿 프로젝트':(p.name||'프로젝트'))}</h2><div class="note">${esc(purpose)}를 위해 잠금 번호를 입력해 주세요.</div><input id="projectPinGateInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="4~8자리 숫자" onkeydown="if(event.key==='Enter')submitProjectPin()"><div id="projectPinGateError" class="projectPinError"></div><div class="right"><button onclick="cancelProjectPin()">취소</button><button class="primary" onclick="submitProjectPin()">확인</button></div></div>`);
+      openModal(`<div class="stack"><h2>${esc(p.secretMode?'시크릿 프로젝트':(p.name||'프로젝트'))}</h2><div class="note">${esc(purpose)}를 위해 잠금 번호를 입력해 주세요.</div><input id="projectPinGateInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="4~8자리 숫자" onkeydown="if(event.key==='Enter')submitProjectPin()">${p.lockHint?`<details class="projectHintGate"><summary>힌트 확인</summary><div class="note">${esc(p.lockHint)}</div></details>`:''}<div id="projectPinGateError" class="projectPinError"></div><div class="right"><button onclick="cancelProjectPin()">취소</button><button class="primary" onclick="submitProjectPin()">확인</button></div></div>`);
       setTimeout(()=>document.getElementById('projectPinGateInput')?.focus(),80);
     });
   }
@@ -5989,6 +5989,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
     const old=db.projects.find(x=>x.id===id);
     const lockOn=!!document.getElementById('pLockEnabled')?.checked;
     const secretOn=!!document.getElementById('pSecretMode')?.checked;
+    const lockHint=String(document.getElementById('pLockHint')?.value||'').trim();
     const pin=String(document.getElementById('pLockPin')?.value||'');
     const pin2=String(document.getElementById('pLockPinConfirm')?.value||'');
     let lockSalt=old?.lockSalt||'',lockHash=old?.lockHash||'';
@@ -6001,7 +6002,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
     }else{lockSalt='';lockHash=''}
     const r=await __saveProjectPrivacyBase(id);
     const saved=db.projects.find(x=>x.id===id);if(!saved)return r;
-    saved.lockEnabled=lockOn;saved.lockSalt=lockSalt;saved.lockHash=lockHash;saved.secretMode=secretOn;
+    saved.lockHint=lockOn?lockHint:'';saved.lockEnabled=lockOn;saved.lockSalt=lockSalt;saved.lockHash=lockHash;saved.secretMode=secretOn;
     if(lockOn&&currentProjectId===id)unlockedProjects.add(id);else unlockedProjects.delete(id);
     persist();renderProjects();
     return r;
@@ -10747,9 +10748,9 @@ body.bulkSelecting #projectCalendar .ledgerEntry.bulkSelected>div:first-child{mi
     const picker=document.querySelector('#modalCard .projectCoverPicker');if(!picker)return;
     const type=()=>((p?.id?(db.projects||[]).find(x=>x.id===p.id)?.projectType:null)||p?.projectType||document.getElementById('ptype')?.value||'');
     let box=document.getElementById('fix28SpecialCoverUpload');
-    if(!box){box=document.createElement('div');box.id='fix28SpecialCoverUpload';box.className='stack';box.innerHTML=`<div class="meta">대문 이미지 직접 넣기</div><label class="btn" style="text-align:center">이미지 선택<input id="fix28SpecialCoverFile" type="file" accept="image/*" hidden></label><div class="meta">가계부 · 일기장 · 메모장 · SNS 프로젝트는 이미지 카테고리 없이도 바로 대문 이미지를 넣을 수 있습니다.</div>`;picker.appendChild(box);const pv=document.getElementById('projectCoverPreview');if(pv){pv.classList.add('fix28MediaPreview');if(pv.querySelector('img')&&!pv.querySelector('.fix28MediaRemove'))pv.insertAdjacentHTML('beforeend','<button type="button" class="fix28MediaRemove" aria-label="대문 이미지 제거" onclick="fix28ClearSpecialCover()">×</button>')}document.getElementById('fix28SpecialCoverFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const data=await fileToData(f);pendingSpecialCover={id:'project_cover_'+uid(),data,clear:false};const pv=document.getElementById('projectCoverPreview');if(pv){pv.classList.add('fix28MediaPreview');pv.innerHTML=`<img src="${data}" alt=""><button type="button" class="fix28MediaRemove" aria-label="대문 이미지 제거" onclick="fix28ClearSpecialCover()">×</button>`}}}
+    if(!box){box=document.createElement('div');box.id='fix28SpecialCoverUpload';box.className='stack';box.innerHTML=`<div class="meta">대문 이미지 직접 넣기</div><label class="btn" style="text-align:center">이미지 선택<input id="fix28SpecialCoverFile" type="file" accept="image/*" hidden></label><div class="meta">기기에서 대문 이미지를 바로 선택할 수 있습니다.</div>`;picker.appendChild(box);const pv=document.getElementById('projectCoverPreview');if(pv){pv.classList.add('fix28MediaPreview');if(pv.querySelector('img')&&!pv.querySelector('.fix28MediaRemove'))pv.insertAdjacentHTML('beforeend','<button type="button" class="fix28MediaRemove" aria-label="대문 이미지 제거" onclick="fix28ClearSpecialCover()">×</button>')}document.getElementById('fix28SpecialCoverFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const data=await fileToData(f);pendingSpecialCover={id:'project_cover_'+uid(),data,clear:false};const pv=document.getElementById('projectCoverPreview');if(pv){pv.classList.add('fix28MediaPreview');pv.innerHTML=`<img src="${data}" alt=""><button type="button" class="fix28MediaRemove" aria-label="대문 이미지 제거" onclick="fix28ClearSpecialCover()">×</button>`}}}
     const decoratePreview=()=>{const pv=document.getElementById('projectCoverPreview');if(!pv)return;pv.classList.add('fix28MediaPreview');if(pv.querySelector('img')&&!pv.querySelector('.fix28MediaRemove'))pv.insertAdjacentHTML('beforeend','<button type="button" class="fix28MediaRemove" aria-label="대문 이미지 제거" onclick="fix28ClearSpecialCover()">×</button>')};
-    const refresh=()=>{const show=['diary','memo','ledger','sns'].includes(type());box.classList.toggle('hidden',!show);if(show){const sel=document.getElementById('pcover'),coverId=p?.coverImageId||'';if(coverId&&sel&&![...sel.options].some(o=>o.value===coverId)){const o=document.createElement('option');o.value=coverId;o.textContent='현재 대문 이미지';sel.appendChild(o);sel.value=coverId;try{previewProjectCover(coverId)}catch(_){ }}setTimeout(decoratePreview,50)}};document.getElementById('ptype')?.addEventListener('change',refresh);document.getElementById('pcover')?.addEventListener('change',()=>setTimeout(decoratePreview,50));refresh();setTimeout(decoratePreview,90);
+    const refresh=()=>{const show=true;box.classList.toggle('hidden',!show);if(show){const sel=document.getElementById('pcover'),coverId=p?.coverImageId||'';if(coverId&&sel&&![...sel.options].some(o=>o.value===coverId)){const o=document.createElement('option');o.value=coverId;o.textContent='현재 대문 이미지';sel.appendChild(o);sel.value=coverId;try{previewProjectCover(coverId)}catch(_){ }}setTimeout(decoratePreview,50)}};document.getElementById('ptype')?.addEventListener('change',refresh);document.getElementById('pcover')?.addEventListener('change',()=>setTimeout(decoratePreview,50));refresh();setTimeout(decoratePreview,90);
   }
   const newProjectBase=window.newProject;
   window.newProject=async function(p){
@@ -16539,3 +16540,61 @@ body.studioProjectMusicContext #music .musicPage{background:transparent!importan
 </style>
 
 <script src="extras/creative-import.js"></script>
+
+<style>
+#modalCard .projectTypeLockNote{display:none!important}
+#modalCard .projectCreateTypeChoices{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 0}
+#modalCard .projectCreateTypeChoices label{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
+#modalCard .projectCreateTypeChoices input{width:16px;height:16px;margin:0}
+#modalCard .projectCreatePrivacySection{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}
+#modalCard .projectCreatePrivacyHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#modalCard .projectCreatePrivacyHead button{font-size:11px;padding:5px 9px}
+#modalCard .projectCreateHidden{display:none!important}
+</style>
+<script>
+(function(){
+const creative=['advanced','general','short','fanwork'];
+const labels=['고급','일반','단편','2차 창작'];
+const prior=window.newProject;
+window.newProject=async function(p){
+ const obj=typeof p==='string'?decodeObj(p):p;
+ const r=await prior.apply(this,arguments);
+ const card=document.getElementById('modalCard');
+ if(!card||!card.querySelector('#pname'))return r;
+ const existing=obj?.id&&(db.projects||[]).some(x=>x.id===obj.id);
+ const sel=card.querySelector('#ptype');
+ if(sel&&!existing){
+   const group=document.createElement('select');
+   group.id='projectCreateTypeGroup';
+   group.add(new Option('창작 프로젝트','creative'));
+   [...sel.options].filter(o=>!creative.includes(o.value)).forEach(o=>group.add(new Option(o.textContent,o.value)));
+   const choices=document.createElement('div');choices.className='projectCreateTypeChoices';
+   creative.forEach((key,i)=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.value=key;l.append(c,document.createTextNode(labels[i]));choices.append(l);c.onchange=()=>{if(!c.checked){c.checked=true;return}sel.value=key;refresh();};});
+   const checks=[...choices.querySelectorAll('input')];let last=creative.includes(sel.value)?sel.value:'general';
+   group.value=creative.includes(sel.value)?'creative':sel.value;
+   function refresh(){const isCreative=group.value==='creative';choices.classList.toggle('hidden',!isCreative);if(isCreative){if(creative.includes(sel.value))last=sel.value;sel.value=last;}else sel.value=group.value;checks.forEach(c=>c.checked=c.value===sel.value);sel.dispatchEvent(new Event('change',{bubbles:true}));syncAppSelect(group);}
+   sel.before(group);syncAppSelect(group);group.nextElementSibling.after(choices);
+   group.onchange=refresh;
+   sel.classList.add('projectCreateHidden');
+   const hideOld=()=>{if(sel.nextElementSibling?.classList.contains('appSelectButton'))sel.nextElementSibling.classList.add('projectCreateHidden');};
+   refresh();hideOld();setTimeout(hideOld,150);
+ }
+ const cover=card.querySelector('.projectCoverPicker');
+ if(cover&&!existing){const old=cover.querySelector('#pcover');if(old){old.classList.add('projectCreateHidden');if(old.nextElementSibling?.classList.contains('appSelectButton'))old.nextElementSibling.classList.add('projectCreateHidden');}for(const el of cover.children){if(el.classList.contains('meta')&&el.textContent.trim()==='프로젝트 대표 이미지')el.classList.add('projectCreateHidden');}}
+ const privacy=card.querySelector('.projectPrivacyBox');
+ if(privacy&&!privacy.querySelector('#pLockHint')){
+   const lock=privacy.querySelector('#pLockEnabled')?.closest('label'),secret=privacy.querySelector('#pSecretMode')?.closest('label');
+   if(lock&&secret){
+     const a=document.createElement('section'),b=document.createElement('section');a.className=b.className='projectCreatePrivacySection';
+     const head=document.createElement('div');head.className='projectCreatePrivacyHead';
+     const btn=document.createElement('button');btn.type='button';btn.textContent='힌트 설정';
+     const hint=document.createElement('input');hint.id='pLockHint';hint.placeholder='비밀번호 힌트 (선택)';hint.maxLength=200;hint.value=obj?.lockHint||'';hint.classList.add('hidden');
+     btn.onclick=()=>{hint.classList.toggle('hidden');if(!hint.classList.contains('hidden'))hint.focus();};
+     const children=[...privacy.children],i=children.indexOf(secret);
+     privacy.append(a,b);head.append(lock,btn);a.append(head,...children.slice(1,i),hint);b.append(...children.slice(i));
+   }
+ }
+ return r;
+};
+})();
+</script>
