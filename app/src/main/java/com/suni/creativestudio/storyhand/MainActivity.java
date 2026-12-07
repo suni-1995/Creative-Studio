@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
     private static final int REQ_SAVE = 1002;
     private static final int REQ_ZIP_IMPORT = 1003;
+    private static final int REQ_BLOG_ZIP_IMPORT = 1009;
     private static final int REQ_BACKUP_DIR = 1004;
     private static final int REQ_AUDIO_PERMISSION = 1005;
     private static final int REQ_NOTIFICATION_PERMISSION = 1006;
@@ -91,6 +92,8 @@ public class MainActivity extends Activity {
     private File restoreZipTemp;
     private List<ZipEntry> restoreZipEntries = new ArrayList<>();
     private int restoreZipIndex = 0;
+    private boolean restoreBlogZip = false;
+    private String restoreCallback(String suffix) { return (restoreBlogZip ? "blogZipRestore" : "zipRestore") + suffix; }
     private final Set<String> activeProjectMusicBackupIds = new HashSet<>();
     private File restoreProjectMusicTempDir;
     private String pendingProjectMusicExportId = "";
@@ -807,11 +810,12 @@ public class MainActivity extends Activity {
             } else if (!changeOnly && pendingSaveFile != null) {
                 failPendingBackup("백업 폴더 선택이 취소되었습니다.");
             }
-        } else if (requestCode == REQ_ZIP_IMPORT) {
+        } else if (requestCode == REQ_ZIP_IMPORT || requestCode == REQ_BLOG_ZIP_IMPORT) {
+            final boolean blog = requestCode == REQ_BLOG_ZIP_IMPORT;
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 final Uri uri = data.getData();
-                new Thread(() -> prepareZipRestore(uri)).start();
-            }
+                new Thread(() -> prepareZipRestore(uri, blog)).start();
+            } else if (blog) evalJs("window.blogZipRestoreCancel&&window.blogZipRestoreCancel()");
         }
     }
 
@@ -819,8 +823,9 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> webView.evaluateJavascript(script, null));
     }
 
-    private void prepareZipRestore(Uri uri) {
+    private void prepareZipRestore(Uri uri, boolean blog) {
         closeRestoreZip();
+        restoreBlogZip = blog;
         try {
             restoreZipTemp = File.createTempFile("storyhand_restore_", ".zip", getCacheDir());
             try (InputStream in = getContentResolver().openInputStream(uri);
@@ -841,7 +846,10 @@ public class MainActivity extends Activity {
                 while ((n = in.read(buffer)) >= 0) out.write(buffer, 0, n);
                 json = out.toString("UTF-8");
             }
-            stageProjectMusicFromRestoreZip();
+            JSONObject parsed = new JSONObject(json);
+            boolean blogFormat = "creative-blog-zip-v1".equals(parsed.optString("format"));
+            if (blog != blogFormat) throw new Exception(blog ? "블로그 전용 ZIP 백업이 아닙니다." : "블로그 전용 백업은 블로그 관리에서 복원해 주세요.");
+            if (!blog) stageProjectMusicFromRestoreZip();
             restoreZipEntries = new ArrayList<>();
             java.util.Enumeration<? extends ZipEntry> en = restoreZipFile.entries();
             while (en.hasMoreElements()) {
@@ -850,11 +858,11 @@ public class MainActivity extends Activity {
             }
             restoreZipIndex = 0;
             String jsonB64 = Base64.encodeToString(json.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-            final String call = "window.zipRestoreBegin&&window.zipRestoreBegin(" + JSONObject.quote(jsonB64) + "," + restoreZipEntries.size() + ")";
-            runOnUiThread(() -> webView.evaluateJavascript(call, value -> sendNextRestoreEntry()));
+            final String call = "window." + restoreCallback("Begin") + "&&window." + restoreCallback("Begin") + "(" + JSONObject.quote(jsonB64) + "," + restoreZipEntries.size() + ")";
+            runOnUiThread(() -> webView.evaluateJavascript(call, value -> { if (blog && !"\"ok\"".equals(value)) closeRestoreZip(); else sendNextRestoreEntry(); }));
         } catch (Exception e) {
             final String msg = "ZIP 백업을 열 수 없습니다: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage());
-            evalJs("window.zipRestoreFail&&window.zipRestoreFail(" + JSONObject.quote(msg) + ")");
+            evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
             closeRestoreZip();
         }
     }
@@ -862,7 +870,7 @@ public class MainActivity extends Activity {
     private void sendNextRestoreEntry() {
         if (restoreZipFile == null) return;
         if (restoreZipIndex >= restoreZipEntries.size()) {
-            evalJs("window.zipRestoreFinish&&window.zipRestoreFinish()");
+            evalJs("window." + restoreCallback("Finish") + "&&window." + restoreCallback("Finish") + "()");
             closeRestoreZip();
             return;
         }
@@ -887,7 +895,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> sendRestoreChunk(bytes, 0, finalId, finalMime));
             } catch (Exception e) {
                 final String msg = "백업 파일 복원 중 오류가 발생했습니다: " + (e.getMessage() == null ? "파일 읽기 실패" : e.getMessage());
-                evalJs("window.zipRestoreFail&&window.zipRestoreFail(" + JSONObject.quote(msg) + ")");
+                evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
                 closeRestoreZip();
             }
         }).start();
@@ -896,7 +904,7 @@ public class MainActivity extends Activity {
     private void sendRestoreChunk(byte[] bytes, int offset, String id, String mime) {
         final int rawChunk = 192 * 1024; // 3의 배수: 이어 붙인 Base64가 유효합니다.
         if (offset >= bytes.length) {
-            String call = "window.zipRestoreEntryDone&&window.zipRestoreEntryDone(" + JSONObject.quote(id) + "," + JSONObject.quote(mime) + ")";
+            String call = "window." + restoreCallback("EntryDone") + "&&window." + restoreCallback("EntryDone") + "(" + JSONObject.quote(id) + "," + JSONObject.quote(mime) + ")";
             webView.evaluateJavascript(call, null);
             return;
         }
@@ -904,7 +912,7 @@ public class MainActivity extends Activity {
         byte[] part = new byte[len];
         System.arraycopy(bytes, offset, part, 0, len);
         String b64 = Base64.encodeToString(part, Base64.NO_WRAP);
-        String call = "window.zipRestoreChunk&&window.zipRestoreChunk(" + JSONObject.quote(id) + "," + JSONObject.quote(b64) + ")";
+        String call = "window." + restoreCallback("Chunk") + "&&window." + restoreCallback("Chunk") + "(" + JSONObject.quote(id) + "," + JSONObject.quote(b64) + ")";
         webView.evaluateJavascript(call, value -> sendRestoreChunk(bytes, offset + len, id, mime));
     }
 
@@ -1620,6 +1628,26 @@ public class MainActivity extends Activity {
                 intent.setType("application/zip");
                 startActivityForResult(intent, REQ_ZIP_IMPORT);
             });
+        }
+
+        @JavascriptInterface
+        public void chooseBlogZipBackup() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/zip");
+                startActivityForResult(intent, REQ_BLOG_ZIP_IMPORT);
+            });
+        }
+
+        @JavascriptInterface
+        public void abortBlogZipRestore() { if (restoreBlogZip) closeRestoreZip(); }
+
+        @JavascriptInterface
+        public void abortBlogZipBackup() {
+            try { if (activeZipOut != null) activeZipOut.close(); } catch (Exception ignored) { }
+            activeZipOut = null;
+            if (activeZipTemp != null) { try { activeZipTemp.delete(); } catch (Exception ignored) { } activeZipTemp = null; }
         }
 
         @JavascriptInterface

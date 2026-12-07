@@ -99,3 +99,25 @@ body.blogProjectActive #modalCard:has(#blogSettingsSave){max-height:85vh;margin:
 #blogRoot .blogManageMain .blogManageGrid button.wide{min-height:52px}
 #blogRoot .blogManageMain .blogManageGrid button.blogDanger{border-color:color-mix(in srgb,var(--line) 75%,#d94b56)}
 #blogRoot .blogManageNote{border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--muted);font-size:12px;line-height:1.65;background:var(--bg)}
+
+/* Blog-only selection and fixed article navigation. */
+#blogRoot .blogPost{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#blogRoot .blogPost .blogSelectMark{display:none;position:absolute;left:12px;top:12px;width:23px;height:23px;border-radius:50%;place-items:center;background:var(--blog-accent);color:#fff;font-size:15px;font-weight:700}
+#blogRoot.blogSelecting .blogPost{padding-left:44px;transition:padding-left .12s ease}
+#blogRoot.blogSelecting .blogPost .blogSelectMark{display:grid;background:transparent;border:1px solid var(--line);color:transparent}
+#blogRoot.blogSelecting .blogPost.blogSelected .blogSelectMark{background:var(--blog-accent);border-color:var(--blog-accent);color:#fff}
+#blogRoot.blogSelecting .blogPost.blogSelected{border-color:var(--blog-accent)}
+#blogRoot.blogSelecting .blogFab{display:none!important}
+#blogRoot.blogSelecting{padding-bottom:calc(var(--blog-nav-height,66px) + 116px)}
+#blogRoot .blogBulkBar{position:fixed;left:12px;right:12px;bottom:calc(var(--blog-nav-height,66px) + 8px);z-index:4;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px #0002;padding:10px 12px;display:grid;gap:8px}
+#blogRoot .blogBulkBar>b{font-size:13px}
+#blogRoot .blogBulkBar>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#blogRoot .blogBulkBar button{min-height:36px;padding:7px 4px;font-size:12px}
+#blogRoot .blogArticle{position:relative}
+#blogRoot .blogArticleEdit{position:absolute;right:16px;top:12px;min-height:28px;height:auto;font-size:11px;padding:4px 12px;box-shadow:none;border-radius:8px}
+#blogRoot .blogArticle:has(.blogArticleEdit)>small:first-of-type{padding-right:64px}
+#blogRoot:has(.blogReadFooter){padding-bottom:calc(var(--blog-nav-height,66px) + 72px)}
+#blogRoot .blogReadFooter{position:fixed;left:0;right:0;bottom:var(--blog-nav-height,66px);z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line)}
+#blogRoot .blogReadFooter button{min-height:38px;font-size:12px;padding:8px}
+#blogRoot .blogReadFooter button:disabled,#blogRoot .blogBulkBar button:disabled{opacity:.36;pointer-events:none}
+#blogRoot .blogZipStatus{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.36);display:grid;place-items:center;text-align:center;padding:24px;color:#fff;font-size:15px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
