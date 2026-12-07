@@ -139,3 +139,8 @@ body.blogProjectActive #modalCard:has(#blogSettingsSave){max-height:85vh;margin:
 #blogRoot.blogMusicAway .blogMusicNav{display:block;pointer-events:auto}
 #blogRoot.blogMusicAway .blogMusicNav .blogNav{position:static;width:100%;margin:0;pointer-events:auto}
 body.blogMusicActive #studioBottomNav{display:none!important}
+
+/* Use the visible blog nav height rather than the hidden shared nav's fallback. */
+body.blogMusicActive #musicPlayerCard.musicPlayerCard{bottom:calc(var(--blog-music-nav-height,66px) + 6px)!important}
+body.blogMusicActive #musicSelectionDock:not(:empty){bottom:calc(var(--blog-music-nav-height,66px) + 192px)!important}
+body.blogMusicActive #music .musicPage{height:calc(100dvh - var(--blog-music-nav-height,66px) - 22px)!important}

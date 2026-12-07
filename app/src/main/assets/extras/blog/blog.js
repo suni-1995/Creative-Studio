@@ -22,7 +22,7 @@
  const back=window.handleNativeBack;window.handleNativeBack=function(){if(!root.hidden&&isBlog(project())){const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden'))return back.apply(this,arguments);if(zipBusy)return'handled';if(musicAway){returnFromMusic();return'handled'}if(editor)saveDraft();backPage();return'handled'}return back.apply(this,arguments)};
  function backPage(){if(zipBusy)return;if(selecting){clearSelection();syncSelection();return}if(preview){const id=editing?.id;if(id)edit(id)}else if(page==='home')window.closeProject();else if(['settings','trash'].includes(page))go('manage');else go('home')}
  const head=(t,action='')=>`<header class="blogHeader"><button data-act="back" aria-label="뒤로">‹</button><b>${esc(t)}</b>${action}</header>`;
- const navIcon=k=>{const paths={home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',drafts:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8',music:'M9 5L21 2v15a4 4 0 1 1-2-3.46V7l-8 2v10a4 4 0 1 1-2-3.46z',categories:'M3 5h7l2 3h9v12H3zM7 12h10M7 16h7',manage:'M4 6h16M4 12h16M4 18h16M8 3v6M15 9v6M10 15v6'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'};
+ const navIcon=k=>{const paths={"home":"M3 10 12 3l9 7v11h-7v-7h-4v7H3z","music":"M9 5 21 2v15a4 4 0 1 1-2-3.46V7l-8 2v10a4 4 0 1 1-2-3.46z","categories":"M2 5h8l2 3h10v12H2z","drafts":"M4 3h14l3 3v15H3V3zm2 3v12h12V7l-2-2H6zm2 0h7v5H8zm0 8h8v4H8z"};if(k==='manage')return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M15 9v6M10 15v6"/></svg>';return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'};
  const nav=()=>`<nav class="blogNav">${[['home','홈'],['drafts','임시저장'],['music','음악'],['categories','분류 관리'],['manage','관리']].map(([k,n])=>`<button data-go="${k}" class="${(musicAway?k==='music':(page===k||k==='home'&&['read','editor'].includes(page)||k==='manage'&&['trash','settings'].includes(page)))?'active':''}"><span class="blogNavIcon">${navIcon(k)}</span><span>${n}</span></button>`).join('')}</nav>`;
  function enterMusic(){
  if(zipBusy||musicAway||musicReturning)return;
@@ -36,7 +36,7 @@
  button.click();
  const m=document.getElementById('music');
  if(!m||m.classList.contains('hidden')){returnFromMusic();return}
- const n=root.querySelector('.blogMusicNav .blogNav');if(n)root.style.setProperty('--blog-music-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px');
+ const n=root.querySelector('.blogMusicNav .blogNav');if(n)document.body.style.setProperty('--blog-music-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px');
  }
  async function returnFromMusic(destination){
  if(!musicAway||musicReturning)return;
