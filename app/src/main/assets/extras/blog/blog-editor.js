@@ -1,0 +1,30 @@
+(function editorModule(){
+ const allowed=new Set(['DIV','P','BR','B','STRONG','I','EM','U','SPAN','FONT','BLOCKQUOTE','HR','IMG','H2','H3','UL','OL','LI']);
+ function clean(html){const t=document.createElement('template');t.innerHTML=html||'';function walk(n){for(const el of [...n.childNodes]){if(el.nodeType===3)continue;if(el.nodeType!==1){el.remove();continue}if(!allowed.has(el.tagName)){el.replaceWith(document.createTextNode(el.textContent||''));continue}const fid=el.dataset.blogFile||'',styles={color:el.style.color,fontSize:el.style.fontSize,textAlign:el.style.textAlign,fontWeight:el.style.fontWeight,fontStyle:el.style.fontStyle,textDecoration:el.style.textDecoration},sz=el.getAttribute('size'),co=el.getAttribute('color');for(const a of [...el.attributes])el.removeAttribute(a.name);if(el.tagName==='IMG'){if(!/^blog_[a-z0-9]+$/i.test(fid)){el.remove();continue}el.dataset.blogFile=fid;el.alt='첨부 이미지'}else{for(const [k,v] of Object.entries(styles))if(v)el.style[k]=v;if(el.tagName==='FONT'){if(/^[1-7]$/.test(sz||''))el.setAttribute('size',sz);if(co&&/^(#[0-9a-f]{3,8}|[a-z]+)$/i.test(co))el.setAttribute('color',co)}}walk(el)}}walk(t.content);return t.innerHTML}
+ function template(h){const t=document.createElement('template');t.innerHTML=clean(h);return t}
+ function files(h){return [...new Set([...template(h).content.querySelectorAll('img[data-blog-file]')].map(i=>i.dataset.blogFile))]}
+ function plain(h){return template(h).content.textContent||''}
+ const validImage=d=>typeof d==='string'&&/^data:image\/(?:png|jpeg|jpg|gif|webp|bmp|avif);/i.test(d);
+ async function hydrate(root){for(const i of root.querySelectorAll('img[data-blog-file]'))try{const d=await getFile(i.dataset.blogFile);if(i.isConnected&&validImage(d))i.src=d}catch(e){console.error(e)}}
+ function mount(host,p,opts){
+ host.innerHTML=`<input id="blogTitle" placeholder="제목" value="${esc(p.title||'')}"><select id="blogCategory">${opts}</select><input id="blogTags" placeholder="태그 (쉼표 구분)" value="${esc(p.tags||'')}"><div class="blogTools"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button><select id="blogSize"><option value="">크기</option>${[2,3,4,5,6].map(n=>`<option value="${n}">${n}</option>`).join('')}</select><input id="blogColor" type="color" aria-label="글자색"><button data-cmd="justifyLeft">왼쪽</button><button data-cmd="justifyCenter">중앙</button><button data-cmd="justifyRight">오른쪽</button><button data-cmd="formatBlock" data-value="blockquote">인용</button><button data-cmd="insertHorizontalRule">구분선</button><button id="blogAddImage">이미지</button><input id="blogImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/avif" hidden><button id="blogImageUp">이미지 ↑</button><button id="blogImageDown">이미지 ↓</button><button id="blogImageRemove">이미지 삭제</button></div><div id="blogBody" class="blogBody" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="내용을 작성하세요">${clean(p.html)}</div><small id="blogSaveStatus"></small>`;
+ const $=s=>host.querySelector(s),body=$('#blogBody');let range=null,selected=null,disposed=false;
+ const remember=()=>{const s=getSelection();if(s?.rangeCount&&body.contains(s.getRangeAt(0).commonAncestorContainer))range=s.getRangeAt(0).cloneRange()};
+ const restore=()=>{body.focus();const s=getSelection();if(range&&body.contains(range.commonAncestorContainer)){s.removeAllRanges();s.addRange(range)}else{s.selectAllChildren(body);s.collapseToEnd()}};
+ const read=()=>({title:$('#blogTitle').value,category:$('#blogCategory').value,tags:$('#blogTags').value,html:clean(body.innerHTML)});
+ const changed=()=>{if(!disposed)host.dispatchEvent(new Event('blogchange'))};
+ for(const el of [$('#blogTitle'),$('#blogCategory'),$('#blogTags'),body]){el.addEventListener('input',changed);el.addEventListener('change',changed)}
+ body.addEventListener('keyup',remember);body.addEventListener('pointerup',remember);
+ body.addEventListener('click',e=>{selected?.classList.remove('blogImageSelected');selected=e.target.tagName==='IMG'?e.target:null;selected?.classList.add('blogImageSelected');remember()});
+ body.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData?.getData('text/plain')||'');changed()});
+ host.querySelectorAll('[data-cmd]').forEach(btn=>{btn.onmousedown=e=>e.preventDefault();btn.onclick=()=>{restore();document.execCommand(btn.dataset.cmd,false,btn.dataset.value||null);remember();changed()}});
+ $('#blogSize').onchange=e=>{if(e.target.value){restore();document.execCommand('fontSize',false,e.target.value);remember();changed();e.target.value=''}};
+ $('#blogColor').onchange=e=>{restore();document.execCommand('foreColor',false,e.target.value);remember();changed()};
+ const file=$('#blogImageFile');$('#blogAddImage').onclick=()=>{remember();file.click()};
+ file.onchange=async()=>{const f=file.files?.[0];if(!f)return;try{const d=await fileToData(f);if(!validImage(d))throw Error('지원하지 않는 이미지 형식입니다.');const id='blog_'+uid();await putFile(id,d);if(disposed)return;restore();const s=getSelection(),r=s.getRangeAt(0);r.deleteContents();const im=document.createElement('img');im.dataset.blogFile=id;im.src=d;im.alt='첨부 이미지';r.insertNode(im);r.setStartAfter(im);r.collapse(true);s.removeAllRanges();s.addRange(r);remember();changed()}catch(e){alert(e.message)}finally{file.value=''}};
+ function move(d){if(!selected||!body.contains(selected))return alert('본문 이미지를 먼저 선택해 주세요.');const n=d<0?selected.previousSibling:selected.nextSibling;if(n){const p=selected.parentNode;if(d<0)p.insertBefore(selected,n);else p.insertBefore(n,selected);changed()}}
+ $('#blogImageUp').onclick=()=>move(-1);$('#blogImageDown').onclick=()=>move(1);$('#blogImageRemove').onclick=()=>{if(selected){selected.remove();selected=null;changed()}else alert('본문 이미지를 먼저 선택해 주세요.')};
+ hydrate(body);return{read,dispose(){disposed=true}};
+ }
+ window.BlogEditor={clean,files,plain,hydrate,mount,validImage,template};
+})();

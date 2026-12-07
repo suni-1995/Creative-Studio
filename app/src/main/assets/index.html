@@ -1739,20 +1739,20 @@ expandedProjectStatsHtml=function(p){if(p.projectType==='ledger'){const n=(db.le
 newProject=function(p){
   if(typeof p==='string')p=decodeObj(p);
   p=p||{id:uid(),name:'',desc:'',color:'#7b61a8',projectType:'general',coverImageId:'',created:Date.now(),updated:Date.now()};
-  const existing=db.projects.find(x=>x.id===p.id),fixed=existing&&['diary','memo','ledger'].includes(existing.projectType);
+  const existing=db.projects.find(x=>x.id===p.id),fixed=existing&&['diary','memo','ledger','blog'].includes(existing.projectType);
   let imgs=(db.images||[]).filter(x=>x.project===p.id),coverOptions='<option value="">대표 이미지 없음</option>'+imgs.map(x=>`<option value="${x.id}" ${p.coverImageId===x.id?'selected':''}>${esc(x.title||'이미지')}</option>`).join('');
   let typeControl='';
   if(fixed){typeControl=`<div class="projectTypeLocked">${projectTypeLabel(existing.projectType)} (변경 불가)</div><div class="note projectTypeLockNote">일기장, 메모장, 가계부는 전용 프로젝트 유형으로 생성 후 변경할 수 없습니다.</div>`}
   else if(existing){typeControl=`<select id="ptype"><option value="advanced" ${p.projectType==='advanced'?'selected':''}>고급 프로젝트</option><option value="general" ${p.projectType==='general'?'selected':''}>일반 프로젝트</option><option value="short" ${p.projectType==='short'?'selected':''}>단편 프로젝트</option></select><div class="note">고급 / 일반 / 단편 프로젝트끼리만 유형을 변경할 수 있습니다. 일기장, 메모장, 가계부로는 변경할 수 없습니다.</div>`}
-  else{typeControl=`<select id="ptype"><option value="advanced">고급 프로젝트</option><option value="general" selected>일반 프로젝트</option><option value="short">단편 프로젝트</option><option value="diary">일기장</option><option value="memo">메모장</option><option value="ledger">가계부</option></select>`}
+  else{typeControl=`<select id="ptype"><option value="advanced">고급 프로젝트</option><option value="general" selected>일반 프로젝트</option><option value="short">단편 프로젝트</option><option value="diary">일기장</option><option value="memo">메모장</option><option value="ledger">가계부</option><option value="blog">블로그 프로젝트</option></select>`}
   openModal(`<div class="stack"><h2>${existing?'프로젝트 수정':'새 프로젝트'}</h2><input id="pname" placeholder="프로젝트 이름" value="${esc(p.name||'')}">${typeControl}<textarea id="pdesc" style="min-height:110px" placeholder="설명">${esc(p.desc||'')}</textarea><input id="pcolor" type="color" value="${esc(p.color||'#7b61a8')}"><div class="projectCoverPicker"><div class="meta">프로젝트 대표 이미지</div><select id="pcover" onchange="previewProjectCover(this.value)">${coverOptions}</select><div id="projectCoverPreview" class="projectCoverPreview"><span class="meta">${imgs.length?'대표 이미지를 선택해 주세요.':'이미지 자료를 등록한 뒤 프로젝트 수정에서 선택할 수 있습니다.'}</span></div></div><div class="right">${existing?`<button class="danger" onclick="trashProject('${p.id}')">삭제</button>`:''}<button onclick="closeModal()">취소</button><button class="primary" onclick="saveProject('${p.id}')">저장</button></div></div>`);
   setTimeout(()=>{syncAppSelect(document.getElementById('ptype'));syncAppSelect(document.getElementById('pcover'));previewProjectCover(p.coverImageId||'')},30)
 };
 saveProject=function(id){
   let name=v('pname').trim();if(!name)return alert('프로젝트 이름을 입력해 주세요.');
   let old=db.projects.find(x=>x.id===id),type='general';
-  if(old){if(['diary','memo','ledger'].includes(old.projectType))type=old.projectType;else{const requested=v('ptype')||old.projectType||'general';type=['advanced','general','short'].includes(requested)?requested:(old.projectType||'general')}}
-  else{const requested=v('ptype')||'general';type=['advanced','general','short','diary','memo','ledger'].includes(requested)?requested:'general'}
+  if(old){if(['diary','memo','ledger','blog'].includes(old.projectType))type=old.projectType;else{const requested=v('ptype')||old.projectType||'general';type=['advanced','general','short'].includes(requested)?requested:(old.projectType||'general')}}
+  else{const requested=v('ptype')||'general';type=['advanced','general','short','diary','memo','ledger','blog'].includes(requested)?requested:'general'}
   upsert('projects',{...old,id,name,desc:v('pdesc'),color:v('pcolor'),projectType:type,projectTypeVersion:5,coverImageId:v('pcover')||'',created:old?.created||Date.now(),updated:Date.now()});closeModal();if(currentProjectId===id)openProject(id)
 };
 
@@ -13432,7 +13432,8 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     sns:'타래를 나눠 짧은 기록을 이어 쓰는 SNS형 프로젝트입니다.',
     diary:'날짜 중심으로 기록하는 일기장 프로젝트입니다.',
     ledger:'수입·지출과 메모를 함께 관리하는 가계부 프로젝트입니다.',
-    memo:'빠르게 메모를 쌓아두는 간단 메모 전용 프로젝트입니다.'
+    memo:'빠르게 메모를 쌓아두는 간단 메모 전용 프로젝트입니다.',
+    blog:'글과 이미지를 분류하여 보관하는 개인 블로그 프로젝트입니다.'
   };
 
   function ensureTypeHelper(sel){
@@ -16621,3 +16622,7 @@ window.newProject=async function(p){
 #modalCard .projectHintGate{margin:0!important;padding:0!important}
 #modalCard .projectHintGate .note{margin:4px 0 0!important}
 </style>
+
+<link rel="stylesheet" href="extras/blog/blog.css">
+<script src="extras/blog/blog-editor.js"></script>
+<script src="extras/blog/blog.js"></script>
