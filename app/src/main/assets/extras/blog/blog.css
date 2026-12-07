@@ -74,3 +74,28 @@ body.blogProjectActive #modal:not(.hidden){z-index:10000!important}
 #blogRoot .blogPanel .blogRow input{min-height:36px;padding:8px}
 body.blogProjectActive #modal:has(#blogSettingsSave){align-items:center!important;justify-content:center!important}
 body.blogProjectActive #modalCard:has(#blogSettingsSave){max-height:85vh;margin:auto!important}
+
+/* Blog draft and management layout refinement. Keep all other screens unchanged. */
+#blogRoot:has(.blogDraftMain){padding-bottom:calc(var(--blog-draft-nav-height,66px) + 76px)}
+#blogRoot .blogDraftMain{width:100%;align-content:start}
+#blogRoot .blogDraftEmptyMain{min-height:calc(100% - 48px);align-content:center;justify-items:center}
+#blogRoot .blogDraftEmpty{padding:16px 8px;line-height:1.6;text-align:center}
+#blogRoot .blogDraftFooter{position:fixed;left:0;right:0;bottom:var(--blog-draft-nav-height,66px);z-index:2;padding:10px 16px 12px;background:var(--bg)}
+#blogRoot .blogDraftFooter button{display:block;width:100%;max-width:688px;margin:0 auto;min-height:44px;border-radius:12px}
+#blogRoot .blogDraftMain .blogRow{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#blogRoot .blogDraftMain .blogRow button:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;background:transparent;box-shadow:none}
+#blogRoot .blogDraftMain .blogRow button:first-child small{margin-top:5px}
+#blogRoot .blogManageMain{padding:16px 16px 24px;gap:14px}
+#blogRoot .blogManageMain .blogPanel{padding:14px;gap:14px;border-radius:15px;box-shadow:0 3px 12px #17223b06}
+#blogRoot .blogManageMain .blogPanel h3{font-size:15px;line-height:1.5}
+#blogRoot .blogManagePreview{display:flex;align-items:flex-start;gap:12px;padding:16px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--card) 91%,var(--blog-accent))}
+#blogRoot .blogManageProfileIcon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:13px;color:var(--blog-accent);background:color-mix(in srgb,var(--card) 82%,var(--blog-accent));font-size:25px}
+#blogRoot .blogManageProfileText{display:grid;gap:6px;min-width:0;flex:1}
+#blogRoot .blogManageProfileText strong{font-size:18px;overflow-wrap:anywhere}
+#blogRoot .blogManageProfileText small:not(:first-child){margin-top:8px}
+#blogRoot .blogManageProfileText p{font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+#blogRoot .blogManageMain .blogManageGrid{gap:10px}
+#blogRoot .blogManageMain .blogManageGrid button{min-height:58px;padding:12px 6px;background:color-mix(in srgb,var(--card) 90%,var(--blog-accent));border-radius:12px}
+#blogRoot .blogManageMain .blogManageGrid button.wide{min-height:52px}
+#blogRoot .blogManageMain .blogManageGrid button.blogDanger{border-color:color-mix(in srgb,var(--line) 75%,#d94b56)}
+#blogRoot .blogManageNote{border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--muted);font-size:12px;line-height:1.65;background:var(--bg)}
