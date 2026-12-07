@@ -4,6 +4,7 @@
  const root=document.createElement('section');root.id='blogRoot';root.hidden=true;document.body.appendChild(root);
  const $=s=>root.querySelector(s);let page='home',filter='',query='',editor=null,editing=null,preview=false;
  let selecting=false,selected=new Set(),press=null,suppressClickUntil=0,zipBusy=false,zipName='',restoreTarget='',restoreState=null;
+ let musicAway=false,musicReturning=false,blogScrollBeforeMusic=0;
  const posts=()=>data(project()).posts,live=()=>posts().filter(x=>x.status==='published').sort((a,b)=>(b.published||b.updated)-(a.published||a.updated));
  const cats=()=>data(project()).categories,parents=()=>cats().filter(c=>!c.parentId||!cats().some(p=>p.id===c.parentId&&!p.parentId)),children=id=>cats().filter(c=>c.parentId===id),findCat=id=>cats().find(c=>c.id===id);
  const cat=id=>{const c=findCat(id);return c?(c.parentId&&findCat(c.parentId)?findCat(c.parentId).name+' / ':'')+c.name:'미분류'},opts=id=>'<option value="">미분류</option>'+parents().map(c=>`<option value="${esc(c.id)}" ${id===c.id?'selected':''}>${esc(c.name)}</option>${children(c.id).map(k=>`<option value="${esc(k.id)}" ${id===k.id?'selected':''}>　↳ ${esc(k.name)}</option>`).join('')}`).join('');
@@ -12,17 +13,46 @@
  function dispose(){editor?.dispose();editor=null;editing=null;preview=false}
  function go(p){if(zipBusy)return;clearSelection();dispose();page=p;render()}
  function show(){root.hidden=false;document.body.classList.add('blogProjectActive');root.style.setProperty('--blog-accent',/^#[0-9a-f]{6}$/i.test(project().color||'')?project().color:'#7b61a8');filter='';query='';go('home')}
- function hide(){clearSelection();dispose();root.hidden=true;root.innerHTML='';document.body.classList.remove('blogProjectActive')}
+ function hide(){musicAway=false;musicReturning=false;root.classList.remove('blogMusicAway');document.body.classList.remove('blogMusicActive');clearSelection();dispose();root.hidden=true;root.innerHTML='';document.body.classList.remove('blogProjectActive')}
  const label=window.projectTypeLabel;window.projectTypeLabel=t=>t==='blog'?'블로그 프로젝트':label(t);
  const stats=window.projectStatsHtml;window.projectStatsHtml=p=>isBlog(p)?`<div class="projectStats"><span class="statPill">게시글 ${data(p).posts.filter(x=>x.status==='published').length}</span><span class="statPill">블로그</span></div>`:stats(p);window.expandedProjectStatsHtml=window.projectStatsHtml;
  const tabs=window.projectTypeVisibleTabs;window.projectTypeVisibleTabs=t=>t==='blog'?['recent']:tabs(t);
- const open=window.openProject;window.openProject=async function(id){const r=await open.apply(this,arguments);if(currentProjectId===id){if(isBlog(project()))show();else hide()}return r};
+ const open=window.openProject;window.openProject=async function(id){const r=await open.apply(this,arguments);if(currentProjectId===id){if(isBlog(project())){if(!musicAway)show()}else hide()}return r};
  const close=window.closeProject;window.closeProject=function(){hide();return close.apply(this,arguments)};
- const back=window.handleNativeBack;window.handleNativeBack=function(){if(!root.hidden&&isBlog(project())){const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden'))return back.apply(this,arguments);if(zipBusy)return'handled';if(editor)saveDraft();backPage();return'handled'}return back.apply(this,arguments)};
+ const back=window.handleNativeBack;window.handleNativeBack=function(){if(!root.hidden&&isBlog(project())){const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden'))return back.apply(this,arguments);if(zipBusy)return'handled';if(musicAway){returnFromMusic();return'handled'}if(editor)saveDraft();backPage();return'handled'}return back.apply(this,arguments)};
  function backPage(){if(zipBusy)return;if(selecting){clearSelection();syncSelection();return}if(preview){const id=editing?.id;if(id)edit(id)}else if(page==='home')window.closeProject();else if(['settings','trash'].includes(page))go('manage');else go('home')}
  const head=(t,action='')=>`<header class="blogHeader"><button data-act="back" aria-label="뒤로">‹</button><b>${esc(t)}</b>${action}</header>`;
- const navIcon=k=>{const paths={home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',drafts:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8',categories:'M3 5h7l2 3h9v12H3zM7 12h10M7 16h7',manage:'M4 6h16M4 12h16M4 18h16M8 3v6M15 9v6M10 15v6'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'};
- const nav=()=>`<nav class="blogNav">${[['home','홈'],['drafts','임시저장'],['categories','분류 관리'],['manage','관리']].map(([k,n])=>`<button data-go="${k}" class="${(page===k||k==='home'&&['read','editor'].includes(page)||k==='manage'&&['trash','settings'].includes(page))?'active':''}"><span class="blogNavIcon">${navIcon(k)}</span><span>${n}</span></button>`).join('')}</nav>`;
+ const navIcon=k=>{const paths={home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',drafts:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8',music:'M9 5L21 2v15a4 4 0 1 1-2-3.46V7l-8 2v10a4 4 0 1 1-2-3.46z',categories:'M3 5h7l2 3h9v12H3zM7 12h10M7 16h7',manage:'M4 6h16M4 12h16M4 18h16M8 3v6M15 9v6M10 15v6'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'};
+ const nav=()=>`<nav class="blogNav">${[['home','홈'],['drafts','임시저장'],['music','음악'],['categories','분류 관리'],['manage','관리']].map(([k,n])=>`<button data-go="${k}" class="${(musicAway?k==='music':(page===k||k==='home'&&['read','editor'].includes(page)||k==='manage'&&['trash','settings'].includes(page)))?'active':''}"><span class="blogNavIcon">${navIcon(k)}</span><span>${n}</span></button>`).join('')}</nav>`;
+ function enterMusic(){
+ if(zipBusy||musicAway||musicReturning)return;
+ const button=document.querySelector('#studioBottomNav [data-studio-nav="music"]');
+ if(!button)return alert('음악 메뉴를 찾을 수 없습니다.');
+ if(editor)saveDraft();
+ blogScrollBeforeMusic=root.scrollTop;
+ if(selecting){clearSelection();syncSelection()}
+ musicAway=true;root.classList.add('blogMusicAway');document.body.classList.add('blogMusicActive');
+ root.insertAdjacentHTML('beforeend','<div class="blogMusicNav">'+nav()+'</div>');
+ button.click();
+ const m=document.getElementById('music');
+ if(!m||m.classList.contains('hidden')){returnFromMusic();return}
+ const n=root.querySelector('.blogMusicNav .blogNav');if(n)root.style.setProperty('--blog-music-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px');
+ }
+ async function returnFromMusic(destination){
+ if(!musicAway||musicReturning)return;
+ musicReturning=true;const id=currentProjectId;
+ try{
+ // Reuse the same project-opening path as the common navigation, preserving the blog DOM.
+ window.__studioReturnToProject=null;
+ await open.call(window,id);
+ if(currentProjectId!==id||!isBlog(project())){hide();return}
+ document.body.classList.remove('studioProjectMusicContext','blogMusicActive');
+ root.classList.remove('blogMusicAway');root.querySelector('.blogMusicNav')?.remove();musicAway=false;
+ window.__studioReturnToProject=null;
+ if(destination){if(editor)saveDraft();go(destination)}else{root.scrollTop=blogScrollBeforeMusic}
+ }catch(e){alert(e.message||'블로그로 돌아오지 못했습니다.')}
+ finally{musicReturning=false}
+ }
  function ensureNav(){if(!root.querySelector('.blogNav'))root.insertAdjacentHTML('beforeend',nav());const n=root.querySelector('.blogNav');if(n)root.style.setProperty('--blog-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px')}
  function filterChips(){return `<div class="blogChips"><button data-filter="" class="${!filter?'active':''}">전체</button>${parents().map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id||findCat(filter)?.parentId===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>${filter&&(children(findCat(filter)?.parentId||filter).length)?`<div class="blogChips blogSubChips"><button data-filter="${esc(findCat(filter)?.parentId||filter)}" class="${!findCat(filter)?.parentId?'active':''}">전체</button>${children(findCat(filter)?.parentId||filter).map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>`:''}`}
  function categoryRow(c){return `<div class="blogRow"><input value="${esc(c.name)}" aria-label="분류 이름"><button data-category-save="${esc(c.id)}">저장</button><button class="blogDanger" data-category-delete="${esc(c.id)}">삭제</button></div>`}
@@ -72,7 +102,7 @@
  if(a==='bulk-cancel'){clearSelection();syncSelection();return}
  if(a==='bulk-all'){for(const x of visiblePosts())selected.add(x.id);syncSelection();return}
  if(a==='bulk-delete'){if(selected.size&&confirm('선택한 '+selected.size+'개 게시글을 휴지통으로 이동할까요?')){for(const x of posts())if(selected.has(x.id)&&x.status==='published'){x.previousStatus=x.status;x.status='trash'}persistBlog();clearSelection();list()}return}
- if(d.go){if(editor)saveDraft();go(d.go);return}if(d.filter!==undefined){filter=d.filter;$('#blogFilters').innerHTML=filterChips();list();return}
+ if(d.go){if(d.go==='music'){enterMusic();return}if(musicAway){await returnFromMusic(d.go);return}if(editor)saveDraft();go(d.go);return}if(d.filter!==undefined){filter=d.filter;$('#blogFilters').innerHTML=filterChips();list();return}
  if(d.read){if(Date.now()<suppressClickUntil)return;if(selecting&&page==='home'){if(selected.has(d.read))selected.delete(d.read);else selected.add(d.read);syncSelection();return}read(d.read);return}if(d.edit){edit(d.edit);return}
  if(d.draftDelete){const x=posts().find(z=>z.id===d.draftDelete);if(x?.status==='published'){if(confirm('수정 중인 임시저장 내용을 삭제할까요?')){delete x.revision;persistBlog();render()}}else trash(d.draftDelete);return}
  if(d.restore){const x=posts().find(z=>z.id===d.restore);if(x){x.status=x.previousStatus==='published'?'published':'draft';persistBlog();render()}return}
