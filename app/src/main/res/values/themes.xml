@@ -4,9 +4,9 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowDisablePreview">true</item>
         <item name="android:colorAccent">#5D5870</item>
-        <item name="android:navigationBarColor">#F5F4F2</item>
-        <item name="android:statusBarColor">#F5F4F2</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">#17171B</item>
+        <item name="android:statusBarColor">#17171B</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

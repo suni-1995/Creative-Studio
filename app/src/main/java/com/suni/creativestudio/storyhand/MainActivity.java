@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
 
         // Restore the last selected appearance before the splash is drawn.
         appDarkMode = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE)
-                .getBoolean("dark_mode", false);
+                .getBoolean("dark_mode", true);
         int startupBarColor = Color.parseColor(appDarkMode ? "#17171B" : "#F5F4F2");
         getWindow().setStatusBarColor(startupBarColor);
         getWindow().setNavigationBarColor(startupBarColor);
@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
         splash.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
 
         ImageView splashIcon = new ImageView(this);
-        splashIcon.setImageResource(R.mipmap.ic_launcher);
+        splashIcon.setImageResource(R.drawable.ic_studio_gold_star);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(92), dp(92));
         iconLp.bottomMargin = dp(20);
         splash.addView(splashIcon, iconLp);
