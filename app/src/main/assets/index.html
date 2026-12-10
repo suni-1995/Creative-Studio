@@ -16623,6 +16623,87 @@ window.newProject=async function(p){
 #modalCard .projectHintGate .note{margin:4px 0 0!important}
 </style>
 
+
+<style id="responsiveProjectAndChatCapture20261210">
+/* Capture preview uses the entire available modal content width, not a fixed 560px child. */
+#modalCard:has(.snsChatCapturePreview){box-sizing:border-box!important}
+#modalCard .snsChatCapturePreview{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;margin-inline:auto!important;align-self:stretch!important}
+#modalCard .snsChatCapturePreview>.toolbar{width:100%!important;min-width:0!important;flex-wrap:wrap!important}
+#modalCard .snsChatCapturePreview>.snsCaptureImageViewport{width:100%!important;min-width:0!important;max-height:min(55dvh,calc(100dvh - 230px))!important;box-sizing:border-box!important}
+#modalCard .snsChatCapturePreview>.snsCaptureImageViewport img{display:block!important;width:100%!important;height:auto!important;max-width:100%!important}
+#modalCard .snsChatCapturePreview>.snsCapturePager,#modalCard .snsChatCapturePreview>.snsCaptureActions{width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(min-width:600px){
+ /* Large screens: let text and buttons determine card height; keep existing cover and lock markup. */
+ #projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard):not(.folderNativeCard){
+   height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;
+   gap:8px!important;overflow:hidden!important;
+ }
+ #projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard)>.fix27ProjectGridCover{
+   flex:0 0 auto!important;height:auto!important;min-height:0!important;aspect-ratio:3/1;margin:0!important;
+ }
+ #projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard)>.projectHead,
+ #projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard)>.ledgerProjectMain{
+   flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+   position:static!important;gap:4px!important;
+ }
+ #projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard) .projectTitleWrap{
+   flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+ }
+ #projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard) .projectDesc{
+   position:static!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+   margin:0 2px!important;line-height:1.5!important;display:block!important;
+ }
+ #projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard)>.projectActions,
+ #projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectActions{
+   position:relative!important;flex:0 0 auto!important;margin-top:auto!important;
+ }
+ /* Single-column mode: a responsive cover column and normal-flow text rows. */
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.folderNativeCard){
+   display:grid!important;grid-template-columns:clamp(116px,23%,200px) minmax(0,1fr)!important;
+   grid-template-rows:auto auto auto!important;column-gap:14px!important;row-gap:8px!important;
+   height:auto!important;min-height:144px!important;max-height:none!important;align-items:start!important;
+ }
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.folderNativeCard)>.fix27ProjectGridCover{
+   display:block!important;position:relative!important;grid-column:1!important;grid-row:1/4!important;
+   align-self:stretch!important;width:100%!important;height:auto!important;min-height:116px!important;margin:0!important;
+   background:linear-gradient(135deg,var(--pcolor,#777),var(--soft))!important;
+ }
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.folderNativeCard)>.fix27ProjectGridCover>img{
+   position:absolute!important;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;
+ }
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectHead{
+   display:block!important;position:static!important;grid-column:2!important;grid-row:1!important;
+   width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;
+ }
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectHead>.projectCover,
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectHead:not(.hasCover):before{display:none!important;content:none!important}
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectDesc,
+ #projectList.fix27ProjectViewList>.projectCard.memoProjectCard:not(.secretProjectCard)>.projectMemoQuick{
+   position:static!important;grid-column:2!important;grid-row:2!important;width:100%!important;margin:0!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+ }
+ #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectActions{
+   position:static!important;grid-column:2!important;grid-row:3!important;width:100%!important;margin:0!important;align-self:end!important;
+ }
+ #projectList.fix27ProjectViewList>.ledgerProjectCard:not(.secretProjectCard)>.ledgerProjectMain{
+   grid-column:2!important;grid-row:1/4!important;width:100%!important;height:auto!important;min-height:0!important;
+ }
+ #projectList.fix27ProjectViewList>.projectCard.secretProjectCard{
+   height:auto!important;min-height:144px!important;max-height:none!important;
+ }
+ #projectList.fix27ProjectViewList>.projectCard.secretProjectCard>.secretProjectInner{height:auto!important}
+ /* Do not let the title's flex sizing or inherited line-height collapse the date row. */
+ #projectList:is(.fix27ProjectViewCards,.fix27ProjectViewList)>.projectCard:not(.secretProjectCard) .projectTitleWrap{
+   display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;
+ }
+ #projectList:is(.fix27ProjectViewCards,.fix27ProjectViewList)>.projectCard:not(.secretProjectCard) .projectTitleWrap>h3,
+ #projectList:is(.fix27ProjectViewCards,.fix27ProjectViewList)>.projectCard:not(.secretProjectCard) .projectTitleWrap>.meta{
+   position:static!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+   line-height:1.5!important;margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ }
+}
+</style>
+
 <link rel="stylesheet" href="extras/blog/blog.css">
 <script src="extras/blog/blog-editor.js"></script>
 <script src="extras/blog/blog.js"></script>
