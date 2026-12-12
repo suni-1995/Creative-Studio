@@ -53,3 +53,12 @@ body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visi
 #studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoInputRow,#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoPalette{opacity:.65;pointer-events:none}
 #studioStandaloneMemo.standaloneMemoSelecting{padding-bottom:calc(var(--memo-composer-height,190px) + 24px)!important}
 #modalCard .standaloneMemoPreviewText{max-height:none;overflow:visible;user-select:text;-webkit-user-select:text}
+
+/* Preview only: scroll the complete memo inside its own clipped body.
+   The title, date and action row are outside the scrolling region. */
+#modalCard:has(.standaloneMemoPreviewText){overflow:hidden!important;scrollbar-gutter:auto!important}
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText){display:flex!important;flex-direction:column;min-height:0;max-height:calc(var(--visual-viewport-height,100dvh) - 72px);overflow:hidden}
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>h2,
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>.standaloneMemoPreviewDate{flex:0 0 auto}
+#modalCard .standaloneMemoDialog>.standaloneMemoPreviewText{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>.standaloneMemoDialogActions{flex:0 0 auto;position:static!important;bottom:auto!important;z-index:auto;background:var(--card)!important;padding:0!important}
