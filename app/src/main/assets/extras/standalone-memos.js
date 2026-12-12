@@ -27,6 +27,10 @@ const oldCollect=window.collectBackupFileIds;
 if(typeof oldCollect==='function')window.collectBackupFileIds=function(){const ids=new Set(oldCollect.apply(this,arguments));for(const p of(db[archive]||[]))for(const id of[p.coverImageId,p.specialCoverImageId])if(id)ids.add(id);return [...ids];};
 const palette=[['','기본','#a6a3ad'],['#a84b54','빨강','#a84b54'],['#b56836','주황','#b56836'],['#e2c46c','노랑','#e2c46c'],['#638e69','초록','#638e69'],['#5988b8','파랑','#5988b8'],['#414b89','남색','#414b89'],['#8c6bb1','보라','#8c6bb1'],['#25252b','검정','#25252b']];
 let selectedColor='';
+let selectionMode=false,selectionBusy=false;
+const selectedIds=new Set();
+let visibleRows=[];
+let press=null,suppressClickUntil=0;
 function memoColors(value){
  const hex=palette.find(p=>p[0]===value)?.[0];if(!hex)return null;
  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4));
@@ -34,22 +38,88 @@ function memoColors(value){
  return {bg:hex,ink:lum>0.179?'#000000':'#ffffff'};
 }
 function paint(el,value){const c=memoColors(value);if(c){el.classList.add('standaloneMemoColored');el.style.setProperty('--memo-color',c.bg);el.style.setProperty('--memo-ink',c.ink);}}
-host.innerHTML='<div class="standaloneMemoHeader"><h2>메모</h2><input id="standaloneMemoSearch" type="search" placeholder="메모 검색..." aria-label="메모 검색"></div><div id="standaloneMemoList"></div><div class="standaloneMemoComposer"><div id="standaloneMemoPalette" class="standaloneMemoPalette" role="group" aria-label="메모 색상"></div><div class="standaloneMemoInputRow"><textarea id="standaloneMemoInput" rows="2" placeholder="간단한 메모를 작성하세요..." aria-label="메모 내용"></textarea><button type="button" class="primary" id="standaloneMemoSave">저장</button></div></div>';
+host.innerHTML='<div class="standaloneMemoHeader"><h2>메모</h2><input id="standaloneMemoSearch" type="search" placeholder="메모 검색..." aria-label="메모 검색"></div><div id="standaloneMemoList"></div><div class="standaloneMemoComposer"><div class="standaloneMemoSelectionBar hidden" id="standaloneMemoSelectionBar"><button type="button" id="standaloneMemoSelectionClose">닫기</button><button type="button" id="standaloneMemoSelectAll">모두선택</button><button type="button" class="danger" id="standaloneMemoDeleteSelected">전체삭제</button></div><div id="standaloneMemoPalette" class="standaloneMemoPalette" role="group" aria-label="메모 색상"></div><div class="standaloneMemoInputRow"><textarea id="standaloneMemoInput" rows="2" placeholder="간단한 메모를 작성하세요..." aria-label="메모 내용"></textarea><button type="button" class="primary" id="standaloneMemoSave">저장</button></div></div>';
 const list=host.querySelector('#standaloneMemoList'),search=host.querySelector('#standaloneMemoSearch'),input=host.querySelector('#standaloneMemoInput');
 const paletteHost=host.querySelector('#standaloneMemoPalette');
 for(const [value,label,swatch] of palette){
  const b=document.createElement('button');b.type='button';b.className='standaloneMemoSwatch';b.style.setProperty('--swatch',swatch);b.dataset.color=value;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(value===selectedColor));b.title=label;
  b.onclick=()=>{selectedColor=value;for(const item of paletteHost.children)item.setAttribute('aria-pressed',String(item.dataset.color===value));};paletteHost.append(b);
 }
+const selectionBar=host.querySelector('#standaloneMemoSelectionBar');
+const allButton=host.querySelector('#standaloneMemoSelectAll'),deleteSelectedButton=host.querySelector('#standaloneMemoDeleteSelected');
+function updateSelection(){
+ host.classList.toggle('standaloneMemoSelecting',selectionMode);
+ selectionBar.classList.toggle('hidden',!selectionMode);
+ for(const card of list.querySelectorAll('.standaloneMemoCard')){
+   const checked=selectionMode&&selectedIds.has(card.dataset.memoId);
+   card.classList.toggle('standaloneMemoSelected',checked);
+   card.querySelector('.standaloneMemoBody')?.setAttribute('aria-pressed',String(checked));
+ }
+ const all=visibleRows.length>0&&visibleRows.every(m=>selectedIds.has(m.id));
+ allButton.textContent=all?'선택해제':'모두선택';
+ allButton.disabled=selectionBusy||!visibleRows.length;
+ deleteSelectedButton.disabled=selectionBusy||!selectedIds.size;
+ deleteSelectedButton.setAttribute('aria-label','선택한 메모 '+selectedIds.size+'개 삭제');
+ host.querySelector('#standaloneMemoSelectionClose').disabled=selectionBusy;
+ requestAnimationFrame(fit);
+}
+function toggleSelected(id){if(selectionBusy)return;if(selectedIds.has(id))selectedIds.delete(id);else selectedIds.add(id);updateSelection();}
+function exitSelection(){if(selectionBusy)return;selectionMode=false;selectedIds.clear();updateSelection();}
+function clearPress(){if(press){clearTimeout(press.timer);press=null;}}
+function startPress(e){
+ if(selectionMode||selectionBusy||e.button!==0||e.target.closest('.standaloneMemoCardActions'))return;
+ const card=e.target.closest('.standaloneMemoCard');if(!card||!list.contains(card))return;
+ clearPress();
+ const p={id:card.dataset.memoId,pointer:e.pointerId,x:e.clientX,y:e.clientY,timer:0};
+ press=p;p.timer=setTimeout(()=>{
+   if(press!==p||host.classList.contains('hidden'))return;
+   selectionMode=true;selectedIds.add(p.id);suppressClickUntil=Date.now()+900;updateSelection();
+ },500);
+}
+list.addEventListener('pointerdown',startPress);
+window.addEventListener('pointermove',e=>{if(press&&press.pointer===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)clearPress();},{passive:true});
+window.addEventListener('pointerup',e=>{if(press&&press.pointer===e.pointerId){if(selectionMode)suppressClickUntil=Date.now()+350;clearPress();}},{passive:true});
+window.addEventListener('pointercancel',clearPress,{passive:true});
+window.addEventListener('scroll',clearPress,{passive:true,capture:true});
+list.addEventListener('contextmenu',e=>{if(e.target.closest('.standaloneMemoCard'))e.preventDefault();});
+list.addEventListener('click',e=>{
+ const card=e.target.closest('.standaloneMemoCard');if(!card)return;
+ if(Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;return;}
+ if(selectionMode){e.preventDefault();e.stopImmediatePropagation();toggleSelected(card.dataset.memoId);}
+},true);
+host.querySelector('#standaloneMemoSelectionClose').onclick=exitSelection;
+allButton.onclick=()=>{
+ if(selectionBusy)return;
+ const all=visibleRows.length>0&&visibleRows.every(m=>selectedIds.has(m.id));
+ for(const m of visibleRows){if(all)selectedIds.delete(m.id);else selectedIds.add(m.id);}
+ updateSelection();
+};
+deleteSelectedButton.onclick=async()=>{
+ if(selectionBusy||!selectedIds.size)return;
+ const ids=new Set(selectedIds),rows=db[key].filter(m=>ids.has(m.id));
+ if(!rows.length){exitSelection();return;}
+ if(!confirm('선택한 메모 '+rows.length+'개를 삭제하시겠습니까? 휴지통에서 복원할 수 있습니다.'))return;
+ selectionBusy=true;updateSelection();
+ try{
+   // Authenticate each protected legacy project once. Cancelling aborts the whole batch.
+   const checkedOwners=new Set();
+   for(const m of rows){const p=owner(m);if(p?.lockEnabled&&!checkedOwners.has(p.id)){if(!(await authorize(m)))return;checkedOwners.add(p.id);}}
+   const before=db[key],trashBefore=db.trash,now=Date.now();
+   const moved=before.filter(m=>ids.has(m.id));
+   db.trash=[...moved.map(m=>({id:uid(),kind:key,data:{...m},deletedAt:now})),...db.trash];
+   db[key]=before.filter(m=>!ids.has(m.id));
+   try{persist();}catch(e){db[key]=before;db.trash=trashBefore;alert('메모를 삭제하지 못했습니다.');return;}
+   selectionMode=false;selectedIds.clear();render();
+ }finally{selectionBusy=false;updateSelection();}
+};
 function makeCard(m){
- const card=document.createElement('article');card.className='standaloneMemoCard card';paint(card,m.color);
- const content=document.createElement('button');content.type='button';content.className='standaloneMemoBody';content.textContent=hiddenMemo(m)?'🔒 잠긴 메모':m.text||'';content.onclick=()=>preview(m.id);
+ const card=document.createElement('article');card.className='standaloneMemoCard card';card.dataset.memoId=m.id;paint(card,m.color);
+ const content=document.createElement('button');content.type='button';content.className='standaloneMemoBody';const excerpt=document.createElement('span');excerpt.className='standaloneMemoExcerpt';excerpt.textContent=hiddenMemo(m)?'🔒 잠긴 메모':m.text||'';content.append(excerpt);content.onclick=()=>preview(m.id);
  const foot=document.createElement('div');foot.className='standaloneMemoFoot';
  const date=document.createElement('span');date.className='meta';date.textContent=fmt(m.created||m.updated);
  const actions=document.createElement('div');actions.className='standaloneMemoCardActions';
  const editButton=document.createElement('button');editButton.type='button';editButton.textContent='수정';editButton.onclick=()=>edit(m.id);
- const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.textContent='삭제';deleteButton.className='standaloneMemoDeleteSmall';deleteButton.onclick=()=>remove(m.id);
- actions.append(editButton,deleteButton);foot.append(date,actions);card.append(content,foot);return card;
+ actions.append(editButton);foot.append(date,actions);card.append(content,foot);card.addEventListener('click',e=>{if(!e.target.closest('button'))preview(m.id);});return card;
 }
 function fit(){
  if(host.classList.contains('hidden'))return;
@@ -62,13 +132,16 @@ function fit(){
 function render(){
  ensure(db);const q=search.value.trim().toLowerCase();
  const rows=[...db[key]].filter(m=>!q||(!hiddenMemo(m)&&String(m.text||'').toLowerCase().includes(q))).sort((a,b)=>(b.created||0)-(a.created||0));
+ visibleRows=rows;
+ const liveIds=new Set(db[key].map(m=>m.id));for(const id of selectedIds)if(!liveIds.has(id))selectedIds.delete(id);
  list.replaceChildren();
  if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=q?'검색 결과가 없습니다.':'아직 작성한 메모가 없습니다.';list.append(e);}
  else{const cols=[document.createElement('div'),document.createElement('div')];cols.forEach(c=>c.className='standaloneMemoColumn');rows.forEach((m,i)=>cols[i%2].append(makeCard(m)));list.append(...cols);}
- requestAnimationFrame(fit);
+ updateSelection();
 }
 window.renderStandaloneMemos=render;
 function save(){
+ if(selectionMode||selectionBusy)return;
  const value=input.value.trim();if(!value)return;
  const now=Date.now(),item={id:uid(),text:value,color:selectedColor,created:now,updated:now};
  ensure(db);db[key].unshift(item);
@@ -107,7 +180,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pageshow',window.refreshStandaloneMemoViewport);
 window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe(host.querySelector('.standaloneMemoComposer'));
-new MutationObserver(()=>{if(!host.classList.contains('hidden'))render();}).observe(host,{attributes:true,attributeFilter:['class']});
+new MutationObserver(records=>{if(!records.some(r=>r.oldValue?.split(/\s+/).includes('hidden')!==host.classList.contains('hidden')))return;if(!host.classList.contains('hidden'))render();else{clearPress();if(!selectionBusy){selectionMode=false;selectedIds.clear();}}}).observe(host,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
+const priorBack=window.handleNativeBack;
+window.handleNativeBack=function(){if(selectionMode&&!host.classList.contains('hidden')&&document.getElementById('modal')?.classList.contains('hidden')){exitSelection();return 'handled';}return typeof priorBack==='function'?priorBack.apply(this,arguments):'exit';};
 const previousRenderAll=renderAll;renderAll=function(){const result=previousRenderAll.apply(this,arguments);if(!host.classList.contains('hidden'))render();return result;};
 const needsMigration=(db.projects||[]).some(p=>p.projectType==='memo');
 migrate(db);if(needsMigration){persist();renderAll();}render();

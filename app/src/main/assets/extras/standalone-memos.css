@@ -23,8 +23,6 @@ body:has(#studioStandaloneMemo:not(.hidden)) header{display:none!important}
 #studioStandaloneMemo .standaloneMemoCardActions{display:flex;gap:4px;margin-left:auto;flex:none}
 #studioStandaloneMemo .standaloneMemoBody:hover{background:none!important}
 #studioStandaloneMemo .standaloneMemoFoot .meta{font-size:9px!important;line-height:1.35;margin:0!important;padding:0!important;min-width:0}
-#studioStandaloneMemo .standaloneMemoDeleteSmall{color:var(--muted)}
-#studioStandaloneMemo .standaloneMemoColored .standaloneMemoDeleteSmall{color:inherit}
 #studioStandaloneMemo .standaloneMemoColored,#modalCard .standaloneMemoColored{background:var(--memo-color)!important;color:var(--memo-ink)!important;border-color:color-mix(in srgb,var(--memo-ink) 28%,var(--memo-color))!important}
 #studioStandaloneMemo .standaloneMemoColored .meta{color:inherit!important;opacity:.92}
 #studioStandaloneMemo .standaloneMemoPalette{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,14px);min-width:0;flex-wrap:wrap;padding:2px 0}
@@ -40,3 +38,18 @@ body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visi
 #modalCard .standaloneMemoDialogActions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;position:sticky;bottom:0;padding:8px 0 2px;background:var(--card);z-index:5}
 #modalCard .standaloneMemoDialogActions button{min-width:0!important;width:100%!important;min-height:40px!important;padding:8px 4px!important;margin:0!important}
 #modalCard #standaloneMemoEdit{min-height:100px!important;height:clamp(100px,calc(var(--visual-viewport-height, 100vh) * .32),220px)!important;max-height:220px!important;resize:none}
+
+/* A note card is an excerpt; the full note remains available in the preview. */
+#studioStandaloneMemo .standaloneMemoExcerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;max-height:9.3em;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:ellipsis}
+#studioStandaloneMemo .standaloneMemoCard{position:relative;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#studioStandaloneMemo .standaloneMemoBody{touch-action:pan-y}
+#studioStandaloneMemo .standaloneMemoSelectionBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px;padding:2px 0 7px;border-bottom:1px solid var(--line)}
+#studioStandaloneMemo .standaloneMemoSelectionBar.hidden{display:none!important}
+#studioStandaloneMemo .standaloneMemoSelectionBar button{min-width:0!important;width:100%!important;min-height:34px!important;padding:6px 4px!important;margin:0!important;font-size:12px!important}
+#studioStandaloneMemo .standaloneMemoSelectionBar button:disabled{opacity:.42}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoCardActions{visibility:hidden;pointer-events:none}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoCard{outline:2px solid transparent;outline-offset:1px}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoCard.standaloneMemoSelected{outline-color:var(--ink)!important;box-shadow:0 0 0 1px var(--bg),0 0 0 3px var(--ink)!important}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoInputRow,#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoPalette{opacity:.65;pointer-events:none}
+#studioStandaloneMemo.standaloneMemoSelecting{padding-bottom:calc(var(--memo-composer-height,190px) + 24px)!important}
+#modalCard .standaloneMemoPreviewText{max-height:none;overflow:visible;user-select:text;-webkit-user-select:text}
