@@ -6,15 +6,37 @@
 #standaloneMemoList{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
 #standaloneMemoList>.empty{grid-column:1/-1}
 .standaloneMemoColumn{display:flex;flex-direction:column;gap:10px;min-width:0}
-#studioStandaloneMemo .standaloneMemoCard{padding:12px;min-width:0;margin:0;display:flex;flex-direction:column;gap:10px}
-#studioStandaloneMemo .standaloneMemoBody{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;text-align:left;font:inherit;line-height:1.55;color:inherit;background:none;border:0;box-shadow:none;padding:0;min-height:35px;min-width:0;width:100%}
-.standaloneMemoFoot{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#studioStandaloneMemo .standaloneMemoCard{padding:12px 12px 8px!important;min-width:0;min-height:0!important;height:auto!important;margin:0;display:flex;flex-direction:column;gap:6px}
+#studioStandaloneMemo .standaloneMemoBody{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;text-align:left;font:inherit;line-height:1.55;color:inherit;background:none;border:0;box-shadow:none;padding:0;min-height:0!important;height:auto!important;min-width:0;width:100%;display:block!important;margin:0!important}
+.standaloneMemoFoot{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:2px 0 0!important;padding:0!important;min-height:0!important}
 .standaloneMemoFoot .meta{font-size:10px;overflow-wrap:anywhere}
-#studioStandaloneMemo .standaloneMemoFoot button{background:none;box-shadow:none;border:0;padding:3px 5px;min-width:28px}
-#studioStandaloneMemo .standaloneMemoComposer{position:fixed;z-index:205;bottom:var(--memo-bottom,76px);left:0;right:0;display:flex;align-items:flex-end;gap:8px;padding:10px max(14px,calc((100vw - 820px)/2));background:var(--card);border-top:1px solid var(--line);box-sizing:border-box}
+#studioStandaloneMemo .standaloneMemoFoot button{background:transparent!important;color:inherit;box-shadow:none!important;border:1px solid currentColor;padding:3px 6px!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;font-size:10px!important;line-height:1.3!important;border-radius:6px!important}
+#studioStandaloneMemo .standaloneMemoComposer{position:fixed;z-index:205;bottom:var(--memo-bottom,76px);left:0;right:0;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:8px max(14px,calc((100vw - 820px)/2)) 26px;background:var(--card);border-top:1px solid var(--line);box-sizing:border-box}
 #studioStandaloneMemo.hidden .standaloneMemoComposer{display:none!important}
 #standaloneMemoInput{flex:1;min-width:0;min-height:44px;max-height:144px;resize:vertical;margin:0;font:inherit}
 #standaloneMemoSave{flex:none;min-height:44px;margin:0}
 #studioBottomNav [data-studio-nav="memo"] .studioNavIcon:before{content:''!important;display:block!important;width:23px;height:23px;background:currentColor;mask:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="black" d="M5 2h14a2 2 0 0 1 2 2v12l-6 6H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h10V7zm0 4v2h10v-2zm0 4v2h6v-2zm8 1v4l4-4z"/%3E%3C/svg%3E') center/contain no-repeat;-webkit-mask:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="black" d="M5 2h14a2 2 0 0 1 2 2v12l-6 6H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h10V7zm0 4v2h10v-2zm0 4v2h6v-2zm8 1v4l4-4z"/%3E%3C/svg%3E') center/contain no-repeat}
 body:has(#studioStandaloneMemo:not(.hidden)) header{display:none!important}
 #projectHome{scroll-margin-top:12px}
+
+/* Compact note cards and a theme-aware palette. */
+#studioStandaloneMemo .standaloneMemoCardActions{display:flex;gap:4px;margin-left:auto;flex:none}
+#studioStandaloneMemo .standaloneMemoBody:hover{background:none!important}
+#studioStandaloneMemo .standaloneMemoFoot .meta{font-size:9px!important;line-height:1.35;margin:0!important;padding:0!important;min-width:0}
+#studioStandaloneMemo .standaloneMemoDeleteSmall{color:var(--muted)}
+#studioStandaloneMemo .standaloneMemoColored .standaloneMemoDeleteSmall{color:inherit}
+#studioStandaloneMemo .standaloneMemoColored,#modalCard .standaloneMemoColored{background:var(--memo-color)!important;color:var(--memo-ink)!important;border-color:color-mix(in srgb,var(--memo-ink) 28%,var(--memo-color))!important}
+#studioStandaloneMemo .standaloneMemoColored .meta{color:inherit!important;opacity:.92}
+#studioStandaloneMemo .standaloneMemoPalette{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,14px);min-width:0;flex-wrap:wrap;padding:2px 0}
+#studioStandaloneMemo .standaloneMemoSwatch{background:var(--swatch)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:50%!important;width:23px!important;height:23px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:2px!important;flex:0 0 23px}
+#studioStandaloneMemo .standaloneMemoSwatch[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+#studioStandaloneMemo .standaloneMemoInputRow{display:flex;align-items:flex-end;gap:8px;min-width:0}
+#studioStandaloneMemo #standaloneMemoInput{resize:none}
+body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visibility:hidden!important;pointer-events:none!important}
+#modalCard .standaloneMemoDialog{gap:10px!important;min-width:0}
+#modalCard .standaloneMemoDialog h2{margin:0}
+#modalCard .standaloneMemoPreviewText{white-space:pre-wrap;overflow-wrap:anywhere;min-height:42px;line-height:1.65;padding:14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+#modalCard .standaloneMemoPreviewDate{font-size:11px;text-align:right}
+#modalCard .standaloneMemoDialogActions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;position:sticky;bottom:0;padding:8px 0 2px;background:var(--card);z-index:5}
+#modalCard .standaloneMemoDialogActions button{min-width:0!important;width:100%!important;min-height:40px!important;padding:8px 4px!important;margin:0!important}
+#modalCard #standaloneMemoEdit{min-height:100px!important;height:clamp(100px,calc(var(--visual-viewport-height, 100vh) * .32),220px)!important;max-height:220px!important;resize:none}

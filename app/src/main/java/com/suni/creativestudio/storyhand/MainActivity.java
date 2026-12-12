@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private boolean activityResumed = false;
     private boolean rendererRecoveryPending = false;
+    private int surfaceRefreshGeneration = 0;
     private final Object printHtmlLock = new Object();
     private WebView activePdfWebView;
     private StringBuilder pendingPrintHtml = null;
@@ -140,6 +141,8 @@ public class MainActivity extends Activity {
         // adding padding inside the webpage. This prevents the app header from
         // being drawn underneath the status bar on edge-to-edge devices.
         FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2")));
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
         // Keep the WebView hidden until its first page is ready. This prevents the native
@@ -376,6 +379,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         activityResumed = false;
+        ++surfaceRefreshGeneration;
         if (webView != null) webView.onPause();
         // Native background playback is owned by MusicPlaybackService.
     }
@@ -400,24 +404,35 @@ public class MainActivity extends Activity {
     private void refreshWebViewSurface() {
         final WebView view = webView;
         if (view == null || !activityResumed || isFinishing() || isDestroyed()) return;
-        view.post(() -> {
-            if (view != webView || !activityResumed || isFinishing() || isDestroyed()) return;
+        final int generation = ++surfaceRefreshGeneration;
+        Runnable redraw = () -> {
+            if (generation != surfaceRefreshGeneration || view != webView ||
+                    !activityResumed || isFinishing() || isDestroyed()) return;
             if (splashView == null) {
                 view.animate().cancel();
                 view.setAlpha(1f);
                 view.setScaleX(1f);
                 view.setScaleY(1f);
             }
+            view.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
             view.requestLayout();
+            view.invalidate();
             view.postInvalidateOnAnimation();
-            if (android.os.Build.VERSION.SDK_INT >= 23) {
-                view.postVisualStateCallback(SystemClock.uptimeMillis(), new WebView.VisualStateCallback() {
-                    @Override public void onComplete(long requestId) {
-                        if (view == webView && activityResumed) view.postInvalidateOnAnimation();
+            if (view.getParent() instanceof View) ((View) view.getParent()).invalidate();
+            view.evaluateJavascript("(function(){try{window.syncVisualViewport&&window.syncVisualViewport();window.refreshStandaloneMemoViewport&&window.refreshStandaloneMemoViewport();}catch(e){}})()", null);
+        };
+        view.post(redraw);
+        view.postDelayed(redraw, 120L);
+        view.postDelayed(redraw, 350L);
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            view.postVisualStateCallback(SystemClock.uptimeMillis(), new WebView.VisualStateCallback() {
+                @Override public void onComplete(long requestId) {
+                    if (generation == surfaceRefreshGeneration && view == webView && activityResumed) {
+                        view.postInvalidateOnAnimation();
                     }
-                });
-            }
-        });
+                }
+            });
+        }
     }
 
     @Override
@@ -2048,7 +2063,12 @@ public class MainActivity extends Activity {
                     .edit().putBoolean("dark_mode", darkMode).apply();
             runOnUiThread(() -> {
                 int color = Color.parseColor(darkMode ? "#17171B" : "#F5F4F2");
-                if (webView != null) webView.setBackgroundColor(Color.parseColor(darkMode ? "#151519" : "#F5F4F2"));
+                if (webView != null) {
+                    int pageColor = Color.parseColor(darkMode ? "#151519" : "#F5F4F2");
+                    webView.setBackgroundColor(pageColor);
+                    if (webView.getParent() instanceof View) ((View) webView.getParent()).setBackgroundColor(pageColor);
+                    getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(pageColor));
+                }
                 getWindow().setStatusBarColor(color);
                 getWindow().setNavigationBarColor(color);
                 int flags = getWindow().getDecorView().getSystemUiVisibility();
