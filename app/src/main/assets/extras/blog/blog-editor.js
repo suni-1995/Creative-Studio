@@ -10,6 +10,36 @@
  function mount(host,p,opts){
  host.innerHTML=`<input id="blogTitle" placeholder="제목" value="${esc(p.title||'')}"><select id="blogCategory">${opts}</select><input id="blogTags" placeholder="태그 (쉼표 구분)" value="${esc(p.tags||'')}"><div class="blogTools"><button data-cmd="bold" title="굵게" aria-label="굵게"><b>B</b></button><button data-cmd="italic" title="기울임" aria-label="기울임"><i>I</i></button><button data-cmd="underline" title="밑줄" aria-label="밑줄"><u>U</u></button><select id="blogSize" aria-label="글자 크기"><option value="">Aa</option>${[2,3,4,5,6].map(n=>`<option value="${n}">${n}</option>`).join('')}</select><label class="blogColorDot" title="글자색" style="--ink:#222222"><input id="blogColor" type="color" value="#222222" aria-label="글자색"></label><button data-cmd="justifyLeft" title="왼쪽" aria-label="왼쪽">${icon('left')}</button><button data-cmd="justifyCenter" title="중앙" aria-label="중앙">${icon('center')}</button><button data-cmd="justifyRight" title="오른쪽" aria-label="오른쪽">${icon('right')}</button><button data-cmd="formatBlock" data-value="blockquote" title="인용" aria-label="인용">${icon('quote')}</button><button data-cmd="insertHorizontalRule" title="구분선" aria-label="구분선">${icon('line')}</button><button id="blogAddImage" title="이미지" aria-label="이미지">${icon('image')}</button><input id="blogImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/avif" hidden><button id="blogImageUp" title="이미지 ↑" aria-label="이미지 ↑">${icon('up')}</button><button id="blogImageDown" title="이미지 ↓" aria-label="이미지 ↓">${icon('down')}</button><button id="blogImageRemove" title="이미지 삭제" aria-label="이미지 삭제">${icon('trash')}</button></div><div id="blogBody" class="blogBody" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="내용을 작성하세요">${clean(p.html)}</div><small id="blogSaveStatus"></small>`;
  const $=s=>host.querySelector(s),body=$('#blogBody');let range=null,selected=null,disposed=false;
+ // The blog body grows with its text; #blogRoot is the actual scroll container.
+ const scrollRoot=host.closest('#blogRoot'),viewport=window.visualViewport;
+ let caretFrame=0,caretTimer=0;
+ function revealCaret(){
+ if(disposed||!scrollRoot||!body.isConnected||document.activeElement!==body||scrollRoot.hidden||scrollRoot.classList.contains('blogMusicAway'))return;
+ const s=getSelection();if(!s?.rangeCount||!body.contains(s.focusNode))return;
+ const r=document.createRange();r.setStart(s.focusNode,s.focusOffset);r.collapse(true);
+ let rect=r.getBoundingClientRect();
+ if(!rect.height&&s.focusNode.nodeType===1){
+ const node=s.focusNode.childNodes[s.focusOffset]||s.focusNode.childNodes[s.focusOffset-1];
+ if(node?.nodeType===1)rect=node.getBoundingClientRect();
+ }
+ if(!rect.height)return;
+ const bounds=scrollRoot.getBoundingClientRect(),top=viewport?.offsetTop||0,bottom=top+(viewport?.height||window.innerHeight);
+ const nav=scrollRoot.querySelector('.blogNav')?.getBoundingClientRect(),header=scrollRoot.querySelector('.blogHeader')?.getBoundingClientRect();
+ const overlap=Math.max(0,bounds.bottom-bottom);
+ scrollRoot.style.setProperty('padding-bottom','calc(88px + env(safe-area-inset-bottom,0px) + '+Math.ceil(overlap)+'px)');
+ const lower=Math.min(bottom,bounds.bottom,nav&&nav.top>=top&&nav.top<bottom?nav.top:bottom)-16;
+ const upper=Math.max(top,bounds.top,header?.bottom||0)+8;
+ if(lower<=upper)return;
+ if(rect.bottom>lower)scrollRoot.scrollTop+=rect.bottom-lower;
+ else if(rect.top<upper)scrollRoot.scrollTop+=rect.top-upper;
+ }
+ function scheduleCaret(){if(disposed)return;cancelAnimationFrame(caretFrame);caretFrame=requestAnimationFrame(revealCaret);clearTimeout(caretTimer);caretTimer=setTimeout(revealCaret,180)}
+ function resetCaret(){cancelAnimationFrame(caretFrame);clearTimeout(caretTimer);scrollRoot?.style.removeProperty('padding-bottom')}
+ for(const event of ['input','keyup','focus','compositionend','pointerup'])body.addEventListener(event,scheduleCaret);
+ body.addEventListener('blur',resetCaret);
+ document.addEventListener('selectionchange',scheduleCaret);
+ viewport?.addEventListener('resize',scheduleCaret);
+ window.addEventListener('resize',scheduleCaret);
  const remember=()=>{const s=getSelection();if(s?.rangeCount&&body.contains(s.getRangeAt(0).commonAncestorContainer))range=s.getRangeAt(0).cloneRange()};
  const restore=()=>{body.focus();const s=getSelection();if(range&&body.contains(range.commonAncestorContainer)){s.removeAllRanges();s.addRange(range)}else{s.selectAllChildren(body);s.collapseToEnd()}};
  const read=()=>({title:$('#blogTitle').value,category:$('#blogCategory').value,tags:$('#blogTags').value,html:clean(body.innerHTML)});
@@ -38,7 +68,7 @@
  selected.scrollIntoView({block:'nearest'});changed();
  }
  for(const id of ['blogImageUp','blogImageDown','blogImageRemove'])$('#'+id).onmousedown=e=>e.preventDefault();$('#blogImageUp').onclick=()=>move(-1);$('#blogImageDown').onclick=()=>move(1);$('#blogImageRemove').onclick=()=>{if(selected){selected.remove();selected=null;changed()}else alert('본문 이미지를 먼저 선택해 주세요.')};
- hydrate(body);return{read,dispose(){disposed=true}};
+ hydrate(body);return{read,dispose(){disposed=true;resetCaret();document.removeEventListener('selectionchange',scheduleCaret);viewport?.removeEventListener('resize',scheduleCaret);window.removeEventListener('resize',scheduleCaret)}};
  }
  window.BlogEditor={clean,files,plain,hydrate,mount,validImage,template};
 })();

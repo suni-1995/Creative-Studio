@@ -74,6 +74,8 @@ public class MainActivity extends Activity {
     private static final int REQ_DELETE_DEVICE_MUSIC = 1008;
     private boolean deviceMusicDeletionPending = false;
     private WebView webView;
+    private boolean activityResumed = false;
+    private boolean rendererRecoveryPending = false;
     private final Object printHtmlLock = new Object();
     private WebView activePdfWebView;
     private StringBuilder pendingPrintHtml = null;
@@ -139,6 +141,7 @@ public class MainActivity extends Activity {
         // being drawn underneath the status bar on edge-to-edge devices.
         FrameLayout root = new FrameLayout(this);
         webView = new WebView(this);
+        webView.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
         // Keep the WebView hidden until its first page is ready. This prevents the native
         // window/WebView background from flashing between launch and the splash screen.
         webView.setAlpha(0f);
@@ -221,6 +224,26 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                if (view != webView) return false;
+                // A terminated renderer cannot be reused. Keep the same local origin and
+                // persisted data by recreating the Activity only in this exceptional case.
+                rendererRecoveryPending = true;
+                webView = null;
+                view.animate().cancel();
+                if (view.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) view.getParent()).removeView(view);
+                }
+                view.destroy();
+                if (activityResumed && !isFinishing() && !isDestroyed()) {
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        if (rendererRecoveryPending && activityResumed && !isFinishing() && !isDestroyed()) recreate();
+                    });
+                }
+                return true;
+            }
+
+            @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                 // index.html is loaded under https://creative.local so existing WebView
                 // localStorage keeps the same origin. Serve bundled fonts for that
@@ -260,6 +283,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                if (view != webView || isDestroyed()) return;
                 // Load the optional menu only after the main document has finished.
                 // Never block or rewrite the original startup HTML.
                 if (url != null && url.startsWith("https://creative.local/")) {
@@ -279,6 +303,7 @@ public class MainActivity extends Activity {
                 long elapsed = SystemClock.elapsedRealtime() - splashStartedAt;
                 long delay = Math.max(0L, 1400L - elapsed);
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    if (view != webView || isFinishing() || isDestroyed()) return;
                     if (splashView != null && splashView.getParent() != null) {
                         final View fadingSplash = splashView;
                         // WebView has stayed hidden behind the splash since creation.
@@ -350,15 +375,55 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        // Background playback is handled by MusicPlaybackService. Do not pause here.
+        activityResumed = false;
+        if (webView != null) webView.onPause();
+        // Native background playback is owned by MusicPlaybackService.
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        activityResumed = true;
+        if (rendererRecoveryPending) {
+            if (!isFinishing() && !isDestroyed()) recreate();
+            return;
+        }
+        if (webView != null) {
+            webView.onResume();
+            refreshWebViewSurface();
+        }
         evalJs("window.syncNativeMusicState&&window.syncNativeMusicState()");
         openPendingAlarmProject();
         if (android.os.Build.VERSION.SDK_INT >= 31) ProjectAlarm.restore(this);
+    }
+
+    private void refreshWebViewSurface() {
+        final WebView view = webView;
+        if (view == null || !activityResumed || isFinishing() || isDestroyed()) return;
+        view.post(() -> {
+            if (view != webView || !activityResumed || isFinishing() || isDestroyed()) return;
+            if (splashView == null) {
+                view.animate().cancel();
+                view.setAlpha(1f);
+                view.setScaleX(1f);
+                view.setScaleY(1f);
+            }
+            view.requestLayout();
+            view.postInvalidateOnAnimation();
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                view.postVisualStateCallback(SystemClock.uptimeMillis(), new WebView.VisualStateCallback() {
+                    @Override public void onComplete(long requestId) {
+                        if (view == webView && activityResumed) view.postInvalidateOnAnimation();
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) refreshWebViewSurface();
     }
 
     @Override
@@ -612,6 +677,7 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (webView == null) return;
         webView.evaluateJavascript("(window.handleNativeBack?window.handleNativeBack():'exit')", value -> {
             if (value == null || value.contains("exit")) {
                 showExitConfirmation();
@@ -820,7 +886,9 @@ public class MainActivity extends Activity {
     }
 
     private void evalJs(String script) {
-        runOnUiThread(() -> webView.evaluateJavascript(script, null));
+        runOnUiThread(() -> {
+            if (webView != null && !isDestroyed()) webView.evaluateJavascript(script, null);
+        });
     }
 
     private void prepareZipRestore(Uri uri, boolean blog) {
@@ -1980,6 +2048,7 @@ public class MainActivity extends Activity {
                     .edit().putBoolean("dark_mode", darkMode).apply();
             runOnUiThread(() -> {
                 int color = Color.parseColor(darkMode ? "#17171B" : "#F5F4F2");
+                if (webView != null) webView.setBackgroundColor(Color.parseColor(darkMode ? "#151519" : "#F5F4F2"));
                 getWindow().setStatusBarColor(color);
                 getWindow().setNavigationBarColor(color);
                 int flags = getWindow().getDecorView().getSystemUiVisibility();

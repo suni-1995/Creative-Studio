@@ -2034,12 +2034,11 @@ function resetProjectSubtabState(p){
 const __openProjectFix22Isolation=openProject;
 openProject=function(id){
   const p=projectById(id);
-  // 모션 래퍼가 실제 프로젝트 전환을 약간 늦게 실행하므로 앞/뒤 두 번 안전하게 정리합니다.
+  // Project navigation is synchronous at this layer. Never reset a newly selected tab later.
   if(p)ensureProjectShellForType(p);
-  __openProjectFix22Isolation(id);
-  const finish=()=>{const now=projectById(id);if(now&&currentProjectId===id)resetProjectSubtabState(now)};
-  setTimeout(finish,210);
-  setTimeout(finish,380);
+  const result=__openProjectFix22Isolation(id);
+  if(p&&currentProjectId===id)resetProjectSubtabState(p);
+  return result;
 };
 
 
@@ -4262,7 +4261,7 @@ body.bulkSelecting .quickMemoCard.bulkSelected .quickMemoFoot{margin-left:40px!i
   const __cwEmptyTrash=window.emptyTrash;window.emptyTrash=async function(){const ids=[];for(const t of(db.trash||[])){if(t?.kind==='creativeWorks')ids.push(...(t.data?.imageIds||[]));if(t?.kind==='project')for(const x of(t.data?.items?.creativeWorks||[]))ids.push(...(x.imageIds||[]))}await __cwEmptyTrash();for(const fid of ids)await delFile(fid)};
 
   /* 최초 배치 및 fanwork 진입 시 정렬 */
-  const __cwOpenProject=window.openProject;window.openProject=async function(id){ensureCreativeWorkUi();const r=await __cwOpenProject(id);const p=db.projects.find(x=>x.id===id);document.getElementById('fix27CreativeWorksTab')?.classList.toggle('hidden',p?.projectType!==FAN);return r};
+  const __cwOpenProject=window.openProject;window.openProject=async function(id){ensureCreativeWorkUi();const r=await __cwOpenProject(id);if(currentProjectId!==id)return r;const p=db.projects.find(x=>x.id===id);document.getElementById('fix27CreativeWorksTab')?.classList.toggle('hidden',p?.projectType!==FAN);return r};
 })();
 </script>
 
@@ -6008,13 +6007,16 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
     return r;
   };
 
+  let projectOpenVersion=0;
   const __openProjectPrivacyBase=openProject;
   openProject=async function(id){
     const p=db.projects.find(x=>x.id===id);if(!p)return;
+    const version=++projectOpenVersion;
     if(p.lockEnabled&&!unlockedProjects.has(id)){
-      const ok=await requestProjectPin(p,'프로젝트 열기');if(!ok)return;
+      const ok=await requestProjectPin(p,'프로젝트 열기');if(!ok||version!==projectOpenVersion)return;
       unlockedProjects.add(id);
     }
+    if(version!==projectOpenVersion)return;
     const r=__openProjectPrivacyBase(id);
     document.getElementById('secretProjectInsideEdit')?.remove();
     if(p.secretMode){
@@ -6029,7 +6031,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
     return r;
   };
   const __closeProjectPrivacyBase=closeProject;
-  closeProject=function(){const id=currentProjectId;document.getElementById('secretProjectInsideEdit')?.remove();const r=__closeProjectPrivacyBase();if(id)unlockedProjects.delete(id);updateTrashScopeUi();return r};
+  closeProject=function(){++projectOpenVersion;const id=currentProjectId;document.getElementById('secretProjectInsideEdit')?.remove();const r=__closeProjectPrivacyBase();if(id)unlockedProjects.delete(id);updateTrashScopeUi();return r};
 
   // 시크릿 프로젝트는 목록에서 제목을 포함한 프로젝트 기본 내용을 모두 숨깁니다.
   renderProjects=async function(){
@@ -8437,7 +8439,7 @@ html[data-mode="dark"] .memoProjectCard .projectActions .memoCountInline{backgro
   };
 
   const _openProject=openProject;
-  openProject=async function(id){const r=await _openProject(id),p=(db.projects||[]).find(x=>x.id===id);if(p?.projectType===FAN){installFilters();decorateAll()}return r};
+  openProject=async function(id){const r=await _openProject(id),p=(db.projects||[]).find(x=>x.id===id);if(currentProjectId===id&&p?.projectType===FAN){installFilters();decorateAll()}return r};
 
   function addSourceField(obj,anchorId){if(!isFan()||document.getElementById('fanworkSource'))return;const a=document.getElementById(anchorId);if(!a)return;const w=document.createElement('label');w.className='fanworkSourceField';const v=obj?.fanSource||'fan';w.innerHTML=`<span>출처</span><select id="fanworkSource"><option value="original" ${v==='original'?'selected':''}>원작</option><option value="fan" ${v==='fan'?'selected':''}>2차 창작</option><option value="mixed" ${v==='mixed'?'selected':''}>혼합</option></select>`;(a.closest('.row')||a).insertAdjacentElement('afterend',w);try{syncAppSelect(document.getElementById('fanworkSource'))}catch(_){ }}
 
@@ -10056,7 +10058,9 @@ body.bulkSelecting #creativeWorksList .item.bulkSelected .snippet{margin-left:0!
   }
 
   /* 카드의 별 버튼을 완전히 없앤 최종 프로젝트 렌더러 */
+  let projectListRenderVersion=0;
   window.renderProjects=async function(){
+    const version=++projectListRenderVersion;
     const {all,ordered,favCount,normalCount}=orderedProjects();
     const shown=ordered.slice(0,limits.projects),blocks=[];
     let dividerInserted=false;
@@ -10079,6 +10083,8 @@ body.bulkSelecting #creativeWorksList .item.bulkSelected .snippet{margin-left:0!
       }
       blocks.push(`<div class="card projectCard${stateCls}" data-project-id="${p.id}" style="--pcolor:${p.color||'#7b61a8'}" onclick="openProject('${p.id}')">${coverHtml(cover)}${lockHtml(p)}<div class="projectHead ${cover?'hasCover':''}">${cover?`<img class="projectCover" src="${cover}" alt="">`:''}<div class="projectTitleWrap"><h3>${esc(p.name)}</h3><div class="meta">${fmt(p.updated||p.created)}</div></div><span class="typeBadge">${projectTypeLabel(p.projectType)}</span></div><div class="projectDesc">${esc(p.desc||'설명 없음')}</div>${expandedProjectStatsHtml(p)}${actionHtml(p,false)}</div>`);
     }
+    // A slower cover lookup must not overwrite a more recent list render.
+    if(version!==projectListRenderVersion)return;
     const host=document.getElementById('projectList');
     if(host){
       host.innerHTML=blocks.length?blocks.join(''):'<div class="empty">새 프로젝트를 만들어 보세요.</div>';
@@ -10942,9 +10948,9 @@ body.bulkSelecting #serialsList .item.bulkSelected > .itemBody .snippet{
 (()=>{
   let resumeTimer=0;
   function refreshProjectList(){
-    if(currentProjectId)return;
     clearTimeout(resumeTimer);
-    resumeTimer=setTimeout(()=>{try{window.renderProjects?.()}catch(e){console.error('project list resume render failed',e)}},80);
+    if(currentProjectId)return;
+    resumeTimer=setTimeout(()=>{if(currentProjectId||document.visibilityState==='hidden')return;Promise.resolve().then(()=>window.renderProjects?.()).catch(e=>console.error('project list resume render failed',e))},80);
   }
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshProjectList()});
   window.addEventListener('pageshow',refreshProjectList);
