@@ -62,3 +62,15 @@ body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visi
 #modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>.standaloneMemoPreviewDate{flex:0 0 auto}
 #modalCard .standaloneMemoDialog>.standaloneMemoPreviewText{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>.standaloneMemoDialogActions{flex:0 0 auto;position:static!important;bottom:auto!important;z-index:auto;background:var(--card)!important;padding:0!important}
+
+/* Light mode uses pastel variants without changing the saved color identifier. */
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoColored,
+html[data-mode="light"] #modalCard .standaloneMemoColored{
+ background:var(--memo-light-color,var(--memo-color))!important;
+ color:#292630!important;
+ border-color:color-mix(in srgb,#292630 20%,var(--memo-light-color,var(--memo-color)))!important
+}
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch{
+ background:var(--swatch-light,var(--swatch))!important;
+ border-color:color-mix(in srgb,#292630 22%,var(--swatch-light,var(--swatch)))!important
+}

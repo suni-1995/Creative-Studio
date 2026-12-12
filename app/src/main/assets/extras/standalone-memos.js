@@ -37,12 +37,13 @@ function memoColors(value){
  const lum=rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
  return {bg:hex,ink:lum>0.179?'#000000':'#ffffff'};
 }
-function paint(el,value){const c=memoColors(value);if(c){el.classList.add('standaloneMemoColored');el.style.setProperty('--memo-color',c.bg);el.style.setProperty('--memo-ink',c.ink);}}
+const lightMemoColors={'#a84b54':'#f6cbd0','#b56836':'#f9d9bc','#e2c46c':'#fff0b3','#638e69':'#cde8cd','#5988b8':'#cfe4fa','#414b89':'#d6daf5','#8c6bb1':'#e6d5f5','#25252b':'#d7d7df'};
+function paint(el,value){const c=memoColors(value);if(c){el.classList.add('standaloneMemoColored');el.style.setProperty('--memo-color',c.bg);el.style.setProperty('--memo-ink',c.ink);el.style.setProperty('--memo-light-color',lightMemoColors[value]||c.bg);}}
 host.innerHTML='<div class="standaloneMemoHeader"><h2>메모</h2><input id="standaloneMemoSearch" type="search" placeholder="메모 검색..." aria-label="메모 검색"></div><div id="standaloneMemoList"></div><div class="standaloneMemoComposer"><div class="standaloneMemoSelectionBar hidden" id="standaloneMemoSelectionBar"><button type="button" id="standaloneMemoSelectionClose">닫기</button><button type="button" id="standaloneMemoSelectAll">모두선택</button><button type="button" class="danger" id="standaloneMemoDeleteSelected">전체삭제</button></div><div id="standaloneMemoPalette" class="standaloneMemoPalette" role="group" aria-label="메모 색상"></div><div class="standaloneMemoInputRow"><textarea id="standaloneMemoInput" rows="2" placeholder="간단한 메모를 작성하세요..." aria-label="메모 내용"></textarea><button type="button" class="primary" id="standaloneMemoSave">저장</button></div></div>';
 const list=host.querySelector('#standaloneMemoList'),search=host.querySelector('#standaloneMemoSearch'),input=host.querySelector('#standaloneMemoInput');
 const paletteHost=host.querySelector('#standaloneMemoPalette');
 for(const [value,label,swatch] of palette){
- const b=document.createElement('button');b.type='button';b.className='standaloneMemoSwatch';b.style.setProperty('--swatch',swatch);b.dataset.color=value;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(value===selectedColor));b.title=label;
+ const b=document.createElement('button');b.type='button';b.className='standaloneMemoSwatch';b.style.setProperty('--swatch',swatch);b.style.setProperty('--swatch-light',lightMemoColors[value]||'#e4e1e8');b.dataset.color=value;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(value===selectedColor));b.title=label;
  b.onclick=()=>{selectedColor=value;for(const item of paletteHost.children)item.setAttribute('aria-pressed',String(item.dataset.color===value));};paletteHost.append(b);
 }
 const selectionBar=host.querySelector('#standaloneMemoSelectionBar');
