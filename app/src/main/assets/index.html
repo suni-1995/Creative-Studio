@@ -11578,7 +11578,8 @@ function renderMore(){const mode=document.documentElement.dataset.mode==='dark'?
   const moreHost=typeof more!=='undefined'?more:null;
   if(moreHost){new MutationObserver(clean).observe(moreHost,{childList:true,subtree:true});clean();}
 })();
-function switchTo(page){if(page==='create'){openCreate();return}if(page==='projects'&&!currentProjectId)page='home';if(currentProjectId&&!['projects','music','backup'].includes(page)&&typeof closeProject==='function')closeProject();active=page;for(const sec of document.querySelectorAll('.tabsec'))sec.classList.add('hidden');const target={home:home,memo:memo,projects:projectSection,music:document.getElementById('music'),more:more,backup:document.getElementById('backupTrash')}[page];target?.classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===(page==='backup'?'backupTrash':page)));nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.studioNav===(page==='backup'?'more':page)));document.body.classList.toggle('studioDetail',!!currentProjectId&&page==='projects');if(page==='home'){projectSection.classList.remove('hidden');document.getElementById('projectHome')?.classList.remove('hidden');document.getElementById('projectView')?.classList.add('hidden');renderProjects();}if(page==='memo')window.renderStandaloneMemos?.();if(page==='more')renderMore();if(page==='music'&&typeof refreshMusicLibrary==='function')refreshMusicLibrary(false);window.scrollTo(0,0)}
+function switchTo(page){if(page==='create'){openCreate();return}if(page==='projects'&&!currentProjectId)page='home';if(currentProjectId&&!['projects','memo','music','backup'].includes(page)&&typeof closeProject==='function')closeProject();active=page;for(const sec of document.querySelectorAll('.tabsec'))sec.classList.add('hidden');const target={home:home,memo:memo,projects:projectSection,music:document.getElementById('music'),more:more,backup:document.getElementById('backupTrash')}[page];target?.classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===(page==='backup'?'backupTrash':page)));nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.studioNav===(page==='backup'?'more':page)));document.body.classList.toggle('studioDetail',!!currentProjectId&&page==='projects');if(page==='home'){projectSection.classList.remove('hidden');document.getElementById('projectHome')?.classList.remove('hidden');document.getElementById('projectView')?.classList.add('hidden');renderProjects();}if(page==='memo')window.renderStandaloneMemos?.();if(page==='more')renderMore();if(page==='music'&&typeof refreshMusicLibrary==='function')refreshMusicLibrary(false);window.studioSyncProjectNav?.();nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.studioNav===(page==='backup'?'more':page==='projects'&&currentProjectId?'home':page)));window.scrollTo(0,0)}
+window.studioSwitchPage=switchTo;
 function openCreate(){if(currentProjectId&&active==='projects'){const items=[...document.querySelectorAll('#projectView .subtabs button:not(.hidden)')].filter(b=>b.dataset.subtab!=='recent');if(items.length){openModal(`<div class="stack"><h2>새 항목 만들기</h2>${items.map(b=>`<button type="button" data-studio-create="${safe(b.dataset.subtab)}">${safe(b.textContent)}</button>`).join('')}<button onclick="closeModal()">취소</button></div>`);return}}newProject()}
 // Workspace hosts are temporarily placed in the hub without cloning their live controls.
 const workspaceHosts={quickMemos:'projectQuickMemos',ledger:'projectQuickMemos',memo:'projectQuickMemos',sns:'projectRecent',diary:'projectCalendar'};
@@ -11637,7 +11638,7 @@ async function renderHub(){
 }
 
 function prepareHub(){const view=document.getElementById('projectView');if(!view||!currentProjectId)return;let box=document.getElementById('studioHub');if(!box){box=document.createElement('div');box.id='studioHub';view.querySelector('.hero')?.insertAdjacentElement('afterend',box)}hubTab='overview';view.classList.add('studioHubLanding');document.body.classList.add('studioDetail');renderHub()}
-const origOpen=window.openProject,origClose=window.closeProject;if(typeof origOpen==='function')window.openProject=async function(...args){const requestedId=args[0];const result=await origOpen.apply(this,args);if(!requestedId||currentProjectId!==requestedId)return result;restoreWorkspaceHost();quickMemoExpanded=false;switchTo('projects');prepareHub();return result};if(typeof origClose==='function')window.closeProject=function(...args){restoreWorkspaceHost();const result=origClose.apply(this,args);document.getElementById('projectView')?.classList.remove('studioHubLanding');document.body.classList.remove('studioDetail');if(active==='projects')switchTo('home');return result};
+const origOpen=window.openProject,origClose=window.closeProject;if(typeof origOpen==='function')window.openProject=async function(...args){const requestedId=args[0];const result=await origOpen.apply(this,args);if(!requestedId||currentProjectId!==requestedId)return result;restoreWorkspaceHost();quickMemoExpanded=false;switchTo('projects');prepareHub();return result};if(typeof origClose==='function')window.closeProject=function(...args){restoreWorkspaceHost();const result=origClose.apply(this,args);document.getElementById('projectView')?.classList.remove('studioHubLanding');document.body.classList.remove('studioDetail');if(active==='projects'||active==='memo')switchTo('home');return result};
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-studio-nav]');if(b)switchTo(b.dataset.studioNav)});
 wrap.addEventListener('click',e=>{const modeButton=e.target.closest('[data-studio-mode]');if(modeButton){setMode(modeButton.dataset.studioMode);renderMore();return}const fontButton=e.target.closest('[data-studio-font]');if(fontButton){applyAppFont(fontButton.dataset.studioFont);renderMore();return}const quickToggle=e.target.closest('[data-studio-quick-toggle]');if(quickToggle){quickMemoExpanded=!quickMemoExpanded;updateQuickMemoExpansion();return}const go=e.target.closest('[data-studio-go]');if(go){if(go.dataset.studioGo==='projects'&&!currentProjectId){document.getElementById('projectHome')?.scrollIntoView({behavior:'smooth',block:'start'});}else switchTo(go.dataset.studioGo);return}const project=e.target.closest('[data-studio-project]');if(project){openProject(project.dataset.studioProject);return}const doc=e.target.closest('[data-studio-doc]');if(doc){const id=doc.dataset.studioDoc,kind=doc.dataset.studioKind,pid=doc.dataset.studioOwner;if(!proj(pid))return;openProject(pid);const tab=document.querySelector(`#projectView .subtabs button[data-subtab="${kind}"]`);if(tab){tab.click()}if(typeof viewDoc==='function'&&kind!=='serials')viewDoc(kind,id);else if(kind==='serials'&&typeof viewSerial==='function')viewSerial(id);return}const hub=e.target.closest('[data-hub]');if(hub){hubTab=hub.dataset.hub;renderHub();return}const edit=e.target.closest('[data-hub-edit]');if(edit){const p=proj(currentProjectId);if(p)newProject(p);return}const item=e.target.closest('[data-hub-open]');if(item){const tab=document.querySelector(`#projectView .subtabs button[data-subtab="${item.dataset.hubOpen}"]`);if(tab){document.getElementById('projectView').classList.remove('studioHubLanding');tab.click()}return}const action=e.target.closest('[data-studio-action]');if(action){switch(action.dataset.studioAction){case 'theme':openModal('<div class="stack"><h2>테마 설정</h2><p class="meta">사용할 화면 모드를 선택하세요.</p><div class="studioThemeChoices"><button type="button" onclick="setMode(\'light\');closeModal()">☀　라이트 모드</button><button type="button" onclick="setMode(\'dark\');closeModal()">☾　다크 모드</button></div><div class="right"><button type="button" onclick="closeModal()">닫기</button></div></div>');break;case 'font':openFontPicker();break;case 'backup':switchTo('backup');openBackupTrashPane('export');break;case 'trash':switchTo('backup');openBackupTrashPane('trash');break;case 'info':openStudioGuide();break}}});
 document.addEventListener('click',e=>{const create=e.target.closest('[data-studio-create]');if(create){const kind=create.dataset.studioCreate;closeModal();const b=document.querySelector(`#projectView .subtabs button[data-subtab="${kind}"]`);if(b){document.getElementById('projectView').classList.remove('studioHubLanding');b.click()}return}if(e.target.id==='studioMiniPlay'){if(typeof toggleMusicPlayback==='function')toggleMusicPlayback();setTimeout(syncMini,150)}if(e.target.id==='studioMiniNext'){if(typeof playNextMusic==='function')playNextMusic();setTimeout(syncMini,150)}});
@@ -11730,7 +11731,10 @@ const music=document.getElementById('music');
 const backup=document.getElementById('backupTrash');
 if(!nav||!projects||!view||!music||!backup)return;
 const normalMarkup=nav.innerHTML;
-let projectMarkup=false;
+const memo=document.getElementById('studioStandaloneMemo');
+let projectMarkup=false,memoReturn=null;
+function memoVisible(){return !!memo&&!memo.classList.contains('hidden')}
+function projectsVisible(){return !projects.classList.contains('hidden')&&!view.classList.contains('hidden')}
 function project(){return (db.projects||[]).find(p=>p.id===currentProjectId)||null}
 function isWorkspace(){return !!document.querySelector('#studioHubTabs [data-hub="workspace"].active')}
 function context(){const p=project();return p?{id:p.id,workspace:isWorkspace(),color:p.color||'#7b61a8'}:null}
@@ -11739,18 +11743,34 @@ function renderProjectNav(){
  if(!p){
    if(projectMarkup){nav.innerHTML=normalMarkup;projectMarkup=false}
    nav.removeAttribute('data-project-context');
+   memoReturn=null;
    return;
  }
  if(!projectMarkup){
-   nav.innerHTML=[['home','⌂','홈'],['projects','▱','프로젝트'],['music','♫','음악'],['backup','▣','백업'],['trash','▤',p.projectType==='sns'?'타래 삭제':'휴지통']]
+   nav.innerHTML=[['home','⌂','홈'],['memo','▤','메모'],['music','♫','음악'],['backup','▣','백업'],['trash','▤',p.projectType==='sns'?'타래 삭제':'휴지통']]
     .map(([id,ico,label])=>`<button type="button" data-studio-nav="${id}" aria-label="${label}"><span class="studioNavIcon">${ico}</span>${id==='trash'?`<span class="studioNavDualLabel"><span>내보내기</span><span>${label}</span></span>`:`<span>${label}</span>`}</button>`).join('');
    projectMarkup=true;
  }
+ const first=nav.firstElementChild;
+ const returnToProject=memoVisible();
+ if(first){const action=returnToProject?'projects':'home',label=returnToProject?'프로젝트':'홈';if(first.dataset.studioNav!==action){first.dataset.studioNav=action;first.setAttribute('aria-label',label);first.firstElementChild.textContent=returnToProject?'▱':'⌂';first.lastElementChild.textContent=label;}}
+ if(returnToProject||projectsVisible()){nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.studioNav===(returnToProject?'memo':'home')));}
  const trash=nav.querySelector('[data-studio-nav="trash"] .studioNavDualLabel span:last-child');
  if(trash)trash.textContent=p.projectType==='sns'?'타래 삭제':'휴지통';
  nav.dataset.projectContext='yes';
 }
+window.studioSyncProjectNav=renderProjectNav;
 function showOnly(sec){document.querySelectorAll('.tabsec').forEach(s=>s.classList.add('hidden'));sec?.classList.remove('hidden');window.scrollTo(0,0)}
+function returnFromMemo(){
+ const p=project();if(!p||!memoVisible())return false;
+ const saved=memoReturn;memoReturn=null;awayContext=null;window.__studioReturnToProject=null;
+ document.body.classList.remove('studioProjectMusicContext','studioProjectBackupOnly');
+ document.getElementById('projectHome')?.classList.add('hidden');view.classList.remove('hidden');
+ if(typeof window.studioSwitchPage==='function')window.studioSwitchPage('projects');else{showOnly(projects);document.body.classList.add('studioDetail');}
+ renderProjectNav();
+ const y=saved?.id===p.id?saved.scrollY:0;window.scrollTo(0,y);requestAnimationFrame(()=>{if(currentProjectId===p.id&&projectsVisible())window.scrollTo(0,y);});return true;
+}
+window.studioReturnFromMemo=returnFromMemo;
 function restoreProject(ctx){
  if(!ctx||!project()||currentProjectId!==ctx.id)return false;
  showOnly(projects);view.classList.remove('hidden');document.getElementById('projectHome')?.classList.add('hidden');document.body.classList.add('studioDetail');document.body.classList.remove('studioProjectMusicContext','studioProjectBackupOnly');
@@ -11762,7 +11782,16 @@ let awayContext=null;
 nav.addEventListener('click',function(e){
  const b=e.target.closest('[data-studio-nav]');if(!b||!project())return;
  const action=b.dataset.studioNav;
- if(!['home','projects','music','backup','trash'].includes(action))return;
+ if(!['home','projects','memo','music','backup','trash'].includes(action))return;
+ if(action==='memo'){
+   if(memoVisible()){e.preventDefault();e.stopImmediatePropagation();return;}
+   if(projectsVisible())memoReturn={id:currentProjectId,scrollY:window.scrollY};
+   else if(!memoReturn||memoReturn.id!==currentProjectId)memoReturn={id:currentProjectId,scrollY:0};
+   awayContext=null;window.__studioReturnToProject=null;
+   document.body.classList.remove('studioProjectMusicContext','studioProjectBackupOnly');
+   return;
+ }
+ if(action==='projects'&&memoVisible()){e.preventDefault();e.stopImmediatePropagation();returnFromMemo();return;}
  if(action!=='backup')document.body.classList.remove('studioProjectBackupOnly');
  if(action==='music'){
    awayContext=context();
@@ -11816,6 +11845,7 @@ window.handleNativeBack=function(){
 // Re-render whenever opening/closing a project changes the project view.
 new MutationObserver(()=>queueMicrotask(renderProjectNav)).observe(view,{attributes:true,attributeFilter:['class']});
 new MutationObserver(()=>queueMicrotask(renderProjectNav)).observe(document.getElementById('projectHome'),{attributes:true,attributeFilter:['class']});
+if(memo)new MutationObserver(()=>queueMicrotask(renderProjectNav)).observe(memo,{attributes:true,attributeFilter:['class']});
 renderProjectNav();
 })();
 </script>
@@ -14445,6 +14475,8 @@ window.handleNativeBack=function(){
   const modal=document.getElementById('modal');
   if(modal&&!modal.classList.contains('hidden')){closeModal();return 'handled'}
   if(typeof bulkSelection!=='undefined'&&bulkSelection.active){try{cancelBulkSelection()}catch(_){}return 'handled'}
+
+  if(window.studioReturnFromMemo?.())return 'handled';
 
   /* Trash/thread-delete is a short detour: Trash -> project -> Home. */
   if(window.__studioTrashReturned&&currentProjectId&&projectById(currentProjectId)&&visible(projectView)){
