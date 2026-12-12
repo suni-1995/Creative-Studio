@@ -11,7 +11,7 @@
         android:allowBackup="true"
         android:fullBackupContent="@xml/video_backup_rules"
         android:dataExtractionRules="@xml/video_data_extraction_rules"
-        android:label="창작소 : 내 손안에 이야기"
+        android:label="창작소 v2"
         android:icon="@drawable/ic_studio_gold_star"
         android:roundIcon="@drawable/ic_studio_gold_star"
         android:theme="@style/Theme.CreativeStudio"
