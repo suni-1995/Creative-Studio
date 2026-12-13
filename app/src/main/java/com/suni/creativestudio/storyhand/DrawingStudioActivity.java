@@ -1,92 +1,80 @@
 package com.suni.creativestudio.storyhand;
-
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
-import android.widget.LinearLayout;
+import android.webkit.*;
+import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.widget.Button;
+import java.io.*;
+import java.util.Locale;
+import java.util.Collections;
 
-/** Independent drawing studio entry shell; engine and storage are not connected yet. */
+/** Independent offline drawing origin; no access to the main app bridge. */
 public class DrawingStudioActivity extends Activity {
-    private LinearLayout content;
-    private TextView heading;
-    private Button[] tabs;
-    private int bg, card, ink, muted, line, accent;
-    private int selected = 0;
-    private final String[] titles = {"홈", "저장", "작업실", "백업 및 삭제"};
-
-    private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
-    private GradientDrawable surface(int color, int border, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color); d.setCornerRadius(dp(radius));
-        if (border != 0) d.setStroke(dp(1), border);
-        return d;
-    }
-    private TextView text(String value, int size, int color) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        return t;
-    }
-    private Button button(String value) {
-        Button b = new Button(this); b.setText(value); b.setAllCaps(false); b.setTextSize(13);
-        b.setTextColor(ink); b.setPadding(dp(10), dp(8), dp(10), dp(8));
-        b.setBackground(surface(card,line,12)); return b;
-    }
-    @Override public void onCreate(Bundle state) {
+    private static final String HOST="drawing.creative.local";
+    private WebView web;
+    private FrameLayout root;
+    private boolean dark,leaving;
+    private ValueCallback<Uri[]> picker;
+    @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        boolean dark = getIntent().getBooleanExtra("dark_mode", true);
-        bg=Color.parseColor(dark?"#17171B":"#F5F4F2");
-        card=Color.parseColor(dark?"#212126":"#FFFFFF");
-        ink=Color.parseColor(dark?"#F2F1F5":"#242328");
-        muted=Color.parseColor(dark?"#A6A2AD":"#77737D");
-        line=Color.parseColor(dark?"#36343E":"#E5E2DF");
-        accent=Color.parseColor(dark?"#615675":"#625374");
-        getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg);
-        getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (android.os.Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(bg);
+        dark=getIntent().getBooleanExtra("dark_mode",true);
+        String font=getIntent().getStringExtra("font");
+        if(font==null||!font.matches("system|serif|mono|light|condensed"))font="system";
+        int bg=Color.parseColor(dark?"#17171B":"#F5F4F2");
+        getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+        getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(android.os.Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
+        root=new FrameLayout(this);root.setBackgroundColor(bg);
         root.setOnApplyWindowInsetsListener((v,insets)->{
             if(android.os.Build.VERSION.SDK_INT>=30){
-                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                v.setPadding(b.left,b.top,b.right,b.bottom);
             }else v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
             return insets;
         });
-        setContentView(root); root.requestApplyInsets();
-        LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16),dp(12),dp(16),dp(10));
-        heading=text("그림 작업실",20,ink); heading.setTypeface(null,Typeface.BOLD);
-        header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        Button back=button("프로젝트 홈"); back.setOnClickListener(v->finish()); header.addView(back);
-        root.addView(header);
-        content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16),dp(16),dp(16),dp(16));
-        root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=new LinearLayout(this); nav.setPadding(dp(8),dp(8),dp(8),dp(8)); nav.setBackgroundColor(card);
-        tabs=new Button[titles.length];
-        for(int i=0;i<titles.length;i++){final int tab=i; Button b=button(titles[i]); tabs[i]=b;
-            b.setTextSize(12); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(dp(2),dp(7),dp(2),dp(7));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1); lp.setMargins(dp(2),0,dp(2),0);
-            nav.addView(b,lp); b.setOnClickListener(v->show(tab));}
-        root.addView(nav);
-        show(state==null?0:state.getInt("selected",0));
+        setContentView(root);root.requestApplyInsets();
+        web=new WebView(this);web.setBackgroundColor(bg);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setSupportZoom(false);s.setBuiltInZoomControls(false);s.setDisplayZoomControls(false);
+        web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return local(r.getUrl());}
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,String u){return local(Uri.parse(u));}
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !allowed(r.getUrl())||!"/index.html".equals(r.getUrl().getPath());}
+            @Override public boolean shouldOverrideUrlLoading(WebView v,String u){Uri r=Uri.parse(u);return !allowed(r)||!"/index.html".equals(r.getPath());}
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail detail){
+                if(web==v){root.removeView(v);web=null;v.destroy();TextView msg=new TextView(DrawingStudioActivity.this);msg.setText("그림 화면이 종료되었습니다. 다시 열어 주세요. 마지막 저장본은 유지됩니다.");msg.setTextColor(dark?Color.WHITE:Color.BLACK);msg.setPadding(24,24,24,24);root.addView(msg);}return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams params){
+                if(picker!=null)picker.onReceiveValue(null);picker=cb;
+                try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");startActivityForResult(i,4701);}
+                catch(Exception e){picker.onReceiveValue(null);picker=null;}return true;
+            }
+        });
+        web.addJavascriptInterface(new Object(){@JavascriptInterface public void closeStudio(){runOnUiThread(()->{leaving=true;finish();});}},"DrawingAndroid");
+        web.loadUrl("https://"+HOST+"/index.html?mode="+(dark?"dark":"light")+"&font="+font);
     }
-    private void show(int tab) {
-        selected=Math.max(0,Math.min(titles.length-1,tab));
-        content.removeAllViews();
-        heading.setText(selected==0?"그림 작업실":titles[selected]);
-        for(int i=0;i<tabs.length;i++){tabs[i].setBackground(surface(i==selected?accent:card,i==selected?0:line,12));tabs[i].setTextColor(i==selected?Color.WHITE:muted);tabs[i].setSelected(i==selected);}
-        TextView label=text(selected==0?"독립 그림 작업실":titles[selected],18,ink);
-        label.setTypeface(null,Typeface.BOLD);
-        content.addView(label);
-        TextView note=text(selected==0?"그림 엔진과 전용 저장소 연결 전입니다. 기존 창작소 데이터와 별도로 개발합니다.":selected==1?"작품 저장 기능은 아직 연결되지 않았습니다.":selected==2?"그림 엔진은 아직 연결되지 않았습니다.":"그림 전용 백업 및 휴지통은 아직 연결되지 않았습니다.",14,muted);
-        note.setPadding(0,dp(12),0,0); content.addView(note);
+    private boolean allowed(Uri u){return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443);}
+    private WebResourceResponse error(int code,String reason){return new WebResourceResponse("text/plain","UTF-8",code,reason,Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
+    private WebResourceResponse local(Uri u){
+        if("blob".equals(u.getScheme())||"data".equals(u.getScheme()))return null;
+        if(!allowed(u))return error(403,"Forbidden");
+        String p=u.getPath();if(p==null||p.contains("..")||p.contains("\\"))return error(403,"Forbidden");
+        if(p.equals("/"))p="/index.html";
+        String n=p.substring(1),l=n.toLowerCase(Locale.ROOT);
+        String mime=l.endsWith(".html")?"text/html":l.endsWith(".css")?"text/css":l.endsWith(".js")||l.endsWith(".mjs")?"application/javascript":l.endsWith(".json")?"application/json":l.endsWith(".svg")?"image/svg+xml":l.endsWith(".png")?"image/png":l.endsWith(".ttf")?"font/ttf":l.endsWith(".txt")?"text/plain":"application/octet-stream";
+        try{return new WebResourceResponse(mime,mime.startsWith("text/")||mime.contains("javascript")||mime.contains("json")?"UTF-8":null,getAssets().open(n.startsWith("fonts/")?n:"drawing-studio/"+n));}
+        catch(Exception e){return error(404,"Not Found");}
     }
-    @Override protected void onSaveInstanceState(Bundle out){out.putInt("selected",selected);super.onSaveInstanceState(out);}
-    @Override public void onBackPressed(){if(selected!=0)show(0);else finish();}
+    @Override protected void onActivityResult(int r,int result,Intent data){super.onActivityResult(r,result,data);if(r==4701&&picker!=null){ValueCallback<Uri[]> cb=picker;picker=null;cb.onReceiveValue(result==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);}}
+    @Override public void onBackPressed(){if(web==null||leaving){finish();return;}web.evaluateJavascript("window.CreativeDrawingHost ? (window.CreativeDrawingHost.back(),true) : false",v->{if("false".equals(v)||v==null)finish();});}
+    @Override protected void onPause(){if(web!=null)web.onPause();super.onPause();}
+    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
+    @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){root.removeView(web);web.removeJavascriptInterface("DrawingAndroid");web.destroy();web=null;}super.onDestroy();}
 }

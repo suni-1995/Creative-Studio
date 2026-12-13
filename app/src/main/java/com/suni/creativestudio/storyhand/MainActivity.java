@@ -1329,8 +1329,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void requestProjectAlarmNotificationPermission() { if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQ_PROJECT_ALARM_NOTIFICATION)); }
         @JavascriptInterface
         public void openDrawingStudio() {
-            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, DrawingStudioActivity.class)
-                    .putExtra("dark_mode", appDarkMode)));
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                webView.evaluateJavascript("localStorage.getItem('creativeStudioStoryHandFont')||'system'", value -> {
+                    String font = "system";
+                    try { Object parsed = new org.json.JSONTokener(value).nextValue(); if (parsed instanceof String) font = (String) parsed; } catch (Exception ignored) {}
+                    startActivity(new Intent(MainActivity.this, DrawingStudioActivity.class).putExtra("dark_mode", appDarkMode).putExtra("font", font));
+                });
+            });
         }
 
         @JavascriptInterface

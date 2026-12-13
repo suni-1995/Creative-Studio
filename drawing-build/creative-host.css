@@ -1,0 +1,29 @@
+@font-face{font-family:CSKkubulim;src:url('/fonts/BMKkubulimTTF.ttf')}@font-face{font-family:CSPretty;src:url('/fonts/Cafe24Oneprettynight-v2.0.ttf')}@font-face{font-family:CSNuri;src:url('/fonts/HangeulNuriR.ttf')}
+:root{--cs-bg:#f5f4f2;--cs-card:#fff;--cs-ink:#242328;--cs-muted:#77737d;--cs-line:#e5e2df;--cs-theme:#5d5870;--cs-font:system-ui,sans-serif}
+:root[data-creative-mode=dark]{--cs-bg:#17171b;--cs-card:#212126;--cs-ink:#f2f1f5;--cs-muted:#a6a2ad;--cs-line:#35333c;--cs-theme:#625a76}
+:root[data-creative-font=serif]{--cs-font:serif}:root[data-creative-font=mono]{--cs-font:CSKkubulim,sans-serif}:root[data-creative-font=light]{--cs-font:CSPretty,cursive}:root[data-creative-font=condensed]{--cs-font:CSNuri,sans-serif}
+#creativeStudioShell{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:var(--cs-bg);color:var(--cs-ink);font:15px/1.55 var(--cs-font);box-sizing:border-box}
+#creativeStudioShell[hidden]{display:none!important}#creativeStudioShell *{box-sizing:border-box}
+#creativeStudioShell button,#creativeStudioShell input,#creativeStudioShell select{font:inherit;color:inherit}
+#creativeStudioShell button{cursor:pointer;appearance:none}
+#creativeStudioShell .cs-head{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 12px;gap:12px}
+#creativeStudioShell h1{font-size:20px;margin:0;font-weight:700}#creativeStudioShell h2{font-size:16px;margin:0 0 10px}#creativeStudioShell p{margin:7px 0}
+#creativeProjectHome,#creativeStudioShell .cs-card button{background:var(--cs-card);border:1px solid var(--cs-line);border-radius:12px;padding:8px 12px;font-size:13px}
+#creativeStudioContent{flex:1;min-height:0;overflow:auto;padding:10px 16px 20px;width:100%;max-width:820px;align-self:center}
+#creativeStudioShell .cs-card{background:var(--cs-card);border:1px solid var(--cs-line);border-radius:16px;padding:16px;margin-bottom:15px}
+#creativeStudioShell .cs-muted,#creativeStudioShell small{color:var(--cs-muted);font-size:12px}
+#creativeStudioShell label{display:block;margin:13px 0;color:var(--cs-muted)}
+#creativeStudioShell input,#creativeStudioShell select{display:block;width:100%;margin-top:5px;padding:10px;background:var(--cs-bg);border:1px solid var(--cs-line);border-radius:10px;color:var(--cs-ink);font-size:14px}
+#creativeStudioShell .cs-primary{width:100%;background:var(--cs-theme)!important;color:#fff!important;border:0!important;margin-top:9px}
+#creativeStudioShell .cs-row{display:flex;align-items:center;text-align:left;gap:10px;width:100%;padding:10px;margin-bottom:8px;border:1px solid var(--cs-line);background:var(--cs-card);border-radius:14px}
+#creativeStudioShell .cs-row>span:nth-child(2){flex:1;min-width:0}#creativeStudioShell small{display:block}#creativeStudioShell .cs-art-icon{font-size:24px;color:var(--cs-muted)}
+#creativeStudioShell .cs-empty{text-align:center;color:var(--cs-muted);padding:30px 10px;border:1px dashed var(--cs-line);border-radius:15px}
+#creativeStudioStatus{padding:0 16px;color:#d97b83;font-size:12px;overflow-wrap:anywhere}#creativeStudioStatus:empty{display:none}
+#creativeStudioShell[aria-busy=true] #creativeStudioContent{pointer-events:none;opacity:.72}
+#creativeStudioShell #creativeStudioNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;background:var(--cs-card);border-top:1px solid rgba(125,122,110,.18);padding:7px 4px max(9px,env(safe-area-inset-bottom));box-shadow:0 -5px 24px #17223b10}
+#creativeStudioShell #creativeStudioNav button{background:none;border:0;box-shadow:none;color:var(--cs-muted);display:flex;align-items:center;flex-direction:column;gap:3px;padding:4px 0;font-size:11px;min-width:0;white-space:nowrap}
+#creativeStudioShell #creativeStudioNav button.active{color:var(--cs-ink);font-weight:800}
+#creativeStudioNav svg{width:27px;height:27px;padding:2px;fill:currentColor}
+#creativeStudioShell pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace;max-height:55vh;overflow:auto}
+[data-creative-disabled="1"]{display:none!important}#creativeEditorExit{font-size:25px!important;min-width:34px}
+:root.creative-editing body{font-family:var(--cs-font)}
