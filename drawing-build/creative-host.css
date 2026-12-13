@@ -27,3 +27,5 @@
 #creativeStudioShell pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace;max-height:55vh;overflow:auto}
 [data-creative-disabled="1"]{display:none!important}#creativeEditorExit{font-size:25px!important;min-width:34px}
 :root.creative-editing body{font-family:var(--cs-font)}
+
+.cs-art-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}.cs-art-row .cs-row{flex:1;min-width:0;margin:0}.cs-thumb{width:58px;height:58px;object-fit:contain;background:#9992;border-radius:8px}.cs-more{border:1px solid var(--cs-line);background:var(--cs-card);border-radius:10px;padding:10px}.cs-manage button{margin:3px}.cs-row b{overflow-wrap:anywhere}

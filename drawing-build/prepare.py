@@ -11,7 +11,7 @@ change("src/i18n/ucsur.ts",'import ucsurMapJson from "../../vendor/toki-pona/ucs
 f=s/"src/sevenzip.ts";t=f.read_text();a=t.index("async function _defaultBrowserLoader()");b=t.index("async function _config()",a);f.write_text(t[:a]+'async function _defaultBrowserLoader(): Promise<SevenZipConfig> { throw new Error("7z unavailable in Creative Studio"); }\n\n'+t[b:])
 change("src/app.ts","WeebPaintBackend.blank({ width: 1024, height: 1024 }","WeebPaintBackend.blank({ width: 1654, height: 2339 }")
 change("src/app.ts",'void prefsReady\n  .then(() => gateHost.gate.run("boot", { before: localBoot }))','const creativeBoot = prefsReady\n  .then(() => gateHost.gate.run("boot", { before: localBoot }))')
-f=s/"src/app.ts";f.write_text(f.read_text()+'\nimport { startCreativeHost } from "./creative-host.ts";\nvoid creativeBoot.then(startCreativeHost).catch(e=>{const el=document.getElementById("creativeStudioStatus");if(el)el.textContent="그림 엔진 시작 실패: "+String(e);});\n')
+f=s/"src/app.ts";f.write_text(f.read_text()+'\nimport { startCreativeHost } from "./creative-host.ts";\nvoid creativeBoot.then(()=>startCreativeHost(isMidOperation)).catch(e=>{const el=document.getElementById("creativeStudioStatus");if(el)el.textContent="그림 엔진 시작 실패: "+String(e);});\n')
 change("src/doc-ops.ts","function _openCropMode() {","function _openCropMode() { return;")
 change("src/doc-ops.ts","function _openResampleDialog() {","function _openResampleDialog() { return;")
 change("src/gallery/gallery-shell.ts",'const DEFAULT_PRESET = "screen-1024sq";','const DEFAULT_PRESET = "a4-p-200";')

@@ -20,6 +20,9 @@ public class DrawingStudioActivity extends Activity {
     private FrameLayout root;
     private boolean dark,leaving;
     private ValueCallback<Uri[]> picker;
+    private DrawingStore store;
+    private String ioKind,ioId,ioFormat;
+    private final java.util.concurrent.ExecutorService io=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         dark=getIntent().getBooleanExtra("dark_mode",true);
@@ -37,6 +40,7 @@ public class DrawingStudioActivity extends Activity {
             return insets;
         });
         setContentView(root);root.requestApplyInsets();
+        try{store=new DrawingStore(this);}catch(Exception e){TextView msg=new TextView(this);msg.setText("그림 저장소를 열지 못했습니다: "+e.getMessage());msg.setTextColor(dark?Color.WHITE:Color.BLACK);root.addView(msg);return;}
         web=new WebView(this);web.setBackgroundColor(bg);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -57,7 +61,11 @@ public class DrawingStudioActivity extends Activity {
                 catch(Exception e){picker.onReceiveValue(null);picker=null;}return true;
             }
         });
-        web.addJavascriptInterface(new Object(){@JavascriptInterface public void closeStudio(){runOnUiThread(()->{leaving=true;finish();});}},"DrawingAndroid");
+        web.addJavascriptInterface(store,"DrawingStorage");
+        web.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void closeStudio(){runOnUiThread(()->{leaving=true;finish();});}
+            @JavascriptInterface public void transfer(String kind,String key,String format,String name){runOnUiThread(()->startTransfer(kind,key,format,name));}
+        },"DrawingAndroid");
         web.loadUrl("https://"+HOST+"/index.html?mode="+(dark?"dark":"light")+"&font="+font);
     }
     private boolean allowed(Uri u){return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443);}
@@ -66,15 +74,45 @@ public class DrawingStudioActivity extends Activity {
         if("blob".equals(u.getScheme())||"data".equals(u.getScheme()))return null;
         if(!allowed(u))return error(403,"Forbidden");
         String p=u.getPath();if(p==null||p.contains("..")||p.contains("\\"))return error(403,"Forbidden");
+        if(p.startsWith("/studio-data/")){
+            String[] parts=p.split("/");
+            if(parts.length!=4||!parts[2].matches("[0-9a-fA-F-]{36}")||!("ora".equals(parts[3])||"thumb".equals(parts[3])))return error(404,"Not Found");
+            try{return new WebResourceResponse("thumb".equals(parts[3])?"image/png":"application/octet-stream",null,200,"OK",Collections.singletonMap("Cache-Control","no-store"),store.open(parts[2],"thumb".equals(parts[3])));}
+            catch(Exception e){return error(404,"Not Found");}
+        }
         if(p.equals("/"))p="/index.html";
         String n=p.substring(1),l=n.toLowerCase(Locale.ROOT);
         String mime=l.endsWith(".html")?"text/html":l.endsWith(".css")?"text/css":l.endsWith(".js")||l.endsWith(".mjs")?"application/javascript":l.endsWith(".json")?"application/json":l.endsWith(".svg")?"image/svg+xml":l.endsWith(".png")?"image/png":l.endsWith(".ttf")?"font/ttf":l.endsWith(".txt")?"text/plain":"application/octet-stream";
         try{return new WebResourceResponse(mime,mime.startsWith("text/")||mime.contains("javascript")||mime.contains("json")?"UTF-8":null,getAssets().open(n.startsWith("fonts/")?n:"drawing-studio/"+n));}
         catch(Exception e){return error(404,"Not Found");}
     }
-    @Override protected void onActivityResult(int r,int result,Intent data){super.onActivityResult(r,result,data);if(r==4701&&picker!=null){ValueCallback<Uri[]> cb=picker;picker=null;cb.onReceiveValue(result==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);}}
+    private void transferResult(boolean success,String message){
+        runOnUiThread(()->{ioKind=null;ioId=null;ioFormat=null;if(web!=null)web.evaluateJavascript("window.CreativeDrawingHost?.transferDone("+success+","+org.json.JSONObject.quote(message)+")",null);});
+    }
+    private void startTransfer(String kind,String key,String format,String name){
+        if(ioKind!=null){transferResult(false,"다른 파일 작업 중입니다.");return;}
+        if(!"backup".equals(kind)&&!"restore".equals(kind)&&!"export".equals(kind)){transferResult(false,"지원하지 않는 작업입니다.");return;}
+        if("export".equals(kind)&&(!("png".equals(format)||"jpg".equals(format))||key==null||!key.matches("[0-9a-fA-F-]{36}"))){transferResult(false,"잘못된 그림 정보입니다.");return;}
+        ioKind=kind;ioId=key;ioFormat=format;
+        try{boolean read="restore".equals(kind);Intent i=new Intent(read?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(read?"*/*":"backup".equals(kind)?"application/zip":"png".equals(format)?"image/png":"image/jpeg");
+            if(!read)i.putExtra(Intent.EXTRA_TITLE,"backup".equals(kind)?"Drawing_Backup.zip":name.replaceAll("[\\\\/:*?\"<>|]","_")+"."+format);
+            startActivityForResult(i,4702);
+        }catch(Exception e){transferResult(false,String.valueOf(e.getMessage()));}
+    }
+    @Override protected void onActivityResult(int r,int result,Intent data){
+        super.onActivityResult(r,result,data);
+        if(r==4701&&picker!=null){ValueCallback<Uri[]> cb=picker;picker=null;cb.onReceiveValue(result==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);return;}
+        if(r!=4702||ioKind==null)return;
+        if(result!=RESULT_OK||data==null||data.getData()==null){transferResult(false,"취소했습니다.");return;}
+        final Uri uri=data.getData();final String kind=ioKind,key=ioId,format=ioFormat;
+        io.execute(()->{try{
+            if("restore".equals(kind)){try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("파일을 열 수 없습니다.");int count=store.restore(in);transferResult(true,count+"개 작품을 복원했습니다.");}}
+            else{try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("파일을 저장할 수 없습니다.");if("backup".equals(kind))store.backup(out);else store.exportImage(key,format,out);}transferResult(true,"저장했습니다.");}
+        }catch(Exception e){transferResult(false,"파일 작업 실패: "+e.getMessage());}});
+    }
     @Override public void onBackPressed(){if(web==null||leaving){finish();return;}web.evaluateJavascript("window.CreativeDrawingHost ? (window.CreativeDrawingHost.back(),true) : false",v->{if("false".equals(v)||v==null)finish();});}
-    @Override protected void onPause(){if(web!=null)web.onPause();super.onPause();}
+    @Override protected void onPause(){if(web!=null){web.evaluateJavascript("window.CreativeDrawingHost?.pauseSave()",null);web.onPause();}super.onPause();}
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
-    @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){root.removeView(web);web.removeJavascriptInterface("DrawingAndroid");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){root.removeView(web);web.removeJavascriptInterface("DrawingAndroid");web.removeJavascriptInterface("DrawingStorage");web.destroy();web=null;}io.shutdown();super.onDestroy();}
 }
