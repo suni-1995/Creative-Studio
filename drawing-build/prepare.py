@@ -53,3 +53,39 @@ part=part.replace("const { bytes, peek } = await _encodeCurrentOraWithPeek();","
 part=part.replace("_homeAuth.clearFileDirty();","if (_editSerial === creativeSerial) _homeAuth.clearFileDirty();",1)
 part=part.replace("if (_luggageTag) { crashStore.dropOnCleanClose","if (_editSerial === creativeSerial && _luggageTag) { crashStore.dropOnCleanClose",1)
 f.write_text(t[:a]+part+t[b:])
+
+# Mobile drawing input: retain actual historical pen samples and permit equal-clock distinct samples.
+shutil.copy(p/"creative-pen.ts",s/"src/creative-pen.ts")
+f=s/"src/input.ts";t=f.read_text()
+t='import { beginCreativePen, creativePenEvents } from "./creative-pen.ts";\n'+t
+t=t.replace('_down(e: PointerEvent) {','_down(e: PointerEvent) {\n    beginCreativePen(e);',1)
+old='const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : null;\n      let list = (events && events.length) ? events : [e];'
+assert old in t
+t=t.replace(old,'let list = creativePenEvents(e);',1)
+old='if (ev.timeStamp <= rec.lastEventTs!) continue;\n        rec.lastEventTs = ev.timeStamp;'
+assert old in t
+t=t.replace(old,'if (ev.timeStamp < rec.lastEventTs!) continue;\n        if (ev.timeStamp === rec.lastEventTs! && ev.clientX === rec.lastRawX && ev.clientY === rec.lastRawY) continue;\n        rec.lastEventTs = ev.timeStamp;',1)
+t=t.replace('if (drx * drx + dry * dry < SMOOTH.rawStaticSq) continue;','if (ev.pointerType !== "pen" && drx * drx + dry * dry < SMOOTH.rawStaticSq) continue;',1)
+t=t.replace('tau:      clamp01(settings.streamline) * SMOOTH.tauMaxMs,','tau:      clamp01(settings.streamline) * Math.min(60, SMOOTH.tauMaxMs),')
+t=t.replace('deadzone: clamp01(settings.stabilization) * SMOOTH.stabMaxPx / sc,','deadzone: clamp01(settings.stabilization) * Math.min(1.5, SMOOTH.stabMaxPx) / sc,')
+t=t.replace('fallback, SMOOTH.pressureAlpha)','fallback, ev.pointerType === "pen" ? 0.8 : SMOOTH.pressureAlpha)')
+f.write_text(t)
+f=s/"src/common/effective-pressure.ts";t=f.read_text().replace('Math.max(0.05, Math.min(1, r))','Math.max(0.001, Math.min(1, r))').replace('rec.lastP : 0.2','rec.lastP : 0.03');f.write_text(t)
+
+# Slim boot: no optional plugin registrations, recorder, help renderer or developer panels.
+f=s/"src/app.ts";t=f.read_text()
+for name in ("initReadmePanel","initDiagLogSheet","initSmoothDevPanel","initTimelapse","initTimelapseUi","initDevConsole","initBlenderSync","reconcileBlenderUrlFromPrefs"):
+ t,n=re.subn(r'(?m)^\s*'+name+r'\(.*\);[^\n]*$',"",t)
+ assert n==1,(name,n)
+t=re.sub(r'(?m)^import "\./plugins/index\.ts";[^\n]*$',"",t)
+f.write_text(t)
+f=s/"src/toolbar.ts";t=f.read_text()
+t=t.replace('export function setTool(tool: string) {','export function setTool(tool: string) {\n  if (["shapeBrush","smudge","filterBrush","liquify"].includes(tool)) tool="brush";',1)
+f.write_text(t)
+f=s/"builtin-brushes.json";brushes=json.loads(f.read_text())
+keep={"default-brush-pencil","creative-mechanical-pencil","default-brush-ink","default-brush-ink-fixed","default-brush-fill","default-airbrush-big","default-airbrush-small","default-eraser-hard","default-eraser-soft","default-brush-bristle"}
+for b in brushes:
+ if b["id"] not in keep:continue
+ a=b["args"];a["streamline"]=min(a.get("streamline",0),0.2);a["stabilization"]=min(a.get("stabilization",0),0.12);a["pressureLPF"]=8
+ if b["id"]=="default-brush-ink":a.update(sizeCoeff=1,pressureGamma=1,taperIn=0,taperOut=0)
+f.write_text(json.dumps([b for b in brushes if b["id"] in keep],ensure_ascii=False))

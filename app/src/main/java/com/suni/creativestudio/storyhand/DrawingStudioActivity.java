@@ -61,6 +61,9 @@ public class DrawingStudioActivity extends Activity {
                 catch(Exception e){picker.onReceiveValue(null);picker=null;}return true;
             }
         });
+        DrawingPenInput penInput=new DrawingPenInput();
+        web.setOnTouchListener(penInput);
+        web.addJavascriptInterface(penInput,"DrawingPen");
         web.addJavascriptInterface(store,"DrawingStorage");
         web.addJavascriptInterface(new Object(){
             @JavascriptInterface public void closeStudio(){runOnUiThread(()->{leaving=true;finish();});}
@@ -114,5 +117,5 @@ public class DrawingStudioActivity extends Activity {
     @Override public void onBackPressed(){if(web==null||leaving){finish();return;}web.evaluateJavascript("window.CreativeDrawingHost ? (window.CreativeDrawingHost.back(),true) : false",v->{if("false".equals(v)||v==null)finish();});}
     @Override protected void onPause(){if(web!=null){web.evaluateJavascript("window.CreativeDrawingHost?.pauseSave()",null);web.onPause();}super.onPause();}
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
-    @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){root.removeView(web);web.removeJavascriptInterface("DrawingAndroid");web.removeJavascriptInterface("DrawingStorage");web.destroy();web=null;}io.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){root.removeView(web);web.removeJavascriptInterface("DrawingAndroid");web.removeJavascriptInterface("DrawingStorage");web.removeJavascriptInterface("DrawingPen");web.setOnTouchListener(null);web.destroy();web=null;}io.shutdown();super.onDestroy();}
 }

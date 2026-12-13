@@ -83,7 +83,7 @@ export async function startCreativeHost(isMidOperation:()=>boolean=()=>false){
  window.addEventListener("pointermove",e=>{if(e.pointerType!=="pen"||!e.buttons)return;const now=performance.now();if(now-lastPressure<100)return;lastPressure=now;meter.textContent="펜 "+Math.round(e.pressure*100)+"%";},{passive:true,capture:true});
  document.addEventListener("pointerdown",()=>{pressure.value=getPressureLevel();},{capture:true,passive:true});
 
- const blocked=["menuGallery","menuConnectGallery","menuNewArtwork","menuCrop","menuRotate90","adjustResample","menuEncrypt","menuBlender","menuTimelapse","menuRename","menuExportImage","menuExportImageConfig","galleryAddBtn","menuLockEdit","menuThemeBtn","menuLanguageBtn"];
+ const blocked=["toolSmudge","toolShape","topAdjustBtn","menuGenAI","menuReadme","menuSmoothDev","menuFps","menuDiagLog","layerImportCloudBtn","brushRackExportFolder","menuGallery","menuConnectGallery","menuNewArtwork","menuCrop","menuRotate90","adjustResample","menuEncrypt","menuBlender","menuTimelapse","menuRename","menuExportImage","menuExportImageConfig","galleryAddBtn","menuLockEdit","menuThemeBtn","menuLanguageBtn"];
  for(const id of blocked){const el=$(id);if(el){el.dataset.creativeDisabled="1";el.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();},true);}}
  for(const e of document.querySelectorAll('[data-menu-tab="plugins"],[data-menu-tab="dev"]'))(e as HTMLElement).dataset.creativeDisabled="1";
  for(const b of shell.querySelectorAll<HTMLButtonElement>("[data-creative-tab]"))b.onclick=()=>void busy(()=>render(b.dataset.creativeTab!));
