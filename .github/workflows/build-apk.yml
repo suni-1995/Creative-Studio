@@ -26,8 +26,9 @@ jobs:
           cd .weebpaint-build
           npm ci --ignore-scripts
           node scripts/compile-vue-templates.mjs
-          npm exec --yes --package=esbuild@0.24.0 -- esbuild src/app.ts --bundle --format=esm --target=es2020 --minify --outfile=dist/creative-drawing.mjs
+          npm exec --yes --package=esbuild@0.24.0 -- esbuild src/app.ts --bundle --format=esm --target=es2020 --minify --outfile=dist/creative-drawing.mjs --metafile=dist/creative-drawing-meta.json
           cd ..
+          python3 drawing-build/check-pruned.py .weebpaint-build/dist/creative-drawing-meta.json
           python3 drawing-build/package.py .weebpaint-build app/src/main/assets/drawing-studio
       - uses: actions/setup-java@v4
         with:

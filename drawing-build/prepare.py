@@ -89,3 +89,7 @@ for b in brushes:
  a=b["args"];a["streamline"]=min(a.get("streamline",0),0.2);a["stabilization"]=min(a.get("stabilization",0),0.12);a["pressureLPF"]=8
  if b["id"]=="default-brush-ink":a.update(sizeCoeff=1,pressureGamma=1,taperIn=0,taperOut=0)
 f.write_text(json.dumps([b for b in brushes if b["id"] in keep],ensure_ascii=False))
+
+# Remove optional implementation modules before bundling.
+import subprocess
+subprocess.run([sys.executable,str(p/"prune.py"),str(s)],check=True)
