@@ -13,7 +13,12 @@ for lib in ("vue","fflate","upng","jpeg-js","zip-js","mp4-muxer"):include(lib,(s
 for p in sorted((s/"vendor-pkgs").glob("*.tgz")):
  with tarfile.open(p) as t:
   files=[m for m in t.getmembers() if m.isfile() and re.search(r'(^|/)(LICENSE|LICENCE|COPYING)(\.[^/]+)?$',m.name,re.I)]
-  if not files:raise RuntimeError("Missing package license: "+p.name)
+  if not files:
+   manifest=json.load(t.extractfile("package/package.json"))
+   lock=json.loads((s/"package-lock.json").read_text())["packages"]["node_modules/"+manifest["name"]]
+   if manifest.get("license")!="MIT" or lock.get("license")!="MIT":raise RuntimeError("Unverified license: "+p.name)
+   include(p.stem,"Upstream package: "+manifest["name"]+" "+manifest["version"]+"\nDeclared license: MIT (package.json and lockfile). No separate license file in upstream archive.\nAuthor metadata: "+json.dumps(manifest.get("author","Not specified"),ensure_ascii=False)+"\nUpstream distribution: fangzhangmnm/weebpaint, pinned revision 75dad27780b5b140d45660d89111047dfe9af317.\nThe following is the parent repository's MIT notice; separate package copyright provenance remains to be checked before commercial distribution.\n\n"+(s/"LICENSE").read_text())
+   print("License notice: upstream MIT declaration, no separate license file:",p.name)
   for i,m in enumerate(files):include(p.stem+"-"+str(i),t.extractfile(m).read().decode())
 for name,owner in [("Bootstrap-Icons","2019-2024 The Bootstrap Authors"),("Feather-Icons","2013-2023 Cole Bemis")]:
  text=(s/"LICENSE").read_text()
