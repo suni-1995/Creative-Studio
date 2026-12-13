@@ -196,13 +196,32 @@ const memo=document.getElementById('studioStandaloneMemo'),calendar=document.get
 if(!memo||!calendar)return;
 const calendarId='__creative_studio_calendar__',archive='calendarLegacyProjects';
 const calendarKinds=new Set(['diaries','pictureDiaries','timeline','diarySchedules']);
+
+const ledgerId='__creative_studio_ledger__',ledgerArchive='ledgerLegacyProjects';
+const ledgerKinds=new Set(['ledgerEntries','ledgerMemos','ledgerCategories','ledgerCards','ledgerSavings','ledgerBudgets']);
+function migrateLedger(d){
+ if(!Array.isArray(d[ledgerArchive]))d[ledgerArchive]=[];
+ const old=(d.projects||[]).filter(p=>p.projectType==='ledger');
+ const seen=new Set(d[ledgerArchive].map(p=>p.id));
+ for(const p of old)if(!seen.has(p.id)){d[ledgerArchive].push({...p});seen.add(p.id);}
+ if(old.length)d.projects=d.projects.filter(p=>p.projectType!=='ledger');
+ return d;
+}
+const ledgerOwners=()=>db[ledgerArchive]||[];
+const ledgerOwner=id=>ledgerOwners().find(p=>p.id===id);
+const ledgerOwns=id=>id===ledgerId||!!ledgerOwner(id);
+window.studioLedgerOwns=ledgerOwns;
+window.studioLedgerRecordOwner=old=>window.studioLedgerActive?.()?(ledgerOwns(old)?old:(ledgerOwners()[0]?.id||ledgerId)):currentProjectId;
+window.studioLedgerTrash=t=>ledgerKinds.has(t?.kind)&&ledgerOwns(t.data?.project);
+window.studioLedgerTrashTitle=t=>{const p=ledgerOwner(t.data?.project);if(p&&(p.lockEnabled||p.secretMode))return '잠긴 가계부 기록';return t.kind==='ledgerEntries'?(t.data.date||'')+' · '+(t.data.note||t.data.category||'가계부 내역')+' · '+ledgerMoney(t.data.amount):String(t.data?.title||t.data?.name||t.data?.body||'가계부 기록').slice(0,80);};
+
 function migrateCalendar(d){
  if(!Array.isArray(d[archive]))d[archive]=[];
  const old=(d.projects||[]).filter(p=>p.projectType==='diary');
  const seen=new Set(d[archive].map(p=>p.id));
  for(const p of old)if(!seen.has(p.id)){d[archive].push({...p});seen.add(p.id);}
  if(old.length)d.projects=d.projects.filter(p=>p.projectType!=='diary');
- return d;
+ return migrateLedger(d);
 }
 const previousNormalizeCalendar=normalize;
 normalize=function(d){return migrateCalendar(previousNormalizeCalendar(d));};
@@ -212,9 +231,11 @@ const owners=()=>db[archive]||[];
 const owner=id=>owners().find(p=>p.id===id);
 const owns=id=>id===calendarId||!!owner(id);
 const active=()=>memo.classList.contains('studioCalendarActive')&&!memo.classList.contains('hidden');
-window.studioCalendarActive=active;
+let mode='diary',ledgerView='calendar';
+window.studioCalendarActive=()=>active()&&mode==='diary';
+window.studioLedgerActive=()=>active()&&mode==='ledger';
 window.studioCalendarOwns=owns;
-window.studioCalendarRecordOwner=old=>active()?(owns(old)?old:calendarId):currentProjectId;
+window.studioCalendarRecordOwner=old=>window.studioCalendarActive()?(owns(old)?old:calendarId):currentProjectId;
 window.studioCalendarTrash=t=>calendarKinds.has(t?.kind)&&owns(t.data?.project);
 window.studioCalendarTrashTitle=t=>{const p=owner(t.data?.project);return p&&(p.lockEnabled||p.secretMode)?'잠긴 캘린더 기록':String(t.data?.title||'캘린더 기록');};
 async function authorize(p){return !p?.lockEnabled||!!(await window.requestStandaloneCalendarPin?.(p));}
@@ -222,29 +243,32 @@ async function authorizeOwners(list){for(const p of list)if(!(await authorize(p)
 const priorRestore=window.restoreTrash,priorPurge=window.purgeTrash,priorEmpty=window.emptyTrash;
 window.restoreTrash=function(id){
  const t=(db.trash||[]).find(x=>x.id===id);
- if(!window.studioCalendarTrash(t)||currentProjectId)return priorRestore.apply(this,arguments);
- return (async()=>{if(!(await authorize(owner(t.data.project))))return;
+ if((!window.studioCalendarTrash(t)&&!window.studioLedgerTrash(t))||currentProjectId)return priorRestore.apply(this,arguments);
+ return (async()=>{if(!(await authorize(ledgerOwner(t.data.project)||owner(t.data.project))))return;
  await priorRestore.call(this,id);
- if(t.kind==='diarySchedules'&&!(db.trash||[]).some(x=>x.id===id))window.studioRearmCalendarSchedule?.(t.data);
+ if(!(db.trash||[]).some(x=>x.id===id)){
+ if(t.kind==='diarySchedules')window.studioRearmCalendarSchedule?.(t.data);
+ if(window.studioLedgerTrash(t)){window.studioRefreshLedgerSavings?.(t.data.project);persist();}
+ }
  })();
 };
 window.purgeTrash=function(id){
  const t=(db.trash||[]).find(x=>x.id===id);
- if(!window.studioCalendarTrash(t)||currentProjectId)return priorPurge.apply(this,arguments);
- return (async()=>{if(await authorize(owner(t.data.project)))return priorPurge.call(this,id);})();
+ if((!window.studioCalendarTrash(t)&&!window.studioLedgerTrash(t))||currentProjectId)return priorPurge.apply(this,arguments);
+ return (async()=>{if(await authorize(ledgerOwner(t.data.project)||owner(t.data.project)))return priorPurge.call(this,id);})();
 };
 window.emptyTrash=function(){
  if(currentProjectId)return priorEmpty.apply(this,arguments);
- const ids=new Set((db.trash||[]).filter(window.studioCalendarTrash).map(t=>t.data.project));
+ const ids=new Set((db.trash||[]).filter(t=>window.studioCalendarTrash(t)||window.studioLedgerTrash(t)).map(t=>t.data.project));
  if(!ids.size)return priorEmpty.apply(this,arguments);
- return (async()=>{if(await authorizeOwners(owners().filter(p=>ids.has(p.id))))return priorEmpty.call(this);})();
+ return (async()=>{if(await authorizeOwners([...owners(),...ledgerOwners()].filter(p=>ids.has(p.id))))return priorEmpty.call(this);})();
 };
 const priorFiles=window.collectBackupFileIds;
 if(typeof priorFiles==='function')window.collectBackupFileIds=function(){
  const ids=new Set(priorFiles.apply(this,arguments));
  const add=id=>{if(id)ids.add(id);};
  const addTimeline=x=>{add(x.timelineImageId);for(const id of(x.diaryImageIds||[]))add(id);for(const sub of(x.subitems||[]))for(const id of(sub.imageIds||[]))add(id);};
- for(const p of owners()){add(p.coverImageId);add(p.specialCoverImageId);}
+ for(const p of [...owners(),...ledgerOwners()]){add(p.coverImageId);add(p.specialCoverImageId);}
  for(const x of(db.timeline||[]))if(owns(x.project))addTimeline(x);
  for(const t of(db.trash||[])){
   if(window.studioCalendarTrash(t)){if(t.kind==='pictureDiaries')add(t.data.imageId);if(t.kind==='timeline')addTimeline(t.data);}
@@ -257,14 +281,76 @@ if(typeof priorFiles==='function')window.collectBackupFileIds=function(){
 };
 const panel=document.createElement('section');
 panel.id='studioStandaloneCalendar';panel.className='hidden';
-panel.innerHTML='<div class="studioCalendarHeader"><h2>캘린더</h2><button type="button" id="studioCalendarBack">메모 가기</button></div><div id="studioCalendarSlot"></div>';
+panel.innerHTML='<div class="studioCalendarHeader"><h2>캘린더</h2><div class="studioCalendarButtons"><button type="button" id="studioLedgerMode">가계부 모드</button><button type="button" id="studioCalendarBack">메모 가기</button></div></div><div id="studioCalendarSlot"></div><div id="studioLedgerSlot" class="hidden"></div>';
 memo.appendChild(panel);
 calendar.classList.remove('subsec','hidden','studioHubEmbedded','studioWorkspaceActive');
 panel.querySelector('#studioCalendarSlot').appendChild(calendar);
 let opening=false,scrollY=0;
+
+const diarySlot=panel.querySelector('#studioCalendarSlot'),ledgerSlot=panel.querySelector('#studioLedgerSlot'),modeButton=panel.querySelector('#studioLedgerMode');
+function clearLedgerSelection(){if(bulkSelection.active)cancelBulkSelection();}
+function showMode(next){
+ mode=next;
+ diarySlot.classList.toggle('hidden',mode!=='diary');
+ ledgerSlot.classList.toggle('hidden',mode!=='ledger');
+ modeButton.textContent=mode==='ledger'?'일기 모드':'가계부 모드';
+ if(mode==='ledger')window.studioShowLedgerView('calendar');
+ else{ledgerSlot.replaceChildren();renderDiaryCalendar();}
+}
+window.studioRenderLedgerView=function(){
+ if(!window.studioLedgerActive())return;
+ if(ledgerView==='day')renderLedgerDay();
+ else if(ledgerView==='calculator')renderLedgerCalculator();
+ else renderLedgerCalendar();
+};
+window.studioShowLedgerView=function(view){
+ if(!window.studioLedgerActive())return;
+ clearLedgerSelection();
+ ledgerView=['day','calculator'].includes(view)?view:'calendar';
+ const host=document.createElement('div');
+ host.id={calendar:'studioLedgerCalendar',day:'studioLedgerDay',calculator:'studioLedgerCalculator'}[ledgerView];
+ ledgerSlot.replaceChildren();
+ if(ledgerView!=='calendar'){
+  const back=document.createElement('button');back.type='button';back.className='studioLedgerViewBack';back.textContent='← 가계부 캘린더';
+  back.onclick=()=>window.studioShowLedgerView('calendar');ledgerSlot.appendChild(back);
+ }
+ ledgerSlot.appendChild(host);
+ if(ledgerView==='calculator')window.studioSetLedgerCalculatorDate?.(ledgerSelectedDate);
+ if(ledgerView==='calendar'&&ledgerSelectedDate){const p=diaryCalendarParseDate(ledgerSelectedDate);if(p)ledgerCalendarCursor=new Date(p.y,p.m,1);}
+ window.studioRenderLedgerView();window.scrollTo(0,0);
+};
+modeButton.onclick=async()=>{
+ if(opening||!active())return;
+ opening=true;
+ try{
+  if(mode==='diary'){
+   const original=db;
+   if(!(await authorizeOwners(ledgerOwners()))||db!==original||!active())return;
+   window.diaryCancelSelection?.();
+   ledgerSelectedDate=diaryCalendarSelected||diaryCalendarToday();
+   showMode('ledger');
+  }else{
+   clearLedgerSelection();
+   const day=ledgerSelectedDate;
+   if(day){diaryCalendarSelected=day;const p=diaryCalendarParseDate(day);if(p)diaryCalendarCursor={y:p.y,m:p.m};}
+   showMode('diary');
+  }
+ }finally{opening=false;}
+};
+const previousDeleteBulk=deleteBulkSelection;
+deleteBulkSelection=function(){
+ if(!window.studioLedgerActive())return previousDeleteBulk.apply(this,arguments);
+ const rows=[...bulkSelection.items.values()].filter(t=>t.kind==='ledgerEntries'||t.kind==='ledgerMemos').map(t=>({kind:t.kind,data:(db[t.kind]||[]).find(x=>x.id===t.id&&ledgerOwns(x.project))})).filter(t=>t.data);
+ if(!rows.length)return cancelBulkSelection();
+ if(!confirm(rows.length+'개 내역을 휴지통으로 이동하시겠습니까?'))return;
+ for(const t of rows){db.trash.unshift({id:uid(),kind:t.kind,data:t.data,deletedAt:Date.now()});db[t.kind]=db[t.kind].filter(x=>x.id!==t.data.id);}
+ window.studioRefreshLedgerSavings?.();persist();cancelBulkSelection();window.studioRenderLedgerView();renderTrash();
+};
+
 function leave(){
  if(!memo.classList.contains('studioCalendarActive'))return;
- window.diaryCancelSelection?.();
+ window.diaryCancelSelection?.();clearLedgerSelection();window.ledgerRegistrationClose?.();
+ mode='diary';ledgerView='calendar';modeButton.textContent='가계부 모드';ledgerSlot.replaceChildren();ledgerSlot.classList.add('hidden');diarySlot.classList.remove('hidden');
  memo.classList.remove('studioCalendarActive');panel.classList.add('hidden');
  calendar.replaceChildren();
  window.refreshStandaloneMemoViewport?.();
@@ -288,6 +374,7 @@ window.studioOpenCalendar=async function(date,scheduleId){
    memo.classList.add('studioCalendarActive');panel.classList.remove('hidden');
    calendar.classList.remove('hidden');
   }
+  if(mode==='ledger'){clearLedgerSelection();showMode('diary');}
   if(date)diaryCalendarSelect(date);else renderDiaryCalendar();
   window.scrollTo(0,0);
   if(scheduleId)previewDiarySchedule(scheduleId);
@@ -299,6 +386,9 @@ panel.querySelector('#studioCalendarBack').onclick=leave;
 const priorBack=window.handleNativeBack;
 window.handleNativeBack=function(){
  if(active()&&document.getElementById('modal')?.classList.contains('hidden')){
+  if(document.getElementById('ledgerRegistrationOverlay')){window.ledgerRegistrationClose?.();return 'handled';}
+  if(mode==='ledger'&&bulkSelection.active){clearLedgerSelection();return 'handled';}
+  if(mode==='ledger'&&ledgerView!=='calendar'){window.studioShowLedgerView('calendar');return 'handled';}
   if(document.getElementById('diarySelectionBar')?.classList.contains('show')){window.diaryCancelSelection?.();return 'handled';}
   leave();return 'handled';
  }
@@ -307,9 +397,9 @@ window.handleNativeBack=function(){
 document.addEventListener('click',e=>{if(active()&&e.target.closest('#studioBottomNav [data-studio-nav]'))leave();},true);
 new MutationObserver(()=>{if(memo.classList.contains('hidden'))leave();}).observe(memo,{attributes:true,attributeFilter:['class']});
 const priorRender=renderAll;
-renderAll=function(){const result=priorRender.apply(this,arguments);if(active())renderDiaryCalendar();return result;};
+renderAll=function(){const result=priorRender.apply(this,arguments);if(window.studioCalendarActive())renderDiaryCalendar();else if(window.studioLedgerActive())window.studioRenderLedgerView();return result;};
 const oldNotification=window.openAlarmProjectFromNotification;
 window.openAlarmProjectFromNotification=function(id){if(owner(id))return window.studioOpenCalendar();return oldNotification?.apply(this,arguments);};
-const needsMigration=(db.projects||[]).some(p=>p.projectType==='diary');
+const needsMigration=(db.projects||[]).some(p=>p.projectType==='diary'||p.projectType==='ledger');
 migrateCalendar(db);if(needsMigration){persist();renderAll();}
 })();

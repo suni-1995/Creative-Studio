@@ -9,7 +9,9 @@ for(const k of KEYS)if(!Array.isArray(db[k]))db[k]=[];
 if(db.ledgerBudgets.some(b=>Number(b.amount)!==0)){for(const b of db.ledgerBudgets)b.amount=0;persist();}
 const types={expense:'지출',income:'수입',card:'신용카드',saving:'적금',budget:'기타 사용 비용'};
 const subtypes={card:{installment:'할부',charge:'지출',payment:'입금'},saving:{deposit:'입금',interest:'이자',close:'해지'},budget:{deposit:'계좌 입금',spend:'지출'}};
-const items=(key)=>db[key].filter(x=>x.project===currentProjectId);
+const standalone=()=>!!window.studioLedgerActive?.();
+const items=key=>(db[key]||[]).filter(x=>standalone()?window.studioLedgerOwns(x.project):x.project===currentProjectId);
+const recordOwner=old=>window.studioLedgerRecordOwner?.(old)??currentProjectId;
 const money=n=>ledgerMoney(n);
 const num=n=>Number(String(n||'').replace(/,/g,''));
 const valid=n=>Number.isSafeInteger(n)&&n>0;
@@ -18,7 +20,7 @@ const nextMonth=(m,n)=>{const [y,mm]=m.split('-').map(Number);const d=new Date(y
 const dateNow=()=>ledgerToday();
 const sel=(id,opts,value)=>'<select id="'+id+'">'+opts.map(o=>'<option value="'+esc(o.id)+'" '+(o.id===value?'selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select>';
 const field=(id,type,label,value='')=>'<label class="ledgerExtField"><span>'+label+'</span><input id="'+id+'" type="'+type+'" value="'+esc(value)+'"></label>';
-const entries=()=>ledgerEntries();
+const entries=()=>items('ledgerEntries');
 const recordLabel=x=>x.type==='card'?(subtypes.card[x.action]||'카드'):x.type==='saving'?(subtypes.saving[x.action]||'적금'):x.type==='budget'?(subtypes.budget[x.action||'spend']||'지출'):types[x.type]||'지출';
 const reference=x=>x.type==='card'?items('ledgerCards').find(c=>c.id===x.targetId):x.type==='saving'?items('ledgerSavings').find(c=>c.id===x.targetId):items('ledgerBudgets').find(c=>c.id===x.targetId);
 function parts(x){
@@ -133,14 +135,14 @@ function inputView(x){
  if(type==='card'&&action==='installment')html+=field('ledgerMonths','number','할부 개월 수',x?.months||'')+field('ledgerFirstMonth','month','첫 할부 반영 월',x?.firstMonth||month(date));
  if(type==='card'&&action==='charge')html+=field('ledgerTargetMonth','month','납부 대상 월',x?.targetMonth||month(date));
  if(!(type==='saving'&&action==='close'))html+=field('ledgerAmount','number',type==='card'&&action==='installment'?'총 결제 금액':type==='card'&&action==='payment'?'실제 입금 금액':'금액',x?.amount||'');
- html+=field('ledgerNote','text','내용',x?.note||'')+'<button class="primary full" onclick="ledgerSaveExtended(\''+(x?.id||'')+'\',this)">'+(x?'수정 저장':'내역 저장')+'</button>';
- if(x)html+='<button class="danger full" onclick="deleteLedgerEntry(\''+x.id+'\')">삭제</button>';
+ html+=field('ledgerNote','text','내용',x?.note||'')+'<button class="primary full" onclick="ledgerSaveExtended(\''+(x?.id||'')+'\',this)">'+(x?.id?'수정 저장':'내역 저장')+'</button>';
+ if(x?.id)html+='<button class="danger full" onclick="deleteLedgerEntry(\''+x.id+'\')">삭제</button>';
  return html+'</div>';
 }
 function bindInputs(host,x){
  const read=(key)=>host.querySelector('.ledgerExtForm #'+key)?.value||'';
- host.querySelector('#ledgerType')?.addEventListener('change',()=>{const t=read('ledgerType');const a=t==='card'?'installment':t==='saving'?'deposit':t==='budget'?'spend':'';const node=host.querySelector('.ledgerExtForm');node.outerHTML=inputView({type:t,action:a,date:read('ledgerDate'),amount:read('ledgerAmount'),note:read('ledgerNote')});bindInputs(host)});
- host.querySelector('#ledgerAction')?.addEventListener('change',()=>{const node=host.querySelector('.ledgerExtForm');node.outerHTML=inputView({type:read('ledgerType'),action:read('ledgerAction'),date:read('ledgerDate'),targetId:read('ledgerTarget'),amount:read('ledgerAmount'),note:read('ledgerNote')});bindInputs(host)});
+ host.querySelector('#ledgerType')?.addEventListener('change',()=>{const t=read('ledgerType');const a=t==='card'?'installment':t==='saving'?'deposit':t==='budget'?'spend':'';const node=host.querySelector('.ledgerExtForm');node.outerHTML=inputView({id:x?.id,type:t,action:a,date:read('ledgerDate'),amount:read('ledgerAmount'),note:read('ledgerNote')});bindInputs(host,x)});
+ host.querySelector('#ledgerAction')?.addEventListener('change',()=>{const node=host.querySelector('.ledgerExtForm');node.outerHTML=inputView({id:x?.id,type:read('ledgerType'),action:read('ledgerAction'),date:read('ledgerDate'),targetId:read('ledgerTarget'),amount:read('ledgerAmount'),note:read('ledgerNote')});bindInputs(host,x)});
  enhanceAllSelects(host);
  ledgerEmptyTargetMessage(host.querySelector('#ledgerTarget'));
 }
@@ -165,9 +167,9 @@ window.ledgerAddTarget=function(type){
   if(!name){error.textContent='항목 이름을 입력해 주세요.';return}
   if(items(key).some(x=>x.name===name)){error.textContent='같은 이름이 이미 등록되어 있습니다.';return}
   
-  const item={id:uid(),project:currentProjectId,name,amount,closed:false,created:Date.now()};
+  const item={id:uid(),project:recordOwner(),name,amount,closed:false,created:Date.now()};
   db[key].push(item);persist();
-  const target=document.getElementById('ledgerTarget');
+  const target=document.querySelector('#modal:not(.hidden) #modalCard #ledgerTarget')||document.getElementById('ledgerTarget');
   if(target){target.innerHTML=items(key).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');target.value=item.id;syncAppSelect(target);ledgerEmptyTargetMessage(target)}
   ledgerRegistrationClose();
   renderLedgerCalendar();
@@ -187,7 +189,7 @@ function ledgerEmptyTargetMessage(target){
 
 window.ledgerSaveExtended=function(id='',button){
  const old=entries().find(x=>x.id===id);
- const root=button?.closest('.ledgerExtForm')||(id?document.querySelector('#modalCard .ledgerExtForm'):document.querySelector('#projectRecent .ledgerExtForm'));
+ const root=button?.closest('.ledgerExtForm')||(id?document.querySelector('#modalCard .ledgerExtForm'):document.querySelector(standalone()?'#studioLedgerDay .ledgerExtForm':'#projectRecent .ledgerExtForm'));
  if(!root)return alert('입력창을 찾을 수 없습니다.');
  const read=(key)=>root.querySelector('[id="'+key+'"]')?.value??'';
 
@@ -206,17 +208,22 @@ window.ledgerSaveExtended=function(id='',button){
  if(type==='card'&&action==='charge'&&!targetMonth)return alert('납부 대상 월을 선택해 주세요.');
  if(type==='saving'&&(action==='deposit'||action==='interest')&&items('ledgerSavings').find(z=>z.id===targetId)?.closed)return alert('해지된 적금에는 입금할 수 없습니다.');
  if(type==='saving'&&action==='close'&&items('ledgerSavings').find(z=>z.id===targetId)?.closed&&!old)return alert('이미 해지된 적금입니다.');
- const obj={id:id||uid(),project:currentProjectId,type,action,date,amount,targetId,months:type==='card'&&action==='installment'?months:undefined,firstMonth:type==='card'&&action==='installment'?firstMonth:undefined,targetMonth:type==='card'&&action==='charge'?targetMonth:undefined,category:read('ledgerCategory')||'기타',note:read('ledgerNote').trim(),created:old?.created||Date.now(),updated:Date.now()};
+ const obj={id:id||uid(),project:recordOwner(old?.project),type,action,date,amount,targetId,months:type==='card'&&action==='installment'?months:undefined,firstMonth:type==='card'&&action==='installment'?firstMonth:undefined,targetMonth:type==='card'&&action==='charge'?targetMonth:undefined,category:read('ledgerCategory')||'기타',note:read('ledgerNote').trim(),created:old?.created||Date.now(),updated:Date.now()};
  if(old)Object.assign(old,obj);else db.ledgerEntries.unshift(obj);
  refreshSavingStates();
  persist();ledgerSelectedDate=date;closeModal();renderLedgerAll();renderProjects();
 };
-function refreshSavingStates(){
- for(const s of items('ledgerSavings')){const closes=entries().filter(x=>x.type==='saving'&&x.action==='close'&&x.targetId===s.id).sort((a,b)=>a.date.localeCompare(b.date));s.closed=closes.length>0;s.closedDate=closes[0]?.date||''}
+function refreshSavingStates(owner){
+ const savings=owner?(db.ledgerSavings||[]).filter(s=>s.project===owner):items('ledgerSavings');
+ const rows=owner?(db.ledgerEntries||[]).filter(x=>x.project===owner):entries();
+ for(const s of savings){const closes=rows.filter(x=>x.type==='saving'&&x.action==='close'&&x.targetId===s.id).sort((a,b)=>a.date.localeCompare(b.date));s.closed=closes.length>0;s.closedDate=closes[0]?.date||''}
 }
+window.studioRefreshLedgerSavings=refreshSavingStates;
 window.deleteLedgerEntry=function(id){
- if(!confirm('이 내역을 삭제하시겠습니까?'))return;
- db.ledgerEntries=db.ledgerEntries.filter(x=>x.id!==id);refreshSavingStates();persist();closeModal();renderLedgerAll();renderProjects();
+ const x=entries().find(x=>x.id===id);if(!x)return;
+ if(!confirm(standalone()?'이 내역을 휴지통으로 이동하시겠습니까?':'이 내역을 삭제하시겠습니까?'))return;
+ if(standalone())db.trash.unshift({id:uid(),kind:'ledgerEntries',data:x,deletedAt:Date.now()});
+ db.ledgerEntries=db.ledgerEntries.filter(x=>x.id!==id);refreshSavingStates();persist();closeModal();renderLedgerAll();renderProjects();renderTrash();
 };
 window.editLedgerEntry=function(id){
  const x=entries().find(z=>z.id===id);if(!x)return;
@@ -241,14 +248,15 @@ window.ledgerOpenEntryEditor=function(id){
  bindInputs(document.getElementById('modalCard'),x);
 };
 window.renderLedgerDay=function(){
- const host=document.getElementById('projectRecent');if(!host||currentProjectType()!=='ledger')return;
+ const host=document.getElementById(standalone()?'studioLedgerDay':'projectRecent');if(!host||(!standalone()&&currentProjectType()!=='ledger'))return;
  const date=ledgerSelectedDate||dateNow(),m=month(date),rows=entries().filter(x=>x.date===date).sort((a,b)=>(b.updated||0)-(a.updated||0)),sum=ledgerSums(rows);
  host.innerHTML=ledgerSummaryFour(m)+'<div class="toolbar"><div><h3>하루내역</h3><div class="meta">'+esc(date)+' · 수입 '+money(sum.income)+' · 지출 '+money(sum.expense)+' · 적금 '+money(sum.saving)+' · 기타 비용 사용 '+money(sum.budget)+'</div></div></div><div class="card stack ledgerExtEntryCard">'+inputView()+'</div><div class="ledgerDayList ledgerExtDayList">'+(rows.map(listRow).join('')||'<div class="empty">이 날짜의 내역이 없습니다.</div>')+'</div>'+detailSummary(m,date);
  bindInputs(host);
  host.querySelector('#ledgerDate')?.addEventListener('change',function(){ledgerSelectedDate=this.value;renderLedgerDay()});
+ if(standalone()){host.insertAdjacentHTML('beforeend','<details class="card studioLedgerMemoDetails"><summary>가계부 메모</summary><div id="studioLedgerMemos"></div></details>');renderLedgerMemos();}
 };
 window.renderLedgerCalendar=function(){
- const host=document.getElementById('projectCalendar');if(!host||currentProjectType()!=='ledger')return;
+ const host=document.getElementById(standalone()?'studioLedgerCalendar':'projectCalendar');if(!host||(!standalone()&&currentProjectType()!=='ledger'))return;
  const y=ledgerCalendarCursor.getFullYear(),m=ledgerCalendarCursor.getMonth(),mk=y+'-'+String(m+1).padStart(2,'0'),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),byDate=new Map(),allocated=new Map();
  for(const x of entries()){if(!byDate.has(x.date))byDate.set(x.date,[]);byDate.get(x.date).push(x)}
  
@@ -258,11 +266,13 @@ window.renderLedgerCalendar=function(){
   const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const rows=byDate.get(ds)||[],sum=ledgerFourTotals(rows,allocated.get(ds)||0);
   const mark=(cls,label,value)=>value?'<div class="money '+cls+'">'+label+money(value)+'</div>':'';
+  const dot=(cls,label,present)=>present?'<i class="studioLedgerDot '+cls+'" title="'+label+'" aria-label="'+label+'"></i>':'';
+  const dots=standalone()?'<span class="studioLedgerDots">'+dot('ledgerIncome','수입',sum.income)+dot('ledgerExpense','지출·카드',sum.expense||rows.some(x=>x.type==='card'))+dot('ledgerSavingColor','적금',sum.savingTotal||rows.some(x=>x.type==='saving'))+dot('ledgerBudgetColor','기타 비용',sum.allocatedTotal||sum.budget)+'</span>':'';
   cells+='<button class="ledgerCalDay '+(d.getMonth()!==m?'out':'')+' '+(ds===ledgerSelectedDate?'active':'')+'" onclick="ledgerSelectedDate=\''+ds+'\';renderLedgerCalendar()"><div class="num">'+d.getDate()+'</div>'+
-  mark('ledgerIncome','+',sum.income)+mark('ledgerExpense','-',sum.expense)+mark('ledgerSavingColor','적금 -',sum.saving)+mark('ledgerSavingColor','이자 +',sum.savingInterest)+mark('ledgerBudgetColor','기타 입금 ',sum.allocatedTotal)+mark('ledgerBudgetColor','기타 지출 -',sum.budget)+'</button>';
+  mark('ledgerIncome','+',sum.income)+mark('ledgerExpense','-',sum.expense)+mark('ledgerSavingColor','적금 -',sum.saving)+mark('ledgerSavingColor','이자 +',sum.savingInterest)+mark('ledgerBudgetColor','기타 입금 ',sum.allocatedTotal)+mark('ledgerBudgetColor','기타 지출 -',sum.budget)+dots+'</button>';
  }
  const selected=byDate.get(ledgerSelectedDate)||[],ss=ledgerFourTotals(selected,allocated.get(ledgerSelectedDate)||0),cumulative=ledgerMonthToDate(month(ledgerSelectedDate),ledgerSelectedDate);
- host.innerHTML=ledgerSummaryFour(mk)+'<div class="ledgerCalendarWrap"><div class="toolbar"><button onclick="ledgerCalendarMove(-1)">‹</button><b>'+y+'년 '+(m+1)+'월</b><button onclick="ledgerCalendarMove(1)">›</button></div><div class="ledgerCalGrid">'+['일','월','화','수','목','금','토'].map(x=>'<div class="ledgerCalHead">'+x+'</div>').join('')+cells+'</div><div class="card ledgerCalendarDetail" style="margin-top:12px"><b>'+esc(ledgerSelectedDate)+'</b><div class="ledgerDayFourSummary">'+ledgerFourGrid(cumulative,'월초부터 선택일까지 누적')+ledgerFourGrid(ss,'선택일 당일 합계')+'</div><div class="ledgerDayList">'+(selected.map(listRow).join('')||'<div class="meta">기록이 없습니다.</div>')+'</div></div></div>'+detailSummary(month(ledgerSelectedDate),ledgerSelectedDate);
+ host.innerHTML=ledgerSummaryFour(mk)+'<div class="ledgerCalendarWrap"><div class="toolbar"><button onclick="ledgerCalendarMove(-1)">‹</button><b>'+y+'년 '+(m+1)+'월</b><button onclick="ledgerCalendarMove(1)">›</button></div>'+(standalone()?'<div class="studioLedgerLegend"><span class="ledgerIncome">● 수입</span><span class="ledgerExpense">● 지출·카드</span><span class="ledgerSavingColor">● 적금</span><span class="ledgerBudgetColor">● 기타 비용</span></div>':'')+'<div class="ledgerCalGrid">'+['일','월','화','수','목','금','토'].map(x=>'<div class="ledgerCalHead">'+x+'</div>').join('')+cells+'</div><div class="card ledgerCalendarDetail" style="margin-top:12px"><b>'+esc(ledgerSelectedDate)+'</b>'+(standalone()?'<div class="studioLedgerActions"><button type="button" onclick="studioShowLedgerView(\'day\')">하루내역</button><button type="button" onclick="studioShowLedgerView(\'calculator\')">계산기</button></div>':'')+'<div class="ledgerDayFourSummary">'+ledgerFourGrid(cumulative,'월초부터 선택일까지 누적')+ledgerFourGrid(ss,'선택일 당일 합계')+'</div><div class="ledgerDayList">'+(selected.map(listRow).join('')||'<div class="meta">기록이 없습니다.</div>')+'</div></div></div>'+detailSummary(month(ledgerSelectedDate),ledgerSelectedDate);
 
 };
 const oldTrash=trashProject;
@@ -275,6 +285,7 @@ trashProject=function(pid){
 
 /* Calculator: select a day, review its entries, and open the existing ledger editor without saving automatically. */
 let ledgerCalculatorDate='';
+window.studioSetLedgerCalculatorDate=date=>{ledgerCalculatorDate=date;};
 window.ledgerCalculatorChooseDate=function(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return;
  ledgerCalculatorDate=value;
@@ -299,8 +310,8 @@ window.ledgerCalculatorRecord=function(){
  bindInputs(modal);
 };
 window.renderLedgerCalculator=function(){
- const host=document.getElementById('projectSettings');
- if(!host||currentProjectType()!=='ledger')return;
+ const host=document.getElementById(standalone()?'studioLedgerCalculator':'projectSettings');
+ if(!host||(!standalone()&&currentProjectType()!=='ledger'))return;
  if(!ledgerCalculatorDate)ledgerCalculatorDate=ledgerSelectedDate||dateNow();
  host.innerHTML='<div class="toolbar"><div><h3 style="margin:0">계산기</h3><div class="meta">계산 결과를 가계부 항목으로 기록할 수 있습니다.</div></div></div>'+
  '<div id="ledgerCalcDisplay" class="ledgerCalcDisplay">'+esc(ledgerCalcExpr||'0')+'</div>'+

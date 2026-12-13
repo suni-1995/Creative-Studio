@@ -1813,15 +1813,15 @@ function renderLedgerDay(){const host=document.getElementById('projectRecent');i
 function ledgerTypeChanged(){const type=v('ledgerType')||'expense',sel=document.getElementById('ledgerCategory');if(sel){sel.innerHTML=ledgerCategoryOptions(type);syncAppSelect(sel)}}
 function ledgerCalendarMove(delta){ledgerCalendarCursor=new Date(ledgerCalendarCursor.getFullYear(),ledgerCalendarCursor.getMonth()+delta,1);renderLedgerCalendar()}
 function renderLedgerCalendar(){const host=document.getElementById('projectCalendar');if(!host||currentProjectType()!=='ledger')return;const y=ledgerCalendarCursor.getFullYear(),m=ledgerCalendarCursor.getMonth(),month=`${y}-${String(m+1).padStart(2,'0')}`,first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),byDate=new Map();for(const x of ledgerEntries()){if(!byDate.has(x.date))byDate.set(x.date,[]);byDate.get(x.date).push(x)}let cells='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,rows=byDate.get(ds)||[],sum=ledgerSums(rows);cells+=`<button class="ledgerCalDay ${d.getMonth()!==m?'out':''} ${ds===ledgerSelectedDate?'active':''}" onclick="ledgerSelectedDate='${ds}';renderLedgerCalendar()"><div class="num">${d.getDate()}</div>${rows.length?`<div class="money ledgerExpense">-${ledgerMoney(sum.expense)}</div>`:''}</button>`}const selected=byDate.get(ledgerSelectedDate)||[],ss=ledgerSums(selected);host.innerHTML=`${ledgerSummaryHtml(currentProjectId,month)}<div class="ledgerCalendarWrap"><div class="toolbar"><button onclick="ledgerCalendarMove(-1)">‹</button><b>${y}년 ${m+1}월</b><button onclick="ledgerCalendarMove(1)">›</button></div><div class="ledgerCalGrid">${['일','월','화','수','목','금','토'].map(x=>`<div class="ledgerCalHead">${x}</div>`).join('')}${cells}</div><div class="card" style="margin-top:12px"><b>${esc(ledgerSelectedDate)}</b><div class="meta">수입 ${ledgerMoney(ss.income)} · 지출 ${ledgerMoney(ss.expense)}</div><div class="ledgerDayList" style="margin-top:9px">${selected.length?selected.map(x=>`<div class="ledgerEntry" onclick="editLedgerEntry('${x.id}')"><div><b>${esc(x.category||'기타')}</b><div class="meta">${esc(x.note||'')}</div></div><div class="ledgerAmount ${x.type==='income'?'ledgerIncome':'ledgerExpense'}">${x.type==='income'?'+':'-'} ${ledgerMoney(x.amount)}</div></div>`).join(''):'<div class="meta">기록이 없습니다.</div>'}</div></div></div>`}
-function saveLedgerMemo(){const body=v('ledgerMemoBody').trim();if(!body)return alert('메모 내용을 입력해 주세요.');db.ledgerMemos=db.ledgerMemos||[];db.ledgerMemos.unshift({id:uid(),project:currentProjectId,title:'',body,date:ledgerToday(),created:Date.now(),updated:Date.now()});persist();renderLedgerMemos()}
+function saveLedgerMemo(){const body=v('ledgerMemoBody').trim();if(!body)return alert('메모 내용을 입력해 주세요.');db.ledgerMemos=db.ledgerMemos||[];db.ledgerMemos.unshift({id:uid(),project:window.studioLedgerRecordOwner?.()??currentProjectId,title:'',body,date:ledgerToday(),created:Date.now(),updated:Date.now()});persist();renderLedgerMemos()}
 function editLedgerMemo(id){const x=(db.ledgerMemos||[]).find(m=>m.id===id);if(!x)return;openModal(`<div class="stack"><h2>빠른 메모 수정</h2><textarea id="ledgerMemoEdit" style="min-height:180px">${esc(x.body||'')}</textarea><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveLedgerMemoEdit('${id}')">저장</button></div></div>`)}
 function saveLedgerMemoEdit(id){const x=(db.ledgerMemos||[]).find(m=>m.id===id),body=v('ledgerMemoEdit').trim();if(!x||!body)return alert('메모 내용을 입력해 주세요.');x.body=body;x.updated=Date.now();persist();closeModal();renderLedgerMemos()}
-function deleteLedgerMemo(id){if(!confirm('이 메모를 삭제하시겠습니까?'))return;db.ledgerMemos=db.ledgerMemos.filter(x=>x.id!==id);persist();renderLedgerMemos()}
-function renderLedgerMemos(){const host=document.getElementById('projectQuickMemos');if(!host||currentProjectType()!=='ledger')return;const arr=(db.ledgerMemos||[]).filter(x=>x.project===currentProjectId).sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0));host.innerHTML=`<div class="toolbar"><div><h3 style="margin:0 0 4px">빠른 메모</h3><div class="meta">정리 전 아이디어를 가볍게 적어두는 공간</div></div></div><div class="quickMemoComposer"><textarea id="ledgerMemoBody" placeholder="떠오른 내용을 짧게 적어두세요..."></textarea><button class="primary" onclick="saveLedgerMemo()">메모 저장</button></div><div class="quickMemoList">${arr.length?arr.map(x=>`<div class="quickMemoCard"><div class="quickMemoText">${esc(x.body||'')}</div><div class="quickMemoFoot"><span class="meta">${fmt(x.updated||x.created)}</span><div class="quickMemoActions"><button onclick="editLedgerMemo('${x.id}')">수정</button><button class="danger" onclick="deleteLedgerMemo('${x.id}')">삭제</button></div></div></div>`).join(''):'<div class="empty">아직 메모가 없습니다.</div>'}</div>`}
+function deleteLedgerMemo(id){const x=(db.ledgerMemos||[]).find(x=>x.id===id);if(!x)return;if(window.studioLedgerActive?.()){if(!window.studioLedgerOwns(x.project)||!confirm('이 메모를 휴지통으로 이동하시겠습니까?'))return;db.trash.unshift({id:uid(),kind:'ledgerMemos',data:x,deletedAt:Date.now()});}else if(!confirm('이 메모를 삭제하시겠습니까?'))return;db.ledgerMemos=db.ledgerMemos.filter(x=>x.id!==id);persist();renderLedgerMemos();renderTrash()}
+function renderLedgerMemos(){const standalone=window.studioLedgerActive?.(),host=document.getElementById(standalone?'studioLedgerMemos':'projectQuickMemos');if(!host||(!standalone&&currentProjectType()!=='ledger'))return;const arr=(db.ledgerMemos||[]).filter(x=>standalone?window.studioLedgerOwns(x.project):x.project===currentProjectId).sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0));host.innerHTML=`<div class="toolbar"><div><h3 style="margin:0 0 4px">빠른 메모</h3><div class="meta">정리 전 아이디어를 가볍게 적어두는 공간</div></div></div><div class="quickMemoComposer"><textarea id="ledgerMemoBody" placeholder="떠오른 내용을 짧게 적어두세요..."></textarea><button class="primary" onclick="saveLedgerMemo()">메모 저장</button></div><div class="quickMemoList">${arr.length?arr.map(x=>`<div class="quickMemoCard"><div class="quickMemoText">${esc(x.body||'')}</div><div class="quickMemoFoot"><span class="meta">${fmt(x.updated||x.created)}</span><div class="quickMemoActions"><button onclick="editLedgerMemo('${x.id}')">수정</button><button class="danger" onclick="deleteLedgerMemo('${x.id}')">삭제</button></div></div></div>`).join(''):'<div class="empty">아직 메모가 없습니다.</div>'}</div>`}
 let ledgerCalcExpr='';function ledgerCalcPress(vv){if(vv==='AC')ledgerCalcExpr='';else if(vv==='BS')ledgerCalcExpr=ledgerCalcExpr.slice(0,-1);else if(vv==='='){try{const safe=ledgerCalcExpr.replace(/×/g,'*').replace(/÷/g,'/');if(!/^[0-9+\-*/. ]+$/.test(safe))throw 0;const n=Function('"use strict";return ('+safe+')')();ledgerCalcExpr=Number.isFinite(n)?String(Math.round((n+Number.EPSILON)*1000000)/1000000):''}catch(_){ledgerCalcExpr=''}}else if(vv==='%')ledgerCalcExpr+='÷100';else ledgerCalcExpr+=vv;const d=document.getElementById('ledgerCalcDisplay');if(d)d.textContent=ledgerCalcExpr||'0'}
 function ledgerCalcRecord(type){let safe=ledgerCalcExpr.replace(/×/g,'*').replace(/÷/g,'/'),n=0;try{if(/^[0-9+\-*/. ]+$/.test(safe))n=Number(Function('"use strict";return ('+safe+')')())||0}catch(_){}if(!n)return alert('계산 결과가 없습니다.');const date=ledgerToday(),amount=Math.abs(n),now=Date.now();db.ledgerEntries=db.ledgerEntries||[];db.ledgerEntries.unshift({id:uid(),project:currentProjectId,date,type:type==='income'?'income':'expense',amount,category:'기타',note:'',created:now,updated:now});persist();ledgerSelectedDate=date;renderProjects();document.querySelector('[data-subtab="recent"]')?.click();setTimeout(()=>renderLedgerDay(),0)}
 function renderLedgerCalculator(){const host=document.getElementById('projectSettings');if(!host||currentProjectType()!=='ledger')return;host.innerHTML=`<div class="toolbar"><div><h3 style="margin:0">계산기</h3><div class="meta">간단한 금액 계산 후 바로 수입/지출로 기록할 수 있습니다.</div></div></div><div id="ledgerCalcDisplay" class="ledgerCalcDisplay">${esc(ledgerCalcExpr||'0')}</div><div class="ledgerCalcKeys" style="margin-top:10px">${['AC','BS','%','÷','7','8','9','×','4','5','6','-','1','2','3','+','0','00','.','='].map(k=>`<button ${k==='='?'class="primary"':''} onclick="ledgerCalcPress('${k}')">${k==='BS'?'⌫':k}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button onclick="ledgerCalcRecord('expense')">지출로 기록</button><button onclick="ledgerCalcRecord('income')">수입으로 기록</button></div>`}
-function renderLedgerAll(){if(currentProjectType()!=='ledger')return;renderLedgerDay();renderLedgerCalendar();renderLedgerMemos();renderLedgerCalculator()}
+function renderLedgerAll(){if(window.studioLedgerActive?.())return window.studioRenderLedgerView();if(currentProjectType()!=='ledger')return;renderLedgerDay();renderLedgerCalendar();renderLedgerMemos();renderLedgerCalculator()}
 const __renderRecentFix20=renderRecent;
 renderRecent=function(){if(currentProjectType()==='ledger')return renderLedgerDay();return __renderRecentFix20()};
 const __renderProjectAllFix20=renderProjectAll;
@@ -5774,6 +5774,7 @@ body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineIt
     for(const x of(db.timeline||[]))if(x.timelineImageId)ids.add(x.timelineImageId);
     for(const group of [db.characters||[],db.settings||[]])for(const x of group)for(const m of(x.musicTracks||[]))if(m?.id)ids.add(m.id);
     for(const id of projectCoverFileIds())ids.add(id);
+    for(const id of collectBackupFileIds())ids.add(id);
     for(const id of ids){const d=await getFile(id);if(d)b._fileData[id]=d}
     appSaveBlob(new Blob([JSON.stringify(b)],{type:'application/json'}),'창작소_내손안에이야기_백업.json');localStorage.setItem(LAST_BACKUP_KEY,String(Date.now()));renderLastBackup();
   };
@@ -6071,7 +6072,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
 
   function trashScopeItems(){
     if(currentProjectId)return (db.trash||[]).filter(t=>t.kind!=='project'&&t.data?.project===currentProjectId);
-    return (db.trash||[]).filter(t=>t.kind==='project'||t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t));
+    return (db.trash||[]).filter(t=>t.kind==='project'||t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t)||window.studioLedgerTrash?.(t));
   }
   function updateTrashScopeUi(){
     const tab=document.getElementById('backupTrashTrashBtn');
@@ -6083,13 +6084,13 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
       h?.closest('.toolbar')?.insertAdjacentHTML('afterend','<div class="trashScopeNote">현재 프로젝트에서 삭제한 세부 항목만 표시합니다. 삭제된 다른 프로젝트나 다른 프로젝트의 항목은 여기 보이지 않습니다.</div>');
     }else{
       if(tab)tab.textContent='휴지통';if(h)h.textContent='휴지통';if(empty)empty.textContent='휴지통 비우기';
-      h?.closest('.toolbar')?.insertAdjacentHTML('afterend','<div class="trashScopeNote">삭제한 프로젝트, 메모 및 캘린더 기록을 표시합니다. 프로젝트 내부의 세부 항목은 각 프로젝트 안의 휴지통에서 확인합니다.</div>');
+      h?.closest('.toolbar')?.insertAdjacentHTML('afterend','<div class="trashScopeNote">삭제한 프로젝트, 메모, 캘린더 및 가계부 기록을 표시합니다. 프로젝트 내부의 세부 항목은 각 프로젝트 안의 휴지통에서 확인합니다.</div>');
     }
   }
   renderTrash=function(){
     updateTrashScopeUi();
     const rows=trashScopeItems();
-    trashList.innerHTML=rows.length?rows.map(t=>{const title=t.kind==='project'?t.data.project.name:t.kind==='standaloneMemos'?(window.standaloneMemoTrashTitle?.(t.data)||'메모'):window.studioCalendarTrash?.(t)?window.studioCalendarTrashTitle(t):titleOf(t.kind,t.data);return `<div class="card trashRow"><div><b>${esc(title)}</b><div class="meta">${t.kind==='standaloneMemos'?'메모':window.studioCalendarTrash?.(t)?'캘린더':kindLabel(t.kind)} · 삭제 ${fmt(t.deletedAt)}</div></div><div class="right"><button onclick="restoreTrash('${t.id}')">복원</button><button class="danger" onclick="purgeTrash('${t.id}')">영구삭제</button></div></div>`}).join(''):`<div class="empty">${currentProjectId?'이 프로젝트에서 삭제한 항목이 없습니다.':'삭제한 프로젝트나 메모가 없습니다.'}</div>`;
+    trashList.innerHTML=rows.length?rows.map(t=>{const title=t.kind==='project'?t.data.project.name:t.kind==='standaloneMemos'?(window.standaloneMemoTrashTitle?.(t.data)||'메모'):window.studioCalendarTrash?.(t)?window.studioCalendarTrashTitle(t):window.studioLedgerTrash?.(t)?window.studioLedgerTrashTitle(t):titleOf(t.kind,t.data);return `<div class="card trashRow"><div><b>${esc(title)}</b><div class="meta">${t.kind==='standaloneMemos'?'메모':window.studioCalendarTrash?.(t)?'캘린더':window.studioLedgerTrash?.(t)?'가계부':kindLabel(t.kind)} · 삭제 ${fmt(t.deletedAt)}</div></div><div class="right"><button onclick="restoreTrash('${t.id}')">복원</button><button class="danger" onclick="purgeTrash('${t.id}')">영구삭제</button></div></div>`}).join(''):`<div class="empty">${currentProjectId?'이 프로젝트에서 삭제한 항목이 없습니다.':'삭제한 프로젝트나 메모가 없습니다.'}</div>`;
   };
 
   restoreTrash=function(id){
@@ -6098,7 +6099,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
       if(currentProjectId)return;
       db.projects.push(t.data.project);for(const [k,arr] of Object.entries(t.data.items||{})){if(!Array.isArray(db[k]))db[k]=[];db[k].push(...arr)}
     }else{
-      if(t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t)){if(currentProjectId)return;}else if(!currentProjectId||t.data?.project!==currentProjectId)return;
+      if(t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t)||window.studioLedgerTrash?.(t)){if(currentProjectId)return;}else if(!currentProjectId||t.data?.project!==currentProjectId)return;
       if(!Array.isArray(db[t.kind]))db[t.kind]=[];db[t.kind].push(t.data);
     }
     db.trash=db.trash.filter(x=>x.id!==id);persist();renderTrash();renderAll();
@@ -6126,13 +6127,13 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
   }
   purgeTrash=async function(id){
     const t=(db.trash||[]).find(x=>x.id===id);if(!t)return;
-    const allowed=currentProjectId?(t.kind!=='project'&&t.data?.project===currentProjectId):(t.kind==='project'||t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t));if(!allowed)return;
+    const allowed=currentProjectId?(t.kind!=='project'&&t.data?.project===currentProjectId):(t.kind==='project'||t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t)||window.studioLedgerTrash?.(t));if(!allowed)return;
     if(!confirm('영구 삭제하시겠습니까? 삭제 후에는 복원할 수 없습니다.'))return;
     await purgeTrashDirect(t);persist();renderTrash();
   };
   emptyTrash=async function(){
     const rows=trashScopeItems();if(!rows.length)return;
-    const msg=currentProjectId?'이 프로젝트 휴지통의 모든 항목을 영구 삭제하시겠습니까?':'삭제한 프로젝트, 메모 및 캘린더 기록을 모두 영구 삭제하시겠습니까?';
+    const msg=currentProjectId?'이 프로젝트 휴지통의 모든 항목을 영구 삭제하시겠습니까?':'삭제한 프로젝트, 메모, 캘린더 및 가계부 기록을 모두 영구 삭제하시겠습니까?';
     if(!confirm(msg))return;
     for(const t of [...rows])await purgeTrashDirect(t);persist();renderTrash();
   };
@@ -11564,7 +11565,6 @@ const studioGuideSections=[
  ['단편 프로젝트','관계도와 타임라인을 제외해 단편 집필에 집중하는 간소화된 공간.',['단편 작업에 맞춘 간결한 구성']],
  ['2차 창작 프로젝트','기존 원작을 바탕으로 새로운 이야기를 구성하는 공간.',['캐릭터 음악 지정 및 다운로드','외부 사이트의 글과 이미지를 관리하는 창작물 기능']],
  ['SNS 프로젝트','짧은 글을 타래로 연결해 기록하는 SNS형 창작 공간.',['같은 세계관의 다른 창작물에 공통 세계관 표시','고급·일반·단편·2차 창작 프로젝트의 글 인용','창작 프로젝트의 등장인물로 채팅 소설 제작 가능.']],
- ['가계부 프로젝트','수입과 지출, 메모를 함께 관리하는 가계부.',['내장 계산기를 이용한 계산 및 기록']],
  ['블로그 프로젝트','자신만의 블로그를 관리할 수 있는 프로젝트',['장글/이미지 등 글을 쓰고 카테고리에 따라 정리 가능']]
 ];
 function openStudioGuide(){const item=([title,desc,features],sub=false)=>`<section class="studioGuideItem${sub?' studioGuideSubItem':''}"><${sub?'h4':'h3'}>${safe(title)}</${sub?'h4':'h3'}><p>${safe(desc)}</p><ul>${features.map(f=>`<li>${safe(f)}</li>`).join('')}</ul></section>`;openModal(`<div class="studioGuide"><h2>창작소 앱 가이드</h2><p class="meta">프로젝트 유형별 주요 기능을 안내합니다.</p><section class="studioGuideCreative"><h3>창작 프로젝트</h3><div class="studioGuideSubList">${studioGuideSections.slice(0,4).map(x=>item(x,true)).join('')}</div></section>${studioGuideSections.slice(4).map(x=>item(x)).join('')}<p class="studioGuideNote">고급·일반·단편 프로젝트는 생성 후 유형을 변경할 수 있습니다.</p><div class="right"><button type="button" onclick="closeModal()">닫기</button></div><p class="studioGuideVersion">창작소 v2.0.0</p></div>`)}
@@ -16609,8 +16609,8 @@ window.newProject=async function(p){
  card.querySelector('#pname').closest('.stack')?.classList.add('projectCreateCompact');
  const existing=obj?.id&&(db.projects||[]).some(x=>x.id===obj.id);
  const sel=card.querySelector('#ptype');
+ if(sel){const removed=[...sel.options].filter(o=>['memo','diary','ledger'].includes(o.value));removed.forEach(o=>o.remove());if(removed.length)syncAppSelect(sel);}
  if(sel&&!existing){
-   [...sel.options].filter(o=>o.value==='memo'||o.value==='diary').forEach(o=>o.remove());
    const group=document.createElement('select');
    group.id='projectCreateTypeGroup';
    group.add(new Option('창작 프로젝트','creative'));

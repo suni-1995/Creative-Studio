@@ -89,3 +89,23 @@ html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch{
 #studioStandaloneCalendar .studioCalendarHeader h2{margin:0}
 #studioStandaloneCalendar #projectCalendar{display:block!important;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
 @media(max-width:360px){#studioStandaloneMemo .standaloneMemoHeader{gap:5px}#standaloneCalendarOpen{padding:7px 6px;font-size:11px}}
+
+/* Independent ledger view, without sharing diary or project DOM hosts. */
+#studioStandaloneCalendar .studioCalendarHeader{gap:6px}
+#studioStandaloneCalendar .studioCalendarButtons{display:flex;gap:6px;align-items:center;flex-shrink:0}
+#studioLedgerMode,#studioCalendarBack{font-size:12px;white-space:nowrap;padding:8px 9px;min-width:0}
+#studioLedgerSlot,#studioLedgerSlot>div{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#studioLedgerSlot.hidden,#studioCalendarSlot.hidden{display:none!important}
+#studioLedgerSlot .studioLedgerActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#studioLedgerSlot .studioLedgerActions button{width:100%;min-width:0}
+#studioLedgerSlot .studioLedgerViewBack{margin-bottom:12px}
+#studioLedgerSlot .studioLedgerLegend{display:flex;gap:8px 12px;flex-wrap:wrap;margin:8px 0 12px;font-size:11px}
+#studioLedgerSlot .studioLedgerDots{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}
+#studioLedgerSlot .studioLedgerDot{width:6px;height:6px;border-radius:50%;display:inline-block;background:currentColor}
+#studioLedgerSlot .studioLedgerMemoDetails{margin-top:14px}
+#studioLedgerSlot .studioLedgerMemoDetails>summary{cursor:pointer;padding:8px 0}
+#studioLedgerSlot .ledgerExtEntryCard{margin-bottom:16px}
+#studioLedgerSlot .ledgerCalGrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+#studioLedgerSlot .ledgerCalDay{min-width:0;overflow:hidden}
+@media(max-width:640px){#studioLedgerSlot .ledgerCalDay{min-height:46px!important;padding:5px 3px!important}#studioLedgerSlot .ledgerCalDay .money{display:none!important}}
+@media(max-width:360px){#studioLedgerMode,#studioCalendarBack{font-size:11px;padding:7px 6px}}
