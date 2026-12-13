@@ -74,3 +74,18 @@ html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch{
  background:var(--swatch-light,var(--swatch))!important;
  border-color:color-mix(in srgb,#292630 22%,var(--swatch-light,var(--swatch)))!important
 }
+
+/* Standalone calendar subpage. */
+#studioStandaloneMemo .standaloneMemoHeader{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+#studioStandaloneMemo #standaloneMemoSearch{width:100%;max-width:280px;justify-self:center}
+#standaloneCalendarOpen,#studioCalendarBack{font-size:12px;white-space:nowrap;padding:8px 10px;min-width:0;margin:0}
+#studioStandaloneMemo.studioCalendarActive{padding-bottom:16px}
+#studioStandaloneMemo.studioCalendarActive>.standaloneMemoHeader,
+#studioStandaloneMemo.studioCalendarActive>#standaloneMemoList,
+#studioStandaloneMemo.studioCalendarActive>.standaloneMemoComposer{display:none!important}
+#studioStandaloneCalendar{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#studioStandaloneCalendar.hidden{display:none!important}
+#studioStandaloneCalendar .studioCalendarHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px}
+#studioStandaloneCalendar .studioCalendarHeader h2{margin:0}
+#studioStandaloneCalendar #projectCalendar{display:block!important;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+@media(max-width:360px){#studioStandaloneMemo .standaloneMemoHeader{gap:5px}#standaloneCalendarOpen{padding:7px 6px;font-size:11px}}

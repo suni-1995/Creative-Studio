@@ -4,10 +4,12 @@
 const baseNormalize=normalize;
 normalize=function(data){data=baseNormalize(data);if(!Array.isArray(data.diarySchedules))data.diarySchedules=[];return data};
 if(!Array.isArray(db.diarySchedules))db.diarySchedules=[];
-const isDiary=()=>currentProjectType()==='diary';
-const schedules=()=>db.diarySchedules.filter(x=>x.project===currentProjectId);
-const timeline=()=>db.timeline.filter(x=>x.project===currentProjectId);
-const findTimeline=id=>db.timeline.find(x=>x.id===id&&x.project===currentProjectId);
+const isDiary=()=>!!window.studioCalendarActive?.()||currentProjectType()==='diary';
+const matches=project=>window.studioCalendarActive?.()?window.studioCalendarOwns(project):project===currentProjectId;
+const recordOwner=old=>window.studioCalendarRecordOwner?.(old)??currentProjectId;
+const schedules=()=>db.diarySchedules.filter(x=>matches(x.project));
+const timeline=()=>db.timeline.filter(x=>matches(x.project));
+const findTimeline=id=>db.timeline.find(x=>x.id===id&&matches(x.project));
 const selected=()=>diaryCalendarSelected||diaryCalendarToday();
 const native=()=>window.Android&&typeof Android.saveProjectAlarm==='function';
 const alarmId=x=>'diary-schedule:'+x.id;
@@ -17,6 +19,7 @@ function alarm(x){
  return Android.saveProjectAlarm(JSON.stringify({id:alarmId(x),name:x.title,enabled:true,hour,minute,repeat:'once',date:x.date,message:x.title}));
 }
 function unalarm(x){if(native())Android.removeProjectAlarm(alarmId(x))}
+window.studioRearmCalendarSchedule=x=>{if(native()&&x?.date&&x?.time&&new Date(x.date+'T'+x.time).getTime()>Date.now())return alarm(x)};
 function refresh(){persist();renderDiaryCalendar();renderAll()}
 function imageTag(id){return '<img class="diarySubImage" data-image="'+esc(id)+'" alt="첨부 이미지">'}
 async function hydrate(root=document){
@@ -49,19 +52,19 @@ const oldRenderPicture=renderPictureDiaries;
 renderPictureDiaries=async function(){await oldRenderPicture();if(!isDiary())return;const host=document.getElementById('projectPictureDiaries');if(!host)return;host.querySelectorAll('h3').forEach(x=>x.textContent='일기');const btn=host.querySelector('.toolbar button.primary');if(btn)btn.textContent='+ 일기';};
 function entryList(date){
  const out=[];
- for(const x of db.diaries||[])if(x.project===currentProjectId&&x.date===date)out.push({kind:'diary',x});
- for(const x of db.pictureDiaries||[])if(x.project===currentProjectId&&x.date===date)out.push({kind:'picture',x});
+ for(const x of db.diaries||[])if(matches(x.project)&&x.date===date)out.push({kind:'diary',x});
+ for(const x of db.pictureDiaries||[])if(matches(x.project)&&x.date===date)out.push({kind:'picture',x});
  for(const x of timeline())if(String(x.dateLabel||'').slice(0,10)===date)out.push({kind:'timeline',x});
  for(const x of schedules())if(x.date===date)out.push({kind:'schedule',x});
  return out;
 }
 diaryCalendarEntries=entryList;
 diaryCalendarNew=function(kind,date){
- if(kind==='diary')return newPictureDiary({id:uid(),date,title:'',body:'',imageId:'',project:currentProjectId});
+ if(kind==='diary')return newPictureDiary({id:uid(),date,title:'',body:'',imageId:'',project:recordOwner()});
  if(kind==='timeline')return editDiaryTimeline(null,date);
  if(kind==='schedule')return editDiarySchedule(null,date);
 };
-window.deleteDiaryCalendarEntry=function(kind,id){if(!confirm('일기를 삭제하시겠습니까?'))return;const key=kind==='picture'?'pictureDiaries':'diaries';db[key]=(db[key]||[]).filter(x=>x.id!==id||x.project!==currentProjectId);closeModal();refresh()};
+window.deleteDiaryCalendarEntry=function(kind,id){if(!confirm('일기를 삭제하시겠습니까?'))return;const key=kind==='picture'?'pictureDiaries':'diaries';db[key]=(db[key]||[]).filter(x=>x.id!==id||!matches(x.project));closeModal();refresh()};
 window.diaryPreviewFooter=function(kind,id){const card=document.getElementById('modalCard');if(!card)return;const footer=card.querySelector('.detailFooter');if(!footer)return;const edit=kind==='picture'?'newPictureDiary':'newDiary';const getter=kind==='picture'?'getPictureDiaryById':'getDiaryById';footer.innerHTML='<button class="danger" id="diaryPreviewDelete">삭제</button><button onclick="closeModal()">닫기</button><button class="primary" id="diaryPreviewEdit">편집</button>';footer.style.display='grid';footer.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';footer.style.gap='8px';footer.querySelectorAll('button').forEach(b=>b.style.minWidth='0');document.getElementById('diaryPreviewDelete').onclick=()=>deleteDiaryCalendarEntry(kind,id);document.getElementById('diaryPreviewEdit').onclick=()=>{closeModal();setTimeout(()=>window[edit](window[getter](id)),160)}};
 const oldOpenEntry=diaryCalendarOpenEntry;
 diaryCalendarOpenEntry=function(kind,id){
@@ -93,7 +96,7 @@ function timelineRow(x){
  (open?'<div class="diaryExpanded"><div class="meta">'+esc(x.dateLabel||'')+'</div>'+(x.body?'<div class="diaryRecordBody diaryTimelineScrollable">'+esc(x.body)+'</div>':'')+((x.diaryImageIds||[]).length?'<div class="diaryImageStrip">'+[...new Set(x.diaryImageIds)].map(imageTag).join('')+'</div>':'')+subs.map(s=>'<div class="diarySubCard"><button class="diarySubCardOpen" onclick="previewDiarySub(\''+x.id+'\',\''+s.id+'\')"><div class="diarySubHeading"><b>'+esc(s.title||'세부 항목')+'</b>'+(s.time?'<span class="meta">'+esc(s.time)+'</span>':'')+'</div><div class="diarySubExcerpt">'+esc(s.body||'')+'</div></button>'+((s.imageIds||[]).length?'<div class="diarySubHorizontalImages">'+[...new Set(s.imageIds)].slice(0,4).map(imageTag).join('')+'</div>':'')+'</div>').join('')+'<button class="diaryAddSub" onclick="editDiarySub(\''+x.id+'\')">+ 세부 항목 추가</button></div>':'')+'</div>';
 }
 function diaryCommentsHtml(kind,id,comments){const rows=Array.isArray(comments)?comments:[];return '<section class="fix28ReaderComments diaryCommentSection"><h3>코멘트</h3><div class="meta">'+rows.length+'개</div><div class="fix28CommentList">'+(rows.length?rows.map(c=>'<div class="fix28Comment isEditable"><button class="fix28CommentDelete danger" type="button" aria-label="코멘트 삭제" onclick="diaryDeleteComment(\''+kind+'\',\''+id+'\',\''+c.id+'\')">×</button>'+esc(c.text||'')+'<div class="meta">'+new Date(c.created||Date.now()).toLocaleString()+'</div></div>').join(''):'<div class="meta">아직 코멘트가 없습니다.</div>')+'</div><div class="fix28CommentComposer"><textarea id="diaryCommentInput" placeholder="코멘트를 입력해 주세요."></textarea><button class="primary" type="button" onclick="diaryAddComment(\''+kind+'\',\''+id+'\')">추가</button></div></section>'}
-function diaryCommentTarget(kind,id){if(kind==='schedule')return db.diarySchedules.find(x=>x.id===id&&x.project===currentProjectId);for(const t of timeline()){const sub=(t.subitems||[]).find(x=>x.id===id);if(sub)return sub}return null}
+function diaryCommentTarget(kind,id){if(kind==='schedule')return db.diarySchedules.find(x=>x.id===id&&matches(x.project));for(const t of timeline()){const sub=(t.subitems||[]).find(x=>x.id===id);if(sub)return sub}return null}
 window.diaryAddComment=function(kind,id){const x=diaryCommentTarget(kind,id),input=document.getElementById('diaryCommentInput'),value=(input?.value||'').trim();if(!x||!value)return;x.comments=Array.isArray(x.comments)?x.comments:[];x.comments.push({id:uid(),text:value,created:Date.now()});persist();if(kind==='schedule')previewDiarySchedule(id);else{const t=timeline().find(t=>(t.subitems||[]).some(s=>s.id===id));if(t)previewDiarySub(t.id,id)}};
 window.diaryDeleteComment=function(kind,id,cid){const x=diaryCommentTarget(kind,id);if(!x||!confirm('코멘트를 삭제할까요?'))return;x.comments=(x.comments||[]).filter(c=>c.id!==cid);persist();if(kind==='schedule')previewDiarySchedule(id);else{const t=timeline().find(t=>(t.subitems||[]).some(s=>s.id===id));if(t)previewDiarySub(t.id,id)}};
 window.previewDiarySub=function(tid,sid){const s=findTimeline(tid)?.subitems?.find(x=>x.id===sid);if(!s)return;openModal('<div class="stack diarySubPreview"><h2>'+esc(s.title||'세부 항목')+'</h2>'+(s.time?'<div class="meta">'+esc(s.time)+'</div>':'')+'<div class="diaryRecordBody">'+esc(s.body||'')+'</div><div id="diarySubDetailImages" class="diaryImageStrip">'+(s.imageIds||[]).map(imageTag).join('')+'</div>'+diaryCommentsHtml('sub',sid,s.comments)+'<div class="right"><button onclick="closeModal()">닫기</button><button class="primary" onclick="editDiarySub(\''+tid+'\',\''+sid+'\')">편집</button></div></div>');hydrate(document.getElementById('diarySubDetailImages'))};
@@ -116,7 +119,7 @@ renderDiaryCalendarSelected=function(){
  diarySyncSelection();
 };
 window.editDiaryTimeline=function(id,date){
- const x=id?findTimeline(id):null;const t=x?{...x,diaryImageIds:[...(x.diaryImageIds||[])],subitems:[...(x.subitems||[])]}:{id:uid(),project:currentProjectId,dateLabel:date||selected(),title:'',tags:'',body:'',subitems:[],diaryImageIds:[],diarySymbol:'',diarySymbolColor:'#8c9bff'};
+ const x=id?findTimeline(id):null;const t=x?{...x,diaryImageIds:[...(x.diaryImageIds||[])],subitems:[...(x.subitems||[])]}:{id:uid(),project:recordOwner(),dateLabel:date||selected(),title:'',tags:'',body:'',subitems:[],diaryImageIds:[],diarySymbol:'',diarySymbolColor:'#8c9bff'};
  window._diaryEditingTimeline=t;
  openModal('<div class="stack diaryTimelineEditor"><h2>타임라인</h2><input id="dtTitle" placeholder="제목" value="'+esc(t.title)+'"><input id="dtDate" type="date" value="'+esc(t.dateLabel||selected())+'"><div class="diarySymbolPicker"><label>제목 표시 모양<select id="dtSymbol"><option value="">기본 점</option>'+diarySymbols.map(sym=>'<option value="'+sym+'" '+(diarySymbol(t)===sym?'selected':'')+'>'+sym+'</option>').join('')+'</select></label><label>모양 색상<button type="button" class="diarySymbolColorTrigger" id="dtSymbolColorTrigger" onclick="diaryOpenSymbolPalette()" aria-label="모양 색상 선택"><span id="dtSymbolColorSwatch" style="background:'+diaryColor(t)+'"></span></button><input id="dtSymbolColor" type="hidden" value="'+diaryColor(t)+'"></label></div><input id="dtTags" placeholder="태그" value="'+esc(t.tags||'')+'"><textarea id="dtBody" placeholder="내용">'+esc(t.body||'')+'</textarea><div class="diaryImageField"><div>사진 (선택)</div><div class="meta">이미지를 선택하고 미리보기에서 확인하거나 제거할 수 있습니다.</div><label class="diaryImageChoose">이미지 선택<input id="dtImages" type="file" accept="image/*" multiple hidden onchange="diaryPreviewFiles(this)"></label><div id="dtPreview" class="diaryImageStrip"></div></div><div class="right">'+(x?'<button class="danger" onclick="deleteDiaryTimeline()">삭제</button>':'')+'<button onclick="closeModal()">취소</button><button class="primary" onclick="saveDiaryTimeline()">저장</button></div></div>');
  diaryShowExistingImages();diaryPickSymbolColor(diaryColor(t));
@@ -161,13 +164,13 @@ window.deleteDiaryTimeline=function(){const t=window._diaryEditingTimeline;if(!c
 const baseNewTimeline=newTimeline;
 newTimeline=function(x){if(!isDiary())return baseNewTimeline(x);if(typeof x==='string')x=decodeObj(x);return editDiaryTimeline(x?.id||null,x?.dateLabel||selected())};
 window.editDiarySchedule=function(id,date){
- const x=schedules().find(s=>s.id===id)||{id:uid(),project:currentProjectId,title:'',date:date||selected(),time:'09:00',category:'약속',body:'',place:'',link:''};
+ const x=schedules().find(s=>s.id===id)||{id:uid(),project:recordOwner(),title:'',date:date||selected(),time:'09:00',category:'약속',body:'',place:'',link:''};
  openModal('<div class="stack"><h2>스케줄</h2><input id="dsTitle" placeholder="제목" value="'+esc(x.title)+'"><div class="row"><input id="dsDate" type="date" value="'+esc(x.date)+'"><input id="dsTime" type="time" value="'+esc(x.time)+'"></div><select id="dsCategory">'+['약속','예약','할 일','기타'].map(c=>'<option '+(c===x.category?'selected':'')+'>'+c+'</option>').join('')+'</select><textarea id="dsBody" placeholder="내용">'+esc(x.body||'')+'</textarea><input id="dsPlace" placeholder="장소" value="'+esc(x.place||'')+'"><input id="dsLink" placeholder="링크" value="'+esc(x.link||'')+'"><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveDiarySchedule(\''+x.id+'\')">저장</button></div></div>');
 };
 window.saveDiarySchedule=function(id){
  const title=v('dsTitle').trim(),date=document.getElementById('dsDate')?.value||'',time=document.getElementById('dsTime')?.value||'';if(!title||!date||!time)return alert('제목, 날짜, 시간을 입력해 주세요.');
  const old=schedules().find(x=>x.id===id);
- const x={...old,id,project:currentProjectId,title,date,time,category:v('dsCategory'),body:v('dsBody'),place:v('dsPlace'),link:v('dsLink')};
+ const x={...old,id,project:recordOwner(old?.project),title,date,time,category:v('dsCategory'),body:v('dsBody'),place:v('dsPlace'),link:v('dsLink')};
  if(old)unalarm(old);
  const result=alarm(x);
  if(result!=='ok'){if(old)alarm(old);alert(result);return}
@@ -186,7 +189,7 @@ window.deleteDiarySchedule=function(id){const x=schedules().find(s=>s.id===id);i
 const oldImport=importData;
 importData=function(e){const result=oldImport(e);setTimeout(()=>{for(const x of db.diarySchedules||[])if(x.date+'T'+x.time>new Date().toISOString().slice(0,16))alarm(x)},1800);return result};
 const oldProjectFromAlarm=window.openAlarmProjectFromNotification;
-window.openAlarmProjectFromNotification=function(id){if(id&&id.startsWith('diary-schedule:')){const x=db.diarySchedules.find(s=>alarmId(s)===id);if(x){openProject(x.project);setTimeout(()=>{diaryCalendarSelect(x.date);previewDiarySchedule(x.id)},200)}return}if(oldProjectFromAlarm)oldProjectFromAlarm(id)};
+window.openAlarmProjectFromNotification=function(id){if(id&&id.startsWith('diary-schedule:')){const x=db.diarySchedules.find(s=>alarmId(s)===id);if(x){if(window.studioOpenCalendar&&window.studioCalendarOwns(x.project)){window.studioOpenCalendar(x.date,x.id);}else{openProject(x.project);setTimeout(()=>{diaryCalendarSelect(x.date);previewDiarySchedule(x.id)},200)}}return}if(oldProjectFromAlarm)oldProjectFromAlarm(id)};
 
 async function diaryShowExistingImages(){const t=window._diaryEditingTimeline;if(!t)return;async function show(host,ids,onRemove){if(!host)return;host.innerHTML='';for(const id of ids){const data=await getFile(id);if(!data)continue;const wrap=document.createElement('div');wrap.className='diaryPreviewItem';const img=document.createElement('img');img.src=data;img.onclick=()=>showDiaryImage(data);const b=document.createElement('button');b.type='button';b.textContent='×';b.onclick=()=>{onRemove(id);wrap.remove()};wrap.append(img,b);host.append(wrap)}}await show(document.getElementById('dtPreview'),t.diaryImageIds||[],id=>{t.diaryImageIds=t.diaryImageIds.filter(x=>x!==id)});for(const el of document.querySelectorAll('.diarySubEdit'))await show(el.querySelector('.subExisting'),JSON.parse(el.dataset.images||'[]'),id=>{el.dataset.images=JSON.stringify(JSON.parse(el.dataset.images||'[]').filter(x=>x!==id))})}
 window.diaryPreviewFiles=function(input){const subOnly=input.id==='diarySubFiles',host=document.getElementById(subOnly?'diarySubImages':'dtPreview');if(!host)return;host.querySelectorAll('.diaryNewPreview').forEach(x=>x.remove());const files=[...input.files],max=subOnly?4-window._diarySubImageIds.length:Infinity;if(files.length>max){alert('이미지는 최대 4장입니다.');input.value='';return}for(const file of files){const url=URL.createObjectURL(file),wrap=document.createElement('div');wrap.className='diaryPreviewItem diaryNewPreview';const img=document.createElement('img');img.src=url;img.onclick=()=>showDiaryImage(url);const btn=document.createElement('button');btn.type='button';btn.textContent='×';btn.onclick=()=>{const dt=new DataTransfer();[...input.files].filter(x=>x!==file).forEach(x=>dt.items.add(x));input.files=dt.files;wrap.remove();URL.revokeObjectURL(url)};wrap.append(img,btn);host.append(wrap)}};
@@ -264,7 +267,7 @@ window.diaryDeleteSelected=function(){
  for(const {kind,id} of diarySelected.values()){
   const table={diary:'diaries',picture:'pictureDiaries',timeline:'timeline',schedule:'diarySchedules'}[kind];
   if(!table)continue;
-  const x=(db[table]||[]).find(v=>v.id===id&&v.project===currentProjectId);if(!x)continue;
+  const x=(db[table]||[]).find(v=>v.id===id&&matches(v.project));if(!x)continue;
   if(kind==='schedule')unalarm(x);
   if(!Array.isArray(db.trash))db.trash=[];
   db.trash.unshift({id:uid(),kind:table,data:x,deletedAt:Date.now()});

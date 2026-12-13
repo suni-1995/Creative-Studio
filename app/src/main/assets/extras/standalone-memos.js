@@ -39,7 +39,7 @@ function memoColors(value){
 }
 const lightMemoColors={'#a84b54':'#f6cbd0','#b56836':'#f9d9bc','#e2c46c':'#fff0b3','#638e69':'#cde8cd','#5988b8':'#cfe4fa','#414b89':'#d6daf5','#8c6bb1':'#e6d5f5','#25252b':'#d7d7df'};
 function paint(el,value){const c=memoColors(value);if(c){el.classList.add('standaloneMemoColored');el.style.setProperty('--memo-color',c.bg);el.style.setProperty('--memo-ink',c.ink);el.style.setProperty('--memo-light-color',lightMemoColors[value]||c.bg);}}
-host.innerHTML='<div class="standaloneMemoHeader"><h2>메모</h2><input id="standaloneMemoSearch" type="search" placeholder="메모 검색..." aria-label="메모 검색"></div><div id="standaloneMemoList"></div><div class="standaloneMemoComposer"><div class="standaloneMemoSelectionBar hidden" id="standaloneMemoSelectionBar"><button type="button" id="standaloneMemoSelectionClose">닫기</button><button type="button" id="standaloneMemoSelectAll">모두선택</button><button type="button" class="danger" id="standaloneMemoDeleteSelected">전체삭제</button></div><div id="standaloneMemoPalette" class="standaloneMemoPalette" role="group" aria-label="메모 색상"></div><div class="standaloneMemoInputRow"><textarea id="standaloneMemoInput" rows="2" placeholder="간단한 메모를 작성하세요..." aria-label="메모 내용"></textarea><button type="button" class="primary" id="standaloneMemoSave">저장</button></div></div>';
+host.innerHTML='<div class="standaloneMemoHeader"><h2>메모</h2><input id="standaloneMemoSearch" type="search" placeholder="메모 검색..." aria-label="메모 검색"><button type="button" id="standaloneCalendarOpen">캘린더 가기</button></div><div id="standaloneMemoList"></div><div class="standaloneMemoComposer"><div class="standaloneMemoSelectionBar hidden" id="standaloneMemoSelectionBar"><button type="button" id="standaloneMemoSelectionClose">닫기</button><button type="button" id="standaloneMemoSelectAll">모두선택</button><button type="button" class="danger" id="standaloneMemoDeleteSelected">전체삭제</button></div><div id="standaloneMemoPalette" class="standaloneMemoPalette" role="group" aria-label="메모 색상"></div><div class="standaloneMemoInputRow"><textarea id="standaloneMemoInput" rows="2" placeholder="간단한 메모를 작성하세요..." aria-label="메모 내용"></textarea><button type="button" class="primary" id="standaloneMemoSave">저장</button></div></div>';
 const list=host.querySelector('#standaloneMemoList'),search=host.querySelector('#standaloneMemoSearch'),input=host.querySelector('#standaloneMemoInput');
 const paletteHost=host.querySelector('#standaloneMemoPalette');
 for(const [value,label,swatch] of palette){
@@ -187,4 +187,129 @@ window.handleNativeBack=function(){if(selectionMode&&!host.classList.contains('h
 const previousRenderAll=renderAll;renderAll=function(){const result=previousRenderAll.apply(this,arguments);if(!host.classList.contains('hidden'))render();return result;};
 const needsMigration=(db.projects||[]).some(p=>p.projectType==='memo');
 migrate(db);if(needsMigration){persist();renderAll();}render();
+})();
+
+/* Standalone calendar. Legacy owners and privacy settings remain archived. */
+(function(){
+'use strict';
+const memo=document.getElementById('studioStandaloneMemo'),calendar=document.getElementById('projectCalendar');
+if(!memo||!calendar)return;
+const calendarId='__creative_studio_calendar__',archive='calendarLegacyProjects';
+const calendarKinds=new Set(['diaries','pictureDiaries','timeline','diarySchedules']);
+function migrateCalendar(d){
+ if(!Array.isArray(d[archive]))d[archive]=[];
+ const old=(d.projects||[]).filter(p=>p.projectType==='diary');
+ const seen=new Set(d[archive].map(p=>p.id));
+ for(const p of old)if(!seen.has(p.id)){d[archive].push({...p});seen.add(p.id);}
+ if(old.length)d.projects=d.projects.filter(p=>p.projectType!=='diary');
+ return d;
+}
+const previousNormalizeCalendar=normalize;
+normalize=function(d){return migrateCalendar(previousNormalizeCalendar(d));};
+const previousPersistCalendar=persist;
+persist=function(){migrateCalendar(db);return previousPersistCalendar.apply(this,arguments);};
+const owners=()=>db[archive]||[];
+const owner=id=>owners().find(p=>p.id===id);
+const owns=id=>id===calendarId||!!owner(id);
+const active=()=>memo.classList.contains('studioCalendarActive')&&!memo.classList.contains('hidden');
+window.studioCalendarActive=active;
+window.studioCalendarOwns=owns;
+window.studioCalendarRecordOwner=old=>active()?(owns(old)?old:calendarId):currentProjectId;
+window.studioCalendarTrash=t=>calendarKinds.has(t?.kind)&&owns(t.data?.project);
+window.studioCalendarTrashTitle=t=>{const p=owner(t.data?.project);return p&&(p.lockEnabled||p.secretMode)?'잠긴 캘린더 기록':String(t.data?.title||'캘린더 기록');};
+async function authorize(p){return !p?.lockEnabled||!!(await window.requestStandaloneCalendarPin?.(p));}
+async function authorizeOwners(list){for(const p of list)if(!(await authorize(p)))return false;return true;}
+const priorRestore=window.restoreTrash,priorPurge=window.purgeTrash,priorEmpty=window.emptyTrash;
+window.restoreTrash=function(id){
+ const t=(db.trash||[]).find(x=>x.id===id);
+ if(!window.studioCalendarTrash(t)||currentProjectId)return priorRestore.apply(this,arguments);
+ return (async()=>{if(!(await authorize(owner(t.data.project))))return;
+ await priorRestore.call(this,id);
+ if(t.kind==='diarySchedules'&&!(db.trash||[]).some(x=>x.id===id))window.studioRearmCalendarSchedule?.(t.data);
+ })();
+};
+window.purgeTrash=function(id){
+ const t=(db.trash||[]).find(x=>x.id===id);
+ if(!window.studioCalendarTrash(t)||currentProjectId)return priorPurge.apply(this,arguments);
+ return (async()=>{if(await authorize(owner(t.data.project)))return priorPurge.call(this,id);})();
+};
+window.emptyTrash=function(){
+ if(currentProjectId)return priorEmpty.apply(this,arguments);
+ const ids=new Set((db.trash||[]).filter(window.studioCalendarTrash).map(t=>t.data.project));
+ if(!ids.size)return priorEmpty.apply(this,arguments);
+ return (async()=>{if(await authorizeOwners(owners().filter(p=>ids.has(p.id))))return priorEmpty.call(this);})();
+};
+const priorFiles=window.collectBackupFileIds;
+if(typeof priorFiles==='function')window.collectBackupFileIds=function(){
+ const ids=new Set(priorFiles.apply(this,arguments));
+ const add=id=>{if(id)ids.add(id);};
+ const addTimeline=x=>{add(x.timelineImageId);for(const id of(x.diaryImageIds||[]))add(id);for(const sub of(x.subitems||[]))for(const id of(sub.imageIds||[]))add(id);};
+ for(const p of owners()){add(p.coverImageId);add(p.specialCoverImageId);}
+ for(const x of(db.timeline||[]))if(owns(x.project))addTimeline(x);
+ for(const t of(db.trash||[])){
+  if(window.studioCalendarTrash(t)){if(t.kind==='pictureDiaries')add(t.data.imageId);if(t.kind==='timeline')addTimeline(t.data);}
+  if(t.kind==='project'&&t.data?.project?.projectType==='diary'){
+   for(const x of(t.data.items?.pictureDiaries||[]))add(x.imageId);
+   for(const x of(t.data.items?.timeline||[]))addTimeline(x);
+  }
+ }
+ return [...ids];
+};
+const panel=document.createElement('section');
+panel.id='studioStandaloneCalendar';panel.className='hidden';
+panel.innerHTML='<div class="studioCalendarHeader"><h2>캘린더</h2><button type="button" id="studioCalendarBack">메모 가기</button></div><div id="studioCalendarSlot"></div>';
+memo.appendChild(panel);
+calendar.classList.remove('subsec','hidden','studioHubEmbedded','studioWorkspaceActive');
+panel.querySelector('#studioCalendarSlot').appendChild(calendar);
+let opening=false,scrollY=0;
+function leave(){
+ if(!memo.classList.contains('studioCalendarActive'))return;
+ window.diaryCancelSelection?.();
+ memo.classList.remove('studioCalendarActive');panel.classList.add('hidden');
+ calendar.replaceChildren();
+ window.refreshStandaloneMemoViewport?.();
+ if(!memo.classList.contains('hidden'))requestAnimationFrame(()=>{if(!active())window.scrollTo(0,scrollY);});
+}
+window.studioCloseCalendar=leave;
+window.studioOpenCalendar=async function(date,scheduleId){
+ if(opening)return false;
+ opening=true;
+ try{
+  if(!active()){
+   const initialDb=db;
+   if(!(await authorizeOwners(owners())))return false;
+   if(db!==initialDb)return false;
+   if(memo.classList.contains('hidden')){
+    window.studioSwitchPage('memo');
+    if(memo.classList.contains('hidden'))return false;
+   }
+   scrollY=window.scrollY;
+   document.activeElement?.blur?.();
+   memo.classList.add('studioCalendarActive');panel.classList.remove('hidden');
+   calendar.classList.remove('hidden');
+  }
+  if(date)diaryCalendarSelect(date);else renderDiaryCalendar();
+  window.scrollTo(0,0);
+  if(scheduleId)previewDiarySchedule(scheduleId);
+  return true;
+ }finally{opening=false;}
+};
+memo.querySelector('#standaloneCalendarOpen').onclick=()=>window.studioOpenCalendar();
+panel.querySelector('#studioCalendarBack').onclick=leave;
+const priorBack=window.handleNativeBack;
+window.handleNativeBack=function(){
+ if(active()&&document.getElementById('modal')?.classList.contains('hidden')){
+  if(document.getElementById('diarySelectionBar')?.classList.contains('show')){window.diaryCancelSelection?.();return 'handled';}
+  leave();return 'handled';
+ }
+ return typeof priorBack==='function'?priorBack.apply(this,arguments):'exit';
+};
+document.addEventListener('click',e=>{if(active()&&e.target.closest('#studioBottomNav [data-studio-nav]'))leave();},true);
+new MutationObserver(()=>{if(memo.classList.contains('hidden'))leave();}).observe(memo,{attributes:true,attributeFilter:['class']});
+const priorRender=renderAll;
+renderAll=function(){const result=priorRender.apply(this,arguments);if(active())renderDiaryCalendar();return result;};
+const oldNotification=window.openAlarmProjectFromNotification;
+window.openAlarmProjectFromNotification=function(id){if(owner(id))return window.studioOpenCalendar();return oldNotification?.apply(this,arguments);};
+const needsMigration=(db.projects||[]).some(p=>p.projectType==='diary');
+migrateCalendar(db);if(needsMigration){persist();renderAll();}
 })();

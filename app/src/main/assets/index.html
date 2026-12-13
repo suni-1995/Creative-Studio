@@ -822,7 +822,7 @@ async function newDiary(x){
   if(typeof x==='string')x=decodeObj(x);x=x||{id:uid(),title:'',date:todayLocal(),body:'',bodyHtml:'',project:currentProjectId,created:Date.now(),updated:Date.now()};
   openModal(`<div class="stack"><h2>${x.id&&db.diaries.some(d=>d.id===x.id)?'일기 수정':'새 일기'}</h2><input id="diaryDate" type="date" value="${esc(x.date||todayLocal())}"><input id="diaryTitle" placeholder="제목 (선택)" value="${esc(x.title||'')}"><textarea id="diaryBody" style="min-height:260px" placeholder="오늘의 기록을 작성해 주세요.">${esc(x.body||'')}</textarea><div class="right">${db.diaries.some(d=>d.id===x.id)?`<button class="danger" onclick="deleteDiary('${x.id}')">삭제</button>`:''}<button onclick="closeModal()">취소</button><button class="primary" onclick="saveDiary('${x.id}')">저장</button></div></div>`)
 }
-function saveDiary(id){let old=db.diaries.find(x=>x.id===id)||{},date=v('diaryDate')||todayLocal(),title=v('diaryTitle').trim();let body=v('diaryBody');if(!body.trim()&&!title)return alert('내용이나 제목을 입력해 주세요.');let obj={...old,id:id||uid(),title,date,body,bodyHtml:'',project:currentProjectId,created:old.created||Date.now(),updated:Date.now()};let i=db.diaries.findIndex(x=>x.id===obj.id);if(i>=0)db.diaries[i]=obj;else db.diaries.unshift(obj);persist();closeModal();renderDiaries()}
+function saveDiary(id){let old=db.diaries.find(x=>x.id===id)||{},date=v('diaryDate')||todayLocal(),title=v('diaryTitle').trim();let body=v('diaryBody');if(!body.trim()&&!title)return alert('내용이나 제목을 입력해 주세요.');let obj={...old,id:id||uid(),title,date,body,bodyHtml:'',project:window.studioCalendarRecordOwner?.(old.project)??currentProjectId,created:old.created||Date.now(),updated:Date.now()};let i=db.diaries.findIndex(x=>x.id===obj.id);if(i>=0)db.diaries[i]=obj;else db.diaries.unshift(obj);persist();closeModal();renderDiaries()}
 function deleteDiary(id){if(!confirm('이 일기를 삭제하시겠습니까?'))return;db.diaries=db.diaries.filter(x=>x.id!==id);persist();closeModal();renderDiaries()}
 function renderDiaries(){let host=document.getElementById('projectDiaries');if(!host)return;let q=(document.getElementById('diarySearch')?.value||'').toLowerCase();let arr=db.diaries.filter(x=>x.project===currentProjectId&&`${x.title||''} ${x.body||''} ${x.date||''}`.toLowerCase().includes(q)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.updated||0)-(a.updated||0));let shown=arr.slice(0,limits.diaries);host.innerHTML=`<div class="toolbar"><div><h3 style="margin:0 0 4px">일기장</h3><div class="meta">날짜별로 가볍게 기록하는 공간입니다.</div></div><button class="primary" onclick="newDiary()">+ 새 일기</button></div><div class="toolbar"><input id="diarySearch" class="search" placeholder="날짜/제목/내용 검색..." value="${esc(q)}" oninput="limits.diaries=20;renderDiaries()"></div><div class="diaryList">${shown.length?shown.map(x=>`<div class="diaryCard" onclick="newDiary(${encodeObj(x)})"><div class="diaryDate">${esc(x.date||'날짜 없음')}</div>${x.title?`<div class="diaryTitle">${esc(x.title)}</div>`:''}<div class="diaryBody">${esc(x.body||'내용 없음')}</div></div>`).join(''):'<div class="empty">아직 작성한 일기가 없습니다.</div>'}</div>${arr.length>limits.diaries?`<button class="loadMore" onclick="limits.diaries+=20;renderDiaries()">더 보기 +20</button>`:''}`}
 
@@ -836,7 +836,7 @@ async function newPictureDiary(x){
   let input=document.getElementById('pdFile');if(input)input.onchange=async e=>{let f=e.target.files?.[0];if(!f)return;let data=await fileToData(f);window._editingPictureDiary={imageId:x.imageId||'',data,fileName:f.name};document.getElementById('pdPreview').innerHTML=`<img src="${data}">`}
 }
 async function savePictureDiary(id){
-  let old=(db.pictureDiaries||[]).find(x=>x.id===id)||{},date=v('pdDate')||todayLocal(),title=v('pdTitle').trim(),body=v('pdBody');let edit=window._editingPictureDiary||{};if(!body.trim()&&!title&&!old.imageId&&!edit.data)return alert('내용이나 이미지를 입력해 주세요.');let imageId=old.imageId||edit.imageId||'';if(edit.data){if(!imageId)imageId='pdiary_'+uid();await putFile(imageId,edit.data)}let obj={...old,id:id||uid(),title,date,body,imageId,project:currentProjectId,created:old.created||Date.now(),updated:Date.now()};let i=(db.pictureDiaries||[]).findIndex(x=>x.id===obj.id);if(i>=0)db.pictureDiaries[i]=obj;else db.pictureDiaries.unshift(obj);persist();window._editingPictureDiary=null;closeModal();renderPictureDiaries();renderProjects()}
+  let old=(db.pictureDiaries||[]).find(x=>x.id===id)||{},date=v('pdDate')||todayLocal(),title=v('pdTitle').trim(),body=v('pdBody');let edit=window._editingPictureDiary||{};if(!body.trim()&&!title&&!old.imageId&&!edit.data)return alert('내용이나 이미지를 입력해 주세요.');let imageId=old.imageId||edit.imageId||'';if(edit.data){if(!imageId)imageId='pdiary_'+uid();await putFile(imageId,edit.data)}let obj={...old,id:id||uid(),title,date,body,imageId,project:window.studioCalendarRecordOwner?.(old.project)??currentProjectId,created:old.created||Date.now(),updated:Date.now()};let i=(db.pictureDiaries||[]).findIndex(x=>x.id===obj.id);if(i>=0)db.pictureDiaries[i]=obj;else db.pictureDiaries.unshift(obj);persist();window._editingPictureDiary=null;closeModal();renderPictureDiaries();renderProjects()}
 async function deletePictureDiary(id){let x=(db.pictureDiaries||[]).find(z=>z.id===id);if(!x||!confirm('이 그림일기를 삭제하시겠습니까?'))return;if(x.imageId)await delFile(x.imageId);db.pictureDiaries=db.pictureDiaries.filter(z=>z.id!==id);persist();closeModal();renderPictureDiaries();renderProjects()}
 async function renderPictureDiaries(){let host=document.getElementById('projectPictureDiaries');if(!host)return;let q=(document.getElementById('pictureDiarySearch')?.value||'').toLowerCase();let arr=(db.pictureDiaries||[]).filter(x=>x.project===currentProjectId&&`${x.title||''} ${x.body||''} ${x.date||''}`.toLowerCase().includes(q)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.updated||0)-(a.updated||0));let shown=arr.slice(0,limits.pictureDiaries||20),blocks=[];for(let x of shown){let d=x.imageId?await getFile(x.imageId):'';blocks.push(`<div class="pictureDiaryCard" onclick="newPictureDiary(${encodeObj(x)})">${d?`<img src="${d}" alt="">`:'<div class="pictureDiaryPreview"><span class="meta">이미지 없음</span></div>'}<div><div class="pictureDiaryDate">${esc(x.date||'날짜 없음')}</div>${x.title?`<div class="pictureDiaryTitle">${esc(x.title)}</div>`:''}<div class="pictureDiaryBody">${esc(x.body||'내용 없음')}</div></div></div>`)}host.innerHTML=`<div class="toolbar"><div><h3 style="margin:0 0 4px">그림일기장</h3><div class="meta">이미지와 글을 함께 기록할 수 있습니다.</div></div><button class="primary" onclick="newPictureDiary()">+ 새 그림일기</button></div><div class="toolbar"><input id="pictureDiarySearch" class="search" placeholder="날짜/제목/내용 검색..." value="${esc(q)}" oninput="limits.pictureDiaries=20;renderPictureDiaries()"></div><div class="pictureDiaryList">${blocks.length?blocks.join(''):'<div class="empty">아직 작성한 그림일기가 없습니다.</div>'}</div>${arr.length>(limits.pictureDiaries||20)?`<button class="loadMore" onclick="limits.pictureDiaries=(limits.pictureDiaries||20)+20;renderPictureDiaries()">더 보기 +20</button>`:''}`}
 
@@ -1171,7 +1171,7 @@ function renderDiaryCalendarSelected(){
   host.innerHTML=`<div class="calendarSelectedHead"><div><b>${esc(date)}</b><div class="meta">${items.length?`${items.length}개의 기록이 있습니다.`:'기록이 없습니다.'}</div></div><div class="calendarQuickActions"><button onclick="diaryCalendarNew('diary','${date}')">+ 일기</button><button onclick="diaryCalendarNew('picture','${date}')">+ 그림일기</button><button onclick="diaryCalendarNew('timeline','${date}')">+ 타임라인</button></div></div><div>${rows||'<div class="empty" style="padding:20px 12px">이 날짜에는 아직 기록이 없습니다.</div>'}</div>`;
 }
 function renderDiaryCalendar(){
-  const host=document.getElementById('projectCalendar');if(!host||currentProjectType()!=='diary')return;
+  const host=document.getElementById('projectCalendar');if(!host||(!window.studioCalendarActive?.()&&currentProjectType()!=='diary'))return;
   // Re-entry hardening: never inherit an expanded intrinsic width from a previous calendar render.
   host.style.width='100%';host.style.maxWidth='100%';host.style.minWidth='0';host.style.overflowX='hidden';
   if(!diaryCalendarCursor){const n=new Date();diaryCalendarCursor={y:n.getFullYear(),m:n.getMonth()}}
@@ -5952,6 +5952,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
     if(!pinRequest)return;const done=pinRequest.resolve;pinRequest=null;closeModal();done(false);
   };
   window.requestStandaloneMemoPin=(p)=>requestProjectPin(p,'메모 확인');
+  window.requestStandaloneCalendarPin=(p)=>requestProjectPin(p,'캘린더 확인');
   function requestProjectPin(p,purpose='프로젝트 열기'){
     if(!p?.lockEnabled||unlockedProjects.has(p.id))return Promise.resolve(true);
     return new Promise(resolve=>{
@@ -6070,7 +6071,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
 
   function trashScopeItems(){
     if(currentProjectId)return (db.trash||[]).filter(t=>t.kind!=='project'&&t.data?.project===currentProjectId);
-    return (db.trash||[]).filter(t=>t.kind==='project'||t.kind==='standaloneMemos');
+    return (db.trash||[]).filter(t=>t.kind==='project'||t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t));
   }
   function updateTrashScopeUi(){
     const tab=document.getElementById('backupTrashTrashBtn');
@@ -6082,13 +6083,13 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
       h?.closest('.toolbar')?.insertAdjacentHTML('afterend','<div class="trashScopeNote">현재 프로젝트에서 삭제한 세부 항목만 표시합니다. 삭제된 다른 프로젝트나 다른 프로젝트의 항목은 여기 보이지 않습니다.</div>');
     }else{
       if(tab)tab.textContent='휴지통';if(h)h.textContent='휴지통';if(empty)empty.textContent='휴지통 비우기';
-      h?.closest('.toolbar')?.insertAdjacentHTML('afterend','<div class="trashScopeNote">삭제한 프로젝트와 간편 메모를 표시합니다. 프로젝트 내부의 세부 항목은 각 프로젝트 안의 휴지통에서 확인합니다.</div>');
+      h?.closest('.toolbar')?.insertAdjacentHTML('afterend','<div class="trashScopeNote">삭제한 프로젝트, 메모 및 캘린더 기록을 표시합니다. 프로젝트 내부의 세부 항목은 각 프로젝트 안의 휴지통에서 확인합니다.</div>');
     }
   }
   renderTrash=function(){
     updateTrashScopeUi();
     const rows=trashScopeItems();
-    trashList.innerHTML=rows.length?rows.map(t=>{const title=t.kind==='project'?t.data.project.name:t.kind==='standaloneMemos'?(window.standaloneMemoTrashTitle?.(t.data)||'메모'):titleOf(t.kind,t.data);return `<div class="card trashRow"><div><b>${esc(title)}</b><div class="meta">${t.kind==='standaloneMemos'?'메모':kindLabel(t.kind)} · 삭제 ${fmt(t.deletedAt)}</div></div><div class="right"><button onclick="restoreTrash('${t.id}')">복원</button><button class="danger" onclick="purgeTrash('${t.id}')">영구삭제</button></div></div>`}).join(''):`<div class="empty">${currentProjectId?'이 프로젝트에서 삭제한 항목이 없습니다.':'삭제한 프로젝트나 메모가 없습니다.'}</div>`;
+    trashList.innerHTML=rows.length?rows.map(t=>{const title=t.kind==='project'?t.data.project.name:t.kind==='standaloneMemos'?(window.standaloneMemoTrashTitle?.(t.data)||'메모'):window.studioCalendarTrash?.(t)?window.studioCalendarTrashTitle(t):titleOf(t.kind,t.data);return `<div class="card trashRow"><div><b>${esc(title)}</b><div class="meta">${t.kind==='standaloneMemos'?'메모':window.studioCalendarTrash?.(t)?'캘린더':kindLabel(t.kind)} · 삭제 ${fmt(t.deletedAt)}</div></div><div class="right"><button onclick="restoreTrash('${t.id}')">복원</button><button class="danger" onclick="purgeTrash('${t.id}')">영구삭제</button></div></div>`}).join(''):`<div class="empty">${currentProjectId?'이 프로젝트에서 삭제한 항목이 없습니다.':'삭제한 프로젝트나 메모가 없습니다.'}</div>`;
   };
 
   restoreTrash=function(id){
@@ -6097,7 +6098,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
       if(currentProjectId)return;
       db.projects.push(t.data.project);for(const [k,arr] of Object.entries(t.data.items||{})){if(!Array.isArray(db[k]))db[k]=[];db[k].push(...arr)}
     }else{
-      if(t.kind==='standaloneMemos'){if(currentProjectId)return;}else if(!currentProjectId||t.data?.project!==currentProjectId)return;
+      if(t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t)){if(currentProjectId)return;}else if(!currentProjectId||t.data?.project!==currentProjectId)return;
       if(!Array.isArray(db[t.kind]))db[t.kind]=[];db[t.kind].push(t.data);
     }
     db.trash=db.trash.filter(x=>x.id!==id);persist();renderTrash();renderAll();
@@ -6111,7 +6112,7 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
       if(kind==='images')addImage(x);
       if(kind==='sources'||kind==='videos')add(x.id);
       if(kind==='pictureDiaries')add(x.imageId);
-      if(kind==='timeline')add(x.timelineImageId);
+      if(kind==='timeline'){add(x.timelineImageId);for(const id of(x.diaryImageIds||[]))add(id);for(const sub of(x.subitems||[]))for(const id of(sub.imageIds||[]))add(id);}
       if(kind==='characters'||kind==='settings')for(const m of(x.musicTracks||[]))add(m?.id);
     };
     if(t.kind==='project'){for(const [k,arr] of Object.entries(t.data?.items||{}))for(const x of(arr||[]))addObj(k,x)}else addObj(t.kind,t.data);
@@ -6125,13 +6126,13 @@ body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
   }
   purgeTrash=async function(id){
     const t=(db.trash||[]).find(x=>x.id===id);if(!t)return;
-    const allowed=currentProjectId?(t.kind!=='project'&&t.data?.project===currentProjectId):(t.kind==='project'||t.kind==='standaloneMemos');if(!allowed)return;
+    const allowed=currentProjectId?(t.kind!=='project'&&t.data?.project===currentProjectId):(t.kind==='project'||t.kind==='standaloneMemos'||window.studioCalendarTrash?.(t));if(!allowed)return;
     if(!confirm('영구 삭제하시겠습니까? 삭제 후에는 복원할 수 없습니다.'))return;
     await purgeTrashDirect(t);persist();renderTrash();
   };
   emptyTrash=async function(){
     const rows=trashScopeItems();if(!rows.length)return;
-    const msg=currentProjectId?'이 프로젝트 휴지통의 모든 항목을 영구 삭제하시겠습니까?':'삭제한 프로젝트와 메모를 모두 영구 삭제하시겠습니까?';
+    const msg=currentProjectId?'이 프로젝트 휴지통의 모든 항목을 영구 삭제하시겠습니까?':'삭제한 프로젝트, 메모 및 캘린더 기록을 모두 영구 삭제하시겠습니까?';
     if(!confirm(msg))return;
     for(const t of [...rows])await purgeTrashDirect(t);persist();renderTrash();
   };
@@ -11563,7 +11564,6 @@ const studioGuideSections=[
  ['단편 프로젝트','관계도와 타임라인을 제외해 단편 집필에 집중하는 간소화된 공간.',['단편 작업에 맞춘 간결한 구성']],
  ['2차 창작 프로젝트','기존 원작을 바탕으로 새로운 이야기를 구성하는 공간.',['캐릭터 음악 지정 및 다운로드','외부 사이트의 글과 이미지를 관리하는 창작물 기능']],
  ['SNS 프로젝트','짧은 글을 타래로 연결해 기록하는 SNS형 창작 공간.',['같은 세계관의 다른 창작물에 공통 세계관 표시','고급·일반·단편·2차 창작 프로젝트의 글 인용','창작 프로젝트의 등장인물로 채팅 소설 제작 가능.']],
- ['일기장 프로젝트','날짜별 일상을 기록하고 보관하는 공간.',['캘린더로 날짜별 기록 확인']],
  ['가계부 프로젝트','수입과 지출, 메모를 함께 관리하는 가계부.',['내장 계산기를 이용한 계산 및 기록']],
  ['블로그 프로젝트','자신만의 블로그를 관리할 수 있는 프로젝트',['장글/이미지 등 글을 쓰고 카테고리에 따라 정리 가능']]
 ];
@@ -16610,7 +16610,7 @@ window.newProject=async function(p){
  const existing=obj?.id&&(db.projects||[]).some(x=>x.id===obj.id);
  const sel=card.querySelector('#ptype');
  if(sel&&!existing){
-   [...sel.options].filter(o=>o.value==='memo').forEach(o=>o.remove());
+   [...sel.options].filter(o=>o.value==='memo'||o.value==='diary').forEach(o=>o.remove());
    const group=document.createElement('select');
    group.id='projectCreateTypeGroup';
    group.add(new Option('창작 프로젝트','creative'));
