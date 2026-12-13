@@ -1,0 +1,4 @@
+#studioHome #studioDrawingEntry{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin:18px 0 8px;padding:12px 16px;border:1px solid rgba(255,255,255,.19);border-radius:15px;background:linear-gradient(110deg,#514575 0%,#675486 48%,#99724d 100%);color:#fff;box-shadow:0 5px 17px rgba(67,50,91,.22);font:inherit;text-align:left}
+#studioHome #studioDrawingEntry:hover,#studioHome #studioDrawingEntry:active{background:linear-gradient(110deg,#5b4f82,#705b91 48%,#a27b55);color:#fff}
+#studioHome #studioDrawingEntry:focus-visible{outline:2px solid #dcb779;outline-offset:3px}
+.studioDrawingEntryIcon{font:600 23px/1 system-ui,sans-serif;flex:none}.studioDrawingEntryLabel{flex:1;min-width:0;font-size:15px;font-weight:700}.studioDrawingEntryArrow{font:500 25px/1 system-ui,sans-serif;flex:none;opacity:.85}
