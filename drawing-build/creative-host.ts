@@ -1,3 +1,5 @@
+import { setPressureLevel, getPressureLevel } from "./common/pressure-level.ts";
+import { preferences } from "./app-prefs.ts";
 // Creative Studio adapter for pinned WeebPaint. The upstream renderer and ORA codec are retained.
 import { session } from "./session-state.ts";
 import { applyTheme } from "./theme.ts";
@@ -74,6 +76,13 @@ export async function startCreativeHost(isMidOperation:()=>boolean=()=>false){
  const q=new URLSearchParams(location.search),mode=q.get("mode")==="light"?"light":"dark";document.documentElement.dataset.creativeMode=mode;
  const font=q.get("font")||"system";document.documentElement.dataset.creativeFont=["serif","mono","light","condensed"].includes(font)?font:"system";applyTheme(mode==="dark"?"night":"day");
  const top=$("topBar"),exit=document.createElement("button");exit.id="creativeEditorExit";exit.className="tool";exit.textContent="‹";exit.title="저장 목록으로";exit.setAttribute("aria-label",exit.title);exit.onclick=()=>void busy(backToList);top.prepend(exit);
+ const pressure=document.createElement("select");pressure.id="creativePressure";pressure.setAttribute("aria-label","필압 강도");pressure.title="필압 강도";
+ for(const [value,label] of [["none","필압 없음"],["weak","필압 약"],["mid","필압 중"],["strong","필압 강"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;pressure.append(opt);}
+ pressure.value=getPressureLevel();pressure.onchange=()=>{setPressureLevel(pressure.value);preferences.set("pressure-level",pressure.value);const lbl=document.getElementById("menuPressureBtnLabel");if(lbl)lbl.textContent=pressure.options[pressure.selectedIndex].textContent||"";};top.insertBefore(pressure,exit.nextSibling);
+ let lastPressure=0;const meter=document.createElement("span");meter.id="creativePressureMeter";meter.textContent="펜 —";meter.title="S펜 입력값 (0–100%)";top.insertBefore(meter,pressure.nextSibling);
+ window.addEventListener("pointermove",e=>{if(e.pointerType!=="pen"||!e.buttons)return;const now=performance.now();if(now-lastPressure<100)return;lastPressure=now;meter.textContent="펜 "+Math.round(e.pressure*100)+"%";},{passive:true,capture:true});
+ document.addEventListener("pointerdown",()=>{pressure.value=getPressureLevel();},{capture:true,passive:true});
+
  const blocked=["menuGallery","menuConnectGallery","menuNewArtwork","menuCrop","menuRotate90","adjustResample","menuEncrypt","menuBlender","menuTimelapse","menuRename","menuExportImage","menuExportImageConfig","galleryAddBtn","menuLockEdit","menuThemeBtn","menuLanguageBtn"];
  for(const id of blocked){const el=$(id);if(el){el.dataset.creativeDisabled="1";el.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();},true);}}
  for(const e of document.querySelectorAll('[data-menu-tab="plugins"],[data-menu-tab="dev"]'))(e as HTMLElement).dataset.creativeDisabled="1";

@@ -27,3 +27,29 @@ t=t.replace(marker,(p/"shell.html").read_text()+'\n<script type="module" src="./
 t=t.replace("connect-src 'self' https: blob: data: http://127.0.0.1:* http://localhost:*","connect-src 'self' blob: data:").replace("frame-src 'self' https://login.microsoftonline.com https://login.live.com","frame-src 'none'")
 f.write_text(t)
 f=s/"styles.css";f.write_text(re.sub(r'@font-face\s*\{[^{}]*nasin-nanpa[^{}]*\}',"",f.read_text()))
+
+f=s/"src/i18n/index.ts";t=f.read_text()
+t='import { creativeKo } from "./creative-ko.ts";\n'+t
+for mode in ("false","true"):
+ old=f'return _interp(_resolve(key, /*latin*/ {mode}), params);'
+ assert old in t
+ t=t.replace(old,f'return _interp(creativeKo[key] ?? _resolve(key, /*latin*/ {mode}), params);')
+t=t.replace('document.documentElement.lang = htmlLangFor(lang());','document.documentElement.lang = "ko";')
+f.write_text(t)
+shutil.copy(p/"creative-ko.ts",s/"src/i18n/creative-ko.ts")
+
+f=s/"builtin-brushes.json";brushes=json.loads(f.read_text())
+names=["연필","펜","고정 펜","채색 브러시","에어브러시","소형 에어브러시","단단한 지우개","부드러운 지우개","대형 필터","소형 필터","부드러운 문지르기","단단한 문지르기","픽셀 펜","픽셀 지우개","붓","원형 선택 펜","잉크 선택 펜","픽셀 선택 펜"]
+assert len(brushes)==len(names)
+for b,n in zip(brushes,names):
+ b["name"]=n
+ for lang in ("zh","en","ja"): b["names"][lang]=n
+pencil=json.loads(json.dumps(brushes[0]));pencil["id"]="creative-mechanical-pencil";pencil["name"]="샤프";pencil["names"]={k:"샤프" for k in ("zh","en","ja")};pencil["args"].update(size=3,sizeBaseMax=30,hardness=0.9,sizeCoeff=0.35,opaCoeff=0.2)
+brushes.insert(1,pencil);f.write_text(json.dumps(brushes,ensure_ascii=False))
+
+f=s/"src/session-state.ts";t=f.read_text();a=t.index("async function saveLocalFileNow()");b=t.index("\n}",a);part=t[a:b]
+assert "const { bytes, peek } = await _encodeCurrentOraWithPeek();" in part
+part=part.replace("const { bytes, peek } = await _encodeCurrentOraWithPeek();","const creativeSerial = _editSerial;\n    const { bytes, peek } = await _encodeCurrentOraWithPeek();",1)
+part=part.replace("_homeAuth.clearFileDirty();","if (_editSerial === creativeSerial) _homeAuth.clearFileDirty();",1)
+part=part.replace("if (_luggageTag) { crashStore.dropOnCleanClose","if (_editSerial === creativeSerial && _luggageTag) { crashStore.dropOnCleanClose",1)
+f.write_text(t[:a]+part+t[b:])
