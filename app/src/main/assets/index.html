@@ -10973,6 +10973,7 @@ body.bulkSelecting #serialsList .item.bulkSelected > .itemBody .snippet{
 .backupTrashNav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .backupTrashNav button{min-height:42px}
 .backupTrashNav button.active{background:var(--theme);color:#fff;border-color:var(--theme)}
+#backupTrash.studioGlobalDataPane .backupTrashNav{display:none!important}
 .musicPage{display:flex;flex-direction:column;gap:12px}
 .musicHeaderBar{align-items:flex-start;flex-wrap:nowrap;gap:12px}
 .musicHeaderText{flex:1;min-width:0}
@@ -11434,6 +11435,7 @@ body.bulkSelecting #serialsList .item.bulkSelected > .itemBody .snippet{
 
   window.openBackupTrashPane=function(which){
     const exp=document.getElementById('export'),trash=document.getElementById('trash'),eb=document.getElementById('backupTrashExportBtn'),tb=document.getElementById('backupTrashTrashBtn');
+    document.getElementById('backupTrash')?.classList.toggle('studioGlobalDataPane',!currentProjectId);
     const showTrash=which==='trash';exp?.classList.toggle('hidden',showTrash);trash?.classList.toggle('hidden',!showTrash);eb?.classList.toggle('active',!showTrash);tb?.classList.toggle('active',showTrash);
     if(showTrash){try{renderTrash()}catch(_){ }}else{try{renderExportProjects();renderLastBackup();if(typeof updateTopExportBackupMode==='function')updateTopExportBackupMode()}catch(_){ }}
     if(typeof updateSnsTrashLabels==='function'){try{updateSnsTrashLabels()}catch(_){ }}

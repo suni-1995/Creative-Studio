@@ -1,25 +1,22 @@
 (function(){'use strict';
 const wrap=document.querySelector('.wrap'),more=document.getElementById('studioMore'),nav=document.getElementById('studioBottomNav');if(!wrap||!more||!nav)return;
 const root=document.createElement('section');root.id='studioToolbox';root.className='tabsec hidden';wrap.appendChild(root);
-const pastime=document.createElement('section');pastime.id='studioPastime';pastime.className='tabsec hidden';wrap.appendChild(pastime);
 let current='home',cleanup=()=>{};const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function stop(){try{cleanup()}catch(_){}cleanup=()=>{}}
-function hideSections(target){document.querySelectorAll('.tabsec').forEach(x=>x.classList.add('hidden'));target.classList.remove('hidden');document.body.classList.toggle('studioToolboxActive',target===root);document.body.classList.toggle('studioPastimeActive',target===pastime);window.scrollTo(0,0)}
+function hideSections(target){document.querySelectorAll('.tabsec').forEach(x=>x.classList.add('hidden'));target.classList.remove('hidden');document.body.classList.toggle('studioToolboxActive',target===root);window.scrollTo(0,0)}
 function head(title,sub){return `<div class="stxHead"><button type="button" data-stx-back>‹</button><div class="stxHeadText"><h2>${esc(title)}</h2><p>${esc(sub||'')}</p></div></div>`}
-function leave(){stop();root.classList.add('hidden');pastime.classList.add('hidden');document.body.classList.remove('studioToolboxActive','studioPastimeActive');nav.querySelector('[data-studio-nav="more"]')?.click();window.scrollTo(0,0)}
-function home(){stop();root.classList.remove('stxShortTool','stxCompactRandom');current='home';hideSections(root);root.innerHTML=head('도구함','창작과 가벼운 선택에 쓰는 네 가지 도구')+`<div class="stxCards">${[['ladder','사다리','⌁','여러 선택지를 공정하게 연결해 확인'],['height','캐릭터 신장 차이','♙','최대 7명의 실제 신장 비율 비교'],['typing','타자 연습','⌨','휴대폰 키보드로 가볍게 문장 연습']].map(x=>`<div class="stxCard" data-stx-tool="${x[0]}"><div class="stxIcon">${x[2]}</div><div><b>${x[1]}</b><small>${x[3]}</small></div><span>›</span></div>`).join('')}</div>`}
-function openPastime(){stop();current='pastime';if(window.StudioPastime&&typeof window.StudioPastime.open==='function'){window.StudioPastime.open();return}hideSections(pastime);pastime.innerHTML=head('심심풀이','부가 기능 공간')+'<div class="stxBox studioPastimeNotice">심심풀이 기능을 불러오지 못했습니다.</div>'}
+function leave(){stop();root.classList.add('hidden');document.body.classList.remove('studioToolboxActive');nav.querySelector('[data-studio-nav="more"]')?.click();window.scrollTo(0,0)}
+function home(){stop();root.classList.remove('stxShortTool','stxCompactRandom','spShortView');current='home';hideSections(root);root.innerHTML=head('도구함','창작과 휴식에 쓰는 도구')+`<div class="stxCards">${[['ladder','사다리','⌁','여러 선택지를 공정하게 연결해 확인'],['height','캐릭터 신장 차이','♙','최대 7명의 실제 신장 비율 비교'],['typing','타자 연습','⌨','휴대폰 키보드로 가볍게 문장 연습'],['message','랜덤 메시지','💬','짧고 가벼운 문구 하나 뽑기'],['healing','힐링 사운드','🎧','휴식과 집중을 위한 반복 환경음']].map(x=>`<div class="stxCard" data-stx-tool="${x[0]}"><div class="stxIcon">${x[2]}</div><div><b>${x[1]}</b><small>${x[3]}</small></div><span>›</span></div>`).join('')}</div>`}
 function ensureExtrasGroup(){
  let group=more.querySelector('[data-studio-extras-group]');if(!group){group=document.createElement('div');group.className='studioMoreGroup studioExtrasGroup';group.dataset.studioExtrasGroup='1';group.innerHTML='<h3>부가 기능</h3>';const dataGroup=[...more.querySelectorAll('.studioMoreGroup')].find(g=>g.textContent.includes('데이터 관리'));if(dataGroup)more.insertBefore(group,dataGroup);else more.appendChild(group)}
  const br=more.querySelector('[data-studio-action="breakroom"]');
- const specs=[['toolbox','🧰','도구함'],['breakroom','🎮','휴게실'],['pastime','🌙','심심풀이']];
+ const specs=[['toolbox','🧰','도구함'],['breakroom','🎮','휴게실']];
  specs.forEach(([action,icon,label])=>{let b=action==='breakroom'?br:more.querySelector(`[data-studio-action="${action}"]`);if(!b){b=document.createElement('button');b.type='button';b.dataset.studioAction=action}b.innerHTML=`<span><span class="studioExtraIcon">${icon}</span>　${label}</span><span>›</span>`;group.appendChild(b)});
 }
 const obs=new MutationObserver(()=>{obs.disconnect();try{ensureExtrasGroup()}finally{obs.observe(more,{childList:true,subtree:true})}});ensureExtrasGroup();obs.observe(more,{childList:true,subtree:true});
-document.addEventListener('click',e=>{const b=e.target.closest('#studioMore [data-studio-action]');if(!b)return;if(b.dataset.studioAction==='toolbox'){e.preventDefault();e.stopImmediatePropagation();home()}else if(b.dataset.studioAction==='pastime'){e.preventDefault();e.stopImmediatePropagation();openPastime()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#studioMore [data-studio-action]');if(!b)return;if(b.dataset.studioAction==='toolbox'){e.preventDefault();e.stopImmediatePropagation();home()}},true);
 root.addEventListener('click',e=>{if(e.target.closest('[data-stx-back]')){current==='home'?leave():home();return}const c=e.target.closest('[data-stx-tool]');if(c)openTool(c.dataset.stxTool)});
-pastime.addEventListener('click',e=>{if(e.target.closest('[data-stx-back]'))leave()});
-function openTool(k){stop();root.classList.toggle('stxShortTool',k==='typing');root.classList.toggle('stxCompactRandom',k==='random');current=k;({ladder, height, randomTool, typing})[{random:'randomTool'}[k]||k]?.()}
+function openTool(k){stop();root.classList.toggle('stxShortTool',k==='typing');root.classList.toggle('stxCompactRandom',k==='random');current=k;if(k==='message'||k==='healing'){cleanup=window.StudioPastime?.open(k,root)||(()=>{});return}({ladder, height, randomTool, typing})[{random:'randomTool'}[k]||k]?.()}
 function ladder(){
  let rows=[['참가자 1','결과 1'],['참가자 2','결과 2'],['참가자 3','결과 3']],model=null,revealed=new Set;
  function shell(){root.innerHTML=head('사다리','참가자와 결과 수를 같게 입력한 뒤 사다리를 만드세요')+`<div class="stxPanel"><div class="stxBox"><div id="stxLadderRows" class="stxRows"></div><div class="stxActions" style="margin-top:10px"><button id="stxLadderAdd">＋ 항목 추가</button><button class="primary" id="stxLadderBuild">사다리 만들기</button></div><div id="stxLadderMsg" class="stxNote" style="margin-top:8px">2~8명을 권장합니다.</div></div><div id="stxLadderGame"></div></div>`;drawRows();bind()}
@@ -62,5 +59,6 @@ function typing(){
  function bind(){root.querySelectorAll('[data-tmode]').forEach(b=>b.onclick=()=>{composing=false;mode=b.dataset.tmode;choose();start=0;errors=0;actions=0;done=false;draw()});const ta=root.querySelector('#stxTypingInput');ta.addEventListener('compositionstart',()=>{composing=true});ta.addEventListener('compositionupdate',()=>{});ta.addEventListener('compositionend',()=>{composing=false;evaluate(true)});ta.addEventListener('input',()=>{if(!composing)evaluate(true)})}
  draw();cleanup=()=>{};
 }
-const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if(!root.classList.contains('hidden')){if(current!=='home'){home();return'handled'}leave();return'handled'}if(!pastime.classList.contains('hidden')){leave();return'handled'}return typeof previousBack==='function'?previousBack():'exit'};
+new MutationObserver(()=>{if(root.classList.contains('hidden'))stop()}).observe(root,{attributes:true,attributeFilter:['class']});
+const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if(!root.classList.contains('hidden')){if(current!=='home'){home();return'handled'}leave();return'handled'}return typeof previousBack==='function'?previousBack():'exit'};
 })();

@@ -105,12 +105,13 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(background);
-        root.setPadding(dp(18), dp(18), dp(18), dp(12));
+        root.setPadding(dp(16), dp(12), dp(16), dp(12));
 
-        TextView title = text("동영상 플레이어", 23, foreground, true); screenTitle=title;
+        TextView title = text("동영상 플레이어", 20, foreground, true); screenTitle=title;
         title.setOnClickListener(v->{if(!copying&&!activeFolder.isEmpty()){activeFolder="";exitSelection();}});
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, dp(52));
-        titleParams.bottomMargin = dp(12);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        title.setMinHeight(dp(40));
+        titleParams.bottomMargin = dp(8);
         root.addView(title, titleParams);
 
         LinearLayout topActions = new LinearLayout(this);
@@ -118,37 +119,41 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         addButton = new Button(this);
         addButton.setText("＋  동영상 등록");
         addButton.setAllCaps(false);
+        addButton.setTextSize(14);
+        addButton.setPadding(dp(8),0,dp(8),0);
         addButton.setTextColor(Color.WHITE);
         addButton.setBackground(rounded(accent, Color.TRANSPARENT, 14));
         addButton.setOnClickListener(v -> chooseVideo());
-        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(0, dp(52), 1);
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(0, dp(48), 1);
         topActions.addView(addButton, addParams);
         exportAllButton = new Button(this);
         exportAllButton.setText("전체 다운로드");
         exportAllButton.setAllCaps(false);
-        exportAllButton.setTextSize(12);
+        exportAllButton.setTextSize(14);
+        exportAllButton.setPadding(dp(8),0,dp(8),0);
         exportAllButton.setTextColor(foreground);
         exportAllButton.setBackground(rounded(surface, stroke, 14));
         exportAllButton.setOnClickListener(v -> chooseExportFolder());
-        LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(0, dp(52), 1);
+        LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(0, dp(48), 1);
         exportParams.leftMargin = dp(8);
         topActions.addView(exportAllButton, exportParams);
-        LinearLayout.LayoutParams topParams = new LinearLayout.LayoutParams(-1, dp(52));
+        LinearLayout.LayoutParams topParams = new LinearLayout.LayoutParams(-1, -2);
         topParams.bottomMargin = dp(10);
         root.addView(topActions, topParams);
-        folderButton=new Button(this);folderButton.setAllCaps(false);folderButton.setTextColor(foreground);folderButton.setBackground(rounded(surface,stroke,12));folderButton.setText("＋ 폴더 생성");folderButton.setOnClickListener(v->editFolder(null));LinearLayout.LayoutParams folderParams=new LinearLayout.LayoutParams(-1,dp(44));folderParams.bottomMargin=dp(8);root.addView(folderButton,folderParams);
+        folderButton=new Button(this);folderButton.setAllCaps(false);folderButton.setTextSize(14);folderButton.setPadding(dp(8),0,dp(8),0);folderButton.setTextColor(foreground);folderButton.setBackground(rounded(surface,stroke,12));folderButton.setText("＋ 폴더 생성");folderButton.setOnClickListener(v->editFolder(null));LinearLayout.LayoutParams folderParams=new LinearLayout.LayoutParams(-1,dp(44));folderParams.bottomMargin=dp(8);root.addView(folderButton,folderParams);
         sortSpinner = new Spinner(this);
         String[] sortOptions = {"최신 등록순", "오래된 등록순", "이름 오름차순", "이름 내림차순"};
         ArrayAdapter<String> sortAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, sortOptions) {
             @Override public View getView(int position, View convertView, ViewGroup parent) {
                 View view = super.getView(position, convertView, parent);
-                if (view instanceof TextView) ((TextView) view).setTextColor(foreground);
+                if (view instanceof TextView) { TextView t=(TextView)view; t.setTextColor(foreground); t.setTextSize(14); t.setPadding(dp(10),0,dp(10),0); }
                 return view;
             }
             @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
                 View view = super.getDropDownView(position, convertView, parent);
                 if (view instanceof TextView) {
                     ((TextView) view).setTextColor(foreground);
+                    ((TextView) view).setTextSize(14);
                     view.setBackgroundColor(surface);
                 }
                 return view;
@@ -422,14 +427,15 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         card.setBackground(rounded(surface, checked?accent:stroke, 16));
         if(checked){TextView tick=text("✓",19,Color.WHITE,true);tick.setGravity(Gravity.CENTER);tick.setBackground(rounded(accent,Color.TRANSPARENT,30));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(32),dp(32));tp.rightMargin=dp(12);card.addView(tick,tp);}
         if(id!=null){card.setOnLongClickListener(v->{toggleSelection(id);return true;});card.setOnClickListener(v->{if(selectionMode)toggleSelection(id);});}
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, dp(78));
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+        card.setMinimumHeight(dp(64));
         cardParams.bottomMargin = dp(10);
         list.addView(card, cardParams);
 
         TextView nameView = text(name, 15, foreground, true);
         nameView.setMaxLines(2);
         nameView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        card.addView(nameView, new LinearLayout.LayoutParams(0, -1, 1));
+        card.addView(nameView, new LinearLayout.LayoutParams(0, -2, 1));
         if(id!=null){nameView.setOnLongClickListener(v->{toggleSelection(id);return true;});nameView.setOnClickListener(v->{if(selectionMode)toggleSelection(id);});}
 
         Button play = new Button(this);
@@ -456,7 +462,7 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         card.addView(play, playParams);
 
         if (id != null) {
-            TextView more = text("⋮", 27, foreground, true);
+            TextView more = text("⋮", 22, foreground, true);
             more.setGravity(Gravity.CENTER);
             more.setContentDescription("영상 더보기");
             LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(dp(42), dp(48));
@@ -493,12 +499,12 @@ public class VideoLibraryActivity extends ViewerFontActivity {
     }
     private void addFolderRow(String id){
         String key="folder:"+id;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(8),dp(10),dp(8));row.setBackground(rounded(surface,selected.contains(key)?accent:stroke,16));
-        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(78));rp.bottomMargin=dp(10);list.addView(row,rp);
+        row.setMinimumHeight(dp(64));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=dp(10);list.addView(row,rp);
         if(selected.contains(key)){TextView tick=text("✓",19,Color.WHITE,true);tick.setGravity(Gravity.CENTER);tick.setBackground(rounded(accent,Color.TRANSPARENT,30));row.addView(tick,new LinearLayout.LayoutParams(dp(32),dp(32)));}
-        TextView label=text(folders.optString(id),17,foreground,true);label.setPadding(dp(8),0,dp(8),0);label.setMaxLines(2);label.setEllipsize(android.text.TextUtils.TruncateAt.END);row.addView(label,new LinearLayout.LayoutParams(0,-1,1));
-        TextView count=text("영상 "+folderCount(id)+"개",12,secondary,false);count.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);count.setSingleLine(true);row.addView(count,new LinearLayout.LayoutParams(-2,-1));
+        TextView label=text(folders.optString(id),15,foreground,true);label.setPadding(0,0,dp(8),0);label.setMaxLines(2);label.setEllipsize(android.text.TextUtils.TruncateAt.END);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        TextView count=text("영상 "+folderCount(id)+"개",12,secondary,false);count.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);count.setSingleLine(true);row.addView(count,new LinearLayout.LayoutParams(-2,-2));
         View.OnClickListener open=v->{if(copying||exporting)return;if(selectionMode)toggleSelection(key);else{activeFolder=id;render();}};row.setOnClickListener(open);label.setOnClickListener(open);count.setOnClickListener(open);count.setOnLongClickListener(v->{toggleSelection(key);return true;});row.setOnLongClickListener(v->{toggleSelection(key);return true;});label.setOnLongClickListener(v->{toggleSelection(key);return true;});
-        TextView more=text("⋮",27,foreground,true);more.setGravity(Gravity.CENTER);row.addView(more,new LinearLayout.LayoutParams(dp(42),dp(48)));more.setOnClickListener(v->{if(copying||exporting)return;if(selectionMode){toggleSelection(key);return;}PopupMenu menu=new PopupMenu(this,more);menu.getMenu().add("이름 수정").setOnMenuItemClickListener(m->{editFolder(id);return true;});menu.getMenu().add("다운로드").setOnMenuItemClickListener(m->{if(folderCount(id)==0)toast("다운로드할 영상이 없습니다.");else chooseExportFolder(id);return true;});menu.getMenu().add("삭제").setOnMenuItemClickListener(m->{selected.clear();selected.add(key);selectionMode=true;render();confirmSelectedDelete();return true;});showFontMenu(menu);});
+        TextView more=text("⋮",22,foreground,true);more.setGravity(Gravity.CENTER);row.addView(more,new LinearLayout.LayoutParams(dp(42),dp(48)));more.setOnClickListener(v->{if(copying||exporting)return;if(selectionMode){toggleSelection(key);return;}PopupMenu menu=new PopupMenu(this,more);menu.getMenu().add("이름 수정").setOnMenuItemClickListener(m->{editFolder(id);return true;});menu.getMenu().add("다운로드").setOnMenuItemClickListener(m->{if(folderCount(id)==0)toast("다운로드할 영상이 없습니다.");else chooseExportFolder(id);return true;});menu.getMenu().add("삭제").setOnMenuItemClickListener(m->{selected.clear();selected.add(key);selectionMode=true;render();confirmSelectedDelete();return true;});showFontMenu(menu);});
     }
     private void chooseExportFolder() { chooseExportFolder(activeFolder.isEmpty()?null:activeFolder); }
     private void chooseExportFolder(String scope) {

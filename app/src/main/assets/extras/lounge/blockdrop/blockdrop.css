@@ -90,3 +90,6 @@
   }
   #studioBreakroom .bd-stage{width:100%!important}
 }
+
+/* Keep touch input independent of browser gestures. */
+#studioBreakroom .bd-controls,#studioBreakroom .bd-controls .bd-key{touch-action:none;user-select:none;-webkit-user-select:none}
