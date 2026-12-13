@@ -28,7 +28,7 @@ function message(s:string){status.textContent=s;}
 function dimensions(dpi:number,land:boolean){const w=Math.round(210/25.4*dpi),h=Math.round(297/25.4*dpi);return land?{w:h,h:w}:{w,h};}
 function viewEditor(){page="editor";shell.hidden=true;document.documentElement.classList.add("creative-editing");}
 function viewShell(){shell.hidden=false;document.documentElement.classList.remove("creative-editing");}
-async function busy(fn:()=>Promise<void>){if(working||transferBusy||!initialized)return;working=true;shell.setAttribute("aria-busy","true");message("");try{await fn();}catch(e){const s="오류: "+String((e as Error)?.message??e);if(page==="editor")alert(s);else message(s);}finally{working=false;shell.removeAttribute("aria-busy");}}
+async function busy(fn:()=>Promise<void>){if(working||transferBusy||autoSaving||!initialized)return;working=true;shell.setAttribute("aria-busy","true");message("");try{await fn();}catch(e){const s="오류: "+String((e as Error)?.message??e);if(page==="editor")alert(s);else message(s);}finally{working=false;shell.removeAttribute("aria-busy");}}
 async function saveActive(){if(!current)return true;if(!session.dirty)return true;await session.saveAndPush();if(session.dirty){const s="저장되지 않은 변경 사항이 있습니다. 다시 저장해 주세요.";if(page==="editor")alert(s);else message(s);return false;}return true;}
 async function openWork(meta:Meta){if(!(await saveActive()))return;const h=handle(meta);const fallback=await session.openLocalFile(h);if(fallback||session.home?.kind!=="file"||session.home.handle!==h)throw Error("작품을 열지 못했습니다.");keepLocalFileUnlocked(h);current=meta;viewEditor();}
 async function create(){const name=$<HTMLInputElement>("creativeName").value.trim()||"새 그림";const dpi=Number($<HTMLSelectElement>("creativeDpi").value),land=$<HTMLSelectElement>("creativeDirection").value==="landscape";if(![72,150,200,250].includes(dpi))throw Error("지원하지 않는 해상도");const {w,h}=dimensions(dpi,land);if(!(await saveActive()))return;
@@ -68,9 +68,18 @@ async function transferDone(ok:boolean,msg:string){transferBusy=false;if(ok&&pag
 
 async function backToList(){if(!(await saveActive()))return;setMenuOpen(false);await render("saved");}
 async function back(){if(!initialized){(window as any).DrawingAndroid?.closeStudio();return;}await busy(async()=>{if(page==="editor"){await backToList();return;}if(page!=="home"){await render("home");return;}if(await saveActive())(window as any).DrawingAndroid?.closeStudio();});}
-(window as any).CreativeDrawingHost={back,ready:false,transferDone,pauseSave:()=>void autoSave()};
+(window as any).CreativeDrawingHost={back,ready:false,transferDone,pauseSave:()=>void autoSave(true)};
 let midOperation=()=>false;
-async function autoSave(){if(!initialized||working||transferBusy||page!=="editor"||!current||!session.dirty||midOperation())return;await busy(async()=>{await saveActive();});}
+let lastInput=performance.now(), autoSaving=false;
+const activePointers=new Set<number>();
+function autoStatus(msg:string){const el=document.getElementById("creativeAutoStatus");if(el)el.textContent=msg;}
+async function autoSave(force=false){
+ if(!initialized||working||transferBusy||autoSaving||page!=="editor"||!current||!session.dirty||midOperation()||activePointers.size||(!force&&performance.now()-lastInput<5000))return;
+ autoSaving=true;
+ try{autoStatus("저장 중");await session.saveAndPush();autoStatus(session.dirty?"저장 대기":"저장 완료");}
+ catch(e){autoStatus("자동 저장 실패");console.warn(e);}
+ finally{autoSaving=false;}
+}
 export async function startCreativeHost(isMidOperation:()=>boolean=()=>false){
  midOperation=isMidOperation;
  const q=new URLSearchParams(location.search),mode=q.get("mode")==="light"?"light":"dark";document.documentElement.dataset.creativeMode=mode;
@@ -89,6 +98,11 @@ export async function startCreativeHost(isMidOperation:()=>boolean=()=>false){
  for(const b of shell.querySelectorAll<HTMLButtonElement>("[data-creative-tab]"))b.onclick=()=>void busy(()=>render(b.dataset.creativeTab!));
  $("creativeProjectHome").onclick=()=>void busy(async()=>{if(await saveActive())(window as any).DrawingAndroid?.closeStudio();});
  await migrate();initialized=true;(window as any).CreativeDrawingHost.ready=true;await render("home");
- setInterval(()=>void autoSave(),10000);
- document.addEventListener("visibilitychange",()=>{if(document.hidden)void autoSave();});
+ const saveLabel=document.createElement("span");saveLabel.id="creativeAutoStatus";saveLabel.style.cssText="position:fixed;bottom:8px;left:8px;z-index:90;font-size:11px;pointer-events:none;color:var(--cs-muted);";document.body.append(saveLabel);
+ window.addEventListener("pointerdown",e=>{activePointers.add(e.pointerId);lastInput=performance.now();},{capture:true,passive:true});
+ window.addEventListener("pointermove",e=>{if(activePointers.has(e.pointerId))lastInput=performance.now();},{capture:true,passive:true});
+ for(const type of ["pointerup","pointercancel"])window.addEventListener(type,e=>{activePointers.delete((e as PointerEvent).pointerId);lastInput=performance.now();},{capture:true,passive:true});
+ window.addEventListener("blur",()=>activePointers.clear());
+ setInterval(()=>void autoSave(),5000);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){activePointers.clear();void autoSave(true);}});
 }

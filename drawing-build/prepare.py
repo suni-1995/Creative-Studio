@@ -93,3 +93,29 @@ f.write_text(json.dumps([b for b in brushes if b["id"] in keep],ensure_ascii=Fal
 # Remove optional implementation modules before bundling.
 import subprocess
 subprocess.run([sys.executable,str(p/"prune.py"),str(s)],check=True)
+
+# Interpolate committed stroke segments with bounded Hermite tangents.
+f=s/"src/backend/stroke-smoother.ts";t=f.read_text()
+old="this.cx.push(this._ox); this.cy.push(this._oy); this.cp.push(p);"
+assert t.count(old)==1
+t=t.replace(old,"""const n = this._committed, ax = this.cx[n-1], ay = this.cy[n-1], ap = this.cp[n-1];
+    const dx = this._ox-ax, dy = this._oy-ay, len = Math.hypot(dx,dy);
+    if (len > 0.25) {
+      const px = this._curvePrevX ?? ax-dx, py = this._curvePrevY ?? ay-dy;
+      const ux = ax-px, uy = ay-py, ul = Math.hypot(ux,uy);
+      const align = ul>0 ? (ux*dx+uy*dy)/(ul*len) : 1;
+      const k = align>0 ? Math.min(len,ul)/Math.max(ul,0.001)*0.7 : 0;
+      const mx = align>0 ? ux*k+dx*0.3 : dx;
+      const my = align>0 ? uy*k+dy*0.3 : dy;
+      const steps = Math.min(24,Math.max(2,Math.ceil(len/2)));
+      for(let i=1;i<steps;i++){
+        const u=i/steps, v=u*u, w=v*u;
+        this.cx.push(ax+(3*v-2*w)*dx+(w-2*v+u)*mx+(w-v)*dx);
+        this.cy.push(ay+(3*v-2*w)*dy+(w-2*v+u)*my+(w-v)*dy);
+        this.cp.push(ap+(p-ap)*u);
+      }
+      this._curvePrevX=ax; this._curvePrevY=ay;
+    }
+    this.cx.push(this._ox); this.cy.push(this._oy); this.cp.push(p);""")
+t=t.replace("_moved = false;","_curvePrevX?:number;\n  _curvePrevY?:number;\n  _moved = false;",1)
+f.write_text(t)
