@@ -16,10 +16,10 @@ const alarmId=x=>'diary-schedule:'+x.id;
 function alarm(x){
  if(!native())return '알림 기능을 사용할 수 없습니다.';
  const [hour,minute]=String(x.time||'00:00').split(':').map(Number);
- return Android.saveProjectAlarm(JSON.stringify({id:alarmId(x),name:x.title,enabled:true,hour,minute,repeat:'once',date:x.date,message:x.title}));
+ return Android.saveProjectAlarm(JSON.stringify({id:alarmId(x),name:x.title,enabled:true,hour,minute,repeat:x.repeat==='daily'?'daily':'once',date:x.date,message:x.title}));
 }
 function unalarm(x){if(native())Android.removeProjectAlarm(alarmId(x))}
-window.studioRearmCalendarSchedule=x=>{if(native()&&x?.date&&x?.time&&new Date(x.date+'T'+x.time).getTime()>Date.now())return alarm(x)};
+window.studioRearmCalendarSchedule=x=>{if(native()&&x?.date&&x?.time&&(x.repeat==='daily'||new Date(x.date+'T'+x.time).getTime()>Date.now()))return alarm(x)};
 function refresh(){persist();renderDiaryCalendar();renderAll()}
 function imageTag(id){return '<img class="diarySubImage" data-image="'+esc(id)+'" alt="첨부 이미지">'}
 async function hydrate(root=document){
@@ -111,7 +111,7 @@ renderDiaryCalendarSelected=function(){
  const date=selected(),allItems=entryList(date),items=allItems.filter(e=>diaryFilter==='all'||(diaryFilter==='diary'?['diary','picture'].includes(e.kind):e.kind===diaryFilter));
  const rows=items.map(({kind,x})=>{
  if(kind==='timeline')return timelineRow(x);
- if(kind==='schedule')return '<div class="calendarEntry diarySelectable" data-diary-select-kind="schedule" data-diary-select-id="'+x.id+'" onclick="previewDiarySchedule(\''+x.id+'\')"><div class="calendarEntryType">스케줄 · '+esc(x.category)+'</div><b>'+esc(x.title)+'</b><div class="meta">'+esc(x.time||'')+'</div></div>';
+ if(kind==='schedule')return '<div class="calendarEntry diarySelectable" data-diary-select-kind="schedule" data-diary-select-id="'+x.id+'" onclick="previewDiarySchedule(\''+x.id+'\')"><div class="calendarEntryType">스케줄 · '+esc(x.category)+'</div><b>'+esc(x.title)+'</b><div class="meta">'+esc(x.time||'')+(x.repeat==='daily'?' · 매일 반복':'')+'</div></div>';
  return '<div class="calendarEntry diarySelectable" data-diary-select-kind="'+kind+'" data-diary-select-id="'+x.id+'" onclick="diaryCalendarOpenEntry(\''+kind+'\',\''+x.id+'\')"><div class="calendarEntryType">일기</div><b>'+esc(x.title||'제목 없음')+'</b><div class="calendarEntryBody">'+esc(x.body||'')+'</div></div>';
  }).join('');
  host.innerHTML='<div class="calendarSelectedHead"><b>'+esc(date)+'</b><span class="meta">'+items.length+'개의 기록</span></div><div class="calendarQuickActions"><button onclick="diaryCalendarNew(\'diary\',\''+date+'\')">+ 일기</button><button onclick="diaryCalendarNew(\'timeline\',\''+date+'\')">+ 타임라인</button><button onclick="diaryCalendarNew(\'schedule\',\''+date+'\')">+ 스케줄</button></div><div class="diaryFilters">'+[['all','전체'],['diary','일기'],['timeline','타임라인'],['schedule','스케줄']].map(([k,n])=>'<button class="'+(diaryFilter===k?'active':'')+'" onclick="setDiaryFilter(\''+k+'\')">'+n+'</button>').join('')+'</div><div class="diaryEntryList">'+ (rows||'<div class="empty">기록이 없습니다.</div>')+'</div>';
@@ -164,13 +164,13 @@ window.deleteDiaryTimeline=function(){const t=window._diaryEditingTimeline;if(!c
 const baseNewTimeline=newTimeline;
 newTimeline=function(x){if(!isDiary())return baseNewTimeline(x);if(typeof x==='string')x=decodeObj(x);return editDiaryTimeline(x?.id||null,x?.dateLabel||selected())};
 window.editDiarySchedule=function(id,date){
- const x=schedules().find(s=>s.id===id)||{id:uid(),project:recordOwner(),title:'',date:date||selected(),time:'09:00',category:'약속',body:'',place:'',link:''};
- openModal('<div class="stack"><h2>스케줄</h2><input id="dsTitle" placeholder="제목" value="'+esc(x.title)+'"><div class="row"><input id="dsDate" type="date" value="'+esc(x.date)+'"><input id="dsTime" type="time" value="'+esc(x.time)+'"></div><select id="dsCategory">'+['약속','예약','할 일','기타'].map(c=>'<option '+(c===x.category?'selected':'')+'>'+c+'</option>').join('')+'</select><textarea id="dsBody" placeholder="내용">'+esc(x.body||'')+'</textarea><input id="dsPlace" placeholder="장소" value="'+esc(x.place||'')+'"><input id="dsLink" placeholder="링크" value="'+esc(x.link||'')+'"><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveDiarySchedule(\''+x.id+'\')">저장</button></div></div>');
+ const x=schedules().find(s=>s.id===id)||{id:uid(),project:recordOwner(),title:'',date:date||selected(),time:'09:00',repeat:'once',category:'약속',body:'',place:'',link:''};
+ openModal('<div class="stack"><h2>스케줄</h2><input id="dsTitle" placeholder="제목" value="'+esc(x.title)+'"><div class="row"><input id="dsDate" type="date" value="'+esc(x.date)+'"><input id="dsTime" type="time" value="'+esc(x.time)+'"></div><label>알림 반복<select id="dsRepeat"><option value="once" '+(x.repeat!=='daily'?'selected':'')+'>한 번만</option><option value="daily" '+(x.repeat==='daily'?'selected':'')+'>매일 같은 시간</option></select></label><select id="dsCategory">'+['약속','예약','할 일','기타'].map(c=>'<option '+(c===x.category?'selected':'')+'>'+c+'</option>').join('')+'</select><textarea id="dsBody" placeholder="내용">'+esc(x.body||'')+'</textarea><input id="dsPlace" placeholder="장소" value="'+esc(x.place||'')+'"><input id="dsLink" placeholder="링크" value="'+esc(x.link||'')+'"><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveDiarySchedule(\''+x.id+'\')">저장</button></div></div>');
 };
 window.saveDiarySchedule=function(id){
  const title=v('dsTitle').trim(),date=document.getElementById('dsDate')?.value||'',time=document.getElementById('dsTime')?.value||'';if(!title||!date||!time)return alert('제목, 날짜, 시간을 입력해 주세요.');
  const old=schedules().find(x=>x.id===id);
- const x={...old,id,project:recordOwner(old?.project),title,date,time,category:v('dsCategory'),body:v('dsBody'),place:v('dsPlace'),link:v('dsLink')};
+ const x={...old,id,project:recordOwner(old?.project),title,date,time,repeat:v('dsRepeat')==='daily'?'daily':'once',category:v('dsCategory'),body:v('dsBody'),place:v('dsPlace'),link:v('dsLink')};
  if(old)unalarm(old);
  const result=alarm(x);
  if(result!=='ok'){if(old)alarm(old);alert(result);return}
@@ -183,11 +183,11 @@ window.previewDiarySchedule=function(id){
  const raw=(x.link||'').trim(),link=raw?(/^[a-z]+:\/\//i.test(raw)?raw:'https://'+raw):'';
  const safe=/^https?:\/\/[^/\s]+/i.test(link)?link:'';
  const detail=(label,value)=>'<div class="diaryScheduleDetail"><div class="meta">'+label+'</div><div>'+esc(value||'없음')+'</div></div>';
- openModal('<div class="stack diarySchedulePreview"><h2>'+esc(x.title)+'</h2><div class="diaryScheduleDetails">'+detail('날짜',x.date)+detail('시간',x.time)+detail('분류',x.category)+detail('내용',x.body)+detail('장소',x.place)+'<div class="diaryScheduleDetail"><div class="meta">링크</div>'+(safe?'<button type="button" class="diaryScheduleLink" onclick="openExternalUrl(\''+encodeURIComponent(safe)+'\')">🔗 링크 열기</button>':'<div>없음</div>')+'</div></div>'+diaryCommentsHtml('schedule',x.id,x.comments)+'<div class="right"><button class="danger" onclick="deleteDiarySchedule(\''+x.id+'\')">삭제</button><button onclick="closeModal()">닫기</button><button class="primary" onclick="editDiarySchedule(\''+x.id+'\')">편집</button></div></div>');
+ openModal('<div class="stack diarySchedulePreview"><h2>'+esc(x.title)+'</h2><div class="diaryScheduleDetails">'+detail('날짜',x.date)+detail('시간',x.time)+detail('알림 반복',x.repeat==='daily'?'매일 같은 시간':'한 번만')+detail('분류',x.category)+detail('내용',x.body)+detail('장소',x.place)+'<div class="diaryScheduleDetail"><div class="meta">링크</div>'+(safe?'<button type="button" class="diaryScheduleLink" onclick="openExternalUrl(\''+encodeURIComponent(safe)+'\')">🔗 링크 열기</button>':'<div>없음</div>')+'</div></div>'+diaryCommentsHtml('schedule',x.id,x.comments)+'<div class="right"><button class="danger" onclick="deleteDiarySchedule(\''+x.id+'\')">삭제</button><button onclick="closeModal()">닫기</button><button class="primary" onclick="editDiarySchedule(\''+x.id+'\')">편집</button></div></div>');
 };
 window.deleteDiarySchedule=function(id){const x=schedules().find(s=>s.id===id);if(!x||!confirm('스케줄을 삭제하시겠습니까?'))return;unalarm(x);db.diarySchedules=db.diarySchedules.filter(s=>s.id!==id);closeModal();refresh()};
 const oldImport=importData;
-importData=function(e){const result=oldImport(e);setTimeout(()=>{for(const x of db.diarySchedules||[])if(x.date+'T'+x.time>new Date().toISOString().slice(0,16))alarm(x)},1800);return result};
+importData=function(e){const result=oldImport(e);setTimeout(()=>{for(const x of db.diarySchedules||[])window.studioRearmCalendarSchedule(x)},1800);return result};
 const oldProjectFromAlarm=window.openAlarmProjectFromNotification;
 window.openAlarmProjectFromNotification=function(id){if(id&&id.startsWith('diary-schedule:')){const x=db.diarySchedules.find(s=>alarmId(s)===id);if(x){if(window.studioOpenCalendar&&window.studioCalendarOwns(x.project)){window.studioOpenCalendar(x.date,x.id);}else{openProject(x.project);setTimeout(()=>{diaryCalendarSelect(x.date);previewDiarySchedule(x.id)},200)}}return}if(oldProjectFromAlarm)oldProjectFromAlarm(id)};
 

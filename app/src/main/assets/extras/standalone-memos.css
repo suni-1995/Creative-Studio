@@ -109,3 +109,11 @@ html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch{
 #studioLedgerSlot .ledgerCalDay{min-width:0;overflow:hidden}
 @media(max-width:640px){#studioLedgerSlot .ledgerCalDay{min-height:46px!important;padding:5px 3px!important}#studioLedgerSlot .ledgerCalDay .money{display:none!important}}
 @media(max-width:360px){#studioLedgerMode,#studioCalendarBack{font-size:11px;padding:7px 6px}}
+
+/* Standalone ledger uses the same markers in its legend and date cells. */
+#studioLedgerSlot .studioLedgerLegend>span{display:inline-flex;align-items:center;gap:4px}
+#studioLedgerSlot .studioLedgerLegend .studioLedgerDot{width:7px;height:7px;flex:0 0 7px}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelectable{padding-left:52px!important}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelected:after{left:12px!important;top:50%!important;transform:translateY(-50%)!important}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelectable>div:first-child{min-width:0;overflow-wrap:anywhere}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry .ledgerAmount{flex-shrink:0}

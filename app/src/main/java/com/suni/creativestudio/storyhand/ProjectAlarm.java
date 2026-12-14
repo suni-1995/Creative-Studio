@@ -38,6 +38,15 @@ final class ProjectAlarm {
                 d.setLenient(false);d.set(Integer.parseInt(p[0]),Integer.parseInt(p[1])-1,Integer.parseInt(p[2]));long time=d.getTimeInMillis();return time>now?time:-1;
             }catch(Exception e){return -1;}
         }
+        // A daily calendar schedule begins on its selected date, not before.
+        if("daily".equals(mode)&&x.optString("id","").startsWith("diary-schedule:")){
+            try{
+                String[] p=x.optString("date","").split("-");if(p.length!=3)return -1;
+                Calendar start=(Calendar)d.clone();start.setLenient(false);
+                start.set(Integer.parseInt(p[0]),Integer.parseInt(p[1])-1,Integer.parseInt(p[2]));
+                if(start.getTimeInMillis()>d.getTimeInMillis())d=start;
+            }catch(Exception e){return -1;}
+        }
         for(int n=0;n<8;n++){
             if(d.getTimeInMillis()>now && ("daily".equals(mode)||("weekly".equals(mode)&&((x.optInt("days",0)&(1<<((d.get(Calendar.DAY_OF_WEEK)+5)%7)))!=0))))return d.getTimeInMillis();
             d.add(Calendar.DATE,1);
@@ -73,20 +82,27 @@ final class ProjectAlarm {
         for(String id:all.keySet()){
             JSONObject x=get(c,id);long at=next(x,System.currentTimeMillis());
             if(at<0){if(x.optBoolean("enabled",false)&&"once".equals(x.optString("repeat"))) {try{x.put("enabled",false);c.getSharedPreferences(STORE,0).edit().putString(id,x.toString()).apply();}catch(Exception ignored){}}continue;}
+            try{x.put("nextAt",at);c.getSharedPreferences(STORE,0).edit().putString(id,x.toString()).apply();}catch(Exception ignored){}
             schedule(c,id,at);
         }
     }
     static void fire(Context c,String id){
         JSONObject x=get(c,id);if(!x.optBoolean("enabled",false))return;
         long now=System.currentTimeMillis(),at=x.optLong("nextAt",-1);
-        if(at<0||Math.abs(now-at)>20*60*1000)return;
+        if(at<0||now<at-1000)return;
+        // Delayed delivery must not permanently stop a repeating alarm.
+        if(now-at>20*60*1000&&!"once".equals(x.optString("repeat"))){
+            try{long upcoming=next(x,now);x.put("nextAt",upcoming);c.getSharedPreferences(STORE,0).edit().putString(id,x.toString()).apply();if(upcoming>0)schedule(c,id,upcoming);}catch(Exception ignored){}
+            return;
+        }
+        if(now-at>20*60*1000)return;
         String name=x.optString("name","프로젝트"),message=x.optString("message","").trim();
         if(message.isEmpty())message="설정한 "+name+(name.contains("프로젝트")?"":" 프로젝트")+" 알람 시간입니다.";
         channel(c);
         Intent launch=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("alarm_project_id",id);
         PendingIntent open=PendingIntent.getActivity(c,code(id),launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
-        b.setSmallIcon(com.suni.creativestudio.storyhand.R.mipmap.ic_launcher).setContentTitle(name).setContentText(message).setAutoCancel(false).setContentIntent(open).setOnlyAlertOnce(true);
+        b.setSmallIcon(com.suni.creativestudio.storyhand.R.mipmap.ic_launcher).setContentTitle(name).setContentText(message).setAutoCancel(false).setContentIntent(open).setOnlyAlertOnce("once".equals(x.optString("repeat")));
         if(Build.VERSION.SDK_INT<26)b.setVibrate(new long[]{0,250,150,250}).setSound(null);
         if(Build.VERSION.SDK_INT<33||c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)
             ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id,0,b.build());
