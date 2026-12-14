@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
         // Restore the last selected appearance before the splash is drawn.
         appDarkMode = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE)
                 .getBoolean("dark_mode", true);
-        int startupBarColor = Color.parseColor(appDarkMode ? "#17171B" : "#F5F4F2");
+        int startupBarColor = Color.parseColor(appDarkMode ? "#17171B" : "#E8E5EC");
         getWindow().setStatusBarColor(startupBarColor);
         getWindow().setNavigationBarColor(startupBarColor);
         int startupFlags = getWindow().getDecorView().getSystemUiVisibility();
@@ -144,10 +144,10 @@ public class MainActivity extends Activity {
         // adding padding inside the webpage. This prevents the app header from
         // being drawn underneath the status bar on edge-to-edge devices.
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
-        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2")));
+        root.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#E8E5EC"));
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.parseColor(appDarkMode ? "#151519" : "#E8E5EC")));
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
+        webView.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#E8E5EC"));
         // Keep the WebView hidden until its first page is ready. This prevents the native
         // window/WebView background from flashing between launch and the splash screen.
         webView.setAlpha(0f);
@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
         splash.setOrientation(LinearLayout.VERTICAL);
         splash.setGravity(android.view.Gravity.CENTER);
         splash.setPadding(dp(28), dp(28), dp(28), dp(28));
-        splash.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
+        splash.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#E8E5EC"));
 
         ImageView splashIcon = new ImageView(this);
         splashIcon.setImageResource(R.drawable.ic_studio_gold_star);
@@ -426,12 +426,12 @@ public class MainActivity extends Activity {
                 view.setScaleX(1f);
                 view.setScaleY(1f);
             }
-            view.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#F5F4F2"));
+            view.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#E8E5EC"));
             view.requestLayout();
             view.invalidate();
             view.postInvalidateOnAnimation();
             if (view.getParent() instanceof View) ((View) view.getParent()).invalidate();
-            view.evaluateJavascript("(function(){try{window.syncVisualViewport&&window.syncVisualViewport();window.refreshStandaloneMemoViewport&&window.refreshStandaloneMemoViewport();}catch(e){}})()", null);
+            view.evaluateJavascript("(function(){try{window.syncVisualViewport&&window.syncVisualViewport();window.refreshStandaloneMemoViewport&&window.refreshStandaloneMemoViewport();window.refreshBlogViewport&&window.refreshBlogViewport();}catch(e){}})()", null);
         };
         view.post(redraw);
         view.postDelayed(redraw, 120L);
@@ -647,7 +647,7 @@ public class MainActivity extends Activity {
         // evaluateJavascript() from here. The current theme is cached by setSystemBars().
         runOnUiThread(() -> {
             boolean dark = appDarkMode;
-            int surface = Color.parseColor(dark ? "#1E1E23" : "#FFFFFF");
+            int surface = Color.parseColor(dark ? "#1E1E23" : "#F4F1F6");
             int text = Color.parseColor(dark ? "#F2F1F5" : "#242328");
             int muted = Color.parseColor(dark ? "#B2AEB8" : "#706B75");
             int accent = Color.parseColor(dark ? "#A98BE0" : "#6E5A91");
@@ -717,7 +717,7 @@ public class MainActivity extends Activity {
         if (isFinishing()) return;
 
         boolean dark = appDarkMode;
-        int surface = Color.parseColor(dark ? "#1D1C22" : "#FFFFFF");
+        int surface = Color.parseColor(dark ? "#1D1C22" : "#F4F1F6");
         int text = Color.parseColor(dark ? "#F2F1F5" : "#242328");
         int muted = Color.parseColor(dark ? "#C5C1CA" : "#706B75");
         int line = Color.parseColor(dark ? "#35333C" : "#E5E2DF");
@@ -2184,9 +2184,9 @@ public class MainActivity extends Activity {
             getSharedPreferences("creative_studio_prefs", MODE_PRIVATE)
                     .edit().putBoolean("dark_mode", darkMode).apply();
             runOnUiThread(() -> {
-                int color = Color.parseColor(darkMode ? "#17171B" : "#F5F4F2");
+                int color = Color.parseColor(darkMode ? "#17171B" : "#E8E5EC");
                 if (webView != null) {
-                    int pageColor = Color.parseColor(darkMode ? "#151519" : "#F5F4F2");
+                    int pageColor = Color.parseColor(darkMode ? "#151519" : "#E8E5EC");
                     webView.setBackgroundColor(pageColor);
                     if (webView.getParent() instanceof View) ((View) webView.getParent()).setBackgroundColor(pageColor);
                     getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(pageColor));

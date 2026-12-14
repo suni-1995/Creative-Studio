@@ -108,12 +108,24 @@ function ledgerMonthSummary(m){
  const rows=entries().filter(x=>month(x.date)===m);
  return ledgerFourTotals(rows);
 }
-function ledgerMonthToDate(m,day){const rows=entries().filter(x=>month(x.date)===m&&x.date<=day);return ledgerFourTotals(rows)}
-function ledgerFourGrid(t,title){return '<div class="ledgerDayFourGroup"><h4>'+title+'</h4><div class="ledgerDayFourGrid"><div><small>수입</small><strong class="ledgerIncome">'+money(t.income)+'</strong></div><div><small>지출 (카드 입금 포함)</small><strong class="ledgerExpense">'+money(t.expense)+'</strong></div><div><small>적금 입금</small><strong class="ledgerSavingColor">'+money(t.savingTotal)+'</strong></div><div><small>기타 비용 사용</small><strong class="ledgerBudgetColor">'+(t.budget?'-'+money(t.budget):money(0))+'</strong></div></div>'+(t.allocatedTotal?'<div class="ledgerDayExtra">기타 비용 잔여 <strong class="ledgerBudgetColor">'+money(t.budgetRemaining)+'</strong></div>':'')+'<div class="ledgerDayBalance">잔액 <strong>'+money(t.balance)+'</strong></div></div>'}
+function ledgerBudgetBalanceThrough(cutoff){
+ const ids=new Set(items('ledgerBudgets').map(b=>b.id));
+ return entries().filter(x=>x.type==='budget'&&ids.has(x.targetId)&&x.date<=cutoff).reduce((n,x)=>n+(x.action==='deposit'?1:-1)*(Number(x.amount)||0),0);
+}
+function ledgerBudgetPeriod(rows,cutoff){
+ const t=ledgerFourTotals(rows);
+ const ids=new Set(items('ledgerBudgets').map(b=>b.id));
+ const budgetRows=rows.filter(x=>x.type==='budget'&&ids.has(x.targetId));
+ const deposit=budgetRows.filter(x=>x.action==='deposit').reduce((n,x)=>n+(Number(x.amount)||0),0);
+ const spent=budgetRows.filter(x=>x.action!=='deposit').reduce((n,x)=>n+(Number(x.amount)||0),0);
+ const remaining=ledgerBudgetBalanceThrough(cutoff);
+ return {...t,budget:spent,budgetDeposit:deposit,budgetRemaining:remaining,budgetOpening:remaining-deposit+spent};
+}
+function ledgerMonthToDate(m,day){const rows=entries().filter(x=>month(x.date)===m&&x.date<=day);return ledgerBudgetPeriod(rows,day)}
+function ledgerFourGrid(t,title){return '<div class="ledgerDayFourGroup"><h4>'+title+'</h4><div class="ledgerDayFourGrid"><div><small>수입</small><strong class="ledgerIncome">'+money(t.income)+'</strong></div><div><small>지출 (카드 입금 포함)</small><strong class="ledgerExpense">'+money(t.expense)+'</strong></div><div><small>적금 입금</small><strong class="ledgerSavingColor">'+money(t.savingTotal)+'</strong></div><div><small>기타 비용 잔여</small><strong class="ledgerBudgetColor">'+money(t.budgetRemaining)+'</strong></div></div><div class="ledgerDayExtra ledgerBudgetBreakdown"><small>이월 '+money(t.budgetOpening)+' · 입금 '+money(t.budgetDeposit)+' · 사용 '+money(t.budget)+'</small></div>'+'<div class="ledgerDayBalance">잔액 <strong>'+money(t.balance)+'</strong></div></div>'}
 function ledgerSummaryFour(m){
  const t=ledgerMonthSummary(m);
- const budgetIds=new Set(items('ledgerBudgets').map(b=>b.id));
- const budgetRemaining=entries().filter(x=>x.type==='budget'&&budgetIds.has(x.targetId)&&month(x.date)<=m).reduce((n,x)=>n+(x.action==='deposit'?1:-1)*(Number(x.amount)||0),0);
+ const budgetRemaining=ledgerBudgetBalanceThrough(m+'-31');
  return '<div class="ledgerSummary ledgerSummaryFour">'+
  '<div class="ledgerSumCard"><span>총 수입</span><b class="ledgerIncome">'+money(t.income)+'</b></div>'+
  '<div class="ledgerSumCard"><span>총 지출</span><b class="ledgerExpense">'+money(t.expense)+'</b></div>'+
@@ -271,7 +283,7 @@ window.renderLedgerCalendar=function(){
   cells+='<button class="ledgerCalDay '+(d.getMonth()!==m?'out':'')+' '+(ds===ledgerSelectedDate?'active':'')+'" onclick="ledgerSelectedDate=\''+ds+'\';renderLedgerCalendar()"><div class="num">'+d.getDate()+'</div>'+
   mark('ledgerIncome','+',sum.income)+mark('ledgerExpense','-',sum.expense)+mark('ledgerSavingColor','적금 -',sum.saving)+mark('ledgerSavingColor','이자 +',sum.savingInterest)+mark('ledgerBudgetColor','기타 입금 ',sum.allocatedTotal)+mark('ledgerBudgetColor','기타 지출 -',sum.budget)+dots+'</button>';
  }
- const selected=byDate.get(ledgerSelectedDate)||[],ss=ledgerFourTotals(selected,allocated.get(ledgerSelectedDate)||0),cumulative=ledgerMonthToDate(month(ledgerSelectedDate),ledgerSelectedDate);
+ const selected=byDate.get(ledgerSelectedDate)||[],ss=ledgerBudgetPeriod(selected,ledgerSelectedDate),cumulative=ledgerMonthToDate(month(ledgerSelectedDate),ledgerSelectedDate);
  host.innerHTML=ledgerSummaryFour(mk)+'<div class="ledgerCalendarWrap"><div class="toolbar"><button onclick="ledgerCalendarMove(-1)">‹</button><b>'+y+'년 '+(m+1)+'월</b><button onclick="ledgerCalendarMove(1)">›</button></div>'+(standalone()?'<div class="studioLedgerLegend"><span class="ledgerIncome">● 수입</span><span class="ledgerExpense">● 지출·카드</span><span class="ledgerSavingColor">● 적금</span><span class="ledgerBudgetColor">● 기타 비용</span></div>':'')+'<div class="ledgerCalGrid">'+['일','월','화','수','목','금','토'].map(x=>'<div class="ledgerCalHead">'+x+'</div>').join('')+cells+'</div><div class="card ledgerCalendarDetail" style="margin-top:12px"><b>'+esc(ledgerSelectedDate)+'</b>'+(standalone()?'<div class="studioLedgerActions"><button type="button" onclick="studioShowLedgerView(\'day\')">하루내역</button><button type="button" onclick="studioShowLedgerView(\'calculator\')">계산기</button></div>':'')+'<div class="ledgerDayFourSummary">'+ledgerFourGrid(cumulative,'월초부터 선택일까지 누적')+ledgerFourGrid(ss,'선택일 당일 합계')+'</div><div class="ledgerDayList">'+(selected.map(listRow).join('')||'<div class="meta">기록이 없습니다.</div>')+'</div></div></div>'+detailSummary(month(ledgerSelectedDate),ledgerSelectedDate);
 
 };

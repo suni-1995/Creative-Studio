@@ -55,6 +55,30 @@
  }catch(e){alert(e.message||'블로그로 돌아오지 못했습니다.')}
  finally{musicReturning=false}
  }
+ // Resume without replacing a live editor or a playing video.
+ let resumeTimer=0;
+ window.refreshBlogViewport=function(){
+   if(!isBlog(project())||zipBusy||musicReturning)return;
+   if(musicAway){const m=document.getElementById('music');if(m&&!m.classList.contains('hidden'))return;root.classList.remove('blogMusicAway');root.querySelector('.blogMusicNav')?.remove();document.body.classList.remove('blogMusicActive','studioProjectMusicContext');musicAway=false;}
+   if(root.hidden&&!document.body.classList.contains('blogProjectActive'))return;
+   root.hidden=false;document.body.classList.add('blogProjectActive');
+   if(!root.querySelector('.blogHeader')||!root.querySelector('.blogMain')){
+     const scroll=root.scrollTop,id=editing?.id||root.dataset.post;
+     if(page==='editor'&&id){if(preview&&editing){article({...editing,...(editing.revision||{})},true)}else{edit(id)}}
+     else if(page==='read'&&id){read(id);if(!root.querySelector('.blogMain'))go('home')}
+     else{if(page==='editor'||page==='read')page='home';render()}
+     root.scrollTop=scroll;
+   }
+   const nav=root.querySelector('.blogNav'),head=root.querySelector('.blogHeader'),dock=root.querySelector('.blogReadDock');
+   if(nav)root.style.setProperty('--blog-nav-height',Math.ceil(nav.getBoundingClientRect().height)+'px');
+   if(head)root.style.setProperty('--blog-editor-head',Math.ceil(head.getBoundingClientRect().height)+'px');
+   if(dock)root.style.setProperty('--blog-read-dock-height',Math.ceil(dock.getBoundingClientRect().height)+'px');
+   // Force a new compositing pass of the fixed-position blog surface.
+   root.classList.add('blogResumePaint');void root.offsetHeight;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('blogResumePaint')));
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(editor&&isBlog(project()))try{saveDraft()}catch(e){console.error(e)};return}clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>window.refreshBlogViewport(),80)});
+ window.addEventListener('pageshow',()=>{if(!document.hidden)window.refreshBlogViewport()});
  function ensureNav(){if(!root.querySelector('.blogNav'))root.insertAdjacentHTML('beforeend',nav());const n=root.querySelector('.blogNav');if(n)root.style.setProperty('--blog-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px')}
  function filterChips(){return `<div class="blogChips"><button data-filter="" class="${!filter?'active':''}">전체</button>${parents().map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id||findCat(filter)?.parentId===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>${filter&&(children(findCat(filter)?.parentId||filter).length)?`<div class="blogChips blogSubChips"><button data-filter="${esc(findCat(filter)?.parentId||filter)}" class="${!findCat(filter)?.parentId?'active':''}">전체</button>${children(findCat(filter)?.parentId||filter).map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>`:''}`}
  function categoryRow(c){return `<div class="blogRow"><input value="${esc(c.name)}" aria-label="분류 이름"><button data-category-save="${esc(c.id)}">저장</button><button class="blogDanger" data-category-delete="${esc(c.id)}">삭제</button></div>`}
