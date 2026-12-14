@@ -15,7 +15,8 @@
         android:icon="@drawable/ic_studio_gold_star"
         android:roundIcon="@drawable/ic_studio_gold_star"
         android:theme="@style/Theme.CreativeStudio"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/blog_network_security">
         <receiver android:name=".ProjectAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

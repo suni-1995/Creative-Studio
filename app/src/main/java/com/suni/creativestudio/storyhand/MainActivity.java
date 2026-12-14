@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PROJECT_MUSIC = 1007;
     private static final int REQ_BLOG_MEDIA = 1011;
     private String blogMediaToken="", blogMediaKind="";
+    private BlogVideoServer blogVideoServer;
     private static final int REQ_DELETE_DEVICE_MUSIC = 1008;
     private boolean deviceMusicDeletionPending = false;
     private WebView webView;
@@ -472,6 +473,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         // Do not stop MusicPlaybackService here; playback must survive Activity destruction/backgrounding.
         releaseMusicPlayer();
+        synchronized(this){if(blogVideoServer!=null){blogVideoServer.close();blogVideoServer=null;}}
         super.onDestroy();
     }
 
@@ -845,7 +847,7 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { evalJs("window.onProjectMusicFilePickFailed&&window.onProjectMusicFilePickFailed('음악 파일을 가져오지 못했습니다.')"); }
             }
         } else if (requestCode == REQ_SAVE) {
-            boolean savedZip = false;
+            boolean savedZip = false, savedMusic = false;
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 if (pendingSaveFile != null && pendingSaveFile.exists()) {
                     try (InputStream in = new FileInputStream(pendingSaveFile);
@@ -854,7 +856,7 @@ public class MainActivity extends Activity {
                             byte[] buffer = new byte[256 * 1024];
                             int n;
                             while ((n = in.read(buffer)) >= 0) out.write(buffer, 0, n);
-                            savedZip = pendingProjectMusicExportId.isEmpty();
+                            out.flush();savedZip = pendingProjectMusicExportId.isEmpty();savedMusic=!savedZip;
                         }
                     } catch (Exception ignored) { }
                 } else if (pendingSaveBytes != null) {
@@ -872,11 +874,13 @@ public class MainActivity extends Activity {
                             .putString("default_zip_backup_uri", savedUri.toString()).apply();
                 } catch (Exception ignored) { }
             }
-            if (!pendingProjectMusicExportId.isEmpty() && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            if (savedMusic && resultCode == RESULT_OK && data != null && data.getData() != null) {
                 final String exportedId = pendingProjectMusicExportId; final Uri exported = data.getData(); final String exportedUri = exported.toString();
                 try { final int pf=data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION); getContentResolver().takePersistableUriPermission(exported,pf); } catch(Exception ignored){}
                 evalJs("window.onProjectMusicExported&&window.onProjectMusicExported(" + JSONObject.quote(exportedId) + "," + JSONObject.quote(exportedUri) + ")");
             }
+            if(!pendingProjectMusicExportId.isEmpty()&&resultCode==RESULT_OK&&!savedMusic)android.widget.Toast.makeText(this,"음악 저장에 실패했습니다.",android.widget.Toast.LENGTH_LONG).show();
+            if(savedMusic)android.widget.Toast.makeText(this,"음악을 기기에 저장했습니다.",android.widget.Toast.LENGTH_SHORT).show();
             pendingProjectMusicExportId = "";
             if (pendingSaveFile != null) {
                 try { pendingSaveFile.delete(); } catch (Exception ignored) { }
@@ -1343,9 +1347,9 @@ public class MainActivity extends Activity {
 
     private String resolveProjectMusicUri(JSONObject meta) {
         String source = meta.optString("sourceUri", "");
-        if (uriReadable(source)) return source;
         File f = projectMusicFile(meta.optString("internalMusicId", ""));
-        if (f != null && f.exists()) return Uri.fromFile(f).toString();
+        if (f != null && f.isFile()) return Uri.fromFile(f).toString();
+        if (uriReadable(source)) return source;
         return "";
     }
 
@@ -1653,6 +1657,11 @@ public class MainActivity extends Activity {
             try{Uri uri=android.content.ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,Long.parseLong(id));importBlogMediaAsync(uri,"audio",token);}catch(Exception e){blogMediaFailed(token,"음악을 찾을 수 없습니다.");}
         }
         @JavascriptInterface
+        public String getBlogVideoUrl(String id,String mime){
+            File f=projectMusicFile(id);if(f==null||!f.isFile())return "";
+            try{synchronized(MainActivity.this){if(isDestroyed())return "";if(blogVideoServer==null)blogVideoServer=new BlogVideoServer();return blogVideoServer.url(f,mime);}}catch(Exception e){return "";}
+        }
+        @JavascriptInterface
         public void openBlogVideo(String id,String title){
             File f=projectMusicFile(id);if(f==null||!f.isFile())return;
             runOnUiThread(()->{if(MusicPlaybackService.isRunning())sendMusicService(musicServiceIntent(MusicPlaybackService.ACTION_PAUSE),false);Intent i=new Intent(MainActivity.this,VideoPlayerActivity.class);i.putExtra("blog_video_id",id);i.putExtra("blog_video_title",title);startActivity(i);});
@@ -1698,9 +1707,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void exportProjectMusic(String internalId, String fileName, String mime) {
-            File src=projectMusicFile(internalId); if(src==null||!src.exists())return;
+            File src=projectMusicFile(internalId); if(src==null||!src.isFile()){runOnUiThread(()->android.widget.Toast.makeText(this,"음악 보관본이 없습니다.",android.widget.Toast.LENGTH_LONG).show());return;}
             runOnUiThread(() -> {
-                try { File tmp=File.createTempFile("project_music_export_", ".bin", getCacheDir()); try(InputStream in=new FileInputStream(src);OutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[256*1024];int n;while((n=in.read(b))>=0)out.write(b,0,n);} pendingSaveFile=tmp;pendingProjectMusicExportId=internalId;pendingSaveName=(fileName==null||fileName.trim().isEmpty())?"music":fileName;pendingSaveMime=(mime==null||mime.isEmpty())?"audio/*":mime; Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType(pendingSaveMime);intent.putExtra(Intent.EXTRA_TITLE,pendingSaveName);intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(intent,REQ_SAVE); } catch(Exception ignored){}
+                try { File tmp=File.createTempFile("project_music_export_", ".bin", getCacheDir()); try(InputStream in=new FileInputStream(src);OutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[256*1024];int n;while((n=in.read(b))>=0)out.write(b,0,n);} pendingSaveFile=tmp;pendingProjectMusicExportId=internalId;pendingSaveName=(fileName==null||fileName.trim().isEmpty())?"music":fileName;pendingSaveMime=(mime==null||mime.isEmpty())?"audio/*":mime; Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType(pendingSaveMime);intent.putExtra(Intent.EXTRA_TITLE,pendingSaveName);intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(intent,REQ_SAVE); } catch(Exception ignored){pendingProjectMusicExportId="";if(pendingSaveFile!=null){pendingSaveFile.delete();pendingSaveFile=null;}android.widget.Toast.makeText(this,"음악 저장을 시작하지 못했습니다.",android.widget.Toast.LENGTH_LONG).show();}
             });
         }
 
