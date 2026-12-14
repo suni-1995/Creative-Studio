@@ -144,3 +144,19 @@ body.blogMusicActive #studioBottomNav{display:none!important}
 body.blogMusicActive #musicPlayerCard.musicPlayerCard{bottom:calc(var(--blog-music-nav-height,66px) + 6px)!important}
 body.blogMusicActive #musicSelectionDock:not(:empty){bottom:calc(var(--blog-music-nav-height,66px) + 192px)!important}
 body.blogMusicActive #music .musicPage{height:calc(100dvh - var(--blog-music-nav-height,66px) - 22px)!important}
+
+/* Fill the viewport with the editor; long posts keep the existing outer scrolling. */
+#blogRoot:has(.blogEditorMain){padding-bottom:var(--blog-nav-height,66px)}
+#blogRoot .blogEditorMain{width:100%;min-height:calc(100dvh - var(--blog-nav-height,66px) - var(--blog-editor-head,48px));display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+#blogRoot .blogEditorMain #blogEditorHost{display:flex;flex:1 0 auto;flex-direction:column;gap:10px;min-width:0}
+#blogRoot .blogEditorMain .blogBody{flex:1 0 auto;min-height:180px}
+#blogRoot .blogEditorMain #blogSaveStatus:empty{display:none}
+#blogRoot .blogEditorMain .blogActions{flex:none}
+#blogRoot .blogMediaCard{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);user-select:none;min-width:0}
+#blogRoot .blogMediaLabel{flex:1 1 130px;overflow-wrap:anywhere;font-size:13px}
+#blogRoot .blogMediaCard button{font-size:12px;min-height:36px;padding:6px 10px}
+#blogRoot .blogMediaCard video{width:100%;max-height:70dvh;background:#000;border-radius:8px}
+#blogRoot .blogMediaPicker{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:#0008}
+#blogRoot .blogMediaPicker section{width:min(100%,520px);max-height:80dvh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px}
+#blogRoot .blogMediaPicker [data-songs]{display:grid;gap:6px;max-height:45dvh;overflow:auto}
+#blogRoot .blogMediaPicker [data-songs] button{text-align:left;white-space:normal}

@@ -40,6 +40,7 @@ public class VideoPlayerActivity extends ViewerFontActivity {
     private JSONArray entries = new JSONArray();
     private int index = -1;
     private String id = "";
+    private boolean blogVideo;
     private VideoView video;
     private FrameLayout frame;
     private LinearLayout overlay, bottom, center;
@@ -53,7 +54,7 @@ public class VideoPlayerActivity extends ViewerFontActivity {
     private int videoWidth, videoHeight;
     private int foreground, background;
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + .5f); }
-    private android.content.SharedPreferences prefs() { return getSharedPreferences("video_library_only", MODE_PRIVATE); }
+    private android.content.SharedPreferences prefs() { return getSharedPreferences(blogVideo?"blog_video_positions":"video_library_only", MODE_PRIVATE); }
     private String key() { return "position_" + id; }
     private String format(int milliseconds) {
         int seconds = Math.max(0, milliseconds) / 1000;
@@ -79,8 +80,10 @@ public class VideoPlayerActivity extends ViewerFontActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        try { entries = new JSONArray(prefs().getString("videos","[]")); } catch (Exception ignored) { }
-        String selected = getIntent().getStringExtra("video_id");
+        String blogId=getIntent().getStringExtra("blog_video_id");blogVideo=blogId!=null&&blogId.matches("[a-f0-9]{64}");
+        if(blogVideo){JSONObject item=new JSONObject();try{item.put("id",blogId);item.put("title",getIntent().getStringExtra("blog_video_title"));item.put("file",blogId+".bin");entries.put(item);}catch(Exception ignored){}}
+        else try { entries = new JSONArray(prefs().getString("videos","[]")); } catch (Exception ignored) { }
+        String selected = blogVideo?blogId:getIntent().getStringExtra("video_id");
         String folder="";
         for(int i=0;i<entries.length();i++){JSONObject o=entries.optJSONObject(i);if(o!=null&&o.optString("id").equals(selected)){folder=o.optString("folder");break;}}
         JSONArray scoped=new JSONArray();
@@ -109,11 +112,11 @@ public class VideoPlayerActivity extends ViewerFontActivity {
         Space topSpace=new Space(this); overlay.addView(topSpace,new LinearLayout.LayoutParams(1,0,1));
         center=new LinearLayout(this); center.setGravity(Gravity.CENTER); center.setPadding(dp(10),0,dp(10),0);
         overlay.addView(center,new LinearLayout.LayoutParams(-1,dp(50)));
-        control("◀Ⅰ",center,1,v->move(-1));
+        if(!blogVideo)control("◀Ⅰ",center,1,v->move(-1));
         control("↶10",center,1,v->jump(-10000));
         play=control("▶",center,1,v->toggle());
         control("10↷",center,1,v->jump(10000));
-        control("Ⅰ▶",center,1,v->move(1));
+        if(!blogVideo)control("Ⅰ▶",center,1,v->move(1));
         Space bottomSpace=new Space(this); overlay.addView(bottomSpace,new LinearLayout.LayoutParams(1,0,1));
         bottom=new LinearLayout(this); bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setPadding(dp(12),0,dp(12),dp(4));
@@ -184,9 +187,9 @@ public class VideoPlayerActivity extends ViewerFontActivity {
         lastKnownPosition=prefs().getInt(key(),0);
         heading.setText(item.optString("title","동영상"));
         String filename=item.optString("file");
-        try { UUID.fromString(id); } catch (IllegalArgumentException e) { loading=false; Toast.makeText(this,"잘못된 영상 정보입니다.",Toast.LENGTH_LONG).show(); return; }
-        if(!filename.equals(id+".video")) { loading=false; Toast.makeText(this,"영상 파일 경로가 올바르지 않습니다.",Toast.LENGTH_LONG).show(); return; }
-        File file=new File(new File(getFilesDir(),"video_library"),filename);
+        if(blogVideo){if(!id.matches("[a-f0-9]{64}")){loading=false;return;}}else try { UUID.fromString(id); } catch (IllegalArgumentException e) { loading=false; Toast.makeText(this,"잘못된 영상 정보입니다.",Toast.LENGTH_LONG).show(); return; }
+        if(!filename.equals(id+(blogVideo?".bin":".video"))) { loading=false; Toast.makeText(this,"영상 파일 경로가 올바르지 않습니다.",Toast.LENGTH_LONG).show(); return; }
+        File file=new File(new File(getFilesDir(),blogVideo?"project_music":"video_library"),filename);
         if(!file.isFile()){ loading=false; Toast.makeText(this,"저장된 영상 파일이 없습니다.",Toast.LENGTH_LONG).show(); return; }
         try { video.stopPlayback(); video.setVideoPath(file.getAbsolutePath()); video.requestFocus(); }
         catch(Exception e){ loading=false; Toast.makeText(this,"영상 열기에 실패했습니다.",Toast.LENGTH_LONG).show(); }

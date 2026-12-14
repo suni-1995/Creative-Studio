@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
     private static final int REQ_AUDIO_PERMISSION = 1005;
     private static final int REQ_NOTIFICATION_PERMISSION = 1006;
     private static final int REQ_PROJECT_MUSIC = 1007;
+    private static final int REQ_BLOG_MEDIA = 1011;
+    private String blogMediaToken="", blogMediaKind="";
     private static final int REQ_DELETE_DEVICE_MUSIC = 1008;
     private boolean deviceMusicDeletionPending = false;
     private WebView webView;
@@ -246,6 +248,15 @@ public class MainActivity extends Activity {
                 return true;
             }
 
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
+                Uri uri=request.getUrl();String path=uri.getPath();
+                if("https".equals(uri.getScheme())&&"creative.local".equalsIgnoreCase(uri.getHost())&&path!=null&&path.matches("/blog-video/[a-f0-9]{64}")){
+                    try{return blogVideoResponse(uri,request.getRequestHeaders());}
+                    catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new java.util.HashMap<>(),new java.io.ByteArrayInputStream(new byte[0]));}
+                }
+                return shouldInterceptRequest(view,uri.toString());
+            }
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                 // index.html is loaded under https://creative.local so existing WebView
@@ -813,6 +824,10 @@ public class MainActivity extends Activity {
             musicLibraryCache = "[]";
             boolean deleted = resultCode == RESULT_OK;
             evalJs("window.onDeviceMusicDeleted&&window.onDeviceMusicDeleted(" + deleted + "," + JSONObject.quote(deleted ? "휴대폰에서 선택한 음악이 삭제되었습니다." : "휴대폰 파일 삭제가 취소되었습니다.") + ")");
+        } else if (requestCode == REQ_BLOG_MEDIA) {
+            final String token=blogMediaToken,kind=blogMediaKind;blogMediaToken="";blogMediaKind="";
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null) importBlogMediaAsync(data.getData(),kind,token);
+            else blogMediaFailed(token,"");
         } else if (requestCode == REQ_PROJECT_MUSIC) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 final Uri uri = data.getData();
@@ -932,7 +947,8 @@ public class MainActivity extends Activity {
             JSONObject parsed = new JSONObject(json);
             boolean blogFormat = "creative-blog-zip-v1".equals(parsed.optString("format"));
             if (blog != blogFormat) throw new Exception(blog ? "블로그 전용 ZIP 백업이 아닙니다." : "블로그 전용 백업은 블로그 관리에서 복원해 주세요.");
-            if (!blog) stageProjectMusicFromRestoreZip();
+            stageProjectMusicFromRestoreZip();
+            validateBlogMediaBackup(parsed);
             restoreZipEntries = new ArrayList<>();
             java.util.Enumeration<? extends ZipEntry> en = restoreZipFile.entries();
             while (en.hasMoreElements()) {
@@ -942,8 +958,9 @@ public class MainActivity extends Activity {
             restoreZipIndex = 0;
             String jsonB64 = Base64.encodeToString(json.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
             final String call = "window." + restoreCallback("Begin") + "&&window." + restoreCallback("Begin") + "(" + JSONObject.quote(jsonB64) + "," + restoreZipEntries.size() + ")";
-            runOnUiThread(() -> webView.evaluateJavascript(call, value -> { if (blog && !"\"ok\"".equals(value)) closeRestoreZip(); else sendNextRestoreEntry(); }));
+            runOnUiThread(() -> webView.evaluateJavascript(call, value -> { if (blog && !"\"ok\"".equals(value)) {closeRestoreZip();discardStagedProjectMusicFiles();} else sendNextRestoreEntry(); }));
         } catch (Exception e) {
+            discardStagedProjectMusicFiles();
             final String msg = "ZIP 백업을 열 수 없습니다: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage());
             evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
             closeRestoreZip();
@@ -1240,6 +1257,84 @@ public class MainActivity extends Activity {
         return o;
     }
 
+    private WebResourceResponse blogVideoResponse(Uri uri,java.util.Map<String,String> requestHeaders)throws Exception{
+        File f=projectMusicFile(uri.getLastPathSegment());if(f==null||!f.isFile())throw new java.io.FileNotFoundException();
+        long total=f.length(),start=0,end=total-1;String range=null;
+        for(java.util.Map.Entry<String,String> h:requestHeaders.entrySet())if("Range".equalsIgnoreCase(h.getKey()))range=h.getValue();
+        java.util.Map<String,String> headers=new java.util.HashMap<>();headers.put("Accept-Ranges","bytes");headers.put("Cache-Control","no-store");
+        boolean partial=range!=null;
+        if(partial){
+            java.util.regex.Matcher m=java.util.regex.Pattern.compile("bytes=([0-9]*)-([0-9]*)").matcher(range);
+            if(!m.matches())start=total;
+            else if(m.group(1).isEmpty()){long suffix=Long.parseLong(m.group(2));start=Math.max(0,total-suffix);}
+            else{start=Long.parseLong(m.group(1));if(!m.group(2).isEmpty())end=Math.min(end,Long.parseLong(m.group(2)));}
+            if(start>=total||start>end){headers.put("Content-Range","bytes */"+total);return new WebResourceResponse("text/plain",null,416,"Range Not Satisfiable",headers,new java.io.ByteArrayInputStream(new byte[0]));}
+            headers.put("Content-Range","bytes "+start+"-"+end+"/"+total);
+        }
+        final long length=end-start+1;headers.put("Content-Length",String.valueOf(length));
+        FileInputStream in=new FileInputStream(f);try{in.getChannel().position(start);}catch(Exception e){in.close();throw e;}
+        InputStream bounded=new java.io.FilterInputStream(in){
+            private long remaining=length;
+            @Override public int read()throws java.io.IOException{if(remaining<=0)return -1;int n=super.read();if(n>=0)remaining--;return n;}
+            @Override public int read(byte[] b,int off,int len)throws java.io.IOException{if(len==0)return 0;if(remaining<=0)return -1;int n=super.read(b,off,(int)Math.min(remaining,len));if(n>0)remaining-=n;return n;}
+            @Override public long skip(long n)throws java.io.IOException{long skipped=super.skip(Math.min(remaining,n));remaining-=skipped;return skipped;}
+            @Override public int available()throws java.io.IOException{return (int)Math.min(remaining,super.available());}
+        };
+        String mime=uri.getQueryParameter("mime");if(mime==null||!mime.matches("video/[a-zA-Z0-9.+-]+"))mime="video/mp4";
+        return new WebResourceResponse(mime,null,partial?206:200,partial?"Partial Content":"OK",headers,bounded);
+    }
+    private void blogMediaFailed(String token,String message){
+        evalJs("window.onBlogMediaFailed&&window.onBlogMediaFailed("+JSONObject.quote(token)+","+JSONObject.quote(message)+")");
+    }
+    private void importBlogMediaAsync(Uri uri,String kind,String token){
+        new Thread(()->{
+            try{
+                JSONObject meta;
+                if("video".equals(kind))meta=importBlogVideoUri(uri);
+                else if("audio".equals(kind)){
+                    String mime=getContentResolver().getType(uri);
+                    if(mime!=null&&!mime.startsWith("audio/")&&!mime.equals("application/octet-stream"))throw new Exception("음악 파일을 선택해 주세요.");
+                    meta=importProjectMusicUri(uri);meta.put("sourceUri","");
+                }else throw new Exception("지원하지 않는 첨부 형식입니다.");
+                evalJs("window.onBlogMediaPicked&&window.onBlogMediaPicked("+JSONObject.quote(token)+","+JSONObject.quote(meta.toString())+")");
+            }catch(Exception e){blogMediaFailed(token,e.getMessage()==null?"첨부 파일 등록 실패":e.getMessage());}
+        }).start();
+    }
+    private JSONObject importBlogVideoUri(Uri uri)throws Exception{
+        String name=queryDisplayName(uri),mime=getContentResolver().getType(uri);long duration=0;
+        MediaMetadataRetriever mmr=new MediaMetadataRetriever();
+        try{
+            mmr.setDataSource(this,uri);
+            if(!"yes".equalsIgnoreCase(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)))throw new Exception("영상 파일을 선택해 주세요.");
+            duration=Long.parseLong(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+            String detected=mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE);
+            if(detected!=null&&detected.startsWith("video/"))mime=detected;
+        }finally{try{mmr.release();}catch(Exception ignored){}}
+        if(duration<=0||duration>1800000L)throw new Exception("영상은 30분 이내만 등록할 수 있습니다.");
+        if(mime==null||!mime.startsWith("video/"))mime="video/mp4";
+        File tmp=File.createTempFile("blog_video_",".tmp",getCacheDir());long size=0;
+        try{
+            MessageDigest digest=MessageDigest.getInstance("SHA-256");
+            try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(tmp)){
+                if(in==null)throw new Exception("영상 파일을 열 수 없습니다.");
+                byte[] buffer=new byte[256*1024];int n;
+                while((n=in.read(buffer))!=-1){if(n==0)continue;if(tmp.getUsableSpace()<n+8L*1024*1024)throw new Exception("저장 공간이 부족합니다.");digest.update(buffer,0,n);out.write(buffer,0,n);size+=n;}
+            }
+            if(size==0)throw new Exception("빈 영상 파일입니다.");
+            String id=hex(digest.digest());File target=projectMusicFile(id);
+            synchronized(this){if(!target.exists()&&!tmp.renameTo(target))throw new Exception("영상 파일을 저장하지 못했습니다.");}
+            JSONObject m=new JSONObject();m.put("internalVideoId",id);m.put("name",name.isEmpty()?"동영상":name);m.put("title",m.optString("name"));m.put("mime",mime);m.put("duration",duration);m.put("size",size);return m;
+        }finally{tmp.delete();}
+    }
+    private void collectBlogMediaIds(Object value,Set<String> out){
+        if(value instanceof JSONObject){JSONObject o=(JSONObject)value;String kind=o.optString("blogMediaKind");String id=o.optString("video".equals(kind)?"internalVideoId":"internalMusicId");if(("audio".equals(kind)||"video".equals(kind))&&id.matches("[a-f0-9]{64}"))out.add(id);java.util.Iterator<String> it=o.keys();while(it.hasNext())collectBlogMediaIds(o.opt(it.next()),out);}
+        else if(value instanceof JSONArray){JSONArray a=(JSONArray)value;for(int i=0;i<a.length();i++)collectBlogMediaIds(a.opt(i),out);}
+    }
+    private void validateBlogMediaBackup(JSONObject parsed)throws Exception{
+        Set<String> ids=new HashSet<>();collectBlogMediaIds(parsed,ids);
+        for(String id:ids){File f=new File(restoreProjectMusicTempDir,id+".bin");if(!f.isFile())throw new Exception("백업에 음악·영상 파일이 누락되었습니다.");}
+    }
+
     private boolean uriReadable(String uriText) {
         if (uriText == null || uriText.trim().isEmpty()) return false;
         try (android.content.res.AssetFileDescriptor afd = getContentResolver().openAssetFileDescriptor(Uri.parse(uriText), "r")) { return afd != null; }
@@ -1257,6 +1352,7 @@ public class MainActivity extends Activity {
     private void collectInternalMusicIds(Object value, Set<String> out) {
         if (value instanceof JSONObject) {
             JSONObject o = (JSONObject)value;
+            String videoId=o.optString("internalVideoId", "");if(videoId.matches("^[0-9a-fA-F]{64}$"))out.add(videoId.toLowerCase(java.util.Locale.ROOT));
             String id = o.optString("internalMusicId", "");
             if (id.matches("^[0-9a-fA-F]{64}$")) out.add(id.toLowerCase(java.util.Locale.ROOT));
             java.util.Iterator<String> it = o.keys();
@@ -1289,18 +1385,18 @@ public class MainActivity extends Activity {
             String fileName=n.substring("internal_music/".length());
             if (!fileName.matches("^[0-9a-fA-F]{64}\\.bin$")) continue;
             File outFile=new File(restoreProjectMusicTempDir,fileName);
-            try(InputStream in=restoreZipFile.getInputStream(e); OutputStream out=new FileOutputStream(outFile)){int r;while((r=in.read(buffer))>=0)out.write(buffer,0,r);}
+            MessageDigest digest=MessageDigest.getInstance("SHA-256");try(InputStream in=restoreZipFile.getInputStream(e); OutputStream out=new FileOutputStream(outFile)){int r;while((r=in.read(buffer))>=0){digest.update(buffer,0,r);out.write(buffer,0,r);}}if(!fileName.equalsIgnoreCase(hex(digest.digest())+".bin"))throw new Exception("음악·영상 백업 파일이 손상되었습니다.");
         }
     }
 
-    private void commitRestoredProjectMusicFiles() {
-        if (restoreProjectMusicTempDir == null || !restoreProjectMusicTempDir.exists()) return;
+    private boolean commitRestoredProjectMusicFiles() {
+        if (restoreProjectMusicTempDir == null || !restoreProjectMusicTempDir.exists()) return true;
         File[] files=restoreProjectMusicTempDir.listFiles(); if(files!=null)for(File src:files){
             String n=src.getName(); if(!n.matches("^[0-9a-fA-F]{64}\\.bin$"))continue;
             File dst=new File(projectMusicDir(),n); if(dst.exists()){src.delete();continue;}
-            if(!src.renameTo(dst)){try(InputStream in=new FileInputStream(src);OutputStream out=new FileOutputStream(dst)){byte[] b=new byte[256*1024];int r;while((r=in.read(b))>=0)out.write(b,0,r);}catch(Exception ignored){}src.delete();}
+            if(!src.renameTo(dst))return false;
         }
-        restoreProjectMusicTempDir.delete(); restoreProjectMusicTempDir=null;
+        restoreProjectMusicTempDir.delete(); restoreProjectMusicTempDir=null;return true;
     }
 
     private void discardStagedProjectMusicFiles() {
@@ -1546,6 +1642,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void chooseBlogMedia(String kind,String token){
+            runOnUiThread(()->{try{
+                if(!("audio".equals(kind)||"video".equals(kind)))throw new Exception("첨부 형식 오류");
+                blogMediaKind=kind;blogMediaToken=token;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(kind+"/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,REQ_BLOG_MEDIA);
+            }catch(Exception e){blogMediaFailed(token,"파일 선택을 열 수 없습니다.");}});
+        }
+        @JavascriptInterface
+        public void importBlogMusic(String id,String token){
+            try{Uri uri=android.content.ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,Long.parseLong(id));importBlogMediaAsync(uri,"audio",token);}catch(Exception e){blogMediaFailed(token,"음악을 찾을 수 없습니다.");}
+        }
+        @JavascriptInterface
+        public void openBlogVideo(String id,String title){
+            File f=projectMusicFile(id);if(f==null||!f.isFile())return;
+            runOnUiThread(()->{if(MusicPlaybackService.isRunning())sendMusicService(musicServiceIntent(MusicPlaybackService.ACTION_PAUSE),false);Intent i=new Intent(MainActivity.this,VideoPlayerActivity.class);i.putExtra("blog_video_id",id);i.putExtra("blog_video_title",title);startActivity(i);});
+        }
+        @JavascriptInterface
         public String importProjectMusic(String uriText) {
             try { return importProjectMusicUri(Uri.parse(uriText)).toString(); } catch (Exception e) { return ""; }
         }
@@ -1599,7 +1711,7 @@ public class MainActivity extends Activity {
         public boolean hasInternalProjectMusic(String internalId) { File f=projectMusicFile(internalId); return f!=null&&f.exists(); }
 
         @JavascriptInterface
-        public void commitRestoredInternalMusic() { commitRestoredProjectMusicFiles(); }
+        public boolean commitRestoredInternalMusic() { return commitRestoredProjectMusicFiles(); }
 
         @JavascriptInterface
         public void discardRestoredInternalMusic() { discardStagedProjectMusicFiles(); }
@@ -1610,7 +1722,8 @@ public class MainActivity extends Activity {
                 if (activeZipOut != null) { try { activeZipOut.close(); } catch (Exception ignored) { } }
                 if (activeZipTemp != null) { try { activeZipTemp.delete(); } catch (Exception ignored) { } }
                 activeProjectMusicBackupIds.clear();
-                try { collectInternalMusicIds(new JSONObject(json == null ? "{}" : json), activeProjectMusicBackupIds); } catch (Exception ignored) { }
+                JSONObject parsed=new JSONObject(json==null?"{}":json);collectInternalMusicIds(parsed,activeProjectMusicBackupIds);
+                Set<String> required=new HashSet<>();collectBlogMediaIds(parsed,required);for(String id:required){File f=projectMusicFile(id);if(f==null||!f.isFile())return false;}
                 activeZipTemp = File.createTempFile("storyhand_backup_", ".zip", getCacheDir());
                 activeZipOut = new ZipOutputStream(new FileOutputStream(activeZipTemp));
                 ZipEntry meta = new ZipEntry("backup.json");
@@ -1724,7 +1837,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void abortBlogZipRestore() { if (restoreBlogZip) closeRestoreZip(); }
+        public void abortBlogZipRestore() { if (restoreBlogZip) {closeRestoreZip();discardStagedProjectMusicFiles();} }
 
         @JavascriptInterface
         public void abortBlogZipBackup() {
