@@ -190,6 +190,8 @@ body.blogProjectActive #blogRoot > .blogHeader::before{content:"";position:absol
 #blogRoot > .blogHeader b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .studioBlogEntranceText strong{overflow-wrap:anywhere}
 
-/* Equal separation from the favorite and recent project sections. */
-#studioHome .studioBlogDivider{display:flow-root;padding:14px 0;margin:0}
+/* Keep the home sections visually balanced without changing the blog banner itself. */
+#studioHome .studioBlogDivider{display:flow-root;padding:14px 0 0;margin:0}
 #studioHome .studioBlogDivider>.studioBlogEntrance{margin:0!important}
+#studioHome:not(.hidden){padding-bottom:4px}
+#studioHome:not(.hidden)>.studioSection:last-child{margin-bottom:8px}
