@@ -293,7 +293,7 @@ function showMode(next){
  mode=next;
  diarySlot.classList.toggle('hidden',mode!=='diary');
  ledgerSlot.classList.toggle('hidden',mode!=='ledger');
- modeButton.textContent=mode==='ledger'?'일기 모드':'가계부 모드';
+ modeButton.textContent=mode==='ledger'?'캘린더 모드':'가계부 모드';
  if(mode==='ledger')window.studioShowLedgerView('calendar');
  else{ledgerSlot.replaceChildren();renderDiaryCalendar();}
 }
