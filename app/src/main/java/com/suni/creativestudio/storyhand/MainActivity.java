@@ -951,8 +951,11 @@ public class MainActivity extends Activity {
             JSONObject parsed = new JSONObject(json);
             boolean blogFormat = "creative-blog-zip-v1".equals(parsed.optString("format"));
             if (blog != blogFormat) throw new Exception(blog ? "블로그 전용 ZIP 백업이 아닙니다." : "블로그 전용 백업은 블로그 관리에서 복원해 주세요.");
-            stageProjectMusicFromRestoreZip();
-            validateBlogMediaBackup(parsed);
+            JSONObject mediaScope = blog ? parsed : generalRestoreMediaScope(parsed);
+            Set<String> allowedMusicIds = new HashSet<>();
+            collectInternalMusicIds(mediaScope, allowedMusicIds);
+            stageProjectMusicFromRestoreZip(allowedMusicIds);
+            validateBlogMediaBackup(mediaScope);
             restoreZipEntries = new ArrayList<>();
             java.util.Enumeration<? extends ZipEntry> en = restoreZipFile.entries();
             while (en.hasMoreElements()) {
@@ -1378,7 +1381,58 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void stageProjectMusicFromRestoreZip() throws Exception {
+    // A general restore must not stage or validate media belonging only to old blog projects.
+    // Keep the original metadata for the WebView's independent restore filtering.
+    private JSONObject generalRestoreMediaScope(JSONObject source) throws Exception {
+        JSONObject result = new JSONObject(source.toString());
+        Set<String> blogIds = new HashSet<>();
+        JSONArray projects = result.optJSONArray("projects");
+        if (projects != null) for (int i = 0; i < projects.length(); i++) {
+            JSONObject p = projects.optJSONObject(i);
+            if (p != null && "blog".equals(p.optString("projectType"))) blogIds.add(p.optString("id"));
+        }
+        JSONArray blogs = result.optJSONArray("standaloneBlogs");
+        if (blogs != null) for (int i = 0; i < blogs.length(); i++) {
+            JSONObject p = blogs.optJSONObject(i);
+            if (p != null) blogIds.add(p.optString("id"));
+        }
+        JSONArray trash = result.optJSONArray("trash");
+        if (trash != null) for (int i = 0; i < trash.length(); i++) {
+            JSONObject t = trash.optJSONObject(i);
+            JSONObject d = t == null ? null : t.optJSONObject("data");
+            JSONObject p = d == null ? null : d.optJSONObject("project");
+            if (t != null && "project".equals(t.optString("kind")) && p != null && "blog".equals(p.optString("projectType"))) blogIds.add(p.optString("id"));
+        }
+        blogIds.remove("");
+        result.remove("standaloneBlogs");
+        java.util.Iterator<String> keys = result.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            JSONArray rows = result.optJSONArray(key);
+            if (rows == null) continue;
+            JSONArray kept = new JSONArray();
+            for (int i = 0; i < rows.length(); i++) {
+                Object item = rows.opt(i);
+                JSONObject row = rows.optJSONObject(i);
+                boolean exclude = false;
+                if (row != null) {
+                    if ("projects".equals(key)) exclude = "blog".equals(row.optString("projectType"));
+                    else if ("trash".equals(key)) {
+                        JSONObject d = row.optJSONObject("data");
+                        if (d != null && "project".equals(row.optString("kind"))) {
+                            JSONObject p = d.optJSONObject("project");
+                            exclude = p != null && ("blog".equals(p.optString("projectType")) || blogIds.contains(p.optString("id")));
+                        } else if (d != null) exclude = blogIds.contains(d.optString("project")) || blogIds.contains(d.optString("projectId"));
+                    } else exclude = blogIds.contains(row.optString("project")) || blogIds.contains(row.optString("projectId"));
+                }
+                if (!exclude) kept.put(item);
+            }
+            result.put(key, kept);
+        }
+        return result;
+    }
+
+    private void stageProjectMusicFromRestoreZip(Set<String> allowedIds) throws Exception {
         if (restoreZipFile == null) return;
         if (restoreProjectMusicTempDir != null) { File[] old=restoreProjectMusicTempDir.listFiles(); if(old!=null)for(File f:old)f.delete(); restoreProjectMusicTempDir.delete(); }
         restoreProjectMusicTempDir = new File(getCacheDir(), "restore_project_music_" + System.currentTimeMillis()); restoreProjectMusicTempDir.mkdirs();
@@ -1388,6 +1442,7 @@ public class MainActivity extends Activity {
             if (e.isDirectory() || !n.startsWith("internal_music/")) continue;
             String fileName=n.substring("internal_music/".length());
             if (!fileName.matches("^[0-9a-fA-F]{64}\\.bin$")) continue;
+            if (!allowedIds.contains(fileName.substring(0, 64).toLowerCase(java.util.Locale.ROOT))) continue;
             File outFile=new File(restoreProjectMusicTempDir,fileName);
             MessageDigest digest=MessageDigest.getInstance("SHA-256");try(InputStream in=restoreZipFile.getInputStream(e); OutputStream out=new FileOutputStream(outFile)){int r;while((r=in.read(buffer))>=0){digest.update(buffer,0,r);out.write(buffer,0,r);}}if(!fileName.equalsIgnoreCase(hex(digest.digest())+".bin"))throw new Exception("음악·영상 백업 파일이 손상되었습니다.");
         }
