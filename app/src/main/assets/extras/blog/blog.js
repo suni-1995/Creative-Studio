@@ -1,10 +1,39 @@
 (function app(){
- const E=window.BlogEditor,project=()=>projectById(currentProjectId),isBlog=p=>p?.projectType==='blog';
+ const E=window.BlogEditor,isBlog=p=>p?.projectType==='blog';
+ // Keep the original IDs and all post data; repeated migration is a no-op.
+ const BLOG_STORE='standaloneBlogs';
+ let activeBlogId='',opening=false;
+ const blogs=()=>Array.isArray(db[BLOG_STORE])?db[BLOG_STORE]:[];
+ const project=()=>blogs().find(p=>p.id===activeBlogId)||null;
+ function migrateBlogs(d){
+   if(!Array.isArray(d[BLOG_STORE]))d[BLOG_STORE]=[];
+   const old=(d.projects||[]).filter(isBlog);
+   const seen=new Set(d[BLOG_STORE].map(p=>p.id));
+   for(const p of old)if(!seen.has(p.id)){d[BLOG_STORE].push(p);seen.add(p.id)}
+   if(old.length)d.projects=d.projects.filter(p=>!isBlog(p));
+   return d;
+ }
+ const previousNormalize=normalize;normalize=function(d){return migrateBlogs(previousNormalize(d))};
+ const previousPersist=persist;persist=function(){migrateBlogs(db);return previousPersist.apply(this,arguments)};
+ // Retain the established on-disk ZIP scope and legacy restore algorithm.
+ // The temporary projection is never saved to local storage.
+ function backupProjection(d){
+   const result={...d,projects:[...(d.projects||[])]};
+   const seen=new Set(result.projects.map(p=>p.id));
+   for(const p of d[BLOG_STORE]||[])if(!seen.has(p.id)){result.projects.push(p);seen.add(p.id)}
+   delete result[BLOG_STORE];return result;
+ }
+ const previousSnapshot=studioGeneralBackupSnapshot;
+ studioGeneralBackupSnapshot=function(){const current=db;try{db=backupProjection(current);return previousSnapshot.apply(this,arguments)}finally{db=current}};
+ const previousMerge=studioMergeGeneralRestore;
+ studioMergeGeneralRestore=function(raw){const current=db;try{db=backupProjection(current);return previousMerge.call(this,backupProjection(raw))}finally{db=current}};
+ const needsMigration=(db.projects||[]).some(isBlog);
+ migrateBlogs(db);
+ if(needsMigration)try{persist()}catch(e){console.error(e);alert('블로그 이전 내용을 저장하지 못했습니다. 저장 공간을 확인해 주세요.')}
  const data=p=>{p.blog=p.blog&&typeof p.blog==='object'?p.blog:{};p.blog.posts=Array.isArray(p.blog.posts)?p.blog.posts:[];p.blog.categories=Array.isArray(p.blog.categories)?p.blog.categories:[];return p.blog};
  const root=document.createElement('section');root.id='blogRoot';root.hidden=true;document.body.appendChild(root);
  const $=s=>root.querySelector(s);let page='home',filter='',query='',editor=null,editing=null,preview=false;
  let selecting=false,selected=new Set(),press=null,suppressClickUntil=0,zipBusy=false,zipName='',restoreTarget='',restoreState=null;
- let musicAway=false,musicReturning=false,blogScrollBeforeMusic=0;
  const posts=()=>data(project()).posts,live=()=>posts().filter(x=>x.status==='published').sort((a,b)=>(b.published||b.updated)-(a.published||a.updated));
  const cats=()=>data(project()).categories,parents=()=>cats().filter(c=>!c.parentId||!cats().some(p=>p.id===c.parentId&&!p.parentId)),children=id=>cats().filter(c=>c.parentId===id),findCat=id=>cats().find(c=>c.id===id);
  const cat=id=>{const c=findCat(id);return c?(c.parentId&&findCat(c.parentId)?findCat(c.parentId).name+' / ':'')+c.name:'미분류'},opts=id=>'<option value="">미분류</option>'+parents().map(c=>`<option value="${esc(c.id)}" ${id===c.id?'selected':''}>${esc(c.name)}</option>${children(c.id).map(k=>`<option value="${esc(k.id)}" ${id===k.id?'selected':''}>　↳ ${esc(k.name)}</option>`).join('')}`).join('');
@@ -15,52 +44,41 @@
  function dispose(){editor?.dispose();editor=null;editing=null;preview=false}
  function go(p){if(zipBusy)return;clearSelection();dispose();page=p;render()}
  function show(){root.hidden=false;document.body.classList.add('blogProjectActive');root.style.setProperty('--blog-accent',/^#[0-9a-f]{6}$/i.test(project().color||'')?project().color:'#7b61a8');filter='';query='';go('home')}
- function hide(){musicAway=false;musicReturning=false;root.classList.remove('blogMusicAway');document.body.classList.remove('blogMusicActive');clearSelection();dispose();root.hidden=true;root.innerHTML='';document.body.classList.remove('blogProjectActive')}
- const label=window.projectTypeLabel;window.projectTypeLabel=t=>t==='blog'?'블로그 프로젝트':label(t);
- const stats=window.projectStatsHtml;window.projectStatsHtml=p=>isBlog(p)?`<div class="projectStats"><span class="statPill">게시글 ${data(p).posts.filter(x=>x.status==='published').length}</span><span class="statPill">블로그</span></div>`:stats(p);window.expandedProjectStatsHtml=window.projectStatsHtml;
- const tabs=window.projectTypeVisibleTabs;window.projectTypeVisibleTabs=t=>t==='blog'?['recent']:tabs(t);
- const open=window.openProject;window.openProject=async function(id){const r=await open.apply(this,arguments);if(currentProjectId===id){if(isBlog(project())){if(!musicAway)show()}else hide()}return r};
- const close=window.closeProject;window.closeProject=function(){hide();return close.apply(this,arguments)};
- const back=window.handleNativeBack;window.handleNativeBack=function(){if(!root.hidden&&isBlog(project())){const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden'))return back.apply(this,arguments);if(zipBusy)return'handled';if(musicAway){returnFromMusic();return'handled'}if(editor)saveDraft();backPage();return'handled'}return back.apply(this,arguments)};
- function backPage(){if(zipBusy)return;if(selecting){clearSelection();syncSelection();return}if(preview){const id=editing?.id;if(id)edit(id)}else if(page==='home')window.closeProject();else if(['settings','trash'].includes(page))go('manage');else go('home')}
+ function hide(){clearSelection();dispose();root.hidden=true;root.innerHTML='';activeBlogId='';document.body.classList.remove('blogProjectActive')}
+ async function openBlog(id){
+   if(opening||zipBusy)return;
+   opening=true;
+   try{
+     const initial=db;
+     let p=blogs().find(x=>x.id===id);
+     if(!p&&!blogs().length){
+       const now=Date.now();p={id:'standalone_blog_'+uid(),projectType:'blog',projectTypeVersion:5,name:'나만의 블로그',desc:'',color:'#7b61a8',created:now,updated:now,blog:{posts:[],categories:[]}};
+       blogs().push(p);try{persist()}catch(e){blogs().pop();throw e}
+     }
+     if(!p)return;
+     if(p.lockEnabled&&(!window.requestStandaloneBlogPin||!(await window.requestStandaloneBlogPin(p))))return;
+     if(db!==initial||!blogs().includes(p))return;
+     activeBlogId=p.id;show();
+   }catch(e){alert(e.message||'블로그를 열지 못했습니다.')}finally{opening=false}
+ }
+ window.studioOpenBlog=function(){
+   if(opening||zipBusy||!root.hidden)return;
+   const rows=blogs();
+   if(rows.length<=1)return openBlog(rows[0]?.id);
+   // An older installation may have several blogs. Preserve them individually.
+   openModal('<div class="stack"><h2>기존 블로그 선택</h2><div class="note">이전에 만든 블로그가 여러 개 있어 각각 그대로 보존했습니다.</div>'+rows.map((p,i)=>'<button type="button" data-legacy-blog-index="'+i+'">'+esc(p.secretMode?'비공개 블로그':data(p).name||p.name||'블로그')+'</button>').join('')+'<button onclick="closeModal()">취소</button></div>');
+   document.querySelectorAll('#modalCard [data-legacy-blog-index]').forEach(b=>b.onclick=()=>{const p=rows[Number(b.dataset.legacyBlogIndex)];closeModal();if(p)openBlog(p.id)});
+ };
+ const open=window.openProject;window.openProject=async function(){if(!root.hidden){if(zipBusy)return;if(editor)saveDraft();hide()}return open.apply(this,arguments)};
+ const back=window.handleNativeBack;window.handleNativeBack=function(){if(!root.hidden&&isBlog(project())){const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden'))return back.apply(this,arguments);if(zipBusy)return'handled';if(editor)saveDraft();backPage();return'handled'}return back.apply(this,arguments)};
+ function backPage(){if(zipBusy)return;if(selecting){clearSelection();syncSelection();return}if(preview){const id=editing?.id;if(id)edit(id)}else if(page==='home'){hide();window.studioSwitchPage?.('home')}else if(['settings','trash'].includes(page))go('manage');else go('home')}
  const head=(t,action='')=>`<header class="blogHeader"><button data-act="back" aria-label="뒤로">‹</button><b>${esc(t)}</b>${action}</header>`;
  const navIcon=k=>{const paths={"home":"M3 10 12 3l9 7v11h-7v-7h-4v7H3z","music":"M9 5 21 2v15a4 4 0 1 1-2-3.46V7l-8 2v10a4 4 0 1 1-2-3.46z","categories":"M2 5h8l2 3h10v12H2z","drafts":"M4 3h14l3 3v15H3V3zm2 3v12h12V7l-2-2H6zm2 0h7v5H8zm0 8h8v4H8z"};if(k==='manage')return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M15 9v6M10 15v6"/></svg>';return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'};
- const nav=()=>`<nav class="blogNav">${[['home','홈'],['drafts','임시저장'],['music','음악'],['categories','분류 관리'],['manage','관리']].map(([k,n])=>`<button data-go="${k}" class="${(musicAway?k==='music':(page===k||k==='home'&&['read','editor'].includes(page)||k==='manage'&&['trash','settings'].includes(page)))?'active':''}"><span class="blogNavIcon">${navIcon(k)}</span><span>${n}</span></button>`).join('')}</nav>`;
- function enterMusic(){
- if(zipBusy||musicAway||musicReturning)return;
- const button=document.querySelector('#studioBottomNav [data-studio-nav="music"]');
- if(!button)return alert('음악 메뉴를 찾을 수 없습니다.');
- if(editor)saveDraft();
- blogScrollBeforeMusic=root.scrollTop;
- if(selecting){clearSelection();syncSelection()}
- musicAway=true;root.classList.add('blogMusicAway');document.body.classList.add('blogMusicActive');
- root.insertAdjacentHTML('beforeend','<div class="blogMusicNav">'+nav()+'</div>');
- button.click();
- const m=document.getElementById('music');
- if(!m||m.classList.contains('hidden')){returnFromMusic();return}
- const n=root.querySelector('.blogMusicNav .blogNav');if(n)document.body.style.setProperty('--blog-music-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px');
- }
- async function returnFromMusic(destination){
- if(!musicAway||musicReturning)return;
- musicReturning=true;const id=currentProjectId;
- try{
- // Reuse the same project-opening path as the common navigation, preserving the blog DOM.
- window.__studioReturnToProject=null;
- await open.call(window,id);
- if(currentProjectId!==id||!isBlog(project())){hide();return}
- document.body.classList.remove('studioProjectMusicContext','blogMusicActive');
- root.classList.remove('blogMusicAway');root.querySelector('.blogMusicNav')?.remove();musicAway=false;
- window.__studioReturnToProject=null;
- if(destination){if(editor)saveDraft();go(destination)}else{root.scrollTop=blogScrollBeforeMusic}
- }catch(e){alert(e.message||'블로그로 돌아오지 못했습니다.')}
- finally{musicReturning=false}
- }
+ const nav=()=>`<nav class="blogNav">${[['home','홈'],['drafts','임시저장'],['categories','분류 관리'],['manage','관리']].map(([k,n])=>`<button data-go="${k}" class="${(page===k||k==='home'&&['read','editor'].includes(page)||k==='manage'&&['trash','settings'].includes(page))?'active':''}"><span class="blogNavIcon">${navIcon(k)}</span><span>${n}</span></button>`).join('')}</nav>`;
  // Resume without replacing a live editor or a playing video.
  let resumeTimer=0;
  window.refreshBlogViewport=function(){
-   if(!isBlog(project())||zipBusy||musicReturning)return;
-   if(musicAway){const m=document.getElementById('music');if(m&&!m.classList.contains('hidden'))return;root.classList.remove('blogMusicAway');root.querySelector('.blogMusicNav')?.remove();document.body.classList.remove('blogMusicActive','studioProjectMusicContext');musicAway=false;}
-   if(root.hidden&&!document.body.classList.contains('blogProjectActive'))return;
+   if(root.hidden||!isBlog(project())||zipBusy)return;
    root.hidden=false;document.body.classList.add('blogProjectActive');
    if(!root.querySelector('.blogHeader')||!root.querySelector('.blogMain')){
      const scroll=root.scrollTop,id=editing?.id||root.dataset.post;
@@ -82,8 +100,40 @@
  function ensureNav(){if(!root.querySelector('.blogNav'))root.insertAdjacentHTML('beforeend',nav());const n=root.querySelector('.blogNav');if(n)root.style.setProperty('--blog-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px')}
  function filterChips(){return `<div class="blogChips"><button data-filter="" class="${!filter?'active':''}">전체</button>${parents().map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id||findCat(filter)?.parentId===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>${filter&&(children(findCat(filter)?.parentId||filter).length)?`<div class="blogChips blogSubChips"><button data-filter="${esc(findCat(filter)?.parentId||filter)}" class="${!findCat(filter)?.parentId?'active':''}">전체</button>${children(findCat(filter)?.parentId||filter).map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>`:''}`}
  function categoryRow(c){return `<div class="blogRow"><input value="${esc(c.name)}" aria-label="분류 이름"><button data-category-save="${esc(c.id)}">저장</button><button class="blogDanger" data-category-delete="${esc(c.id)}">삭제</button></div>`}
- function settingsModal(){const b=data(project()),p=project();openModal(`<div class="stack"><h2>블로그 설정</h2><label>블로그 이름<input id="blogName" value="${esc(b.name||p.name)}"></label><label>소개<textarea id="blogIntro">${esc(b.intro??p.desc??'')}</textarea></label><div class="right"><button onclick="closeModal()">취소</button><button class="primary" id="blogSettingsSave">저장</button></div></div>`);document.getElementById('blogSettingsSave').onclick=()=>{b.name=document.getElementById('blogName').value.trim();b.intro=document.getElementById('blogIntro').value;persistBlog();closeModal();if(page==='manage')render()};}
- function backupModal(){const folder=window.Android?.getBackupFolderName?.()||'첫 백업 시 선택';openModal(`<div class="stack"><h2>블로그 백업 &amp; 복원</h2><div class="note">현재 블로그의 글, 분류, 글 첨부 이미지·음악·영상을 별도 ZIP으로 저장합니다. 프로젝트 대문과 설정은 전체 앱 백업에 포함됩니다.</div><div class="note">백업 폴더: ${esc(folder)}</div><button class="primary" id="blogBackupDo">블로그 ZIP 백업</button><button id="blogRestoreDo">ZIP 백업 복원</button><button id="blogFolderDo">백업 폴더 변경</button><button id="blogLegacyDo">기존 JSON 복원</button><button onclick="closeModal()">닫기</button><input id="blogRestoreFile" type="file" accept=".json,application/json" style="display:none"></div>`);const $m=id=>document.getElementById(id);$m('blogBackupDo').onclick=()=>{closeModal();backup()};$m('blogRestoreDo').onclick=()=>{if(!window.Android?.chooseBlogZipBackup)return alert('이 앱에서는 ZIP 복원을 지원하지 않습니다.');if(!confirm('현재 블로그의 글과 분류를 ZIP 백업 내용으로 교체할까요? 다른 프로젝트는 변경되지 않습니다.'))return;closeModal();restoreTarget=project().id;zipBusy=true;setZipStatus('복원 파일을 선택해 주세요.');try{Android.chooseBlogZipBackup()}catch(e){finishZipStatus();restoreTarget='';alert(e.message)}};$m('blogFolderDo').onclick=()=>{closeModal();window.Android?.chooseBackupFolder?.()};const f=$m('blogRestoreFile');$m('blogLegacyDo').onclick=()=>f.click();f.onchange=()=>{const file=f.files?.[0];if(file){closeModal();restoreBackup(file)}};}
+ function settingsModal(){
+   const p=project(),b=data(p);let coverData=null,removeCover=false,reading=false;
+   const color=/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#7b61a8';
+   openModal('<div class="stack"><h2>블로그 설정</h2><label>블로그 이름<input id="blogName" value="'+esc(b.name||p.name)+'"></label><label>소개<textarea id="blogIntro">'+esc(b.intro??p.desc??'')+'</textarea></label><label>테마 색상<input type="color" id="blogThemeColor" value="'+color+'"></label><div class="blogSettingsCover"><small>대표 이미지</small><img id="blogCoverPreview" alt="대표 이미지" hidden><div class="row"><button id="blogCoverChoose" type="button">이미지 선택</button><button id="blogCoverRemove" type="button">이미지 제거</button></div><input id="blogCoverInput" type="file" accept="image/*" hidden></div><label class="checkRow"><input id="blogLockOn" type="checkbox" '+(p.lockEnabled?'checked':'')+'> 잠금 설정</label><div id="blogLockFields" '+(p.lockEnabled?'':'hidden')+'><input id="blogLockPin" type="password" inputmode="numeric" maxlength="8" placeholder="'+(p.lockEnabled?'새 번호 (변경할 때만)':'4~8자리 숫자')+'"><input id="blogLockConfirm" type="password" inputmode="numeric" maxlength="8" placeholder="번호 확인"><input id="blogLockHint" placeholder="비밀번호 힌트 (선택)" value="'+esc(p.lockHint||'')+'"></div><div class="right"><button onclick="closeModal()">취소</button><button class="primary" id="blogSettingsSave">저장</button></div></div>');
+   const el=id=>document.getElementById(id),preview=el('blogCoverPreview'),save=el('blogSettingsSave'),input=el('blogCoverInput');
+   const paint=d=>{if(!preview.isConnected)return;preview.hidden=!E.validImage(d);if(!preview.hidden)preview.src=d;else preview.removeAttribute('src')};
+   if(p.coverImageId)getFile(p.coverImageId).then(d=>{if(!removeCover&&!coverData&&!reading)paint(d)}).catch(console.error);
+   el('blogCoverChoose').onclick=()=>input.click();
+   el('blogCoverRemove').onclick=()=>{if(reading)return;coverData=null;removeCover=true;input.value='';paint(null)};
+   input.onchange=()=>{const file=input.files?.[0];if(!file)return;const reader=new FileReader();reading=true;save.disabled=true;reader.onload=()=>{reading=false;save.disabled=false;if(!E.validImage(reader.result))return alert('지원되는 이미지 파일을 선택해 주세요.');coverData=reader.result;removeCover=false;paint(coverData)};reader.onerror=()=>{reading=false;save.disabled=false;alert('이미지를 읽지 못했습니다.')};reader.readAsDataURL(file)};
+   el('blogLockOn').onchange=()=>{el('blogLockFields').hidden=!el('blogLockOn').checked};
+   save.onclick=async()=>{
+     if(reading||save.disabled)return;
+     const name=el('blogName').value.trim(),intro=el('blogIntro').value,theme=el('blogThemeColor').value,lock=el('blogLockOn').checked,pin=el('blogLockPin').value,confirmPin=el('blogLockConfirm').value,hint=el('blogLockHint').value.trim();
+     if(!name)return alert('블로그 이름을 입력해 주세요.');
+     if(lock&&(pin||!p.lockHash)&&(!/^\d{4,8}$/.test(pin)||pin!==confirmPin))return alert('4~8자리 숫자 번호와 번호 확인을 입력해 주세요.');
+     save.disabled=true;let added='',old=null,oldBlog=null;
+     try{
+       let salt=p.lockSalt||'',hash=p.lockHash||'';
+       if(lock&&(pin||!hash)){salt=window.studioBlogNewSalt();hash=await window.studioBlogPinDigest(pin,salt)}
+       if(project()!==p||!save.isConnected)return;
+       if(coverData){added='blog_cover_'+uid();await putFile(added,coverData)}
+       if(project()!==p||!save.isConnected){if(added)await delFile(added);return}
+       old={...p};oldBlog={...b};
+       Object.assign(p,{name,desc:intro,color:theme,lockEnabled:lock,lockSalt:lock?salt:'',lockHash:lock?hash:'',lockHint:lock?hint:''});
+       b.name=name;b.intro=intro;
+       if(added||removeCover){p.coverImageId=added;p.specialCoverImageId=added}
+       persistBlog();old=null;oldBlog=null;added='';
+       root.style.setProperty('--blog-accent',theme);closeModal();render();
+     }catch(e){if(old){for(const k of Object.keys(p))if(!(k in old))delete p[k];Object.assign(p,old);for(const k of Object.keys(b))if(!(k in oldBlog))delete b[k];Object.assign(b,oldBlog)}if(added)try{await delFile(added)}catch(_){}alert(e.message||'블로그 설정을 저장하지 못했습니다.')}
+     finally{save.disabled=false}
+   };
+ }
+ function backupModal(){const folder=window.Android?.getBackupFolderName?.()||'첫 백업 시 선택';openModal(`<div class="stack"><h2>블로그 백업 &amp; 복원</h2><div class="note">현재 블로그의 글, 분류, 글 첨부 이미지·음악·영상을 별도 ZIP으로 저장합니다. 블로그 대문과 설정은 전체 앱 백업에 포함됩니다.</div><div class="note">백업 폴더: ${esc(folder)}</div><button class="primary" id="blogBackupDo">블로그 ZIP 백업</button><button id="blogRestoreDo">ZIP 백업 복원</button><button id="blogFolderDo">백업 폴더 변경</button><button id="blogLegacyDo">기존 JSON 복원</button><button onclick="closeModal()">닫기</button><input id="blogRestoreFile" type="file" accept=".json,application/json" style="display:none"></div>`);const $m=id=>document.getElementById(id);$m('blogBackupDo').onclick=()=>{closeModal();backup()};$m('blogRestoreDo').onclick=()=>{if(!window.Android?.chooseBlogZipBackup)return alert('이 앱에서는 ZIP 복원을 지원하지 않습니다.');if(!confirm('현재 블로그의 글과 분류를 ZIP 백업 내용으로 교체할까요? 다른 데이터는 변경되지 않습니다.'))return;closeModal();restoreTarget=project().id;zipBusy=true;setZipStatus('복원 파일을 선택해 주세요.');try{Android.chooseBlogZipBackup()}catch(e){finishZipStatus();restoreTarget='';alert(e.message)}};$m('blogFolderDo').onclick=()=>{closeModal();window.Android?.chooseBackupFolder?.()};const f=$m('blogRestoreFile');$m('blogLegacyDo').onclick=()=>f.click();f.onchange=()=>{const file=f.files?.[0];if(file){closeModal();restoreBackup(file)}};}
  function card(x){const id=E.files(x.html)[0];return `<button class="blogPost" data-read="${esc(x.id)}"><span class="blogSelectMark" aria-hidden="true">✓</span><div><div class="blogPostHeading"><small>${esc(cat(x.category))}</small><strong>${esc(x.title||'제목 없음')}</strong></div><p>${esc(E.plain(x.html).slice(0,110))}</p><small>${esc(fmt(x.published||x.updated))} · ${count(x)}</small></div>${id?`<img data-blog-file="${esc(id)}" alt="">`:''}</button>`}
  function visiblePosts(){const q=query.toLowerCase();return live().filter(x=>(!filter||x.category===filter||findCat(x.category)?.parentId===filter)&&(!q||[x.title,x.tags,E.plain(x.html)].join(' ').toLowerCase().includes(q)))}
  function list(){const l=$('#blogList');if(!l)return;const arr=visiblePosts(),ids=new Set(arr.map(x=>x.id));for(const id of selected)if(!ids.has(id))selected.delete(id);l.innerHTML=arr.map(card).join('')||'<div class="blogEmpty">게시글이 없습니다.</div>';E.hydrate(l);syncSelection()}
@@ -98,7 +148,7 @@
  if(page==='home'){root.innerHTML=head('블로그')+`<main class="blogMain">${p.coverImageId?'<img class="blogCover" id="blogCover" alt="" hidden>':''}<h1>${esc(b.name||p.name)}</h1>${(b.intro??p.desc)?`<p>${esc(b.intro??p.desc)}</p>`:''}<section class="blogPostsBox"><h2>게시글</h2><input id="blogSearch" placeholder="제목, 내용, 태그 검색" value="${esc(query)}"><div id="blogFilters">${filterChips()}</div><div id="blogList"></div></section></main><button class="blogFab" data-act="new">+ 새 글</button>`+nav();const cover=$('#blogCover');if(cover)getFile(p.coverImageId).then(d=>{if(cover.isConnected&&E.validImage(d)){cover.src=d;cover.hidden=false}}).catch(console.error);list();$('#blogSearch').oninput=e=>{query=e.target.value;list()}}
  else if(page==='drafts'){const drafts=posts().filter(x=>x.status==='draft'||(x.status==='published'&&x.revision)).sort((a,b)=>b.updated-a.updated);root.innerHTML=head('임시저장')+`<main class="blogMain blogDraftMain ${drafts.length?'':'blogDraftEmptyMain'}">${drafts.length?drafts.map(x=>`<div class="blogRow"><button data-edit="${esc(x.id)}">${esc(x.revision?.title||x.title||'제목 없음')}<small>${esc(fmt(x.updated))}</small></button><button data-draft-delete="${esc(x.id)}">삭제</button></div>`).join(''):'<div class="blogEmpty blogDraftEmpty">임시저장 글이 없습니다.</div>'}</main><div class="blogDraftFooter"><button class="primary" data-act="new">+ 새 글</button></div>`+nav();}
  else if(page==='categories')root.innerHTML=head('분류 관리')+`<main class="blogMain"><section class="blogPanel"><h3>대분류 추가</h3><div class="blogRow"><input id="blogNewCategory" placeholder="새 대분류 이름"><button data-act="category-add">추가</button></div></section>${parents().map(c=>`<section class="blogPanel"><small>대분류</small>${categoryRow(c)}<div class="blogSubCategories"><small>중분류</small>${children(c.id).map(categoryRow).join('')}<div class="blogRow"><input placeholder="새 중분류 이름"><button data-sub-add="${esc(c.id)}">추가</button></div></div></section>`).join('')}</main>`+nav();
- else if(page==='manage')root.innerHTML=head('관리')+`<main class="blogMain blogManageMain"><section class="blogPanel blogManageProfile"><h3>블로그 설정</h3><div class="blogManagePreview"><div class="blogManageProfileIcon" aria-hidden="true">✎</div><div class="blogManageProfileText"><small>블로그 이름</small><strong>${esc(b.name||p.name)}</strong><small>소개</small><p>${esc((b.intro??p.desc)||'등록된 소개가 없습니다.')}</p></div></div><div class="blogManageGrid"><button data-act="settings-modal"><span>⚙️</span>블로그 설정</button><button data-act="project-edit"><span>🗂️</span>프로젝트 설정</button></div></section><section class="blogPanel blogManageStorage"><h3>데이터 관리</h3><div class="blogManageNote">블로그 글과 첨부 이미지·음악·영상을 백업하거나 복원할 수 있습니다.</div><div class="blogManageGrid"><button class="wide" data-act="backup-modal"><span>💾</span>블로그 백업 &amp; 복원</button><button class="wide blogDanger" data-go="trash"><span>🗑️</span>휴지통</button></div></section></main>`+nav();
+ else if(page==='manage')root.innerHTML=head('관리')+`<main class="blogMain blogManageMain"><section class="blogPanel blogManageProfile"><h3>블로그 설정</h3><div class="blogManagePreview"><div class="blogManageProfileIcon" aria-hidden="true">✎</div><div class="blogManageProfileText"><small>블로그 이름</small><strong>${esc(b.name||p.name)}</strong><small>소개</small><p>${esc((b.intro??p.desc)||'등록된 소개가 없습니다.')}</p></div></div><div class="blogManageGrid"><button class="wide" data-act="settings-modal"><span>⚙️</span>블로그 설정</button></div></section><section class="blogPanel blogManageStorage"><h3>데이터 관리</h3><div class="blogManageNote">블로그 글과 첨부 이미지·음악·영상을 백업하거나 복원할 수 있습니다.</div><div class="blogManageGrid"><button class="wide" data-act="backup-modal"><span>💾</span>블로그 백업 &amp; 복원</button><button class="wide blogDanger" data-go="trash"><span>🗑️</span>휴지통</button></div></section></main>`+nav();
  else if(page==='settings')root.innerHTML=head('블로그 설정')+`<main class="blogMain"><label>블로그 이름<input id="blogName" value="${esc(b.name||p.name)}"></label><label>소개<textarea id="blogIntro">${esc(b.intro??p.desc??'')}</textarea></label><button data-act="settings-save">저장</button></main>`;
  else if(page==='trash'){const trashed=posts().filter(x=>x.status==='trash');root.innerHTML=head('휴지통')+`<main class="blogMain blogTrashMain"><div class="blogTrashToolbar"><button class="blogDanger" data-act="trash-all" ${trashed.length?'':'disabled'}>전체 삭제</button></div>${trashed.map(x=>`<div class="blogRow"><b>${esc(x.title||'제목 없음')}</b><button data-restore="${esc(x.id)}">복원</button><button data-delete="${esc(x.id)}">영구 삭제</button></div>`).join('')||'<div class="blogEmpty">휴지통이 비어 있습니다.</div>'}</main>`;}
  ensureNav();if(page==='drafts'){const n=root.querySelector('.blogNav');if(n)root.style.setProperty('--blog-draft-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px')}root.scrollTop=0}
@@ -108,13 +158,13 @@
  function read(id){const x=posts().find(z=>z.id===id&&z.status==='published');if(x){dispose();page='read';article(x)}}
  function trash(id,destination='home'){const x=posts().find(z=>z.id===id);if(x&&confirm('휴지통으로 이동할까요?')){x.previousStatus=x.status;x.status='trash';persistBlog();if(destination===page){const scroll=root.scrollTop;render();root.scrollTop=scroll}else go(destination)}}
  function fileIds(b){return [...new Set((b?.posts||[]).flatMap(x=>[...E.files(x.html),...E.files(x.revision?.html)]))]}
- const collect=window.collectBackupFileIds;window.collectBackupFileIds=function(){const ids=new Set(collect.apply(this,arguments));for(const p of [...db.projects,...(db.trash||[]).filter(t=>t.kind==='project').map(t=>t.data?.project)])if(isBlog(p))for(const id of fileIds(p.blog))ids.add(id);return [...ids]};
+ const collect=window.collectBackupFileIds;window.collectBackupFileIds=function(){const ids=new Set(collect.apply(this,arguments));for(const p of [...db.projects,...blogs(),...(db.trash||[]).filter(t=>t.kind==='project').map(t=>t.data?.project)])if(isBlog(p))for(const id of fileIds(p.blog))ids.add(id);return [...ids]};
  function setZipStatus(message){let el=$('.blogZipStatus');if(!el){el=document.createElement('div');el.className='blogZipStatus';el.setAttribute('role','status');root.appendChild(el)}el.textContent=message}
  function finishZipStatus(){zipBusy=false;zipName='';$('.blogZipStatus')?.remove()}
  async function backup(){if(zipBusy)return;if(!window.Android?.beginZipBackup||!Android.addZipDataUrl||!Android.finishZipBackup)return alert('Android ZIP 백업을 지원하지 않는 버전입니다.');const p=project(),b=JSON.parse(JSON.stringify({posts:data(p).posts,categories:data(p).categories})),ids=fileIds(b);zipBusy=true;zipName='Blog_'+safeFileName(p.id)+'_'+safeFileName(p.name)+'_Backup.zip';try{setZipStatus('블로그 ZIP 백업 준비 중…');if(!Android.beginZipBackup(JSON.stringify({format:'creative-blog-zip-v1',blog:b})))throw Error('ZIP 생성에 실패했습니다.');let done=0;for(const id of ids){const d=await getFile(id);if(!d||!Android.addZipDataUrl(id,d))throw Error('첨부 파일 백업 실패: '+id);setZipStatus('이미지 저장 중… '+(++done)+'/'+ids.length);await new Promise(r=>setTimeout(r,0))}setZipStatus('ZIP 저장 중…');if(!Android.finishZipBackup(zipName))throw Error('ZIP 파일을 마무리하지 못했습니다.')}catch(e){Android.abortBlogZipBackup?.();finishZipStatus();alert(e.message)}}
  const prevSaved=window.zipBackupFileSaved;window.zipBackupFileSaved=function(name){if(zipName&&name===zipName){finishZipStatus();alert('블로그 ZIP 백업이 완료되었습니다.');return}return prevSaved?.apply(this,arguments)};
  const prevFail=window.zipBackupNativeFail;window.zipBackupNativeFail=function(message){if(zipName){finishZipStatus();alert(message||'블로그 ZIP 백업에 실패했습니다.');return}return prevFail?.apply(this,arguments)};
- function applyRestored(p,o,ids){const remap=h=>{const t=E.template(h);for(const im of t.content.querySelectorAll('img[data-blog-file]'))im.dataset.blogFile=ids.get(im.dataset.blogFile)||'';return E.clean(t.innerHTML)};const fields=x=>({title:String(x.title||''),tags:String(x.tags||''),category:String(x.category||''),html:remap(x.html),media:E.normalizeMedia(x.html,x.media)});const cats=o.blog.categories.map(c=>({id:String(c.id),name:String(c.name||''),parentId:String(c.parentId||'')}));const rows=o.blog.posts.map(x=>({...fields(x),id:uid(),status:['draft','published','trash'].includes(x.status)?x.status:'draft',previousStatus:x.previousStatus==='published'?'published':'draft',created:Number(x.created)||Date.now(),updated:Number(x.updated)||Date.now(),published:Number(x.published)||0,...(x.revision?{revision:fields(x.revision)}:{})}));if(project()?.id!==p.id)throw Error('프로젝트가 변경되었습니다.');const old=p.blog,updated=p.updated;p.blog={...(old||{}),categories:cats,posts:rows};try{persistBlog()}catch(e){p.blog=old;p.updated=updated;throw e}window.cleanupBlogMedia(mediaIds(old))}
+ function applyRestored(p,o,ids){const remap=h=>{const t=E.template(h);for(const im of t.content.querySelectorAll('img[data-blog-file]'))im.dataset.blogFile=ids.get(im.dataset.blogFile)||'';return E.clean(t.innerHTML)};const fields=x=>({title:String(x.title||''),tags:String(x.tags||''),category:String(x.category||''),html:remap(x.html),media:E.normalizeMedia(x.html,x.media)});const cats=o.blog.categories.map(c=>({id:String(c.id),name:String(c.name||''),parentId:String(c.parentId||'')}));const rows=o.blog.posts.map(x=>({...fields(x),id:uid(),status:['draft','published','trash'].includes(x.status)?x.status:'draft',previousStatus:x.previousStatus==='published'?'published':'draft',created:Number(x.created)||Date.now(),updated:Number(x.updated)||Date.now(),published:Number(x.published)||0,...(x.revision?{revision:fields(x.revision)}:{})}));if(project()!==p)throw Error('블로그가 변경되었습니다.');const old=p.blog,updated=p.updated;p.blog={...(old||{}),categories:cats,posts:rows};try{persistBlog()}catch(e){p.blog=old;p.updated=updated;throw e}window.cleanupBlogMedia(mediaIds(old))}
  async function failRestore(message){const st=restoreState;restoreState=null;restoreTarget='';try{Android.abortBlogZipRestore?.();Android.discardRestoredInternalMusic?.()}catch(e){}if(st)for(const id of st.ids.values())try{await delFile(id)}catch(e){}finishZipStatus();alert(message||'블로그 ZIP 복원에 실패했습니다.')}
  window.blogZipRestoreCancel=()=>{restoreTarget='';restoreState=null;finishZipStatus()};
  window.blogZipRestoreBegin=(b64,total)=>{try{const p=project(),o=JSON.parse(decodeUtf8Base64(b64));if(!zipBusy||!isBlog(p)||p.id!==restoreTarget||o.format!=='creative-blog-zip-v1'||!Array.isArray(o.blog?.posts)||!Array.isArray(o.blog?.categories))throw Error('올바른 블로그 ZIP 백업이 아닙니다.');const expected=new Set([...fileIds(o.blog),...(o.coverImageId?[o.coverImageId]:[])]);if(expected.size!==Number(total))throw Error('ZIP 첨부 파일 개수가 일치하지 않습니다.');restoreState={p,o,expected,ids:new Map(),chunks:[],current:'',total:Number(total)};setZipStatus('복원 준비 중… 0/'+total);return'ok'}catch(e){failRestore(e.message);return'error'}};
@@ -128,7 +178,7 @@
  if(a==='bulk-cancel'){clearSelection();syncSelection();return}
  if(a==='bulk-all'){for(const x of visiblePosts())selected.add(x.id);syncSelection();return}
  if(a==='bulk-delete'){if(selected.size&&confirm('선택한 '+selected.size+'개 게시글을 휴지통으로 이동할까요?')){for(const x of posts())if(selected.has(x.id)&&x.status==='published'){x.previousStatus=x.status;x.status='trash'}persistBlog();clearSelection();list()}return}
- if(d.go){if(d.go==='music'){enterMusic();return}if(musicAway){await returnFromMusic(d.go);return}if(editor)saveDraft();go(d.go);return}if(d.filter!==undefined){filter=d.filter;$('#blogFilters').innerHTML=filterChips();list();return}
+ if(d.go){if(editor)saveDraft();go(d.go);return}if(d.filter!==undefined){filter=d.filter;$('#blogFilters').innerHTML=filterChips();list();return}
  if(d.read){if(Date.now()<suppressClickUntil)return;if(selecting&&page==='home'){if(selected.has(d.read))selected.delete(d.read);else selected.add(d.read);syncSelection();return}read(d.read);return}if(d.edit){edit(d.edit);return}
  if(d.draftDelete){const x=posts().find(z=>z.id===d.draftDelete);if(x?.status==='published'){if(confirm('수정 중인 임시저장 내용을 삭제할까요?')){const old=mediaIds(x.revision);delete x.revision;persistBlog();window.cleanupBlogMedia(old);render()}}else trash(d.draftDelete,'drafts');return}
  if(d.restore){const x=posts().find(z=>z.id===d.restore);if(x){x.status=x.previousStatus==='published'?'published':'draft';persistBlog();render()}return}
@@ -140,10 +190,11 @@
  if(a==='back'){if(editor)saveDraft();backPage()}if(a==='new')edit();
  if(a==='category-add'){const name=$('#blogNewCategory').value.trim();if(name){data(project()).categories.push({id:uid(),name});persistBlog();render()}}
  if(a==='settings-save'){const b=data(project());b.name=$('#blogName').value.trim();b.intro=$('#blogIntro').value;persistBlog();go('manage')}
- if(a==='settings-modal')settingsModal();if(a==='backup-modal')backupModal();if(a==='project-edit')window.newProject(project());if(a==='backup')await backup();
+ if(a==='settings-modal')settingsModal();if(a==='backup-modal')backupModal();if(a==='backup')await backup();
  if(a==='preview'){saveDraft();const x={...editing,...(editing.revision||{})};editor.dispose();editor=null;preview=true;article(x,true)}
  if(a==='draft'){saveDraft();go('drafts')}
  if(a==='publish'){const v=editor.read();if(!v.title.trim())return alert('제목을 입력해 주세요.');const old=mediaIds(editing);Object.assign(editing,v,{status:'published',published:editing.published||Date.now(),updated:Date.now()});delete editing.revision;persistBlog();window.cleanupBlogMedia(old);read(editing.id)}
  if(a==='post-menu'){const id=root.dataset.post;openModal(`<div class="stack"><h2>게시글 관리</h2><button class="danger" id="blogModalTrash">삭제</button><button onclick="closeModal()">닫기</button></div>`);document.getElementById('blogModalTrash').onclick=()=>{closeModal();trash(id)}}
  }catch(err){alert(err.message||'블로그 작업 중 오류가 발생했습니다.')}});
+ if(needsMigration)renderAll();
 })();

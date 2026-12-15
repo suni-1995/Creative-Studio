@@ -133,7 +133,7 @@ body.blogProjectActive #modalCard:has(#blogSettingsSave){max-height:85vh;margin:
 #blogRoot .blogTrashToolbar button:disabled{opacity:.4;pointer-events:none}
 
 /* Shared music page: keep the blog's five-item navigation and leave the existing player intact. */
-#blogRoot .blogNav{grid-template-columns:repeat(5,minmax(0,1fr))}
+#blogRoot .blogNav{grid-template-columns:repeat(4,minmax(0,1fr))}
 #blogRoot.blogMusicAway{inset:auto 0 0;overflow:visible;padding:0!important;background:transparent;height:auto;min-height:0;pointer-events:none}
 #blogRoot.blogMusicAway>:not(.blogMusicNav){display:none!important}
 #blogRoot.blogMusicAway .blogMusicNav{display:block;pointer-events:auto}
@@ -173,3 +173,13 @@ body.blogMusicActive #music .musicPage{height:calc(100dvh - var(--blog-music-nav
 
 /* Repaint the fixed blog layer on foreground return without destroying its contents. */
 #blogRoot.blogResumePaint{transform:translateZ(0);will-change:transform}
+
+/* Fixed home entrance, independent of the user's blog cover or accent. */
+.studioBlogEntrance{position:relative;display:flex!important;align-items:center;gap:13px;width:100%;min-height:70px;padding:14px 17px!important;margin:2px 0 20px;border:1px solid #a693bc66!important;border-radius:15px!important;text-align:left;background:linear-gradient(110deg,#302743,#65517e 56%,#91728e)!important;color:#fff0df!important;box-shadow:none!important;overflow:hidden}
+.studioBlogEntrance:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 91% 18%,#fff3c9 0 1px,transparent 1.6px),radial-gradient(circle at 74% 73%,#fff3c9 0 1px,transparent 1.6px),radial-gradient(circle at 52% 22%,#fff3c9 0 1px,transparent 1.6px),radial-gradient(circle at 95% 72%,#fff3c9 0 1px,transparent 1.6px),radial-gradient(ellipse at 85% 0%,#d9b9ee38,transparent 75%);opacity:.7}
+.studioBlogEntranceStar{flex:none;font-size:30px;line-height:1;color:#f0d092;text-shadow:0 0 10px #f0d09244}
+.studioBlogEntranceText{display:grid;gap:4px;min-width:0;flex:1;position:relative}
+.studioBlogEntranceText strong{font-size:16px;font-weight:600;color:#fff0df}
+.studioBlogEntranceText small{font-size:11px;color:#e9d9ee}
+.studioBlogEntranceArrow{font-size:23px;color:#f4e5f7;position:relative}
+.blogSettingsCover{display:grid;gap:8px}.blogSettingsCover img{width:100%;max-height:160px;object-fit:cover;border-radius:10px}.blogSettingsCover img[hidden],.blogSettingsCover input[hidden],#blogLockFields[hidden]{display:none!important}#blogLockFields:not([hidden]){display:grid;gap:8px}
