@@ -183,3 +183,9 @@ body.blogMusicActive #music .musicPage{height:calc(100dvh - var(--blog-music-nav
 .studioBlogEntranceText small{font-size:11px;color:#e9d9ee}
 .studioBlogEntranceArrow{font-size:23px;color:#f4e5f7;position:relative}
 .blogSettingsCover{display:grid;gap:8px}.blogSettingsCover img{width:100%;max-height:160px;object-fit:cover;border-radius:10px}.blogSettingsCover img[hidden],.blogSettingsCover input[hidden],#blogLockFields[hidden]{display:none!important}#blogLockFields:not([hidden]){display:grid;gap:8px}
+
+/* Standalone blog overlays the home page: restore its own header despite the global home header rule. */
+body.blogProjectActive #blogRoot > .blogHeader{display:flex!important;position:sticky;top:0;z-index:2;min-height:44px;align-items:center;background:var(--card);border-bottom:1px solid var(--line)}
+body.blogProjectActive #blogRoot > .blogHeader::before{content:"";position:absolute;left:0;bottom:-1px;width:100%;height:2px;background:linear-gradient(90deg,var(--blog-accent,#7b61a8),transparent 68%);opacity:.65;pointer-events:none}
+#blogRoot > .blogHeader b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studioBlogEntranceText strong{overflow-wrap:anywhere}
