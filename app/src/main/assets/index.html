@@ -317,7 +317,7 @@ input, textarea, select, option,
 <header><div class="headRow"><div class="titleWrap"><h1 id="appTitle">창작소 : 여러 이야기를 한 손에</h1></div><div class="headerActions"><button id="fontButton" type="button" onclick="openFontPicker()" aria-label="글꼴 설정">Aa</button><button id="modeToggle" type="button" onclick="toggleMode()">Dark</button></div></div></header>
 <div class="wrap"><div class="tabs"><button data-tab="projects" class="active">프로젝트</button><button data-tab="music">음악</button><button data-tab="backupTrash">백업·휴지통</button></div>
 <section id="projects" class="tabsec"><div id="projectHome"><div class="toolbar"><h2>프로젝트</h2></div><div class="toolbar"><select id="projectSort" class="sorter" onchange="resetLimit('projects');renderProjects()"><option value="latest">최신순</option><option value="oldest">오래된 순</option><option value="name">이름순</option></select><input id="projectSearch" class="search" placeholder="프로젝트 검색..." oninput="resetLimit('projects');renderProjects()"></div><div id="projectList" class="grid"></div><button id="projectMore" class="loadMore hidden" onclick="more('projects',renderProjects)">더 보기 +20</button></div>
-<div id="projectView" class="hidden"><div class="crumb"><button onclick="closeProject()">← 프로젝트 목록</button><span class="meta" id="projectCrumb"></span></div><div class="hero"><h2 id="projectTitle"></h2><div id="projectDesc" class="meta"></div><div id="projectAlarmCard" class="card" style="margin-top:12px"></div></div><div class="subtabs"><button data-subtab="recent" class="active">최근</button><button data-subtab="quickMemos">빠른 메모</button><button data-subtab="diaries">일기</button><button data-subtab="pictureDiaries">그림일기</button><button data-subtab="calendar">캘린더</button><button data-subtab="settings">설정</button><button data-subtab="characters">캐릭터</button><button data-subtab="relations">관계도</button><button data-subtab="images">이미지</button><button data-subtab="videos">동영상</button><button data-subtab="sources">소스파일</button><button data-subtab="sseol" class="hidden">썰</button><button data-subtab="sns" class="hidden">SNS</button><button data-subtab="stories">장문</button><button data-subtab="serials">연재본 편집</button><button data-subtab="timeline">타임라인</button></div><div id="projectRecent" class="subsec"></div><div id="projectQuickMemos" class="subsec hidden"></div><div id="projectDiaries" class="subsec hidden"></div><div id="projectPictureDiaries" class="subsec hidden"></div><div id="projectCalendar" class="subsec hidden"></div><div id="projectSettings" class="subsec hidden"></div><div id="projectCharacters" class="subsec hidden"></div><div id="projectRelations" class="subsec hidden"></div><div id="projectImages" class="subsec hidden"></div><div id="projectVideos" class="subsec hidden"></div><div id="projectSources" class="subsec hidden"></div><div id="projectSseol" class="subsec hidden"></div><div id="projectSns" class="subsec hidden"></div><div id="projectStories" class="subsec hidden"></div><div id="projectSerials" class="subsec hidden"></div><div id="projectTimeline" class="subsec hidden"></div></div></section>
+<div id="projectView" class="hidden"><div class="crumb"><button onclick="closeProject()">← 프로젝트 목록</button><span class="meta" id="projectCrumb"></span></div><div class="hero"><h2 id="projectTitle"></h2><div id="projectDesc" class="meta"></div><div id="projectAlarmCard" class="card" style="margin-top:12px"></div></div><div class="subtabs"><button data-subtab="recent" class="active">최근</button><button data-subtab="quickMemos">빠른 메모</button><button data-subtab="diaries">일기</button><button data-subtab="pictureDiaries">그림일기</button><button data-subtab="calendar">캘린더</button><button data-subtab="settings">설정</button><button data-subtab="characters">캐릭터</button><button data-subtab="relations">관계도</button><button data-subtab="images">이미지</button><button data-subtab="videos">동영상</button><button data-subtab="sources">소스파일</button><button data-subtab="sseol" class="hidden">썰</button><button data-subtab="sns" class="hidden">다른 프로젝트 인용</button><button data-subtab="stories">장문</button><button data-subtab="serials">연재본 편집</button><button data-subtab="timeline">타임라인</button></div><div id="projectRecent" class="subsec"></div><div id="projectQuickMemos" class="subsec hidden"></div><div id="projectDiaries" class="subsec hidden"></div><div id="projectPictureDiaries" class="subsec hidden"></div><div id="projectCalendar" class="subsec hidden"></div><div id="projectSettings" class="subsec hidden"></div><div id="projectCharacters" class="subsec hidden"></div><div id="projectRelations" class="subsec hidden"></div><div id="projectImages" class="subsec hidden"></div><div id="projectVideos" class="subsec hidden"></div><div id="projectSources" class="subsec hidden"></div><div id="projectSseol" class="subsec hidden"></div><div id="projectSns" class="subsec hidden"></div><div id="projectStories" class="subsec hidden"></div><div id="projectSerials" class="subsec hidden"></div><div id="projectTimeline" class="subsec hidden"></div></div></section>
 <section id="music" class="tabsec hidden"><div class="musicPage"><div class="toolbar musicHeaderBar"><div class="musicHeaderText"><h2>음악</h2><div class="meta">기기 오디오 파일의 음악을 표시합니다.</div></div><div class="uiux1v17RefreshWrap"><button type="button" class="musicRefreshBtn" onclick="refreshMusicLibrary(true)">새로고침</button><div id="musicCount" class="meta uiux1v17MusicCount">0곡</div></div></div><div id="musicPermissionBox" class="card musicPermissionBox hidden"></div><div id="musicPlayerCard" class="card musicPlayerCard"><div class="musicNowLabel">현재 재생</div><div id="musicNowTitle" class="musicNowTitle">재생 중인 곡 없음</div><div id="musicNowArtist" class="meta musicNowArtist"></div><input id="musicSeek" class="musicSeek" type="range" min="0" max="1000" value="0" oninput="previewMusicSeek(this.value)" onchange="commitMusicSeek(this.value)" onpointerup="commitMusicSeek(this.value)" ontouchend="commitMusicSeek(this.value)"><div class="musicTimes"><span id="musicCurrentTime">0:00</span><span id="musicTotalTime">0:00</span></div><div class="musicControls"><button id="musicShuffleBtn" type="button" onclick="toggleMusicShuffle()">셔플 꺼짐</button><button type="button" onclick="playPreviousMusic()" aria-label="이전곡">⏮</button><button id="musicPlayBtn" class="primary musicMainPlay" type="button" onclick="toggleMusicPlayback()" aria-label="재생">▶</button><button type="button" onclick="playNextMusic()" aria-label="다음곡">⏭</button><button id="musicRepeatBtn" type="button" onclick="cycleMusicRepeat()">반복 꺼짐</button></div></div><div class="musicListTools"><select id="musicSort" aria-label="음악 정렬" onchange="changeMusicSort(this.value)"><option value="titleAsc">제목 가나다순</option><option value="titleDesc">제목 역순</option><option value="artistAsc">아티스트순</option><option value="durationAsc">짧은 곡순</option><option value="durationDesc">긴 곡순</option><option value="dateDesc">최근 추가순</option><option value="dateAsc">오래된 추가순</option></select><label class="musicSearchField"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="musicSearch" type="search" placeholder="음악 검색" aria-label="음악 검색" oninput="filterStudioMusic(this.value)"></label><button type="button" onclick="showHiddenMusic()">숨긴 음악 관리</button></div><div id="musicList" class="stack musicList"><div class="empty">음악 탭을 열면 기기의 음악 목록을 불러옵니다.</div></div><div id="musicSelectionDock" class="musicSelectionDock"></div></div></section>
 <section id="backupTrash" class="tabsec hidden"><div class="backupTrashNav"><button id="backupTrashExportBtn" class="active" type="button" onclick="openBackupTrashPane('export')">백업 / 복원</button><button id="backupTrashTrashBtn" type="button" onclick="openBackupTrashPane('trash')">휴지통</button></div>
 <div id="export"><div class="card stack"><h2>내보내기</h2><select id="exportProject"></select><div class="exportRow"><button class="primary" onclick="exportTxt()">TXT로 내보내기</button><button class="primary" onclick="exportFullPdfV37()">PDF로 저장</button></div></div><div class="card stack backupMainCard" style="margin-top:12px"><h2>백업 / 복원</h2><div class="note"><b>전체 ZIP 백업</b>은 블로그를 제외한 앱 데이터를 저장합니다. 블로그의 대문, 설정, 게시글, 분류 및 첨부 파일은 블로그 관리에서 별도로 ZIP 백업해 주세요.</div><div class="backupSummaryBox"><div id="lastBackupInfo" class="backupSummaryMain">마지막 백업: 없음</div><div id="backupFolderInfo" class="meta">백업 폴더: 확인 중…</div></div><div id="zipBackupStatus" class="meta"></div><div id="zipBackupProgress" class="zipBackupProgress hidden" aria-hidden="true"><div id="zipBackupProgressFill" class="zipBackupProgressFill"></div><div id="zipBackupProgressText" class="zipBackupProgressText"></div></div><button class="primary backupPrimaryBtn" onclick="exportZipBackup()">전체 ZIP 백업</button><button onclick="importZipBackup()">ZIP 백업 복원</button><button onclick="changeBackupFolder()">백업 폴더 변경</button><details class="legacyBackupBox"><summary>고급 / 레거시 백업</summary><div class="stack legacyBackupBody"><div class="note">기존 JSON 백업과 자동 백업 슬롯은 호환을 위해 남겨둔 기능입니다. 일반 백업은 위의 ZIP 백업을 사용해 주세요.</div><button onclick="exportData()">JSON 백업</button><label class="btn" style="text-align:center">JSON 백업 복원<input type="file" accept=".json,application/json" onchange="importData(event)" hidden></label><button onclick="restoreAutoBackup()">자동 백업 슬롯 복원</button></div></details><button class="danger" onclick="resetAll()">모든 데이터 삭제</button></div></div>
@@ -11684,7 +11684,7 @@ async function renderHub(){
  const groups=p.projectType==='ledger'?[['가계부 작업',['recent','calendar','settings']]]:[['문서 작업',['quickMemos','diaries','pictureDiaries','calendar','settings','sseol','stories','serials',...(p.projectType==='fanwork'?['creativeWorks']:[])]],[p.projectType==='diary'?'계획 구성':'세계관 구성',['characters','relations','timeline']],['자료 관리',['images','videos','sources']]];
  const overview=`<div class="studioHubCover" style="--cover:${/^#[0-9a-fA-F]{3,8}$/.test(p.color||'')?p.color:'#293d5a'}">${pic}</div><div class="studioHubTitle"><div style="min-width:0"><h2>${safe(p.name)}</h2><small>${date(p.updated||p.created)}</small></div><button data-hub-edit="1">프로젝트 편집</button></div><div class="studioOverviewStats">${typeof projectStatsHtml==='function'?projectStatsHtml(p):''}</div><div class="studioHubDescription">${safe(p.desc||'설명이 없습니다.')}</div><div class="studioHubGroup"><h3>최근 문서</h3><div style="display:flex;gap:8px"><button style="flex:1" data-hub="workspace">작업 공간으로 이동 ›</button>${["advanced","general","short","fanwork"].includes(p.projectType||"general")?'<button style="flex:1" onclick="window.studioCreativeImport()">창작 데이터 가져오기</button>':""}</div></div>`;
  const categories=groups.map(([title,keys])=>{
-   const snsEntry=title==='자료 관리'&&studioCreativeType(p.projectType)?'<button type="button" class="studioSnsEntrance" data-hub-open="sns"><span aria-hidden="true">▱</span><span>SNS</span><span aria-hidden="true">›</span></button>':'';
+   const snsEntry=title==='자료 관리'&&studioCreativeType(p.projectType)?'<button type="button" class="studioSnsEntrance" data-hub-open="sns"><span aria-hidden="true">▱</span><span>다른 프로젝트 인용</span><span aria-hidden="true">›</span></button>':'';
    const available=buttons.filter(b=>keys.includes(b.dataset.subtab)&&!(p.projectType==='short'&&b.dataset.subtab==='quickMemos')&&!(p.projectType==='fanwork'&&b.dataset.subtab==='stories')&&!((showQuick||ledgerQuick)&&b.dataset.subtab==='quickMemos'));
    return snsEntry+(available.length?`<div class="studioHubGroup"><h3>${title}</h3><div class="studioHubGrid ${available.length===3?'studioHubGridThree':''}">${available.map(b=>`<button data-hub-open="${safe(b.dataset.subtab)}"><span>${icons[b.dataset.subtab]||'▤'}</span><span class="studioHubButtonLabel">${safe(b.textContent||labels[b.dataset.subtab]||'작업')}</span></button>`).join('')}</div></div>`:'');
  }).join('');
@@ -11738,7 +11738,7 @@ let workspaceKey=null;
 const labels={quickMemos:'빠른 메모',diaries:'일기',pictureDiaries:'그림일기',calendar:'캘린더',settings:'설정',characters:'캐릭터',relations:'관계도',images:'이미지',videos:'동영상',sources:'소스파일',stories:'썰 / 장문',serials:'연재본 편집',timeline:'타임라인'};
 const back=document.createElement('button');back.id='studioWorkspaceBack';back.type='button';back.textContent='← 작업 공간';
 view.querySelector('.hero')?.insertAdjacentElement('afterend',back);
-function backToWorkspace(){workspaceKey=null;view.classList.remove('studioWorkspaceDetail');view.classList.add('studioHubLanding');view.querySelectorAll('.subsec').forEach(el=>el.classList.remove('studioWorkspaceActive'));const tab=view.querySelector('#studioHubTabs [data-hub="workspace"]');if(tab)tab.click();else view.querySelector('[data-hub="workspace"]')?.click();window.scrollTo(0,0)}
+function backToWorkspace(){if(['sseol','sns'].includes(workspaceKey)||view.querySelector('.studioWorkspaceActive:is(#projectSseol,#projectSns)')){document.activeElement?.blur?.();document.body.classList.remove('snsKeyboardActive');view.querySelectorAll('.snsKeyboardOpen').forEach(el=>el.classList.remove('snsKeyboardOpen'));const nav=document.getElementById('studioBottomNav');nav?.style.removeProperty('display');nav?.style.removeProperty('visibility')}workspaceKey=null;view.classList.remove('studioWorkspaceDetail');view.classList.add('studioHubLanding');view.querySelectorAll('.subsec').forEach(el=>el.classList.remove('studioWorkspaceActive'));const tab=view.querySelector('#studioHubTabs [data-hub="workspace"]');if(tab)tab.click();else view.querySelector('[data-hub="workspace"]')?.click();window.scrollTo(0,0)}
 back.addEventListener('click',backToWorkspace);
 view.addEventListener('click',e=>{const b=e.target.closest('[data-hub-open]');if(!b)return;const key=b.dataset.hubOpen,tab=view.querySelector('.subtabs button[data-subtab="'+key+'"]');if(!tab)return;workspaceKey=key;setTimeout(()=>{view.classList.remove('studioHubLanding');view.classList.add('studioWorkspaceDetail');view.querySelectorAll('.subsec').forEach(el=>el.classList.toggle('studioWorkspaceActive',el.id==='project'+key[0].toUpperCase()+key.slice(1)));back.textContent='← 작업 공간　/　'+(labels[key]||tab.textContent.trim());window.scrollTo(0,0)},0)});
 const oldBack=window.handleNativeBack;
@@ -12869,7 +12869,7 @@ body:has(#projectSns:not(.hidden) .snsProjectShell) #scrollTopBtn{top:calc(env(s
 <style id="fix29SnsStyles">
 .snsProjectShell{display:grid;gap:14px;max-width:860px;margin:0 auto}
 .snsComposer{display:grid;gap:9px;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--card);position:sticky;bottom:calc(var(--studioNavClearance, 100px) + 8px);z-index:3;box-shadow:0 8px 28px color-mix(in srgb,var(--ink) 8%,transparent);scroll-margin-bottom:12px}.snsProjectShell.snsKeyboardOpen{padding-bottom:24px}.snsProjectShell.snsKeyboardOpen .snsComposer{position:sticky;bottom:6px;scroll-margin-bottom:14px}.snsProjectShell.snsKeyboardOpen .snsComposer textarea{min-height:64px;max-height:var(--snsEditorMaxHeight,100px)}body.snsProjectActive #scrollTopBtn{display:none!important}
-.snsComposer textarea{min-height:86px;max-height:180px;resize:vertical}body.snsKeyboardActive:has(#snsComposerText:focus) #studioBottomNav{display:none!important}body.snsKeyboardActive #projectRecent .snsComposer{position:sticky;bottom:6px}body.snsKeyboardActive #projectRecent .snsProjectShell{padding-bottom:24px}
+.snsComposer textarea{min-height:86px;max-height:180px;resize:vertical}body.studioDetail.snsKeyboardActive #studioBottomNav[data-project-menu="yes"]{display:grid!important;visibility:visible!important}body.snsKeyboardActive #projectRecent .snsComposer{position:sticky;bottom:6px}body.snsKeyboardActive #projectRecent .snsProjectShell{padding-bottom:24px}
 .snsComposerActions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .snsComposerActions .snsQuoteBtn{margin-right:auto}
 .snsPostImages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-radius:12px;overflow:hidden}
@@ -13033,7 +13033,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const p=projectById(currentProjectId);if(!p)return;
     const chosen=new Set(p.snsLinkedProjects||[]);
     const candidates=(db.projects||[]).filter(q=>q.id!==p.id&&studioCreativeType(q.projectType)&&(!q.secretMode||chosen.has(q.id)));
-    openModal('<div class="stack"><h2>프로젝트 연결</h2><div class="meta">다른 작품을 연결하면 SNS에서 자료를 인용할 수 있습니다. 연결을 해제해도 작성한 기록은 유지됩니다.</div>'+ (candidates.length?candidates.map(q=>'<label class="creativeThreadRow"><input type="checkbox" data-creative-sns-link="'+esc(q.id)+'" '+(chosen.has(q.id)?'checked':'')+'><span>'+esc(q.secretMode?'비공개 프로젝트':q.name||'프로젝트')+(q.lockEnabled?' · 잠금':'')+'</span></label>').join(''):'<div class="empty">연결할 프로젝트가 없습니다.</div>')+'<div class="right"><button onclick="closeModal()">취소</button><button type="button" class="primary" id="saveCreativeSnsLinks">저장</button></div></div>');
+    openModal('<div class="stack"><h2>프로젝트 연결</h2><div class="meta">다른 작품을 연결하면 해당 프로젝트의 자료를 인용할 수 있습니다. 연결을 해제해도 작성한 기록은 유지됩니다.</div>'+ (candidates.length?candidates.map(q=>'<label class="studioSnsLinkChoice"><input type="checkbox" data-creative-sns-link="'+esc(q.id)+'" '+(chosen.has(q.id)?'checked':'')+'><span>'+esc(q.secretMode?'비공개 프로젝트':q.name||'프로젝트')+(q.lockEnabled?' · 잠금':'')+'</span></label>').join(''):'<div class="empty">연결할 프로젝트가 없습니다.</div>')+'<div class="right"><button onclick="closeModal()">취소</button><button type="button" class="primary" id="saveCreativeSnsLinks">저장</button></div></div>');
     document.getElementById('saveCreativeSnsLinks').onclick=()=>{
       if(currentProjectId!==p.id)return;
       const before=p.snsLinkedProjects;
@@ -13167,9 +13167,9 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     document.body.classList.toggle('snsKeyboardActive',active);
     const shell=snsHost()?.querySelector('.snsProjectShell');
     shell?.classList.toggle('snsKeyboardOpen',active);
-    // Inline visibility prevents the later project-nav display rules from covering the editor.
+    // Keep the project navigation visible above the keyboard, as in chat novels.
     const nav=document.getElementById('studioBottomNav');
-    if(nav){if(active&&document.activeElement?.id==='snsComposerText'){nav.style.setProperty('display','none','important')}else{nav.style.removeProperty('display');nav.style.removeProperty('visibility')}}
+    if(nav){nav.style.removeProperty('display');nav.style.removeProperty('visibility');if(shell)shell.style.setProperty('--studioNavClearance',(nav.getBoundingClientRect().height||90)+'px')}
     if(shell){shell.style.setProperty('--snsKeyboardInset','0px');const vv=window.visualViewport;const available=vv?.height||window.innerHeight;shell.style.setProperty('--snsEditorMaxHeight',Math.max(64,Math.floor(available*.25))+'px');}
   }
   function snsKeyboardIsOpen(){const vv=window.visualViewport;return !!(vv&&vv.height<(window.innerHeight||document.documentElement.clientHeight)*0.88)}
@@ -13178,48 +13178,13 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   window.snsComposerScrollTop=function(){if(!snsEditorActive())return;const target=snsHost()?.querySelector('.snsTopArea');target?.scrollIntoView({block:'start',behavior:'smooth'});setTimeout(updateSnsJumpTopState,260)};
   if(!window.__snsJumpTopBound){window.__snsJumpTopBound=true;window.addEventListener('scroll',()=>{if(snsEditorActive())updateSnsJumpTopState()},{passive:true});window.addEventListener('resize',()=>{if(snsEditorActive())updateSnsJumpTopState()},{passive:true})}
   function ensureSnsComposerVisible(smooth=false){
-    if(currentProjectType()===SNS){
-    const ta=document.getElementById('snsComposerText');if(!ta)return;
-    const vv=window.visualViewport;
-    const top=vv?vv.offsetTop:0,bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
-    const r=ta.getBoundingClientRect();
-    // The entire composer, including the action buttons, must remain visible.
-    const composer=ta.closest('.snsComposer');
-    const cr=composer?.getBoundingClientRect()||r;
-    const delta=cr.bottom>bottom-8?cr.bottom-(bottom-8):cr.top<top+8?cr.top-(top+8):0;
-    if(Math.abs(delta)>2)window.scrollBy({top:delta,behavior:smooth?'smooth':'auto'});
-      return;
-    }
-    const ta=document.getElementById('snsComposerText');if(!ta)return;
-    const vv=window.visualViewport;
-    const top=vv?vv.offsetTop:0,bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
-    // SNS records need scroll room for the whole composer on the first empty thread.
-    // Leave the working creative 썰 positioning unchanged.
-    if(currentProjectType()===SNS){
-      const composer=ta.closest('.snsComposer'),shell=composer?.closest('.snsProjectShell');
-      if(!composer||!shell)return;
-      const rect=composer.getBoundingClientRect();
-      const navHeight=document.getElementById('studioBottomNav')?.getBoundingClientRect().height||90;
-      const limit=bottom-navHeight-10;
-      // Use the same visibility-only scroll correction as chat novels.
-      const delta=rect.bottom>limit?rect.bottom-limit:rect.top<top+8?rect.top-(top+8):0;
-      if(Math.abs(delta)>2)window.scrollBy(0,delta);
-      return;
-    }
-    const r=ta.getBoundingClientRect();
-    // The entire composer, including the action buttons, must remain visible.
-    const composer=ta.closest('.snsComposer');
-    const cr=composer?.getBoundingClientRect()||r;
-    if(composer&&snsKeyboardIsOpen()&&document.activeElement===ta&&composer.closest('.snsProjectShell')?.querySelector('.snsTimeline > .empty')){
-      const previous=parseFloat(composer.style.marginTop)||0;
-      const navHeight=document.getElementById('studioBottomNav')?.getBoundingClientRect().height||90;
-      const desired=Math.max(0,previous+bottom-cr.bottom-navHeight-12);
-      if(Math.abs(desired-previous)>2)composer.style.marginTop=desired+'px';
-    }
-    const updated=composer?.getBoundingClientRect()||r;
-    const navHeight=document.getElementById('studioBottomNav')?.getBoundingClientRect().height||90;
-    const limit=bottom-navHeight-8;
-    const delta=updated.bottom>limit?updated.bottom-limit:updated.top<top+8?updated.top-(top+8):0;
+    const ta=snsHost()?.querySelector('#snsComposerText'),composer=ta?.closest('.snsComposer');
+    if(!composer)return;
+    const vv=window.visualViewport,top=vv?.offsetTop||0,bottom=top+(vv?.height||window.innerHeight);
+    const rect=composer.getBoundingClientRect(),nav=document.getElementById('studioBottomNav');
+    const navRect=nav?.getBoundingClientRect();
+    const limit=Math.min(bottom,navRect?.height?navRect.top:bottom)-10;
+    const delta=rect.bottom>limit?rect.bottom-limit:rect.top<top+8?rect.top-(top+8):0;
     if(Math.abs(delta)>2)window.scrollBy({top:delta,behavior:smooth?'smooth':'auto'});
   }
   // Keep the newest post visible immediately above the sticky composer after publishing.
@@ -13249,7 +13214,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const existingComposer=host.querySelector('#snsComposerText');
     if(existingComposer){pendingDraft=existingComposer.value;storeSnsDraft()}
     else pendingDraft=readSnsDraft(currentProjectId,currentThread.id);
-    host.innerHTML=`<div class="snsProjectShell"><div class="snsTopArea"><h2 style="margin:0 0 4px">${isSseol()?'썰':'SNS 기록'}</h2><div class="meta">타래를 나눠 기록하고, 글에서 다른 타래로 자유롭게 이동할 수 있습니다.</div></div><div class="snsThreadBar"><select id="snsThreadSelect" onchange="switchSnsThread(this.value)">${threads.map(t=>`<option value="${t.id}" ${t.id===currentThread.id?'selected':''}>${esc(t.name||'이름 없는 타래')}</option>`).join('')}</select><button type="button" onclick="openNewSnsThread()">＋ 새 타래</button></div><div class="snsTimeline">${posts.length?posts.map(snsPostHtml).join(''):'<div class="empty">이 타래에는 아직 기록이 없습니다. 아래에서 첫 기록을 남겨보세요.</div>'}</div><div class="snsComposer"><textarea id="snsComposerText" placeholder="기록을 남겨보세요...">${esc(pendingDraft)}</textarea>${pendingQuote?quoteHtml(pendingQuote,true):''}${pendingThreadLink?threadLinkHtml(pendingThreadLink,true):''}${snsPendingImageHtml()}<div class="snsComposerActions"><button type="button" class="snsQuoteBtn" onclick="openSnsQuotePicker()">＋ 자료 인용</button><button type="button" onclick="openSnsImagePicker()">▧ 이미지</button><button type="button" onclick="openSnsThreadLinkPicker()">↗ 타래 연결</button><button type="button" class="primary" onclick="saveSnsPost()">작성</button></div></div></div>`;
+    host.innerHTML=`<div class="snsProjectShell"><div class="snsTopArea"><h2 style="margin:0 0 4px">${isSseol()?'썰':'다른 프로젝트 인용'}</h2><div class="meta">타래를 나눠 기록하고, 글에서 다른 타래로 자유롭게 이동할 수 있습니다.</div></div><div class="snsThreadBar"><select id="snsThreadSelect" onchange="switchSnsThread(this.value)">${threads.map(t=>`<option value="${t.id}" ${t.id===currentThread.id?'selected':''}>${esc(t.name||'이름 없는 타래')}</option>`).join('')}</select><button type="button" onclick="openNewSnsThread()">＋ 새 타래</button></div><div class="snsTimeline">${posts.length?posts.map(snsPostHtml).join(''):'<div class="empty">이 타래에는 아직 기록이 없습니다. 아래에서 첫 기록을 남겨보세요.</div>'}</div><div class="snsComposer"><textarea id="snsComposerText" placeholder="기록을 남겨보세요...">${esc(pendingDraft)}</textarea>${pendingQuote?quoteHtml(pendingQuote,true):''}${pendingThreadLink?threadLinkHtml(pendingThreadLink,true):''}${snsPendingImageHtml()}<div class="snsComposerActions"><button type="button" class="snsQuoteBtn" onclick="openSnsQuotePicker()">＋ 자료 인용</button><button type="button" onclick="openSnsImagePicker()">▧ 이미지</button><button type="button" onclick="openSnsThreadLinkPicker()">↗ 타래 연결</button><button type="button" class="primary" onclick="saveSnsPost()">작성</button></div></div></div>`;
     if(studioSnsTabActive())renderCreativeSnsLinks(host);
     try{syncAppSelect(document.getElementById('snsThreadSelect'))}catch(_){ }
     const nav=document.getElementById('studioBottomNav');host.querySelector('.snsProjectShell')?.style.setProperty('--studioNavClearance',(nav?.getBoundingClientRect().height||90)+'px');
@@ -14625,12 +14590,26 @@ nav.addEventListener('click',function(e){
 },true);
 
 /* One final owner. Android MainActivity calls this exact function. */
+let socialWorkspaceReturn=null;
+function socialDetail(){return currentProjectId&&visible(projects)&&visible(projectView)&&projectView.classList.contains('studioWorkspaceDetail')&&!!projectView.querySelector('.studioWorkspaceActive:is(#projectSseol,#projectSns)');}
+document.addEventListener('click',e=>{if(e.target.closest('#studioWorkspaceBack')&&socialDetail()){socialWorkspaceReturn=currentProjectId;window.__studioTrashReturned=false;window.__studioReturnToProject=null;}else if(e.target.closest('[data-hub-open],[data-hub="overview"],[data-studio-nav]'))socialWorkspaceReturn=null;},true);
 window.handleNativeBack=function(){
   const modal=document.getElementById('modal');
   if(modal&&!modal.classList.contains('hidden')){closeModal();return 'handled'}
   if(typeof bulkSelection!=='undefined'&&bulkSelection.active){try{cancelBulkSelection()}catch(_){}return 'handled'}
 
   if(window.studioReturnFromMemo?.())return 'handled';
+
+  // Social editors are project workspace children, even after a trash detour.
+  if(socialDetail()){
+    socialWorkspaceReturn=currentProjectId;window.__studioTrashReturned=false;window.__studioReturnToProject=null;
+    document.getElementById('studioWorkspaceBack')?.click();return 'handled';
+  }
+  if(socialWorkspaceReturn&&socialWorkspaceReturn===currentProjectId&&visible(projects)&&visible(projectView)&&projectView.classList.contains('studioHubLanding')&&document.querySelector('#studioHubTabs [data-hub="workspace"].active')){
+    socialWorkspaceReturn=null;window.__studioTrashReturned=false;window.__studioReturnToProject=null;
+    if(typeof window.closeProject==='function')window.closeProject();
+    nav.querySelector('[data-studio-nav="home"]')?.click();return 'handled';
+  }
 
   /* Trash/thread-delete is a short detour: Trash -> project -> Home. */
   if(window.__studioTrashReturned&&currentProjectId&&projectById(currentProjectId)&&visible(projectView)){
@@ -16929,4 +16908,12 @@ window.newProject=async function(p){
 :root:not([data-mode="dark"]) #studioLedgerSlot .ledgerSavingColor{color:#4e739e!important}
 :root:not([data-mode="dark"]) #studioLedgerSlot .ledgerBudgetColor{color:#8c6b29!important}
 .ledgerBudgetBreakdown{justify-content:flex-start;flex-wrap:wrap;color:var(--muted);font-size:11px;line-height:1.55}
+</style>
+<style id="studioSocialPolish20261216">
+#modalCard .studioSnsLinkChoice{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;min-height:44px!important;padding:10px 12px!important;margin:0!important;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+#modalCard .studioSnsLinkChoice input[type="checkbox"]{appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;margin:0!important;padding:0!important;position:static!important;accent-color:var(--theme)}
+#modalCard .studioSnsLinkChoice span{display:block!important;flex:1 1 auto!important;min-width:0!important;text-align:left!important;overflow-wrap:anywhere}
+body.studioDetail.snsKeyboardActive #studioBottomNav[data-project-menu="yes"]{display:grid!important;visibility:visible!important}
+body.snsKeyboardActive :is(#projectSseol,#projectSns) .snsProjectShell:not(.chatNovelShell){padding-bottom:24px!important}
+body.snsKeyboardActive :is(#projectSseol,#projectSns) .snsProjectShell:not(.chatNovelShell) .snsComposer{position:relative!important;bottom:auto!important;margin-top:0!important;scroll-margin-bottom:calc(var(--studio-bottom-nav-clearance,88px) + 12px)!important}
 </style>

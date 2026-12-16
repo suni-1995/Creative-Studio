@@ -16,10 +16,12 @@ const alarmId=x=>'diary-schedule:'+x.id;
 function alarm(x){
  if(!native())return '알림 기능을 사용할 수 없습니다.';
  const [hour,minute]=String(x.time||'00:00').split(':').map(Number);
- return Android.saveProjectAlarm(JSON.stringify({id:alarmId(x),name:x.title,enabled:true,hour,minute,repeat:x.repeat==='daily'?'daily':'once',date:x.date,message:x.title}));
+ return Android.saveProjectAlarm(JSON.stringify({id:alarmId(x),name:x.title,enabled:true,hour,minute,repeat:x.repeat==='daily'?'daily':'once',date:x.date,message:String(x.body||'').trim()||'스케줄 알림'}));
 }
 function unalarm(x){if(native())Android.removeProjectAlarm(alarmId(x))}
 window.studioRearmCalendarSchedule=x=>{if(native()&&x?.date&&x?.time&&(x.repeat==='daily'||new Date(x.date+'T'+x.time).getTime()>Date.now()))return alarm(x)};
+// Refresh already registered repeating schedules once after upgrading the notification payload.
+try{const key='creativeStudio:calendarAlarmBody:v1';if(native()&&!localStorage.getItem(key)){const upcoming=(db.diarySchedules||[]).filter(x=>x?.date&&x?.time&&(x.repeat==='daily'||new Date(x.date+'T'+x.time).getTime()>Date.now()));let ok=true;for(const x of upcoming){if(window.studioRearmCalendarSchedule(x)!=='ok')ok=false;}if(ok)localStorage.setItem(key,'1');}}catch(e){console.warn('Calendar alarm payload migration failed',e)}
 function refresh(){persist();renderDiaryCalendar();renderAll()}
 function imageTag(id){return '<img class="diarySubImage" data-image="'+esc(id)+'" alt="첨부 이미지">'}
 async function hydrate(root=document){
