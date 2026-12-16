@@ -317,7 +317,7 @@ input, textarea, select, option,
 <header><div class="headRow"><div class="titleWrap"><h1 id="appTitle">창작소 : 여러 이야기를 한 손에</h1></div><div class="headerActions"><button id="fontButton" type="button" onclick="openFontPicker()" aria-label="글꼴 설정">Aa</button><button id="modeToggle" type="button" onclick="toggleMode()">Dark</button></div></div></header>
 <div class="wrap"><div class="tabs"><button data-tab="projects" class="active">프로젝트</button><button data-tab="music">음악</button><button data-tab="backupTrash">백업·휴지통</button></div>
 <section id="projects" class="tabsec"><div id="projectHome"><div class="toolbar"><h2>프로젝트</h2></div><div class="toolbar"><select id="projectSort" class="sorter" onchange="resetLimit('projects');renderProjects()"><option value="latest">최신순</option><option value="oldest">오래된 순</option><option value="name">이름순</option></select><input id="projectSearch" class="search" placeholder="프로젝트 검색..." oninput="resetLimit('projects');renderProjects()"></div><div id="projectList" class="grid"></div><button id="projectMore" class="loadMore hidden" onclick="more('projects',renderProjects)">더 보기 +20</button></div>
-<div id="projectView" class="hidden"><div class="crumb"><button onclick="closeProject()">← 프로젝트 목록</button><span class="meta" id="projectCrumb"></span></div><div class="hero"><h2 id="projectTitle"></h2><div id="projectDesc" class="meta"></div><div id="projectAlarmCard" class="card" style="margin-top:12px"></div></div><div class="subtabs"><button data-subtab="recent" class="active">최근</button><button data-subtab="quickMemos">빠른 메모</button><button data-subtab="diaries">일기</button><button data-subtab="pictureDiaries">그림일기</button><button data-subtab="calendar">캘린더</button><button data-subtab="settings">설정</button><button data-subtab="characters">캐릭터</button><button data-subtab="relations">관계도</button><button data-subtab="images">이미지</button><button data-subtab="videos">동영상</button><button data-subtab="sources">소스파일</button><button data-subtab="sseol" class="hidden">썰</button><button data-subtab="stories">장문</button><button data-subtab="serials">연재본 편집</button><button data-subtab="timeline">타임라인</button></div><div id="projectRecent" class="subsec"></div><div id="projectQuickMemos" class="subsec hidden"></div><div id="projectDiaries" class="subsec hidden"></div><div id="projectPictureDiaries" class="subsec hidden"></div><div id="projectCalendar" class="subsec hidden"></div><div id="projectSettings" class="subsec hidden"></div><div id="projectCharacters" class="subsec hidden"></div><div id="projectRelations" class="subsec hidden"></div><div id="projectImages" class="subsec hidden"></div><div id="projectVideos" class="subsec hidden"></div><div id="projectSources" class="subsec hidden"></div><div id="projectSseol" class="subsec hidden"></div><div id="projectStories" class="subsec hidden"></div><div id="projectSerials" class="subsec hidden"></div><div id="projectTimeline" class="subsec hidden"></div></div></section>
+<div id="projectView" class="hidden"><div class="crumb"><button onclick="closeProject()">← 프로젝트 목록</button><span class="meta" id="projectCrumb"></span></div><div class="hero"><h2 id="projectTitle"></h2><div id="projectDesc" class="meta"></div><div id="projectAlarmCard" class="card" style="margin-top:12px"></div></div><div class="subtabs"><button data-subtab="recent" class="active">최근</button><button data-subtab="quickMemos">빠른 메모</button><button data-subtab="diaries">일기</button><button data-subtab="pictureDiaries">그림일기</button><button data-subtab="calendar">캘린더</button><button data-subtab="settings">설정</button><button data-subtab="characters">캐릭터</button><button data-subtab="relations">관계도</button><button data-subtab="images">이미지</button><button data-subtab="videos">동영상</button><button data-subtab="sources">소스파일</button><button data-subtab="sseol" class="hidden">썰</button><button data-subtab="sns" class="hidden">SNS</button><button data-subtab="stories">장문</button><button data-subtab="serials">연재본 편집</button><button data-subtab="timeline">타임라인</button></div><div id="projectRecent" class="subsec"></div><div id="projectQuickMemos" class="subsec hidden"></div><div id="projectDiaries" class="subsec hidden"></div><div id="projectPictureDiaries" class="subsec hidden"></div><div id="projectCalendar" class="subsec hidden"></div><div id="projectSettings" class="subsec hidden"></div><div id="projectCharacters" class="subsec hidden"></div><div id="projectRelations" class="subsec hidden"></div><div id="projectImages" class="subsec hidden"></div><div id="projectVideos" class="subsec hidden"></div><div id="projectSources" class="subsec hidden"></div><div id="projectSseol" class="subsec hidden"></div><div id="projectSns" class="subsec hidden"></div><div id="projectStories" class="subsec hidden"></div><div id="projectSerials" class="subsec hidden"></div><div id="projectTimeline" class="subsec hidden"></div></div></section>
 <section id="music" class="tabsec hidden"><div class="musicPage"><div class="toolbar musicHeaderBar"><div class="musicHeaderText"><h2>음악</h2><div class="meta">기기 오디오 파일의 음악을 표시합니다.</div></div><div class="uiux1v17RefreshWrap"><button type="button" class="musicRefreshBtn" onclick="refreshMusicLibrary(true)">새로고침</button><div id="musicCount" class="meta uiux1v17MusicCount">0곡</div></div></div><div id="musicPermissionBox" class="card musicPermissionBox hidden"></div><div id="musicPlayerCard" class="card musicPlayerCard"><div class="musicNowLabel">현재 재생</div><div id="musicNowTitle" class="musicNowTitle">재생 중인 곡 없음</div><div id="musicNowArtist" class="meta musicNowArtist"></div><input id="musicSeek" class="musicSeek" type="range" min="0" max="1000" value="0" oninput="previewMusicSeek(this.value)" onchange="commitMusicSeek(this.value)" onpointerup="commitMusicSeek(this.value)" ontouchend="commitMusicSeek(this.value)"><div class="musicTimes"><span id="musicCurrentTime">0:00</span><span id="musicTotalTime">0:00</span></div><div class="musicControls"><button id="musicShuffleBtn" type="button" onclick="toggleMusicShuffle()">셔플 꺼짐</button><button type="button" onclick="playPreviousMusic()" aria-label="이전곡">⏮</button><button id="musicPlayBtn" class="primary musicMainPlay" type="button" onclick="toggleMusicPlayback()" aria-label="재생">▶</button><button type="button" onclick="playNextMusic()" aria-label="다음곡">⏭</button><button id="musicRepeatBtn" type="button" onclick="cycleMusicRepeat()">반복 꺼짐</button></div></div><div class="musicListTools"><select id="musicSort" aria-label="음악 정렬" onchange="changeMusicSort(this.value)"><option value="titleAsc">제목 가나다순</option><option value="titleDesc">제목 역순</option><option value="artistAsc">아티스트순</option><option value="durationAsc">짧은 곡순</option><option value="durationDesc">긴 곡순</option><option value="dateDesc">최근 추가순</option><option value="dateAsc">오래된 추가순</option></select><label class="musicSearchField"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="musicSearch" type="search" placeholder="음악 검색" aria-label="음악 검색" oninput="filterStudioMusic(this.value)"></label><button type="button" onclick="showHiddenMusic()">숨긴 음악 관리</button></div><div id="musicList" class="stack musicList"><div class="empty">음악 탭을 열면 기기의 음악 목록을 불러옵니다.</div></div><div id="musicSelectionDock" class="musicSelectionDock"></div></div></section>
 <section id="backupTrash" class="tabsec hidden"><div class="backupTrashNav"><button id="backupTrashExportBtn" class="active" type="button" onclick="openBackupTrashPane('export')">백업 / 복원</button><button id="backupTrashTrashBtn" type="button" onclick="openBackupTrashPane('trash')">휴지통</button></div>
 <div id="export"><div class="card stack"><h2>내보내기</h2><select id="exportProject"></select><div class="exportRow"><button class="primary" onclick="exportTxt()">TXT로 내보내기</button><button class="primary" onclick="exportFullPdfV37()">PDF로 저장</button></div></div><div class="card stack backupMainCard" style="margin-top:12px"><h2>백업 / 복원</h2><div class="note"><b>전체 ZIP 백업</b>은 블로그를 제외한 앱 데이터를 저장합니다. 블로그의 대문, 설정, 게시글, 분류 및 첨부 파일은 블로그 관리에서 별도로 ZIP 백업해 주세요.</div><div class="backupSummaryBox"><div id="lastBackupInfo" class="backupSummaryMain">마지막 백업: 없음</div><div id="backupFolderInfo" class="meta">백업 폴더: 확인 중…</div></div><div id="zipBackupStatus" class="meta"></div><div id="zipBackupProgress" class="zipBackupProgress hidden" aria-hidden="true"><div id="zipBackupProgressFill" class="zipBackupProgressFill"></div><div id="zipBackupProgressText" class="zipBackupProgressText"></div></div><button class="primary backupPrimaryBtn" onclick="exportZipBackup()">전체 ZIP 백업</button><button onclick="importZipBackup()">ZIP 백업 복원</button><button onclick="changeBackupFolder()">백업 폴더 변경</button><details class="legacyBackupBox"><summary>고급 / 레거시 백업</summary><div class="stack legacyBackupBody"><div class="note">기존 JSON 백업과 자동 백업 슬롯은 호환을 위해 남겨둔 기능입니다. 일반 백업은 위의 ZIP 백업을 사용해 주세요.</div><button onclick="exportData()">JSON 백업</button><label class="btn" style="text-align:center">JSON 백업 복원<input type="file" accept=".json,application/json" onchange="importData(event)" hidden></label><button onclick="restoreAutoBackup()">자동 백업 슬롯 복원</button></div></details><button class="danger" onclick="resetAll()">모든 데이터 삭제</button></div></div>
@@ -326,7 +326,36 @@ input, textarea, select, option,
 <script>
 const KEY='creative_studio_storyhand_v1',AUTO_KEY='creative_studio_storyhand_auto_v1',DBNAME='creative_studio_storyhand_files_v1';let db=load(),currentProjectId=null,limits={projects:20,settings:20,characters:20,relations:20,images:20,videos:20,sources:20,stories:20,timeline:20,serials:20};
 function emptyDB(){return{projects:[],settings:[],stories:[],storyFolders:[],characters:[],relations:[],images:[],videos:[],sources:[],timeline:[],serials:[],quickMemos:[],diaries:[],pictureDiaries:[],characterRelations:[],trash:[],recentViews:[]}}
-function normalize(d){d={...emptyDB(),...(d||{})};for(let k of Object.keys(emptyDB()))if(!Array.isArray(d[k]))d[k]=[];for(let p of d.projects){p.projectType=p.projectType||'general';if(!p.projectTypeVersion){if(p.projectType==='general')p.projectType='advanced';p.projectTypeVersion=2}}for(let c of d.characters)c.musicTracks=c.musicTracks||[];for(let x of d.settings)x.musicTracks=x.musicTracks||[];return d}
+
+function studioSocialScope(row){return row?.scope==='sns'?'sns':'sseol'}
+function studioUnifyCreativeData(d){
+ if(!d||typeof d!=='object')return d;
+ for(const k of ['socialThreads','socialPosts','snsChatRooms','snsChatMessages'])if(!Array.isArray(d[k]))d[k]=[];
+ const projects=[...(d.projects||[]),...(d.trash||[]).filter(t=>t?.kind==='project'&&t.data?.project).map(t=>t.data.project)];
+ const types=new Map(projects.map(p=>[p.id,p.projectType]));
+ function classify(threads,posts){
+  const byId=new Map();
+  for(const t of threads||[]){if(t.scope!=='sseol'&&t.scope!=='sns')t.scope=types.get(t.project)==='sns'?'sns':'sseol';byId.set(t.id,t)}
+  for(const p of posts||[]){const t=byId.get(p.threadId);if(t&&t.project===p.project)p.scope=studioSocialScope(t);else if(p.scope!=='sseol'&&p.scope!=='sns')p.scope=types.get(p.project)==='sns'?'sns':'sseol'}
+ }
+ classify(d.socialThreads,d.socialPosts);
+ for(const t of d.trash||[])if(t?.kind==='project')classify(t.data?.items?.socialThreads,t.data?.items?.socialPosts);
+ for(const p of projects){
+  if(types.get(p.id)==='sns'&&!Array.isArray(p.snsLinkedProjects)){
+   const items=(d.trash||[]).find(t=>t?.kind==='project'&&t.data?.project?.id===p.id)?.data?.items;
+   p.snsLinkedProjects=[...new Set([...d.socialPosts,...(items?.socialPosts||[])].filter(x=>x.project===p.id&&x.quote?.projectId&&x.quote.projectId!==p.id).map(x=>x.quote.projectId))];
+  }
+  if(['general','short','sns'].includes(p.projectType))p.projectType='advanced';
+  if(['advanced','fanwork'].includes(p.projectType)){p.projectTypeVersion=Math.max(Number(p.projectTypeVersion)||0,8);if(!Array.isArray(p.snsLinkedProjects))p.snsLinkedProjects=[]}
+ }
+ return d;
+}
+function studioCreativeType(t){return ['advanced','general','short','fanwork'].includes(t)}
+function studioSnsTabActive(){return document.querySelector('#projectView .subtabs [data-subtab="sns"]')?.classList.contains('active')===true}
+function studioCanReferenceProject(id){const p=(db.projects||[]).find(x=>x.id===id);return !!p&&(id===currentProjectId||(!p.lockEnabled&&!p.secretMode))}
+function studioSnsSourceAllowed(id){const p=(db.projects||[]).find(x=>x.id===currentProjectId);return studioCanReferenceProject(id)&&(id===currentProjectId||(studioSnsTabActive()&&(p?.snsLinkedProjects||[]).includes(id))||p?.projectType==='sns')}
+
+function normalize(d){d={...emptyDB(),...(d||{})};for(let k of Object.keys(emptyDB()))if(!Array.isArray(d[k]))d[k]=[];for(let p of d.projects){p.projectType=p.projectType||'general';if(!p.projectTypeVersion){if(p.projectType==='general')p.projectType='advanced';p.projectTypeVersion=2}}for(let c of d.characters)c.musicTracks=c.musicTracks||[];for(let x of d.settings)x.musicTracks=x.musicTracks||[];return studioUnifyCreativeData(d)}
 function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch{return emptyDB()}}
 function persist(){try{let prev=localStorage.getItem(KEY);if(prev)localStorage.setItem(AUTO_KEY,JSON.stringify(studioGeneralBackupData(JSON.parse(prev))))}catch{}localStorage.setItem(KEY,JSON.stringify(db))}
 function save(){persist();renderAll()}function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}function esc(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}function fmt(t){return new Date(t||Date.now()).toLocaleString('ko-KR')}function safeFileName(s='문서'){return s.replace(/[\\/:*?"<>|]/g,'_').trim()||'문서'}function v(id){return document.getElementById(id)?.value||''}function richText(id){return document.getElementById(id)?.innerText.replace(/\u00a0/g,' ')||''}function sanitizeRich(html=''){let t=document.createElement('template');t.innerHTML=html;let allowed=new Set(['B','STRONG','U','BR','DIV','P','FONT']);function clean(n){for(let c of[...n.childNodes]){if(c.nodeType===3)continue;if(c.nodeType!==1){c.remove();continue}if(!allowed.has(c.tagName)){c.replaceWith(document.createTextNode(c.textContent||''));continue}for(let a of[...c.attributes]){if(c.tagName==='FONT'&&a.name==='size'){let z=parseInt(a.value);if(z>=1&&z<=7)continue}c.removeAttribute(a.name)}clean(c)}}clean(t.content);return t.innerHTML}function richHtml(id){return sanitizeRich(document.getElementById(id)?.innerHTML||'')}function richInitial(x){return x?.bodyHtml?sanitizeRich(x.bodyHtml):esc(x?.body||'').replace(/\n/g,'<br>')}const richRanges={};function rememberRichSelection(id){let e=document.getElementById(id),sel=window.getSelection();if(!e||!sel||!sel.rangeCount)return;let r=sel.getRangeAt(0);if(e.contains(r.commonAncestorContainer))richRanges[id]=r.cloneRange()}function restoreRichSelection(id){let e=document.getElementById(id),r=richRanges[id],sel=window.getSelection();if(!e||!sel)return false;e.focus({preventScroll:true});if(r){try{sel.removeAllRanges();sel.addRange(r);return true}catch(_){}}return false}function richEditor(id,x){return `<div class="richWrap"><div class="richToolbar"><button type="button" title="굵게" onpointerdown="rememberRichSelection('${id}')" onclick="richCmd('${id}','bold')"><b>B</b></button><button type="button" title="밑줄" onpointerdown="rememberRichSelection('${id}')" onclick="richCmd('${id}','underline')"><u>U</u></button><select title="글자 크기" onpointerdown="rememberRichSelection('${id}')" onchange="richSize('${id}',this.value);this.value=''"><option value="">글자 크기</option><option value="2">작게</option><option value="3">보통</option><option value="4">크게</option><option value="5">아주 크게</option></select><button type="button" onpointerdown="rememberRichSelection('${id}')" onclick="richCmd('${id}','removeFormat')">서식 지우기</button></div><div id="${id}" class="richEditor" contenteditable="true" onfocus="rememberRichSelection('${id}')" onkeyup="rememberRichSelection('${id}')" onmouseup="rememberRichSelection('${id}')" ontouchend="setTimeout(()=>rememberRichSelection('${id}'),0)" oninput="rememberRichSelection('${id}')">${richInitial(x)}</div></div>`}function richCmd(id,cmd){let e=document.getElementById(id);if(!e)return;restoreRichSelection(id);document.execCommand(cmd,false,null);rememberRichSelection(id)}function richSize(id,size){if(!size)return;let e=document.getElementById(id);if(!e)return;restoreRichSelection(id);document.execCommand('styleWithCSS',false,false);document.execCommand('fontSize',false,size);rememberRichSelection(id)}function encodeObj(o){return `'${btoa(unescape(encodeURIComponent(JSON.stringify(o))))}'`}function decodeObj(s){return JSON.parse(decodeURIComponent(escape(atob(s))))}function resetLimit(k){limits[k]=20}function more(k,fn){limits[k]+=20;fn()}function currentTheme(){return db.projects.find(p=>p.id===currentProjectId)?.color||'#7b61a8'}function contrast(hex){let h=(hex||'#7b61a8').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');let r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return(r*299+g*587+b*114)/1000>160?'#222':'#fff'}function applyTheme(c='#7b61a8'){document.documentElement.style.setProperty('--theme',c);document.documentElement.style.setProperty('--themeInk',contrast(c));let dark=document.documentElement.dataset.mode==='dark';document.documentElement.style.setProperty('--soft',dark?`color-mix(in srgb, ${c} 16%, #292830)`:`color-mix(in srgb, ${c} 13%, white)`)}function setMode(mode){document.documentElement.dataset.mode=mode;localStorage.setItem('creativeStudioStoryHandMode',mode);let b=document.getElementById('modeToggle');if(b)b.textContent=mode==='dark'?'Light':'Dark';applyTheme(currentProjectId?currentTheme():'#5d5870');try{if(window.Android)Android.setSystemBars(mode==='dark')}catch(e){}try{window.syncNativeMusicAppearance?.()}catch(e){}}function toggleMode(){setMode(document.documentElement.dataset.mode==='dark'?'light':'dark')}function cap(s){return s[0].toUpperCase()+s.slice(1)}
@@ -11655,8 +11684,9 @@ async function renderHub(){
  const groups=p.projectType==='ledger'?[['가계부 작업',['recent','calendar','settings']]]:[['문서 작업',['quickMemos','diaries','pictureDiaries','calendar','settings','sseol','stories','serials',...(p.projectType==='fanwork'?['creativeWorks']:[])]],[p.projectType==='diary'?'계획 구성':'세계관 구성',['characters','relations','timeline']],['자료 관리',['images','videos','sources']]];
  const overview=`<div class="studioHubCover" style="--cover:${/^#[0-9a-fA-F]{3,8}$/.test(p.color||'')?p.color:'#293d5a'}">${pic}</div><div class="studioHubTitle"><div style="min-width:0"><h2>${safe(p.name)}</h2><small>${date(p.updated||p.created)}</small></div><button data-hub-edit="1">프로젝트 편집</button></div><div class="studioOverviewStats">${typeof projectStatsHtml==='function'?projectStatsHtml(p):''}</div><div class="studioHubDescription">${safe(p.desc||'설명이 없습니다.')}</div><div class="studioHubGroup"><h3>최근 문서</h3><div style="display:flex;gap:8px"><button style="flex:1" data-hub="workspace">작업 공간으로 이동 ›</button>${["advanced","general","short","fanwork"].includes(p.projectType||"general")?'<button style="flex:1" onclick="window.studioCreativeImport()">창작 데이터 가져오기</button>':""}</div></div>`;
  const categories=groups.map(([title,keys])=>{
+   const snsEntry=title==='자료 관리'&&studioCreativeType(p.projectType)?'<button type="button" class="studioSnsEntrance" data-hub-open="sns"><span aria-hidden="true">▱</span><span>SNS</span><span aria-hidden="true">›</span></button>':'';
    const available=buttons.filter(b=>keys.includes(b.dataset.subtab)&&!(p.projectType==='short'&&b.dataset.subtab==='quickMemos')&&!(p.projectType==='fanwork'&&b.dataset.subtab==='stories')&&!((showQuick||ledgerQuick)&&b.dataset.subtab==='quickMemos'));
-   return available.length?`<div class="studioHubGroup"><h3>${title}</h3><div class="studioHubGrid ${available.length===3?'studioHubGridThree':''}">${available.map(b=>`<button data-hub-open="${safe(b.dataset.subtab)}"><span>${icons[b.dataset.subtab]||'▤'}</span><span class="studioHubButtonLabel">${safe(b.textContent||labels[b.dataset.subtab]||'작업')}</span></button>`).join('')}</div></div>`:'';
+   return snsEntry+(available.length?`<div class="studioHubGroup"><h3>${title}</h3><div class="studioHubGrid ${available.length===3?'studioHubGridThree':''}">${available.map(b=>`<button data-hub-open="${safe(b.dataset.subtab)}"><span>${icons[b.dataset.subtab]||'▤'}</span><span class="studioHubButtonLabel">${safe(b.textContent||labels[b.dataset.subtab]||'작업')}</span></button>`).join('')}</div></div>`:'');
  }).join('');
  const embedded=direct||showQuick||ledgerQuick;
  box.innerHTML=`<div id="studioHubTabs"><button data-hub="overview" class="${hubTab==='overview'?'active':''}">개요</button><button data-hub="workspace" class="${hubTab==='workspace'?'active':''}">작업 공간</button></div>${hubTab==='overview'?overview:(embedded?`<div class="studioHubGroup studioHubDirect"><div id="studioHubEmbeddedSlot"></div>${(showQuick||ledgerQuick)?'<button id="studioQuickMore" type="button" data-studio-quick-toggle="1" hidden>더보기</button>':''}</div>`:'')+(direct?'':categories)}`;
@@ -12541,29 +12571,36 @@ body.studioProjectBackupOnly #backupTrash .backupTrashNav.creativeThreadNav{disp
  const manageBtn=document.createElement('button');
  manageBtn.id='creativeThreadManageBtn';
  manageBtn.type='button';
- manageBtn.textContent='썰타래관리';
+ manageBtn.textContent='타래 관리';
  exportBtn.after(manageBtn);
  const pane=document.createElement('div');
  pane.id='creativeThreadManager';
  pane.className='hidden';
- pane.innerHTML='<div class="card stack"><h2>썰타래관리</h2><div class="meta">선택한 타래와 그 안의 썰 기록을 삭제합니다. 삭제한 타래는 복원할 수 없습니다.</div><div class="creativeThreadActions"><label><input id="creativeThreadSelectAll" type="checkbox"> 전체 선택</label><button id="creativeThreadDelete" type="button" class="danger">선택 삭제</button></div><div id="creativeThreadRows" class="stack"></div></div>';
+ pane.innerHTML='<div class="card stack"><h2>타래 관리</h2><div class="studioThreadKinds"><button type="button" data-thread-kind="sseol">썰타래</button><button type="button" data-thread-kind="sns">SNS타래</button><button type="button" data-thread-kind="chat">채팅 소설</button></div><div class="meta" id="creativeThreadNote"></div><div class="creativeThreadActions"><label><input id="creativeThreadSelectAll" type="checkbox"> 전체 선택</label><button id="creativeThreadDelete" type="button" class="danger">선택 삭제</button></div><div id="creativeThreadRows" class="stack"></div></div>';
  document.getElementById('trash').after(pane);
  const isSupported=()=>supported.has(currentProjectType())&&!!currentProjectId;
  const originalOpen=window.openBackupTrashPane;
+ let manageKind='sseol';
+ const kindName=()=>({sseol:'썰타래',sns:'SNS타래',chat:'채팅 소설'})[manageKind];
+ const managedRows=()=>manageKind==='chat'?(db.snsChatRooms||[]).filter(t=>t.project===currentProjectId):(db.socialThreads||[]).filter(t=>t.project===currentProjectId&&studioSocialScope(t)===manageKind);
  function render(){
    const rows=document.getElementById('creativeThreadRows');
-   const threads=(db.socialThreads||[]).filter(t=>t.project===currentProjectId);
+   const chat=manageKind==='chat',threads=managedRows();
+   pane.querySelectorAll('[data-thread-kind]').forEach(b=>b.classList.toggle('active',b.dataset.threadKind===manageKind));
+   document.getElementById('creativeThreadNote').textContent='선택한 '+kindName()+'와 내부 기록을 삭제합니다. 삭제한 기록은 복원할 수 없습니다.';
    rows.innerHTML=threads.length?threads.map(t=>{
-     const count=(db.socialPosts||[]).filter(p=>p.project===currentProjectId&&p.threadId===t.id).length;
-     return '<label class="creativeThreadRow"><input type="checkbox" class="creativeThreadPick" value="'+esc(t.id)+'"><span><b>'+esc(t.name||'이름 없는 타래')+'</b><div class="meta">'+count+'개 기록</div></span></label>';
-   }).join(''):'<div class="empty">관리할 타래가 없습니다.</div>';
+     const count=chat?(db.snsChatMessages||[]).filter(p=>p.project===currentProjectId&&p.roomId===t.id).length:(db.socialPosts||[]).filter(p=>p.project===currentProjectId&&p.threadId===t.id).length;
+     return '<label class="creativeThreadRow"><input type="checkbox" class="creativeThreadPick" value="'+esc(t.id)+'"><span><b>'+esc(t.name||'이름 없음')+'</b><div class="meta">'+count+(chat?'개 대화':'개 기록')+'</div></span></label>';
+   }).join(''):'<div class="empty">관리할 '+kindName()+'가 없습니다.</div>';
    document.getElementById('creativeThreadSelectAll').checked=false;
  }
+ pane.querySelectorAll('[data-thread-kind]').forEach(b=>b.onclick=()=>{manageKind=b.dataset.threadKind;render()});
  function open(which){
    const enabled=isSupported();
    manageBtn.classList.toggle('hidden',!enabled);
    if(!enabled&&which==='threads')which='export';
    if(which==='threads'){
+     manageKind='sseol';
      document.getElementById('export').classList.add('hidden');
      document.getElementById('trash').classList.add('hidden');
      pane.classList.remove('hidden');
@@ -12584,17 +12621,17 @@ body.studioProjectBackupOnly #backupTrash .backupTrashNav.creativeThreadNav{disp
  });
  document.getElementById('creativeThreadDelete').addEventListener('click',()=>{
    if(!isSupported())return;
-   const ids=new Set([...pane.querySelectorAll('.creativeThreadPick:checked')].map(x=>x.value));
-   if(!ids.size)return alert('삭제할 타래를 선택해 주세요.');
-   const threads=(db.socialThreads||[]).filter(t=>t.project===currentProjectId&&ids.has(t.id));
-   if(!threads.length)return render();
-   const count=(db.socialPosts||[]).filter(p=>p.project===currentProjectId&&ids.has(p.threadId)).length;
-   if(!confirm('선택한 '+threads.length+'개 타래와 그 안의 썰 '+count+'개를 영구 삭제하시겠습니까?'))return;
-   db.socialThreads=db.socialThreads.filter(t=>!(t.project===currentProjectId&&ids.has(t.id)));
-   db.socialPosts=(db.socialPosts||[]).filter(p=>!(p.project===currentProjectId&&ids.has(p.threadId)));
-   for(const post of db.socialPosts)if(post.project===currentProjectId&&ids.has(post.threadLinkId))post.threadLinkId='';
-   if(typeof currentSnsThreadId!=='undefined'&&ids.has(currentSnsThreadId))currentSnsThreadId='';
-   persist();
+   const picked=new Set([...pane.querySelectorAll('.creativeThreadPick:checked')].map(x=>x.value));
+   const ids=new Set(managedRows().filter(t=>picked.has(t.id)).map(t=>t.id)),pid=currentProjectId;
+   if(!ids.size)return alert('삭제할 항목을 선택해 주세요.');
+   const chat=manageKind==='chat',key=chat?'snsChatRooms':'socialThreads',dataKey=chat?'snsChatMessages':'socialPosts',ref=chat?'roomId':'threadId';
+   const count=(db[dataKey]||[]).filter(p=>p.project===pid&&ids.has(p[ref])).length;
+   if(!confirm('선택한 '+ids.size+'개 '+kindName()+'와 내부 기록 '+count+'개를 영구 삭제하시겠습니까?'))return;
+   const previous=db[key],previousData=db[dataKey];
+   db[key]=(previous||[]).filter(t=>!(t.project===pid&&ids.has(t.id)));
+   db[dataKey]=(previousData||[]).filter(p=>!(p.project===pid&&ids.has(p[ref]))).map(p=>!chat&&p.project===pid&&ids.has(p.threadLinkId)?{...p,threadLinkId:''}:p);
+   try{persist()}catch(e){db[key]=previous;db[dataKey]=previousData;return alert('삭제 내용을 저장하지 못했습니다.')}
+   for(const id of ids)try{localStorage.removeItem('creativeStudio:'+(chat?'chatDraft':'snsDraft')+':'+pid+':'+id)}catch(_){}
    render();
  });
  // Project navigation may hide the original header; restore it for thread management.
@@ -12655,12 +12692,12 @@ body.studioProjectBackupOnly #backupTrash .backupTrashNav.creativeThreadNav{disp
 <script>
 (function(){
 const baseDefs=selectedExportDefs;
-selectedExportDefs=function(){return baseDefs().flatMap(([k,l])=>k==='stories'?[['sseol','썰'],['stories','장문']]:[[k,l]])};
-const threads=pid=>(db.socialThreads||[]).filter(t=>t.project===pid).sort((a,b)=>(a.created||0)-(b.created||0));
+selectedExportDefs=function(){return baseDefs().flatMap(([k,l])=>k==='stories'?[['sseol','썰'],['sns','SNS'],['chatnovel','채팅 소설'],['stories','장문']]:[[k,l]])};
+const threads=(pid,kind='sseol')=>(kind==='chatnovel'?(db.snsChatRooms||[]).filter(t=>t.project===pid):(db.socialThreads||[]).filter(t=>t.project===pid&&studioSocialScope(t)===kind)).sort((a,b)=>(a.created||0)-(b.created||0));
 const baseRefresh=refreshSelectedExportCategory;
-refreshSelectedExportCategory=function(){const el=document.getElementById('selectExportCategory');if(!el)return baseRefresh();const pid=v('exportProject'),old=el.value,defs=selectedExportDefs().filter(([k])=>k==='sseol'?threads(pid).length:(db[k]||[]).some(x=>x.project===pid));el.innerHTML=defs.length?defs.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join(''):'<option value="">항목 없음</option>';if(defs.some(([k])=>k===old))el.value=old;syncAppSelect(el)};
+refreshSelectedExportCategory=function(){const el=document.getElementById('selectExportCategory');if(!el)return baseRefresh();const pid=v('exportProject'),old=el.value,defs=selectedExportDefs().filter(([k])=>['sseol','sns','chatnovel'].includes(k)?threads(pid,k).length:(db[k]||[]).some(x=>x.project===pid));el.innerHTML=defs.length?defs.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join(''):'<option value="">항목 없음</option>';if(defs.some(([k])=>k===old))el.value=old;syncAppSelect(el)};
 const baseRender=renderSelectedExport;
-renderSelectedExport=function(){if(currentProjectType()==='sns')return baseRender.apply(this,arguments);const host=document.getElementById('selectExportGroups');if(!host)return baseRender.apply(this,arguments);refreshSelectedExportCategory();if(v('selectExportCategory')!=='sseol')return baseRender.apply(this,arguments);const pid=v('exportProject'),arr=threads(pid);host.innerHTML=arr.length?'<div class="selectExportGroup"><h3>썰 <span class="meta">'+arr.length+'개 타래</span></h3>'+arr.map(t=>'<label class="selectExportRow"><input type="checkbox" name="pdfPick" value="sseol:'+t.id+'"><span><b>'+esc(t.name||'이름 없는 타래')+'</b><div class="meta">'+(db.socialPosts||[]).filter(p=>p.project===pid&&p.threadId===t.id).length+'개 기록</div></span></label>').join('')+'</div>':'<div class="empty">등록된 타래가 없습니다.</div>'};
+renderSelectedExport=function(){if(currentProjectType()==='sns')return baseRender.apply(this,arguments);const host=document.getElementById('selectExportGroups');if(!host)return baseRender.apply(this,arguments);refreshSelectedExportCategory();const kind=v('selectExportCategory');if(!['sseol','sns','chatnovel'].includes(kind))return baseRender.apply(this,arguments);const pid=v('exportProject'),arr=threads(pid,kind),label=({sseol:'썰',sns:'SNS',chatnovel:'채팅 소설'})[kind];host.innerHTML=arr.length?'<div class="selectExportGroup"><h3>'+label+' <span class="meta">'+arr.length+'개</span></h3>'+arr.map(t=>'<label class="selectExportRow"><input type="checkbox" name="pdfPick" value="'+kind+':'+esc(t.id)+'"><span><b>'+esc(t.name||'이름 없음')+'</b><div class="meta">'+(kind==='chatnovel'?(db.snsChatMessages||[]).filter(p=>p.project===pid&&p.roomId===t.id).length:(db.socialPosts||[]).filter(p=>p.project===pid&&p.threadId===t.id).length)+'개 기록</div></span></label>').join('')+'</div>':'<div class="empty">등록된 기록이 없습니다.</div>'};
 async function threadPdf(t,pid){
  const posts=(db.socialPosts||[]).filter(p=>p.project===pid&&p.threadId===t.id).sort((a,b)=>(a.created||0)-(b.created||0));
  const rows=await Promise.all(posts.map(async(p,i)=>{
@@ -12672,8 +12709,9 @@ async function threadPdf(t,pid){
  return '<div class="sseolPdfThread"><h3>'+esc(t.name||'이름 없는 타래')+'</h3>'+(rows.length?rows.join(''):'<div class="meta">기록 없음</div>')+'</div>';
 }
 window.studioSseolThreadPdf=threadPdf;
+window.studioChatRoomPdf=function(t,pid){const rows=(db.snsChatMessages||[]).filter(m=>m.project===pid&&m.roomId===t.id).sort((a,b)=>(a.created||0)-(b.created||0));return '<div class="sseolPdfThread"><h3>'+esc(t.name||'채팅 소설')+'</h3>'+rows.map(m=>'<div class="sseolPdfPost"><b>'+esc(m.side==='narration'?'설명':m.characterName||'캐릭터')+'</b><div class="sseolPdfText">'+esc(m.text||'').replace(/\n/g,'<br>')+'</div></div>').join('')+'</div>'};
 const baseExport=exportSelectedPdf;
-exportSelectedPdf=async function(){if(currentProjectType()==='sns'||v('selectExportCategory')!=='sseol')return baseExport.apply(this,arguments);const pid=v('exportProject'),p=(db.projects||[]).find(x=>x.id===pid),ids=[...document.querySelectorAll('input[name="pdfPick"]:checked')].map(e=>e.value).filter(x=>x.startsWith('sseol:')).map(x=>x.slice(6));if(!ids.length)return alert('내보낼 타래를 선택해 주세요.');if(!p)return;const selected=threads(pid).filter(t=>ids.includes(t.id));return appPrint(p.name+'_썰','<article class="pdfDoc"><header class="pdfHead"><div class="pdfEyebrow">썰 · 선택 타래</div><h1>'+esc(p.name)+'</h1><p class="lead">선택한 타래 '+selected.length+'개</p></header><div class="sseolPdfContents">'+(await Promise.all(selected.map(t=>threadPdf(t,pid)))).join('')+'</div></article>')};
+exportSelectedPdf=async function(){const kind=v('selectExportCategory');if(currentProjectType()==='sns'||!['sseol','sns','chatnovel'].includes(kind))return baseExport.apply(this,arguments);const pid=v('exportProject'),p=(db.projects||[]).find(x=>x.id===pid),prefix=kind+':',ids=[...document.querySelectorAll('input[name="pdfPick"]:checked')].map(e=>e.value).filter(x=>x.startsWith(prefix)).map(x=>x.slice(prefix.length));if(!ids.length)return alert('내보낼 기록을 선택해 주세요.');if(!p)return;const selected=threads(pid,kind).filter(t=>ids.includes(t.id)),label=({sseol:'썰',sns:'SNS',chatnovel:'채팅 소설'})[kind];return appPrint(p.name+'_'+label,'<article class="pdfDoc"><header class="pdfHead"><div class="pdfEyebrow">'+label+' · 선택 기록</div><h1>'+esc(p.name)+'</h1><p class="lead">선택한 기록 '+selected.length+'개</p></header><div class="sseolPdfContents">'+(await Promise.all(selected.map(t=>kind==='chatnovel'?window.studioChatRoomPdf(t,pid):threadPdf(t,pid)))).join('')+'</div></article>')};
 const baseCss=pdfPrintCss;
 pdfPrintCss=function(){return baseCss.apply(this,arguments)+'.sseolPdfContents{display:block;break-before:auto!important;page-break-before:auto!important}.sseolPdfThread{margin-bottom:18px;break-inside:auto;break-before:auto!important;page-break-before:auto!important}.sseolPdfThread h3{margin-bottom:10px}.sseolPdfPost{border:1px solid #dedce3;border-radius:7px;background:#f7f6f8;padding:10px 12px;margin:0 0 9px;break-inside:auto;page-break-inside:auto}.sseolPdfImage{margin-top:8px;break-inside:avoid;page-break-inside:avoid}.sseolPdfImage img{display:block;max-height:300px;height:auto;width:auto;max-width:100%;object-fit:contain}.sseolPdfNumber{font-size:8pt;color:#777582;margin-bottom:5px}.sseolPdfText{font-size:9.6pt;line-height:1.65;overflow-wrap:anywhere}.sseolPdfNote,.sseolPdfTime{font-size:8pt;color:#777582;margin-top:7px}'};
 })();
@@ -12771,6 +12809,53 @@ body.snsChatTrashProject #backupTrash .backupTrashNav button{min-width:0!importa
  sync();
 })();
 </script>
+
+<style id="studioCreativeUnificationStyles">
+#studioHub .studioSnsEntrance{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:47px;padding:11px 15px;margin:0 0 14px;border-radius:13px;border:1px solid var(--line);color:var(--ink);background:linear-gradient(110deg,var(--card),color-mix(in srgb,var(--theme) 17%,var(--card)))!important;box-shadow:none}
+#studioHub .studioSnsEntrance span:first-child{font-size:20px;line-height:1}
+#studioHub .studioSnsEntrance span:last-child{margin-left:auto;color:var(--muted);font-size:19px}
+.studioThreadKinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.studioThreadKinds button{min-width:0;padding:10px 4px;font-size:13px}
+.studioThreadKinds button.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme)}
+.studioSnsLinks{display:grid;gap:7px;margin:0 0 12px}
+.studioSnsLinks .toolbar{margin:0 0 4px;align-items:center}
+.studioSnsLinkedRow{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-width:0}
+body.snsKeyboardActive #projectSns .snsComposer{position:sticky;bottom:6px}
+body.snsKeyboardActive #projectSns .snsProjectShell{padding-bottom:24px}
+body:has(#projectSns:not(.hidden) .snsProjectShell) #scrollTopBtn{top:calc(env(safe-area-inset-top, 0px) + 76px)!important;right:14px!important;left:auto!important;bottom:auto!important}
+</style>
+<script id="studioCreativeUnifiedFinal">
+(function(){
+  // Re-run the idempotent migration after all legacy data adapters have initialized.
+  studioUnifyCreativeData(db);
+  try{persist()}catch(e){console.error('Creative type migration was not persisted',e);}
+  const originalQuote=window.openSnsQuote;
+  window.openSnsQuote=function(kind,id){
+    const row=(db[kind]||[]).find(x=>x.id===id);
+    if(row&&!studioCanReferenceProject(row.project))return alert('잠긴 프로젝트의 자료는 해당 프로젝트에서 확인해 주세요.');
+    return originalQuote?.apply(this,arguments);
+  };
+  const priorText=buildTxt;
+  buildTxt=function(pid){
+    let result=priorText.apply(this,arguments);
+    if(!studioCreativeType((db.projects||[]).find(p=>p.id===pid)?.projectType))return result;
+    for(const [kind,label] of [['sseol','썰'],['sns','SNS']]){
+      const threads=(db.socialThreads||[]).filter(t=>t.project===pid&&studioSocialScope(t)===kind);
+      if(!threads.length)continue;
+      result+='\n\n['+label+' '+threads.length+'개 타래]\n';
+      for(const t of threads){
+        result+='\n# '+(t.name||'타래')+'\n';
+        for(const p of (db.socialPosts||[]).filter(x=>x.project===pid&&x.threadId===t.id).sort((a,b)=>(a.created||0)-(b.created||0)))result+=(p.text||'')+'\n'+(p.quote?'[인용 자료]\n':'');
+      }
+    }
+    const rooms=(db.snsChatRooms||[]).filter(t=>t.project===pid);
+    if(rooms.length)result+='\n\n[채팅 소설 '+rooms.length+'개]\n'+rooms.map(t=>'\n# '+(t.name||'채팅 소설')+'\n'+(db.snsChatMessages||[]).filter(m=>m.project===pid&&m.roomId===t.id).sort((a,b)=>(a.created||0)-(b.created||0)).map(m=>(m.side==='narration'?'설명':m.characterName||'캐릭터')+': '+(m.text||'')).join('\n')).join('\n');
+    return result;
+  };
+  renderAll();
+})();
+</script>
+
 </body>
 </html>
 
@@ -12890,9 +12975,11 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
 <script id="fix29SnsProject">
 (function(){
   const SNS='sns';
-  const isSseol=()=>['advanced','general','short','fanwork'].includes(currentProjectType());
-  const snsHost=()=>document.getElementById(isSseol()?'projectSseol':'projectRecent');
-  const snsEditorActive=()=>currentProjectType()===SNS||(isSseol()&&!!document.querySelector('.subtabs [data-subtab="sseol"].active'));
+  const isSseol=()=>studioCreativeType(currentProjectType())&&!studioSnsTabActive();
+  const isCrossSns=()=>currentProjectType()===SNS||studioSnsTabActive();
+  const activeScope=()=>isCrossSns()?'sns':'sseol';
+  const snsHost=()=>document.getElementById(currentProjectType()===SNS?'projectRecent':isCrossSns()?'projectSns':'projectSseol');
+  const snsEditorActive=()=>currentProjectType()===SNS||(studioCreativeType(currentProjectType())&&!!document.querySelector('#projectView .subtabs [data-subtab="sseol"].active,#projectView .subtabs [data-subtab="sns"].active'));
 
   if(!Array.isArray(db.socialPosts))db.socialPosts=[];
   if(!Array.isArray(db.socialThreads))db.socialThreads=[];
@@ -12921,24 +13008,47 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     if(k==='relations')return x.note||x.desc||x.memo||'';
     return x.body||x.note||x.desc||x.summary||'';
   };
-  const quoteDoc=(q)=>q?((db[q.kind]||[]).find(x=>x.id===q.id&&x.project===q.projectId)):null;
+  const quoteDoc=(q)=>q&&studioCanReferenceProject(q.projectId)?((db[q.kind]||[]).find(x=>x.id===q.id&&x.project===q.projectId)):null;
   const quoteProject=(q)=>q?projectById(q.projectId):null;
-  function socialThreads(pid=currentProjectId){return (db.socialThreads||[]).filter(t=>t.project===pid).sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0))}
+  function socialThreads(pid=currentProjectId){return (db.socialThreads||[]).filter(t=>t.project===pid&&studioSocialScope(t)===activeScope()).sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0))}
   function ensureSocialThread(pid=currentProjectId){
     if(!pid)return null;if(!Array.isArray(db.socialThreads))db.socialThreads=[];
     let list=socialThreads(pid);
-    if(!list.length){const t={id:uid(),project:pid,name:'기본 타래',created:Date.now(),updated:Date.now()};db.socialThreads.push(t);for(const p of(db.socialPosts||[]))if(p.project===pid&&!p.threadId)p.threadId=t.id;persist();list=[t]}
-    else{const fallback=list[list.length-1];let changed=false;for(const p of(db.socialPosts||[]))if(p.project===pid&&!p.threadId){p.threadId=fallback.id;changed=true}if(changed)persist()}
+    if(!list.length){const t={id:uid(),project:pid,scope:activeScope(),name:'기본 타래',created:Date.now(),updated:Date.now()};db.socialThreads.push(t);for(const p of(db.socialPosts||[]))if(p.project===pid&&!p.threadId&&studioSocialScope(p)===activeScope())p.threadId=t.id;persist();list=[t]}
+    else{const fallback=list[list.length-1];let changed=false;for(const p of(db.socialPosts||[]))if(p.project===pid&&!p.threadId&&studioSocialScope(p)===activeScope()){p.threadId=fallback.id;changed=true}if(changed)persist()}
     if(!currentSnsThreadId||!list.some(t=>t.id===currentSnsThreadId))currentSnsThreadId=list[0].id;
     return list.find(t=>t.id===currentSnsThreadId)||list[0];
   }
   function threadById(id){return (db.socialThreads||[]).find(t=>t.id===id)||null}
   function threadLinkHtml(id,pending=false){const t=threadById(id);if(!t)return `<div class="snsThreadLinkCard"><div class="snsThreadLinkHead">↗ 연결된 타래</div><div class="snsThreadEmptyNote">연결된 타래를 찾을 수 없습니다.</div></div>`;return `<div class="snsThreadLinkCard ${pending?'snsThreadLinkPending':''}" onclick="${pending?'':'switchSnsThread(\''+t.id+'\')'}"><div class="snsThreadLinkHead">↗ 다른 타래로 이동</div><div class="snsThreadLinkName">${esc(t.name||'이름 없는 타래')}</div>${pending?`<button type="button" class="danger" onclick="event.stopPropagation();clearSnsPendingThreadLink()">×</button>`:''}</div>`}
+  function renderCreativeSnsLinks(host){
+    const p=projectById(currentProjectId);if(!p||!host)return;
+    const linked=(p.snsLinkedProjects||[]).map(id=>projectById(id)).filter(Boolean);
+    const area=host.querySelector('.snsTopArea');if(!area)return;
+    area.insertAdjacentHTML('afterend','<div class="card studioSnsLinks"><div class="toolbar"><b>연결된 프로젝트</b><button type="button" onclick="openCreativeSnsLinks()">연결 관리</button></div>'+ (linked.length?linked.map(q=>'<button type="button" class="studioSnsLinkedRow" data-creative-sns-project="'+esc(q.id)+'">'+esc(q.secretMode?'비공개 프로젝트':q.name||'프로젝트')+'<span>›</span></button>').join(''):'<div class="meta">같은 세계관의 다른 작품을 연결해 보세요.</div>')+'</div>');
+    host.querySelectorAll('[data-creative-sns-project]').forEach(b=>b.onclick=()=>{captureSnsDraft();window.openProject(b.dataset.creativeSnsProject)});
+  }
+  window.openCreativeSnsLinks=function(){
+    if(!studioSnsTabActive())return;
+    const p=projectById(currentProjectId);if(!p)return;
+    const chosen=new Set(p.snsLinkedProjects||[]);
+    const candidates=(db.projects||[]).filter(q=>q.id!==p.id&&studioCreativeType(q.projectType)&&(!q.secretMode||chosen.has(q.id)));
+    openModal('<div class="stack"><h2>프로젝트 연결</h2><div class="meta">다른 작품을 연결하면 SNS에서 자료를 인용할 수 있습니다. 연결을 해제해도 작성한 기록은 유지됩니다.</div>'+ (candidates.length?candidates.map(q=>'<label class="creativeThreadRow"><input type="checkbox" data-creative-sns-link="'+esc(q.id)+'" '+(chosen.has(q.id)?'checked':'')+'><span>'+esc(q.secretMode?'비공개 프로젝트':q.name||'프로젝트')+(q.lockEnabled?' · 잠금':'')+'</span></label>').join(''):'<div class="empty">연결할 프로젝트가 없습니다.</div>')+'<div class="right"><button onclick="closeModal()">취소</button><button type="button" class="primary" id="saveCreativeSnsLinks">저장</button></div></div>');
+    document.getElementById('saveCreativeSnsLinks').onclick=()=>{
+      if(currentProjectId!==p.id)return;
+      const before=p.snsLinkedProjects;
+      const ids=[...document.querySelectorAll('#modalCard [data-creative-sns-link]:checked')].map(b=>b.dataset.creativeSnsLink);
+      const missing=[...chosen].filter(id=>!candidates.some(q=>q.id===id));
+      p.snsLinkedProjects=[...new Set([...ids,...missing])];
+      try{persist()}catch(e){p.snsLinkedProjects=before;return alert('연결을 저장하지 못했습니다.')}
+      closeModal();window.renderSnsProject();
+    };
+  };
   function socialThreadsCreated(pid=currentProjectId){return (db.socialThreads||[]).filter(t=>t.project===pid).sort((a,b)=>(a.created||0)-(b.created||0))}
   function socialPostsInThread(threadId,pid=currentProjectId){return (db.socialPosts||[]).filter(x=>x.project===pid&&x.threadId===threadId).sort((a,b)=>(a.created||0)-(b.created||0))}
 
   const _label=projectTypeLabel;
-  projectTypeLabel=function(t){return t===SNS?'SNS 프로젝트':_label(t)};
+  projectTypeLabel=function(t){return ['advanced','general','short'].includes(t)?'작품':t===SNS?'SNS 프로젝트':_label(t)};
 
   const _visible=projectTypeVisibleTabs;
   projectTypeVisibleTabs=function(t){return t===SNS?['recent']:_visible(t)};
@@ -12991,6 +13101,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   const _openProject=openProject;
   openProject=async function(id){
     const previousId=currentProjectId;
+    if(previousId!==id)resetCreativeSocialEditor();
     const r=await _openProject(id),p=projectById(id);if(currentProjectId!==id)return r;
     if(previousId!==id){currentSnsThreadId='';pendingDraft='';pendingQuote=null;pendingThreadLink=null;}
     resetSnsTabUi();
@@ -13030,18 +13141,18 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   window.removeSnsPendingImage=function(i){snsPendingImages.splice(i,1);renderSnsProject()};
   window.openSnsImagePicker=function(){pendingDraft=document.getElementById('snsComposerText')?.value||pendingDraft;openModal('<div class="stack"><h2>이미지 첨부</h2><button onclick="openSnsProjectImages()">프로젝트 이미지 자료</button><button onclick="document.getElementById(\'snsPhoneImageInput\').click()">휴대폰 이미지</button><input id="snsPhoneImageInput" type="file" accept="image/*" multiple style="display:none" onchange="addSnsPhoneImages(this.files)"><div class="right"><button onclick="closeModal()">닫기</button></div></div>')};
   window.openSnsProjectImages=function(){
-    const projects=(db.projects||[]).filter(p=>p.id!==currentProjectId&&(db.images||[]).some(x=>x.project===p.id));
-    openModal('<div class="stack"><h2>다른 프로젝트 이미지</h2><div class="snsQuoteDocList">'+(projects.length?projects.map(p=>'<button type="button" class="snsQuoteDoc" data-sns-source-project="'+esc(p.id)+'">'+esc(p.name||'이름 없는 프로젝트')+'</button>').join(''):'<div class="empty">이미지 자료가 등록된 다른 프로젝트가 없습니다.</div>')+'</div><div class="right"><button onclick="openSnsImagePicker()">뒤로</button></div></div>');
+    const projects=(db.projects||[]).filter(p=>studioSnsSourceAllowed(p.id)&&(db.images||[]).some(x=>x.project===p.id));
+    openModal('<div class="stack"><h2>프로젝트 이미지 자료</h2><div class="snsQuoteDocList">'+(projects.length?projects.map(p=>'<button type="button" class="snsQuoteDoc" data-sns-source-project="'+esc(p.id)+'">'+esc(p.name||'이름 없는 프로젝트')+'</button>').join(''):'<div class="empty">인용할 이미지 자료가 없습니다.</div>')+'</div><div class="right"><button onclick="openSnsImagePicker()">뒤로</button></div></div>');
     document.querySelectorAll('[data-sns-source-project]').forEach(el=>el.onclick=()=>openSnsSourceProject(el.dataset.snsSourceProject));
   };
   window.openSnsSourceProject=function(projectId){
-    const project=(db.projects||[]).find(p=>p.id===projectId&&p.id!==currentProjectId);if(!project)return;
+    const project=(db.projects||[]).find(p=>p.id===projectId&&studioSnsSourceAllowed(p.id));if(!project)return;
     const items=(db.images||[]).filter(x=>x.project===projectId);
     openModal('<div class="stack"><h2>'+esc(project.name||'프로젝트')+' · 이미지 자료</h2><div class="snsQuoteDocList">'+items.map(x=>'<button type="button" class="snsQuoteDoc" data-sns-source-item="'+esc(x.id)+'">'+esc(x.title||'제목 없는 이미지')+' <span class="meta">('+imageFileIds(x).length+'장)</span></button>').join('')+'</div><div class="right"><button onclick="openSnsProjectImages()">뒤로</button></div></div>');
     document.querySelectorAll('[data-sns-source-item]').forEach(el=>el.onclick=()=>openSnsSourceImageItem(projectId,el.dataset.snsSourceItem));
   };
   window.openSnsSourceImageItem=async function(projectId,itemId){
-    const item=(db.images||[]).find(x=>x.id===itemId&&x.project===projectId&&projectId!==currentProjectId);if(!item)return;
+    const item=(db.images||[]).find(x=>x.id===itemId&&x.project===projectId&&studioSnsSourceAllowed(projectId));if(!item)return;
     const ids=imageFileIds(item),tiles=[];
     for(const id of ids){try{const data=await getFile(id);if(data)tiles.push({id,data})}catch(_){}}
     openModal('<div class="stack"><h2>'+esc(item.title||'이미지 선택')+'</h2><div class="snsSourceImageGrid">'+(tiles.length?tiles.map((x,i)=>'<button type="button" data-sns-source-index="'+i+'" aria-label="이미지 '+(i+1)+' 선택"><img src="'+x.data+'" alt="이미지 '+(i+1)+'"></button>').join(''):'<div class="empty">불러올 이미지가 없습니다.</div>')+'</div><div class="meta">사진을 선택하면 SNS 타래에 한 장씩 추가됩니다. (최대 4장)</div><div class="right"><button onclick="openSnsSourceProject(\''+esc(projectId)+'\')">뒤로</button><button onclick="closeModal();renderSnsProject()">선택 완료</button></div></div>');
@@ -13139,6 +13250,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     if(existingComposer){pendingDraft=existingComposer.value;storeSnsDraft()}
     else pendingDraft=readSnsDraft(currentProjectId,currentThread.id);
     host.innerHTML=`<div class="snsProjectShell"><div class="snsTopArea"><h2 style="margin:0 0 4px">${isSseol()?'썰':'SNS 기록'}</h2><div class="meta">타래를 나눠 기록하고, 글에서 다른 타래로 자유롭게 이동할 수 있습니다.</div></div><div class="snsThreadBar"><select id="snsThreadSelect" onchange="switchSnsThread(this.value)">${threads.map(t=>`<option value="${t.id}" ${t.id===currentThread.id?'selected':''}>${esc(t.name||'이름 없는 타래')}</option>`).join('')}</select><button type="button" onclick="openNewSnsThread()">＋ 새 타래</button></div><div class="snsTimeline">${posts.length?posts.map(snsPostHtml).join(''):'<div class="empty">이 타래에는 아직 기록이 없습니다. 아래에서 첫 기록을 남겨보세요.</div>'}</div><div class="snsComposer"><textarea id="snsComposerText" placeholder="기록을 남겨보세요...">${esc(pendingDraft)}</textarea>${pendingQuote?quoteHtml(pendingQuote,true):''}${pendingThreadLink?threadLinkHtml(pendingThreadLink,true):''}${snsPendingImageHtml()}<div class="snsComposerActions"><button type="button" class="snsQuoteBtn" onclick="openSnsQuotePicker()">＋ 자료 인용</button><button type="button" onclick="openSnsImagePicker()">▧ 이미지</button><button type="button" onclick="openSnsThreadLinkPicker()">↗ 타래 연결</button><button type="button" class="primary" onclick="saveSnsPost()">작성</button></div></div></div>`;
+    if(studioSnsTabActive())renderCreativeSnsLinks(host);
     try{syncAppSelect(document.getElementById('snsThreadSelect'))}catch(_){ }
     const nav=document.getElementById('studioBottomNav');host.querySelector('.snsProjectShell')?.style.setProperty('--studioNavClearance',(nav?.getBoundingClientRect().height||90)+'px');
     const ta=document.getElementById('snsComposerText');if(ta){ta.oninput=()=>{pendingDraft=ta.value;storeSnsDraft()};ta.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement?.id!=='snsComposerText'&&document.activeElement?.id!=='chatNovelText')setSnsKeyboardState(snsKeyboardIsOpen())},160)});ta.addEventListener('focus',()=>{setSnsKeyboardState(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{settleSnsComposerView();updateSnsJumpTopState()}))})}hydrateSnsImages(host);requestAnimationFrame(updateSnsJumpTopState)
@@ -13162,14 +13274,30 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   document.addEventListener('click',e=>{if(chatMode&&document.getElementById('chatNovelText')&&e.target.closest('[data-studio-nav], #studioBottomNav, .crumb button'))saveChatDraft()},true);
   const chatDraftCloseProject=window.closeProject;
   window.closeProject=function(){if(chatMode&&document.getElementById('chatNovelText'))saveChatDraft();return chatDraftCloseProject.apply(this,arguments)};
+  function resetCreativeSocialEditor(){
+    captureSnsDraft();
+    if(chatMode&&document.getElementById('chatNovelText'))saveChatDraft();
+    chatMode=false;chatRoomOpen=false;chatRoomId='';chatDraftProjectId='';chatDraft='';chatQuote=null;
+    currentSnsThreadId='';pendingDraft='';pendingQuote=null;pendingThreadLink=null;snsPendingImages=[];
+    document.getElementById('projectSseol').innerHTML='';
+    document.getElementById('projectSns').innerHTML='';
+    setSnsKeyboardState(false);
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('#projectView .subtabs [data-subtab],#studioHub [data-hub-open],#studioHub [data-hub],#studioWorkspaceBack,#studioBottomNav [data-studio-nav]');
+    if(!b)return;
+    const key=b.dataset.subtab||b.dataset.hubOpen;
+    const active=document.querySelector('#projectView .subtabs [data-subtab].active')?.dataset.subtab;
+    if((active==='sseol'||active==='sns')&&key!==active)resetCreativeSocialEditor();
+  },true);
   const chatRooms=()=>db.snsChatRooms.filter(r=>r.project===currentProjectId);
   const chatRoom=()=>chatRooms().find(r=>r.id===chatRoomId)||chatRooms()[0]||null;
   const chatCreativeTypes=['advanced','general','short','fanwork'];
-  const chatCharacters=r=>(db.characters||[]).filter(c=>c.project===r?.sourceProject);
+  const chatCharacters=r=>studioCanReferenceProject(r?.sourceProject)?(db.characters||[]).filter(c=>c.project===r?.sourceProject):[];
   const chatEsc=x=>esc(x==null?'':String(x));
   const chatQuoteKinds=['settings','characters','relations','stories','serials'];
   const chatKindLabel=k=>({settings:'설정',characters:'캐릭터',relations:'관계도',stories:'썰 / 장문',serials:'연재본'}[k]||k);
-  const chatQuoteName=q=>{const x=(db[q.kind]||[]).find(v=>v.id===q.id&&v.project===q.projectId);return x?(x.name||x.title||x.episode||'이름 없음'):'원본 없음'};
+  const chatQuoteName=q=>{if(!studioCanReferenceProject(q.projectId))return '잠긴 자료';const x=(db[q.kind]||[]).find(v=>v.id===q.id&&v.project===q.projectId);return x?(x.name||x.title||x.episode||'이름 없음'):'원본 없음'};
   const chatAvatar=c=>'<span class="chatAvatar"'+(c?.portraitId?' data-chat-portrait="'+chatEsc(c.portraitId)+'"':'')+'>♙</span>';
   async function chatHydrate(){for(const el of document.querySelectorAll('[data-chat-portrait]')){try{const img=(db.images||[]).find(x=>x.id===el.dataset.chatPortrait);const id=el.dataset.chatPortrait;const data=id?await getFile(id):'';if(data&&el.isConnected){el.textContent='';const node=document.createElement('img');node.src=data;node.alt='캐릭터 프로필';el.appendChild(node)}}catch(_){}}}
   const chatQuoteCard=q=>q?'<button type="button" class="chatQuoteCard" data-chat-preview-kind="'+chatEsc(q.kind)+'" data-chat-preview-id="'+chatEsc(q.id)+'">▤ '+chatEsc(chatKindLabel(q.kind))+' · '+chatEsc(chatQuoteName(q))+' ›</button>':'';
@@ -13288,9 +13416,9 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     }).join('');
   }
   function chatRender(){
-    const host=snsHost();if(!host||currentProjectType()!==SNS)return;
+    const host=snsHost();if(!host||!(isSseol()||currentProjectType()===SNS))return;
     const rooms=chatRooms(),r=chatRoomOpen?chatRoom():null;if(r){if(chatDraftProjectId!==currentProjectId||chatRoomId!==r.id){chatDraftProjectId=currentProjectId;chatRoomId=r.id;chatDraft=loadChatDraft(r.id)}else if(!document.getElementById('chatNovelText'))chatDraft=loadChatDraft(r.id);}
-    host.innerHTML='<div class="snsProjectShell chatNovelShell"><div class="chatModeSwitch"><button type="button" onclick="switchSnsChatMode(false)">SNS 기록</button><button type="button" class="primary">채팅소설 만들기</button></div>'+
+    host.innerHTML='<div class="snsProjectShell chatNovelShell"><div class="chatModeSwitch"><button type="button" onclick="switchSnsChatMode(false)">썰 기록</button><button type="button" class="primary">채팅소설 만들기</button></div>'+
       '<div class="snsTopArea"><div class="chatCaptureHeading"><h2 style="margin:0">채팅소설</h2><button type="button" onclick="captureSnsChatNovel()">📷 캡쳐하기</button></div><div class="meta">채팅방마다 하나의 창작 프로젝트를 연결합니다.</div></div>'+
       '<div class="snsThreadBar"><select id="chatRoomSelect" onchange="switchSnsChatRoom(this.value)">'+(rooms.length?rooms.map(x=>'<option value="'+chatEsc(x.id)+'" '+(x.id===r?.id?'selected':'')+'>'+chatEsc(x.name)+'</option>').join(''):'<option value="">채팅방 없음</option>')+'</select><button type="button" onclick="openNewSnsChatRoom()">＋ 새 채팅방</button></div>'+
       (r?'<div class="meta">연결 프로젝트: '+chatEsc(projectById(r.sourceProject)?.name||'삭제된 프로젝트')+'</div><div class="chatTimeline">'+chatMessagesHtml(r)+'</div>'+
@@ -13302,22 +13430,22 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   }
   const _originalSnsChatRender=window.renderSnsProject;
   window.renderSnsProject=function(){
-    if(currentProjectType()===SNS&&chatMode){chatRender();return;}
+    if((isSseol()||currentProjectType()===SNS)&&chatMode&&snsEditorActive()){chatRender();return;}
     _originalSnsChatRender.apply(this,arguments);
-    if(currentProjectType()!==SNS)return;
+    if(!(isSseol()||currentProjectType()===SNS)||!snsEditorActive())return;
     const shell=snsHost()?.querySelector('.snsProjectShell');
-    if(shell&&!shell.querySelector('.chatModeSwitch'))shell.insertAdjacentHTML('afterbegin','<div class="chatModeSwitch"><button type="button" class="primary">SNS 기록</button><button type="button" onclick="switchSnsChatMode(true)">채팅소설 만들기</button></div>');
+    if(shell&&!shell.querySelector('.chatModeSwitch'))shell.insertAdjacentHTML('afterbegin','<div class="chatModeSwitch"><button type="button" class="primary">썰 기록</button><button type="button" onclick="switchSnsChatMode(true)">채팅소설 만들기</button></div>');
   };
-  window.switchSnsChatMode=function(on){if(on===chatMode)return;if(chatMode)saveChatDraft();if(on){if(!Array.isArray(db.snsChatRooms))db.snsChatRooms=[];if(!Array.isArray(db.snsChatMessages))db.snsChatMessages=[];}chatMode=!!on;chatRoomOpen=false;if(chatMode)chatDraftProjectId=currentProjectId;chatQuote=null;chatDraft=chatMode?loadChatDraft(chatRoom()?.id):'';setSnsKeyboardState(false);if(chatMode)chatRender();else window.renderSnsProject()};
+  window.switchSnsChatMode=function(on){if(on&&!isSseol()&&currentProjectType()!==SNS)return;if(on===chatMode)return;if(on)captureSnsDraft();if(chatMode)saveChatDraft();if(on){if(!Array.isArray(db.snsChatRooms))db.snsChatRooms=[];if(!Array.isArray(db.snsChatMessages))db.snsChatMessages=[];}chatMode=!!on;chatRoomOpen=false;if(chatMode)chatDraftProjectId=currentProjectId;chatQuote=null;chatDraft=chatMode?loadChatDraft(chatRoom()?.id):'';setSnsKeyboardState(false);if(chatMode)chatRender();else window.renderSnsProject()};
   window.switchSnsChatRoom=function(id){if(!chatRooms().some(r=>r.id===id))return;saveChatDraft();chatRoomOpen=true;chatRoomId=id;chatDraftProjectId=currentProjectId;chatSide='left';chatDraft=loadChatDraft(id);chatQuote=null;chatRender()};
   window.openNewSnsChatRoom=function(){
-    const projects=(db.projects||[]).filter(p=>chatCreativeTypes.includes(p.projectType));
+    const projects=(db.projects||[]).filter(p=>chatCreativeTypes.includes(p.projectType)&&studioCanReferenceProject(p.id)).sort((a,b)=>Number(b.id===currentProjectId)-Number(a.id===currentProjectId));
     openModal('<div class="stack"><h2>새 채팅방</h2><input id="chatNewName" placeholder="채팅방 이름 (예: 1화)"><label>연결할 창작 프로젝트</label><select id="chatNewSource">'+projects.map(p=>'<option value="'+chatEsc(p.id)+'">'+chatEsc(p.name)+'</option>').join('')+'</select><div class="note">채팅방에 대화가 작성되면 연결 프로젝트는 변경할 수 없습니다.</div><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="createSnsChatRoom()">만들기</button></div></div>');
     try{syncAppSelect(document.getElementById('chatNewSource'))}catch(_){}
   };
   window.createSnsChatRoom=function(){
     const name=document.getElementById('chatNewName')?.value.trim(),sourceProject=document.getElementById('chatNewSource')?.value;
-    if(!name||!sourceProject||!(db.projects||[]).some(p=>p.id===sourceProject&&chatCreativeTypes.includes(p.projectType)))return alert('채팅방 이름과 창작 프로젝트를 선택해 주세요.');
+    if(!name||!sourceProject||!(db.projects||[]).some(p=>p.id===sourceProject&&chatCreativeTypes.includes(p.projectType)&&studioCanReferenceProject(p.id)))return alert('채팅방 이름과 창작 프로젝트를 선택해 주세요.');
     const r={id:uid(),project:currentProjectId,sourceProject,name,leftId:'',rightId:'',created:Date.now()};
     saveChatDraft();db.snsChatRooms.push(r);chatRoomOpen=true;chatRoomId=r.id;chatDraftProjectId=currentProjectId;chatDraft='';chatQuote=null;persist();closeModal();setTimeout(chatRender,210);
   };
@@ -13362,6 +13490,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const r=chatRoom();if(!r)return;
     chatDraft=document.getElementById('chatNovelText')?.value??chatDraft;
     const pr=projectById(r.sourceProject);
+    if(!studioCanReferenceProject(r.sourceProject))return alert('연결 프로젝트가 잠겨 있거나 비공개 상태입니다.');
     const sections=chatQuoteKinds.map(k=>{
       const docs=(db[k]||[]).filter(x=>x.project===r.sourceProject);
       return docs.length?'<details class="snsQuoteCategory"><summary>'+chatKindLabel(k)+' <span class="meta">'+docs.length+'개</span></summary><div class="snsQuoteCategoryBody"><div class="snsQuoteDocList">'+docs.map(x=>'<button type="button" class="snsQuoteDoc chatQuoteOption" data-quote-kind="'+chatEsc(k)+'" data-quote-id="'+chatEsc(x.id)+'"><b>'+chatEsc(x.name||x.title||x.episode||'이름 없음')+'</b></button>').join('')+'</div></div></details>':'';
@@ -13370,7 +13499,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     document.getElementById('modalCard').querySelectorAll('.chatQuoteOption').forEach(btn=>btn.addEventListener('click',()=>chooseSnsChatQuote(btn.dataset.quoteKind,btn.dataset.quoteId)));
   };
   window.chooseSnsChatQuote=function(kind,id){
-    const r=chatRoom();if(!r||!chatQuoteKinds.includes(kind)||!(db[kind]||[]).some(x=>String(x.id)===String(id)&&x.project===r.sourceProject)){alert('인용 자료를 찾을 수 없습니다.');return}
+    const r=chatRoom();if(!r||!studioCanReferenceProject(r.sourceProject)||!chatQuoteKinds.includes(kind)||!(db[kind]||[]).some(x=>String(x.id)===String(id)&&x.project===r.sourceProject)){alert('인용 자료를 찾을 수 없습니다.');return}
     chatQuote={kind,id,projectId:r.sourceProject};closeModal();setTimeout(()=>chatRefresh(true),230);
   };
   window.saveSnsChatMessage=function(){
@@ -13401,7 +13530,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
 
   window.saveSnsPost=async function(){
     const ta=document.getElementById('snsComposerText'),text=String(ta?.value||'').trim(),thread=ensureSocialThread(currentProjectId);if(!text&&!pendingQuote&&!pendingThreadLink&&!snsPendingImages.length)return alert('내용을 입력하거나 이미지/자료/타래를 연결해 주세요.');
-    const now=Date.now(),post={id:uid(),project:currentProjectId,threadId:thread?.id||'',text,quote:pendingQuote?{...pendingQuote}:null,threadLinkId:pendingThreadLink||'',liked:false,created:now,updated:now,images:[]};try{for(const image of snsPendingImages){const id=uid();await putFile(id,image.data);post.images.push(id)}}catch(e){return alert('이미지 저장에 실패했습니다.')}snsPendingImages=[];document.querySelector('.snsComposer .snsPendingImages')?.remove();db.socialPosts.push(post);if(thread)thread.updated=now;pendingQuote=null;pendingThreadLink=null;pendingDraft='';storeSnsDraft(currentProjectId,thread?.id||'','');persist();refreshSnsTimeline();if(ta){ta.value='';ta.focus({preventScroll:true});try{ta.setSelectionRange(0,0)}catch(_){}}document.querySelector('.snsComposer .snsQuotePending')?.remove();document.querySelector('.snsComposer .snsThreadLinkPending')?.remove();setSnsKeyboardState(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const fresh=document.getElementById('snsComposerText');fresh?.focus({preventScroll:true});try{fresh?.setSelectionRange(0,0)}catch(_){ }settleSnsComposerView();revealLatestSnsPost();setTimeout(()=>{ensureSnsComposerVisible(false);revealLatestSnsPost();updateSnsJumpTopState()},160)}));
+    const now=Date.now(),post={id:uid(),project:currentProjectId,scope:activeScope(),threadId:thread?.id||'',text,quote:pendingQuote?{...pendingQuote}:null,threadLinkId:pendingThreadLink||'',liked:false,created:now,updated:now,images:[]};try{for(const image of snsPendingImages){const id=uid();await putFile(id,image.data);post.images.push(id)}}catch(e){return alert('이미지 저장에 실패했습니다.')}snsPendingImages=[];document.querySelector('.snsComposer .snsPendingImages')?.remove();db.socialPosts.push(post);if(thread)thread.updated=now;pendingQuote=null;pendingThreadLink=null;pendingDraft='';storeSnsDraft(currentProjectId,thread?.id||'','');persist();refreshSnsTimeline();if(ta){ta.value='';ta.focus({preventScroll:true});try{ta.setSelectionRange(0,0)}catch(_){}}document.querySelector('.snsComposer .snsQuotePending')?.remove();document.querySelector('.snsComposer .snsThreadLinkPending')?.remove();setSnsKeyboardState(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const fresh=document.getElementById('snsComposerText');fresh?.focus({preventScroll:true});try{fresh?.setSelectionRange(0,0)}catch(_){ }settleSnsComposerView();revealLatestSnsPost();setTimeout(()=>{ensureSnsComposerVisible(false);revealLatestSnsPost();updateSnsJumpTopState()},160)}));
   };
   window.toggleSnsLike=function(id){const x=(db.socialPosts||[]).find(p=>p.id===id);if(!x)return;x.liked=!x.liked;x.updated=Date.now();persist();renderSnsProject()};
   window.copySnsPost=async function(id){const x=(db.socialPosts||[]).find(p=>p.id===id);if(!x)return;let text=x.text||'';if(x.quote){const q=quoteDoc(x.quote),pr=quoteProject(x.quote);if(q&&pr)text+=`${text?'\n\n':''}[인용] ${pr.name} · ${quoteKindLabel(x.quote.kind)} · ${quoteTitle(x.quote.kind,q)}`};if(x.threadLinkId){const t=threadById(x.threadLinkId);if(t)text+=`${text?'\n\n':''}[타래 이동] ${t.name}`};if(typeof copyPlainText==='function')return copyPlainText(text,'SNS 기록을 복사했습니다.');try{await navigator.clipboard.writeText(text);alert('SNS 기록을 복사했습니다.')}catch(_){alert('복사에 실패했습니다.')}};
@@ -13409,23 +13538,23 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   window.saveSnsPostEdit=function(id){const x=(db.socialPosts||[]).find(p=>p.id===id);if(!x)return;const text=v('snsEditText').trim();if(!text&&!x.quote&&!x.threadLinkId&&!snsImageIds(x).length)return alert('내용이 비어 있습니다.');x.text=text;x.updated=Date.now();persist();closeModal();renderSnsProject()};
   window.deleteSnsPost=function(id){const x=(db.socialPosts||[]).find(p=>p.id===id);if(!x||!confirm('이 SNS 기록을 삭제할까요?'))return;db.socialPosts=db.socialPosts.filter(p=>p.id!==id);persist();renderSnsProject()};
   const snsPreviousCollectBackupFileIds=window.collectBackupFileIds;
-  if(typeof snsPreviousCollectBackupFileIds==='function')window.collectBackupFileIds=function(){const ids=new Set(snsPreviousCollectBackupFileIds.apply(this,arguments));for(const p of(db.socialPosts||[]))for(const id of snsImageIds(p))ids.add(id);return [...ids]};
+  if(typeof snsPreviousCollectBackupFileIds==='function')window.collectBackupFileIds=function(){const ids=new Set(snsPreviousCollectBackupFileIds.apply(this,arguments));for(const p of[...(db.socialPosts||[]),...(db.trash||[]).flatMap(t=>t?.kind==='project'?(t.data?.items?.socialPosts||[]):[])])for(const id of snsImageIds(p))ids.add(id);return [...ids]};
   window.clearSnsPendingQuote=function(){pendingQuote=null;renderSnsProject()};
   window.clearSnsPendingThreadLink=function(){pendingThreadLink=null;renderSnsProject()};
-  window.switchSnsThread=function(id){if(!threadById(id))return;captureSnsDraft();currentSnsThreadId=id;pendingDraft=readSnsDraft(currentProjectId,id);pendingThreadLink=null;renderSnsProject();setTimeout(()=>snsHost()?.scrollIntoView({block:'start'}),0)};
+  window.switchSnsThread=function(id){if(!socialThreads().some(t=>t.id===id))return;captureSnsDraft();currentSnsThreadId=id;pendingDraft=readSnsDraft(currentProjectId,id);pendingThreadLink=null;renderSnsProject();setTimeout(()=>snsHost()?.scrollIntoView({block:'start'}),0)};
   window.openNewSnsThread=function(){pendingDraft=document.getElementById('snsComposerText')?.value||pendingDraft;openModal(`<div class="stack"><h2>새 타래</h2><input id="snsNewThreadName" placeholder="타래 이름"><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="createSnsThread()">만들기</button></div></div>`);setTimeout(()=>document.getElementById('snsNewThreadName')?.focus(),80)};
-  window.createSnsThread=function(){captureSnsDraft();const name=String(document.getElementById('snsNewThreadName')?.value||'').trim();if(!name)return alert('타래 이름을 입력해 주세요.');if(!Array.isArray(db.socialThreads))db.socialThreads=[];const t={id:uid(),project:currentProjectId,name,created:Date.now(),updated:Date.now()};db.socialThreads.push(t);currentSnsThreadId=t.id;pendingDraft=readSnsDraft(currentProjectId,t.id);persist();closeModal();setTimeout(renderSnsProject,210)};
+  window.createSnsThread=function(){captureSnsDraft();const name=String(document.getElementById('snsNewThreadName')?.value||'').trim();if(!name)return alert('타래 이름을 입력해 주세요.');if(!Array.isArray(db.socialThreads))db.socialThreads=[];const t={id:uid(),project:currentProjectId,scope:activeScope(),name,created:Date.now(),updated:Date.now()};db.socialThreads.push(t);currentSnsThreadId=t.id;pendingDraft=readSnsDraft(currentProjectId,t.id);persist();closeModal();setTimeout(renderSnsProject,210)};
   window.openSnsThreadLinkPicker=function(){pendingDraft=document.getElementById('snsComposerText')?.value||pendingDraft;const cur=ensureSocialThread(currentProjectId),list=socialThreads(currentProjectId).filter(t=>t.id!==cur?.id);openModal(`<div class="stack"><h2>다른 타래 연결</h2><div class="note">현재 글에서 이동할 타래를 선택합니다. 연결된 카드를 누르면 해당 타래로 이동합니다.</div>${list.length?`<div class="snsQuoteDocList">${list.map(t=>`<button type="button" class="snsQuoteDoc" onclick="chooseSnsThreadLink('${t.id}')"><b>↗ ${esc(t.name||'이름 없는 타래')}</b><div class="meta">${(db.socialPosts||[]).filter(p=>p.project===currentProjectId&&p.threadId===t.id).length}개 기록</div></button>`).join('')}</div>`:'<div class="empty">연결할 다른 타래가 없습니다. 먼저 새 타래를 만들어 주세요.</div>'}<div class="right"><button onclick="closeModal()">닫기</button></div></div>`)};
-  window.chooseSnsThreadLink=function(id){if(!threadById(id))return;pendingThreadLink=id;closeModal();setTimeout(renderSnsProject,210)};
+  window.chooseSnsThreadLink=function(id){if(!socialThreads().some(t=>t.id===id))return;pendingThreadLink=id;closeModal();setTimeout(renderSnsProject,210)};
 
   window.openSnsQuotePicker=function(){
     pendingDraft=document.getElementById('snsComposerText')?.value||pendingDraft;
-    const internalQuote=isSseol()||!!document.querySelector('#projectSseol .snsProjectShell');
-    const projects=internalQuote?[(db.projects||[]).find(p=>p.id===currentProjectId)].filter(Boolean):(db.projects||[]).filter(p=>p.id!==currentProjectId&&p.projectType!==SNS);
+    const internalQuote=!isCrossSns();
+    const projects=(db.projects||[]).filter(p=>studioSnsSourceAllowed(p.id)&&studioCreativeType(p.projectType));
     const groups=projects.map(p=>{const parts=[];for(const k of quoteKinds){const arr=(db[k]||[]).filter(x=>x.project===p.id);if(!arr.length)continue;parts.push(`<details class="selectExportSubgroup"><summary>${esc(quoteKindLabel(k))} <span class="meta">${arr.length}</span></summary><div class="snsQuoteDocList">${arr.map(x=>`<button type="button" class="snsQuoteDoc" onclick="chooseSnsQuote('${p.id}','${k}','${x.id}')"><b>${esc(quoteTitle(k,x))}</b>${quoteSnippet(k,x)?`<div class="meta">${esc(String(quoteSnippet(k,x)).slice(0,100))}</div>`:''}</button>`).join('')}</div></details>`)}return parts.length?`<section class="snsQuoteProjectGroup"><b>${esc(p.name)}</b>${parts.join('')}</section>`:''}).filter(Boolean).join('');
-    openModal(`<div class="stack"><h2>자료 인용</h2><div class="note">${isSseol()?'현재 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 인용할 수 있습니다.':'다른 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 선택할 수 있습니다.'}</div>${groups||'<div class="empty">인용할 수 있는 자료가 없습니다.</div>'}<div class="right"><button onclick="closeModal()">닫기</button></div></div>`);
+    openModal(`<div class="stack"><h2>자료 인용</h2><div class="note">${isSseol()?'현재 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 인용할 수 있습니다.':'현재 프로젝트와 연결된 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 인용할 수 있습니다.'}</div>${groups||'<div class="empty">인용할 수 있는 자료가 없습니다.</div>'}<div class="right"><button onclick="closeModal()">닫기</button></div></div>`);
   };
-  window.chooseSnsQuote=function(projectId,kind,id){if((isSseol()||!!document.querySelector('#projectSseol .snsProjectShell'))&&projectId!==currentProjectId)return;const found=(db[kind]||[]).some(x=>x.id===id&&x.project===projectId);if(!found)return;pendingQuote={projectId,kind,id};closeModal();setTimeout(renderSnsProject,210)};
+  window.chooseSnsQuote=function(projectId,kind,id){if(!studioSnsSourceAllowed(projectId))return;const found=(db[kind]||[]).some(x=>x.id===id&&x.project===projectId);if(!found)return;pendingQuote={projectId,kind,id};closeModal();setTimeout(renderSnsProject,210)};
   window.openSnsQuote=function(kind,id){const x=(db[kind]||[]).find(v=>v.id===id);if(!x)return alert('인용 원본을 찾을 수 없습니다.');const pr=projectById(x.project),title=quoteTitle(kind,x);let body='';try{body=typeof itemText==='function'?itemText(kind,x):quoteSnippet(kind,x)}catch(_){body=quoteSnippet(kind,x)}body=String(body||'').trim();openModal(`<div class="stack"><div class="detailHead"><div><div class="detailTitle">${esc(title)}</div><div class="detailMeta">${esc(pr?.name||'프로젝트 없음')} · ${esc(quoteKindLabel(kind))}</div></div></div><div class="detailSection"><div class="detailLabel">인용 원본</div><div class="detailBody">${esc(body||'내용 없음').replace(/\n/g,'<br>')}</div></div><div class="right"><button onclick="closeModal()">닫기</button><button type="button" class="primary" onclick="goToSnsQuoteSource('${kind}','${id}')">해당 항목으로 이동</button></div></div>`)};
   window.goToSnsQuoteSource=async function(kind,id){
     const x=(db[kind]||[]).find(v=>v.id===id);
@@ -13461,11 +13590,11 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
 
   const _trashProject=window.trashProject;
   window.trashProject=function(pid){
-    const posts=(db.socialPosts||[]).filter(x=>x.project===pid),threads=(db.socialThreads||[]).filter(x=>x.project===pid);const r=_trashProject.apply(this,arguments);const t=(db.trash||[]).find(x=>x.kind==='project'&&x.data?.project?.id===pid);if(t&&(posts.length||threads.length)){t.data.items=t.data.items||{};if(posts.length)t.data.items.socialPosts=posts;if(threads.length)t.data.items.socialThreads=threads;db.socialPosts=db.socialPosts.filter(x=>x.project!==pid);db.socialThreads=db.socialThreads.filter(x=>x.project!==pid);persist()}return r;
+    const keys=['socialPosts','socialThreads','snsChatRooms','snsChatMessages'],items={};for(const k of keys)items[k]=(db[k]||[]).filter(x=>x.project===pid);const r=_trashProject.apply(this,arguments);const t=(db.trash||[]).find(x=>x.kind==='project'&&x.data?.project?.id===pid);if(t&&!(db.projects||[]).some(p=>p.id===pid)){t.data.items=t.data.items||{};for(const k of keys)if(items[k].length){t.data.items[k]=items[k];db[k]=(db[k]||[]).filter(x=>x.project!==pid)}persist()}return r;
   };
 
   const _restoreTrash=window.restoreTrash;
-  window.restoreTrash=function(id){const t=(db.trash||[]).find(x=>x.id===id);if(t?.kind==='project'){if(Array.isArray(t.data?.items?.socialPosts)&&!Array.isArray(db.socialPosts))db.socialPosts=[];if(Array.isArray(t.data?.items?.socialThreads)&&!Array.isArray(db.socialThreads))db.socialThreads=[]}return _restoreTrash.apply(this,arguments)};
+  window.restoreTrash=function(id){const t=(db.trash||[]).find(x=>x.id===id);if(t?.kind==='project'){studioUnifyCreativeData(db);for(const k of ['socialPosts','socialThreads','snsChatRooms','snsChatMessages'])if(!Array.isArray(db[k]))db[k]=[]}return _restoreTrash.apply(this,arguments)};
 })();
 </script>
 
@@ -13490,7 +13619,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
 (function(){
   const TYPE_ORDER=['advanced','general','short','fanwork','sns','diary','ledger','memo'];
   const TYPE_NOTE={
-    advanced:'음악과 짧은 동영상까지 포함해 가장 폭넓게 사용하는 창작 프로젝트입니다.',
+    advanced:'세계관, 캐릭터, 설정, 이야기 등을 자유롭게 구성하는 창작 공간입니다.',
     general:'기본 창작용 프로젝트입니다. 음악·동영상을 제외한 주요 기능을 사용할 수 있습니다.',
     short:'단편 작업용 간소화 프로젝트입니다. 관계도와 타임라인을 숨기고 핵심 기능만 보여줍니다.',
     fanwork:'원작 정보를 함께 관리하는 2차 창작 전용 프로젝트입니다.',
@@ -13551,7 +13680,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   };
 
   function typeLabel(value){
-    return ({advanced:'고급 프로젝트',general:'일반 프로젝트',short:'단편 프로젝트',fanwork:'2차 창작 프로젝트',sns:'SNS 프로젝트',diary:'일기장',ledger:'가계부',memo:'메모장'})[value] || value;
+    return ({advanced:'작품',general:'작품',short:'작품',fanwork:'2차 창작',sns:'SNS 프로젝트',diary:'일기장',ledger:'가계부',memo:'메모장'})[value] || value;
   }
 
   window.openSnsQuotePicker=function(){
@@ -13565,8 +13694,8 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
       if(k==='relations') return x.note||x.desc||x.memo||'';
       return x.body||x.note||x.desc||x.summary||'';
     };
-    const internalQuote=['advanced','general','short','fanwork'].includes(projectById(currentProjectId)?.projectType);
-    const projects=(db.projects||[]).filter(p=>internalQuote?p.id===currentProjectId:(p.id!==currentProjectId&&p.projectType!==SNS));
+    const internalQuote=!studioSnsTabActive()&&currentProjectType()!==SNS;
+    const projects=(db.projects||[]).filter(p=>studioCreativeType(p.projectType)&&studioSnsSourceAllowed(p.id));
     const groups=projects.map(p=>{
       const cats=[];
       let total=0;
@@ -13579,7 +13708,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
       if(!cats.length) return '';
       return `<section class="snsQuoteProjectGroup"><div class="snsQuoteProjectHeader"><div class="snsQuoteProjectTitle">${esc(p.name)}</div><div class="snsQuoteProjectMeta">${esc(typeLabel(p.projectType))} · ${total}개 자료</div></div>${cats.join('')}</section>`;
     }).filter(Boolean).join('');
-    openModal(`<div class="stack"><h2>자료 인용</h2><div class="note">${internalQuote?'현재 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 인용할 수 있습니다.':'다른 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 선택할 수 있습니다.'}</div>${groups||'<div class="empty">인용할 수 있는 자료가 없습니다.</div>'}<div class="right"><button onclick="closeModal()">닫기</button></div></div>`);
+    openModal(`<div class="stack"><h2>자료 인용</h2><div class="note">${internalQuote?'현재 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 인용할 수 있습니다.':'현재 프로젝트와 연결된 프로젝트의 설정 · 캐릭터 · 관계도 · 장문 · 연재본을 인용할 수 있습니다.'}</div>${groups||'<div class="empty">인용할 수 있는 자료가 없습니다.</div>'}<div class="right"><button onclick="closeModal()">닫기</button></div></div>`);
   };
 
   function isSnsProjectOpen(){
@@ -15016,7 +15145,7 @@ body.bulkSelecting .subsec:not(.hidden){
     const pid=(selector&&selector.value)||currentProjectId||'';
     const p=(db.projects||[]).find(x=>String(x.id)===String(pid));
     if(!p){fullPdfBusy=false;return alert('내보낼 프로젝트를 찾을 수 없습니다. 프로젝트를 선택해 주세요.');}
-    const defs=[['settings','설정'],['relations','관계도'],['characters','캐릭터'],['stories','장문'],['sseol','썰'],['serials','연재본'],['timeline','타임라인'],['images','이미지']];
+    const defs=[['settings','설정'],['relations','관계도'],['characters','캐릭터'],['stories','장문'],['sseol','썰'],['sns','SNS'],['chatnovel','채팅 소설'],['serials','연재본'],['timeline','타임라인'],['images','이미지']];
     let count=0;const sections=[];
     try{
       if(typeof SNS!=='undefined'&&p.projectType===SNS){
@@ -15025,13 +15154,13 @@ body.bulkSelecting .subsec:not(.hidden){
         sections.push(sns);count=1;
       }else{
         for(const [kind,label] of defs){
-          if(kind==='sseol'){
-            const threads=(db.socialThreads||[]).filter(t=>String(t.project)===String(pid)).sort((a,b)=>(a.created||0)-(b.created||0));
+          if(['sseol','sns','chatnovel'].includes(kind)){
+            const threads=(kind==='chatnovel'?(db.snsChatRooms||[]).filter(t=>String(t.project)===String(pid)):(db.socialThreads||[]).filter(t=>String(t.project)===String(pid)&&studioSocialScope(t)===kind)).sort((a,b)=>(a.created||0)-(b.created||0));
             if(threads.length){
               if(typeof window.studioSseolThreadPdf!=='function')throw Error('썰 PDF 변환기를 찾을 수 없습니다.');
               const entries=[];
-              for(const t of threads){entries.push(await window.studioSseolThreadPdf(t,pid));count++;}
-              sections.push('<div class="fullPdfGroup fullSseolGroup"><h2 class="fullPdfCategory">썰</h2>'+entries.join('')+'</div>');
+              for(const t of threads){entries.push(await (kind==='chatnovel'?window.studioChatRoomPdf(t,pid):window.studioSseolThreadPdf(t,pid)));count++;}
+              sections.push('<div class="fullPdfGroup fullSseolGroup"><h2 class="fullPdfCategory">'+esc(label)+'</h2>'+entries.join('')+'</div>');
             }
             continue;
           }
@@ -15893,13 +16022,11 @@ body.snsKeyboardActive #projectSseol .snsProjectShell{padding-bottom:24px}
 (function(){
  const supported=new Set(['advanced','general','short','fanwork']);
  const baseVisible=projectTypeVisibleTabs;
- projectTypeVisibleTabs=function(type){const tabs=baseVisible(type);return supported.has(type)&&tabs.includes('stories')?[...tabs.slice(0,tabs.indexOf('stories')),'sseol',...tabs.slice(tabs.indexOf('stories'))]:tabs};
- const tab=document.querySelector('#projectView .subtabs [data-subtab="sseol"]');
- if(tab)tab.addEventListener('click',()=>{if(supported.has(currentProjectType()))window.renderSnsProject?.()});
+ projectTypeVisibleTabs=function(type){const tabs=baseVisible(type);return supported.has(type)?[...new Set([...tabs,'sseol','sns'])]:tabs};
+ for(const key of ['sseol','sns'])document.querySelector('#projectView .subtabs [data-subtab="'+key+'"]')?.addEventListener('click',()=>{if(supported.has(currentProjectType()))window.renderSnsProject?.()});
  const baseOpen=window.openProject;
  window.openProject=async function(...args){const result=await baseOpen.apply(this,args);if(currentProjectId===args[0]&&supported.has(currentProjectType())){
-   const button=document.querySelector('#projectView .subtabs [data-subtab="sseol"]');
-   button?.classList.remove('hidden');
+   for(const key of ['sseol','sns'])document.querySelector('#projectView .subtabs [data-subtab="'+key+'"]')?.classList.remove('hidden');
  }
  return result};
 })();
@@ -16623,8 +16750,8 @@ body.studioProjectMusicContext #music .musicPage{background:transparent!importan
 </style>
 <script>
 (function(){
-const creative=['advanced','general','short','fanwork'];
-const labels=['고급','일반','단편','2차 창작'];
+const creative=['advanced','fanwork'];
+const labels=['작품','2차 창작'];
 const prior=window.newProject;
 window.newProject=async function(p){
  const obj=typeof p==='string'?decodeObj(p):p;
@@ -16634,7 +16761,7 @@ window.newProject=async function(p){
  card.querySelector('#pname').closest('.stack')?.classList.add('projectCreateCompact');
  const existing=obj?.id&&(db.projects||[]).some(x=>x.id===obj.id);
  const sel=card.querySelector('#ptype');
- if(sel){const removed=[...sel.options].filter(o=>['memo','diary','ledger','blog'].includes(o.value));removed.forEach(o=>o.remove());if(removed.length)syncAppSelect(sel);}
+ if(sel){const selected=sel.value;[...sel.options].filter(o=>!creative.includes(o.value)).forEach(o=>o.remove());if(!sel.querySelector('option[value="advanced"]'))sel.add(new Option('작품','advanced'),0);for(const o of sel.options)o.textContent=o.value==='advanced'?'작품':'2차 창작';sel.value=selected==='fanwork'?'fanwork':'advanced';sel.dataset.selected=sel.value;sel.dispatchEvent(new Event('change',{bubbles:true}));syncAppSelect(sel);}
  if(sel&&!existing){
    const group=document.createElement('select');
    group.id='projectCreateTypeGroup';
@@ -16642,7 +16769,7 @@ window.newProject=async function(p){
    [...sel.options].filter(o=>!creative.includes(o.value)).forEach(o=>group.add(new Option(o.textContent,o.value)));
    const choices=document.createElement('div');choices.className='projectCreateTypeChoices';
    creative.forEach((key,i)=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.value=key;l.append(c,document.createTextNode(labels[i]));choices.append(l);c.onchange=()=>{if(!c.checked){c.checked=true;return}sel.value=key;refresh();};});
-   const checks=[...choices.querySelectorAll('input')];let last=creative.includes(sel.value)?sel.value:'general';
+   const checks=[...choices.querySelectorAll('input')];let last=creative.includes(sel.value)?sel.value:'advanced';
    group.value=creative.includes(sel.value)?'creative':sel.value;
    function refresh(){const isCreative=group.value==='creative';choices.classList.toggle('hidden',!isCreative);if(isCreative){if(creative.includes(sel.value))last=sel.value;sel.value=last;}else sel.value=group.value;checks.forEach(c=>c.checked=c.value===sel.value);sel.dispatchEvent(new Event('change',{bubbles:true}));syncAppSelect(group);}
    sel.before(group);syncAppSelect(group);group.nextElementSibling.after(choices);
