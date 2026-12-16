@@ -1818,7 +1818,7 @@ openFontPicker=function(){const cur=localStorage.getItem(APP_FONT_KEY)||'system'
 
 // 캐릭터 삭제 잠금: 수정은 허용하고 삭제만 차단합니다.
 const __newCharacterFix20=newCharacter;
-newCharacter=async function(x){const obj=typeof x==='string'?decodeObj(x):(x||{});await __newCharacterFix20(x);const card=document.getElementById('modalCard');if(!card)return;const fav=document.getElementById('xfav');if(fav&&!document.getElementById('cDeleteLock')){const row=fav.closest('label')||fav.parentElement;const label=document.createElement('label');label.className='checkRow';label.innerHTML=`<input id="cDeleteLock" type="checkbox" ${obj.deleteLocked?'checked':''}> 잠금 (삭제 방지)`;row?.insertAdjacentElement('afterend',label)}if(obj.deleteLocked){for(const b of card.querySelectorAll('button.danger'))if(b.textContent.trim()==='삭제'){b.disabled=true;b.title='잠금을 해제해야 삭제할 수 있습니다.'}}};
+newCharacter=async function(x){const obj=typeof x==='string'?decodeObj(x):(x||{});await __newCharacterFix20(x);const card=document.getElementById('modalCard');if(!card)return;const fav=document.getElementById('xfav');if(fav&&!document.getElementById('cDeleteLock')){const row=fav.closest('label')||fav.parentElement;const label=document.createElement('label');label.className='checkRow';label.innerHTML=`<input id="cDeleteLock" type="checkbox" ${obj.deleteLocked?'checked':''}> 잠금 (삭제 방지)`;if(row){const flags=document.createElement('div');flags.className='studioCharacterFlags';row.before(flags);flags.append(row,label)}}if(obj.deleteLocked){for(const b of card.querySelectorAll('button.danger'))if(b.textContent.trim()==='삭제'){b.disabled=true;b.title='잠금을 해제해야 삭제할 수 있습니다.'}}};
 const __saveCharacterFix20=saveCharacter;
 saveCharacter=function(id){const locked=!!document.getElementById('cDeleteLock')?.checked;const r=__saveCharacterFix20(id);const d=(db.characters||[]).find(x=>x.id===id);if(d){d.deleteLocked=locked;persist();renderCharacters()}return r};
 const __trashItemFix20=trashItem;
@@ -13398,7 +13398,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   const chatRooms=()=>db.snsChatRooms.filter(r=>r.project===currentProjectId);
   const chatRoom=()=>chatRooms().find(r=>r.id===chatRoomId)||chatRooms()[0]||null;
   const chatCreativeTypes=['advanced','general','short','fanwork'];
-  const chatCharacters=r=>studioCanReferenceProject(r?.sourceProject)?(db.characters||[]).filter(c=>c.project===r?.sourceProject):[];
+  const chatCharacters=r=>r?.project===currentProjectId?(db.characters||[]).filter(c=>c.project===currentProjectId):[];
   const chatEsc=x=>esc(x==null?'':String(x));
   const chatQuoteKinds=['settings','characters','relations','stories','serials'];
   const chatKindLabel=k=>({settings:'설정',characters:'캐릭터',relations:'관계도',stories:'썰 / 장문',serials:'연재본'}[k]||k);
@@ -13524,11 +13524,11 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const host=snsHost();if(!host||!(isSseol()||currentProjectType()===SNS))return;
     const rooms=chatRooms(),r=chatRoomOpen?chatRoom():null;if(r){if(chatDraftProjectId!==currentProjectId||chatRoomId!==r.id){chatDraftProjectId=currentProjectId;chatRoomId=r.id;chatDraft=loadChatDraft(r.id)}else if(!document.getElementById('chatNovelText'))chatDraft=loadChatDraft(r.id);}
     host.innerHTML='<div class="snsProjectShell chatNovelShell"><div class="chatModeSwitch"><button type="button" onclick="switchSnsChatMode(false)">썰 기록</button><button type="button" class="primary">채팅소설 만들기</button></div>'+
-      '<div class="snsTopArea"><div class="chatCaptureHeading"><h2 style="margin:0">채팅소설</h2><button type="button" onclick="captureSnsChatNovel()">📷 캡쳐하기</button></div><div class="meta">채팅방마다 하나의 창작 프로젝트를 연결합니다.</div></div>'+
+      '<div class="snsTopArea"><div class="chatCaptureHeading"><h2 style="margin:0">채팅소설</h2><button type="button" onclick="captureSnsChatNovel()">📷 캡쳐하기</button></div><div class="meta">현재 프로젝트의 등장인물로 채팅소설을 작성합니다.</div></div>'+
       '<div class="snsThreadBar"><select id="chatRoomSelect" onchange="switchSnsChatRoom(this.value)">'+(rooms.length?rooms.map(x=>'<option value="'+chatEsc(x.id)+'" '+(x.id===r?.id?'selected':'')+'>'+chatEsc(x.name)+'</option>').join(''):'<option value="">채팅방 없음</option>')+'</select><button type="button" onclick="openNewSnsChatRoom()">＋ 새 채팅방</button></div>'+
-      (r?'<div class="meta">연결 프로젝트: '+chatEsc(projectById(r.sourceProject)?.name||'삭제된 프로젝트')+'</div><div class="chatTimeline">'+chatMessagesHtml(r)+'</div>'+
+      (r?'<div class="chatTimeline">'+chatMessagesHtml(r)+'</div>'+
       '<div class="snsComposer chatComposer"><div class="chatSideButtons"><button type="button" onclick="chooseSnsChatSide(\'left\')">'+chatEsc(chatCharacters(r).find(c=>c.id===r.leftId)?.name||'왼쪽 캐릭터')+'</button><button type="button" onclick="openSnsChatQuotePicker()">인용</button><button type="button" onclick="chooseSnsChatSide(\'narration\')">설명문</button><button type="button" onclick="chooseSnsChatSide(\'right\')">'+chatEsc(chatCharacters(r).find(c=>c.id===r.rightId)?.name||'오른쪽 캐릭터')+'</button></div>'+
-      '<div class="meta" id="chatSelectedSide">'+chatEsc(chatSide==='narration'?'설명문':chatSide==='left'?(chatCharacters(r).find(c=>c.id===r.leftId)?.name||'왼쪽 캐릭터'):(chatCharacters(r).find(c=>c.id===r.rightId)?.name||'오른쪽 캐릭터'))+'</div><textarea id="chatNovelText" placeholder="대사 또는 설명문 작성...">'+chatEsc(chatDraft)+'</textarea><div id="chatQuotePending">'+chatQuoteCard(chatQuote)+'</div><button type="button" class="primary chatSubmit" onclick="saveSnsChatMessage()">작성</button></div>' :rooms.length?'<div class="chatRoomList">'+rooms.map(room=>'<button type="button" class="chatRoomListItem" onclick="switchSnsChatRoom(\''+chatEsc(room.id)+'\')"><strong>'+chatEsc(room.name)+'</strong><span>연결 프로젝트: '+chatEsc(projectById(room.sourceProject)?.name||'삭제된 프로젝트')+'</span></button>').join('')+'</div>':'<div class="empty">새 채팅방을 만들어 창작 프로젝트를 연결해 주세요.</div>')+'</div>';
+      '<div class="meta" id="chatSelectedSide">'+chatEsc(chatSide==='narration'?'설명문':chatSide==='left'?(chatCharacters(r).find(c=>c.id===r.leftId)?.name||'왼쪽 캐릭터'):(chatCharacters(r).find(c=>c.id===r.rightId)?.name||'오른쪽 캐릭터'))+'</div><textarea id="chatNovelText" placeholder="대사 또는 설명문 작성...">'+chatEsc(chatDraft)+'</textarea><div id="chatQuotePending">'+chatQuoteCard(chatQuote)+'</div><button type="button" class="primary chatSubmit" onclick="saveSnsChatMessage()">작성</button></div>' :rooms.length?'<div class="chatRoomList">'+rooms.map(room=>'<button type="button" class="chatRoomListItem" onclick="switchSnsChatRoom(\''+chatEsc(room.id)+'\')"><strong>'+chatEsc(room.name)+'</strong></button>').join('')+'</div>':'<div class="empty">새 채팅방을 만들어 채팅소설을 작성해 주세요.</div>')+'</div>';
     const sel=document.getElementById('chatRoomSelect');try{if(sel)syncAppSelect(sel)}catch(_){}
     const ta=document.getElementById('chatNovelText');if(ta){ta.oninput=()=>{chatDraft=ta.value;saveChatDraft()};ta.addEventListener('focus',()=>{setSnsKeyboardState(true);requestAnimationFrame(chatEnsureVisible);setTimeout(chatEnsureVisible,200)});ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.id!=='snsComposerText'&&document.activeElement?.id!=='chatNovelText')setSnsKeyboardState(snsKeyboardIsOpen())},180))}
     chatHydrate();chatBindQuotePreviews();chatBindLongPress();
@@ -13544,13 +13544,12 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   window.switchSnsChatMode=function(on){if(on&&!isSseol()&&currentProjectType()!==SNS)return;if(on===chatMode)return;if(on)captureSnsDraft();if(chatMode)saveChatDraft();if(on){if(!Array.isArray(db.snsChatRooms))db.snsChatRooms=[];if(!Array.isArray(db.snsChatMessages))db.snsChatMessages=[];}chatMode=!!on;chatRoomOpen=false;if(chatMode)chatDraftProjectId=currentProjectId;chatQuote=null;chatDraft=chatMode?loadChatDraft(chatRoom()?.id):'';setSnsKeyboardState(false);if(chatMode)chatRender();else window.renderSnsProject()};
   window.switchSnsChatRoom=function(id){if(!chatRooms().some(r=>r.id===id))return;saveChatDraft();chatRoomOpen=true;chatRoomId=id;chatDraftProjectId=currentProjectId;chatSide='left';chatDraft=loadChatDraft(id);chatQuote=null;chatRender()};
   window.openNewSnsChatRoom=function(){
-    const projects=(db.projects||[]).filter(p=>chatCreativeTypes.includes(p.projectType)&&studioCanReferenceProject(p.id)).sort((a,b)=>Number(b.id===currentProjectId)-Number(a.id===currentProjectId));
-    openModal('<div class="stack"><h2>새 채팅방</h2><input id="chatNewName" placeholder="채팅방 이름 (예: 1화)"><label>연결할 창작 프로젝트</label><select id="chatNewSource">'+projects.map(p=>'<option value="'+chatEsc(p.id)+'">'+chatEsc(p.name)+'</option>').join('')+'</select><div class="note">채팅방에 대화가 작성되면 연결 프로젝트는 변경할 수 없습니다.</div><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="createSnsChatRoom()">만들기</button></div></div>');
-    try{syncAppSelect(document.getElementById('chatNewSource'))}catch(_){}
+    const p=projectById(currentProjectId);if(!p||!chatCreativeTypes.includes(p.projectType))return;
+    openModal('<div class="stack"><h2>새 채팅방</h2><input id="chatNewName" placeholder="채팅방 이름 (예: 1화)"><div class="right"><button onclick="closeModal()">취소</button><button class="primary" onclick="createSnsChatRoom()">만들기</button></div></div>');
   };
   window.createSnsChatRoom=function(){
-    const name=document.getElementById('chatNewName')?.value.trim(),sourceProject=document.getElementById('chatNewSource')?.value;
-    if(!name||!sourceProject||!(db.projects||[]).some(p=>p.id===sourceProject&&chatCreativeTypes.includes(p.projectType)&&studioCanReferenceProject(p.id)))return alert('채팅방 이름과 창작 프로젝트를 선택해 주세요.');
+    const name=document.getElementById('chatNewName')?.value.trim(),sourceProject=currentProjectId;
+    if(!name||!chatCreativeTypes.includes(projectById(sourceProject)?.projectType))return alert('채팅방 이름을 입력해 주세요.');
     const r={id:uid(),project:currentProjectId,sourceProject,name,leftId:'',rightId:'',created:Date.now()};
     saveChatDraft();db.snsChatRooms.push(r);chatRoomOpen=true;chatRoomId=r.id;chatDraftProjectId=currentProjectId;chatDraft='';chatQuote=null;persist();closeModal();setTimeout(chatRender,210);
   };
@@ -13578,7 +13577,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const r=chatRoom();if(!r)return;
     chatDraft=document.getElementById('chatNovelText')?.value??chatDraft;
     if(side==='narration'){chatSide=side;chatRefresh(true);return}
-    const chars=chatCharacters(r),groups=(db.characterGroups||[]).filter(g=>g.project===r.sourceProject);
+    const chars=chatCharacters(r),groups=(db.characterGroups||[]).filter(g=>g.project===currentProjectId);
     const names=[...new Set([...groups.map(g=>g.name),...chars.map(c=>c.group||'').filter(Boolean)])];
     const selected=chars.filter(c=>c.id===r[side+'Id']);
     const quickPick=selected.length?'<div class="chatQuickCharacter"><div class="meta">현재 선택한 캐릭터</div>'+selected.map(c=>'<button type="button" class="snsQuoteDoc chatCharacterOption" data-character-id="'+chatEsc(c.id)+'">'+chatEsc(c.name||'이름 없음')+'</button>').join('')+'</div>':'';
@@ -13594,18 +13593,18 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   window.openSnsChatQuotePicker=function(){
     const r=chatRoom();if(!r)return;
     chatDraft=document.getElementById('chatNovelText')?.value??chatDraft;
-    const pr=projectById(r.sourceProject);
-    if(!studioCanReferenceProject(r.sourceProject))return alert('연결 프로젝트가 잠겨 있거나 비공개 상태입니다.');
+    const pr=projectById(currentProjectId);
+    if(r.project!==currentProjectId)return;
     const sections=chatQuoteKinds.map(k=>{
-      const docs=(db[k]||[]).filter(x=>x.project===r.sourceProject);
+      const docs=(db[k]||[]).filter(x=>x.project===currentProjectId);
       return docs.length?'<details class="snsQuoteCategory"><summary>'+chatKindLabel(k)+' <span class="meta">'+docs.length+'개</span></summary><div class="snsQuoteCategoryBody"><div class="snsQuoteDocList">'+docs.map(x=>'<button type="button" class="snsQuoteDoc chatQuoteOption" data-quote-kind="'+chatEsc(k)+'" data-quote-id="'+chatEsc(x.id)+'"><b>'+chatEsc(x.name||x.title||x.episode||'이름 없음')+'</b></button>').join('')+'</div></div></details>':'';
     }).join('');
-    openModal('<div class="stack"><h2>자료 인용</h2><div class="note">연결된 창작 프로젝트의 자료를 선택할 수 있습니다.</div><div class="snsQuoteProjectGroup"><div class="snsQuoteProjectHeader"><div class="snsQuoteProjectTitle">'+chatEsc(pr?.name||'연결 프로젝트')+'</div></div>'+ (sections||'<div class="empty">인용할 자료가 없습니다.</div>')+'</div><div class="right"><button onclick="closeModal()">닫기</button></div></div>');
+    openModal('<div class="stack"><h2>자료 인용</h2><div class="note">현재 창작 프로젝트의 자료를 선택할 수 있습니다.</div><div class="snsQuoteProjectGroup"><div class="snsQuoteProjectHeader"><div class="snsQuoteProjectTitle">'+chatEsc(pr?.name||'현재 프로젝트')+'</div></div>'+ (sections||'<div class="empty">인용할 자료가 없습니다.</div>')+'</div><div class="right"><button onclick="closeModal()">닫기</button></div></div>');
     document.getElementById('modalCard').querySelectorAll('.chatQuoteOption').forEach(btn=>btn.addEventListener('click',()=>chooseSnsChatQuote(btn.dataset.quoteKind,btn.dataset.quoteId)));
   };
   window.chooseSnsChatQuote=function(kind,id){
-    const r=chatRoom();if(!r||!studioCanReferenceProject(r.sourceProject)||!chatQuoteKinds.includes(kind)||!(db[kind]||[]).some(x=>String(x.id)===String(id)&&x.project===r.sourceProject)){alert('인용 자료를 찾을 수 없습니다.');return}
-    chatQuote={kind,id,projectId:r.sourceProject};closeModal();setTimeout(()=>chatRefresh(true),230);
+    const r=chatRoom();if(!r||r.project!==currentProjectId||!chatQuoteKinds.includes(kind)||!(db[kind]||[]).some(x=>String(x.id)===String(id)&&x.project===currentProjectId)){alert('인용 자료를 찾을 수 없습니다.');return}
+    chatQuote={kind,id,projectId:currentProjectId};closeModal();setTimeout(()=>chatRefresh(true),230);
   };
   window.saveSnsChatMessage=function(){
     const r=chatRoom();if(!r)return;const text=document.getElementById('chatNovelText')?.value.trim()||'';
@@ -17056,4 +17055,10 @@ window.newProject=async function(p){
 body.studioDetail.snsKeyboardActive #studioBottomNav[data-project-menu="yes"]{display:grid!important;visibility:visible!important}
 body.snsKeyboardActive :is(#projectSseol,#projectSns) .snsProjectShell:not(.chatNovelShell){padding-bottom:24px!important}
 body.snsKeyboardActive :is(#projectSseol,#projectSns) .snsProjectShell:not(.chatNovelShell) .snsComposer{position:relative!important;bottom:auto!important;margin-top:0!important;scroll-margin-bottom:calc(var(--studio-bottom-nav-clearance,88px) + 12px)!important}
+</style>
+
+<style id="studioCharacterFlags20261216">
+#modalCard .studioCharacterFlags{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;width:100%}
+#modalCard .studioCharacterFlags .checkRow{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px;min-width:0;width:auto!important;margin:0!important;padding:6px 4px!important;white-space:normal}
+#modalCard .studioCharacterFlags input[type="checkbox"]{flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;padding:0!important}
 </style>
