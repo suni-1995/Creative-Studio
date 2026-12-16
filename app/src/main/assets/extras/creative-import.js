@@ -2,8 +2,55 @@
 const labels={settings:"설정",characters:"캐릭터",relations:"관계",organization:"조직",timeline:"타임라인",stories:"장문",serials:"연재본",sseol:"썰",characterRelations:"캐릭터 관계"};
 const str=v=>typeof v==="string"?v:"";
 const esc=v=>str(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const style=document.createElement("style");style.textContent=`#modalCard #creativeImportRows label{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;color:inherit!important;font-size:inherit!important} #modalCard #creativeImportRows input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;box-shadow:none!important;accent-color:var(--accent,#7b61a8)!important} #modalCard #creativeImportRows details{margin:5px 0 0 28px;font-size:.9em} #modalCard #creativeImportApply{width:100%;margin-top:12px}`;document.head.appendChild(style);
+const style=document.createElement("style");style.textContent=`#modalCard #creativeImportRows label{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;color:inherit!important;font-size:inherit!important} #modalCard #creativeImportRows input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;box-shadow:none!important;accent-color:var(--accent,#7b61a8)!important} #modalCard #creativeImportRows details{margin:5px 0 0 28px;font-size:.9em} #modalCard #creativeImportApply{width:100%;margin-top:12px} #modalCard .creativeImportClassification{display:grid;gap:6px;margin:8px 0 4px 28px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)} #modalCard .creativeImportClassification input,#modalCard .creativeImportClassification select{min-width:0;width:100%;box-sizing:border-box}`;document.head.appendChild(style);
 const arr=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
+const defs={settings:{field:"group",label:"그룹",store:"settingGroups"},characters:{field:"group",label:"그룹",store:"characterGroups"},stories:{field:"folder",label:"폴더",store:"storyFolders"},serials:{field:"folder",label:"파일",store:"serialFolders"},timeline:{field:"category",label:"사건 분류",store:"timelineCategories"}};
+const settingTypes=["세계관","지역","조직","종족","아이템","분류","기타"];
+const settingType=x=>settingTypes.includes(x.type)?x.type:"기타";
+const clean=v=>str(v).trim();
+const sameName=(a,b)=>clean(a).toLocaleLowerCase("ko-KR")===clean(b).toLocaleLowerCase("ko-KR");
+function classificationPool(project,p,def){return (def.store==="timelineCategories"?(p.timelineCategories||[]):(db[def.store]||[]).filter(g=>g.project===project)).filter(g=>g&&g.id&&clean(g.name));}
+function settingCompatible(g,type,project){const used=(db.settings||[]).filter(x=>x.project===project&&sameName(x.group,g.name));return g.category?g.category===type:used.length>0&&used.every(x=>settingType(x)===type);}
+function resolveClassification(r,requested,project,p,stage,now,preview=false){
+ const def=defs[r.k];if(!def||!clean(requested))return {name:"",fields:def?{[r.k==="timeline"?"categoryId":r.k==="stories"||r.k==="serials"?"folderId":"group"]:""}:{}};
+ let name=clean(requested),store=def.store,type=settingType(r.x);
+ const pool=[...classificationPool(project,p,def),...(stage[store]||[])];
+ const compatible=g=>r.k!=="settings"||settingCompatible(g,type,project);
+ let found=pool.find(g=>sameName(g.name,name)&&compatible(g)),collision=false;
+ if(!found&&r.k==="settings"&&pool.some(g=>sameName(g.name,name))){
+   collision=true;const base=name+" ("+type+")";name=base;let suffix=2;
+   while(pool.some(g=>sameName(g.name,name))&&!pool.some(g=>sameName(g.name,name)&&compatible(g)))name=base+" "+suffix++;
+   found=pool.find(g=>sameName(g.name,name)&&compatible(g));
+ }
+ if(!found){
+   found={id:preview?"preview:"+store+":"+name:uid(),name,created:now};
+   if(store!=="timelineCategories")found.project=project;
+   if(r.k==="settings")Object.assign(found,{category:type,linkedIds:[]});
+   if(r.k==="characters")found.linkedIds=[];
+   if(r.k==="stories")Object.assign(found,{color:"yellow",writingType:"본편",linkedIds:[],externalLinks:[],updated:now});
+   if(r.k==="serials"){const color=typeof currentTheme==="function"?currentTheme():"";Object.assign(found,{color:/^#[0-9a-f]{6}$/i.test(color)?color:"#7b61a8",order:nextOrder(pool,"order")});}
+   if(r.k==="timeline")found.updated=now;
+   (stage[store]||(stage[store]=[])).push(found);
+ }
+ const fields=r.k==="settings"||r.k==="characters"?{group:found.name}:r.k==="timeline"?{categoryId:found.id}:r.k==="stories"?{folderId:found.id,writingType:found.writingType||"본편"}:{folderId:found.id};
+ return {name:found.name,fields,collision,existing:classificationPool(project,p,def).some(g=>g.id===found.id)};
+}
+function nextOrder(items,field){return items.length?Math.max(...items.map(x=>x[field]==null||x[field]===""?999999:Number.isFinite(Number(x[field]))?Number(x[field]):999999))+1:0;}
+function classificationHtml(r,project,p){
+ const def=defs[r.k];if(!r.valid||!def)return "";
+ const choices=classificationPool(project,p,def).filter(g=>r.k!=="settings"||settingCompatible(g,settingType(r.x),project));
+ return '<div class="creativeImportClassification"><div class="meta">'+def.label+' 지정</div><select aria-label="기존 '+def.label+' 선택" data-import-class-select="'+r.i+'"><option value="">직접 입력 / 미분류</option>'+choices.map(g=>'<option value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join("")+'</select><input data-import-class-name="'+r.i+'" aria-label="'+def.label+' 이름" placeholder="비우면 미분류" value="'+esc(clean(r.x[def.field]))+'"><div class="meta" data-import-class-result="'+r.i+'"></div></div>';
+}
+function readClassification(r){return clean(document.querySelector('[data-import-class-name="'+r.i+'"]')?.value);}
+function updateClassificationPreview(rows,project,p){
+ const stage={};
+ for(const r of rows){const target=document.querySelector('[data-import-class-result="'+r.i+'"]');if(!target)continue;
+ const selected=document.querySelector('[data-import-index="'+r.i+'"]')?.checked;
+ if(!selected){target.textContent="선택 해제 · 생성하지 않음";continue;}
+ const result=resolveClassification(r,readClassification(r),project,p,stage,0,true);
+ target.textContent=result.name?(result.existing?"기존 분류: ":"등록 분류: ")+result.name+(result.collision?" · 다른 설정 유형과 이름 충돌 방지":""):"미분류";
+ }
+}
 function repairImportedRelations(){let changed=false;for(const r of db.relations||[]){if(r.ranks&&!Array.isArray(r.ranks)){r.ranks=[];changed=true;}if(r.rankNotes&&!Array.isArray(r.rankNotes)){r.rankNotes=[];changed=true;}if(Array.isArray(r.members)){r.members=r.kind==="소속"?"":r.members.map(id=>(db.characters||[]).find(c=>c.id===id)?.name||id).join(", ");changed=true;}}if(changed)persist();}
 repairImportedRelations();
 window.studioCreativeImport=function(){
@@ -22,7 +69,10 @@ const valid=Object.hasOwn(labels,k)&&allowed(k)&&!!n;
 const dup=valid&&((db[bucket]||[]).some(y=>y.project===project&&(y.name||y.title||y.label)===n)||data.items.slice(0,i).some(y=>y.kind===k&&(y.name||y.title||y.label)===n));
 return {x,k,n,body,valid,dup,i};
 });
-openModal('<h3>창작 데이터 가져오기</h3><p>'+esc(p.name||p.title)+' · 기존 데이터는 변경하지 않습니다.</p><div id="creativeImportRows" style="max-height:55vh;overflow:auto">'+rows.map(r=>'<div style="padding:8px 0;border-bottom:1px solid var(--line,#8885)"><label><input type="checkbox" data-import-index="'+r.i+'" '+(!r.valid?'disabled':r.dup?'':'checked')+'> '+esc(labels[r.k]||"지원하지 않는 항목")+' · '+esc(r.n)+(r.dup?' (중복 의심)':!r.valid?' (가져오기 불가)':'')+'</label><details><summary>내용 보기</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.body||JSON.stringify(r.x,null,2))+'</div></details></div>').join("")+'</div><button id="creativeImportApply">선택 항목 가져오기</button>');
+openModal('<h3>창작 데이터 가져오기</h3><p>'+esc(p.name||p.title)+' · 기존 데이터는 변경하지 않습니다.</p><div id="creativeImportRows" style="max-height:55vh;overflow:auto">'+rows.map(r=>'<div style="padding:8px 0;border-bottom:1px solid var(--line,#8885)"><label><input type="checkbox" data-import-index="'+r.i+'" '+(!r.valid?'disabled':r.dup?'':'checked')+'> '+esc(labels[r.k]||"지원하지 않는 항목")+' · '+esc(r.n)+(r.dup?' (중복 의심)':!r.valid?' (가져오기 불가)':'')+'</label>'+classificationHtml(r,project,p)+'<details><summary>내용 보기</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.body||JSON.stringify(r.x,null,2))+'</div></details></div>').join("")+'</div><button id="creativeImportApply">선택 항목 가져오기</button>');
+const preview=()=>updateClassificationPreview(rows,project,p);
+for(const r of rows){const choice=document.querySelector('[data-import-class-select="'+r.i+'"]'),name=document.querySelector('[data-import-class-name="'+r.i+'"]');if(choice&&name){choice.addEventListener("change",()=>{name.value=choice.value;preview();});name.addEventListener("input",()=>{preview();});}document.querySelector('[data-import-index="'+r.i+'"]')?.addEventListener("change",preview);}
+preview();
 document.getElementById("creativeImportApply").onclick=()=>{
 try{
 if(currentProjectId!==project)throw Error("프로젝트가 변경되었습니다.");
@@ -33,18 +83,27 @@ for(const r of chosen){r.id=uid();if(r.x.key){if(keys.has(r.x.key))throw Error("
 const ref=(key,kind)=>{if(!key)return "";const r=keys.get(key);if(!r||r.k!==kind)throw Error("선택되지 않았거나 잘못된 참조: "+key);return r.id;};
 const add=(k,v)=>{(stage[k]||(stage[k]=[])).push(v);};
 for(const r of chosen){
-const {x,k,n,body,id}=r,base={id,project,updated:now},common={...base,title:n,tags:Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags),body,bodyHtml:esc(body).replace(/\n/g,"<br>"),status:"아이디어",favorite:false,linkedIds:[]};
-if(k==="settings")add(k,{...common,type:str(x.type)||"기타"});
-else if(k==="characters")add(k,{...common,name:n,alias:str(x.alias),age:str(x.age),role:str(x.role),raceId:ref(x.raceKey,"settings"),regionId:ref(x.regionKey,"settings"),portraitId:"",musicTracks:[],relationIds:[],relationNotes:{},relationRanks:{}});
+const {x,k,n,body,id}=r,classification=resolveClassification(r,readClassification(r),project,p,stage,now).fields,base={id,project,updated:now},common={...base,title:n,tags:Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags),body,bodyHtml:esc(body).replace(/\n/g,"<br>"),status:"아이디어",favorite:false,linkedIds:[]};
+if(k==="settings")add(k,{...common,type:settingType(x),...classification});
+else if(k==="characters")add(k,{...common,...classification,name:n,alias:str(x.alias),age:str(x.age),role:str(x.role),raceId:ref(x.raceKey,"settings"),regionId:ref(x.regionKey,"settings"),portraitId:"",musicTracks:[],relationIds:[],relationNotes:{},relationRanks:{}});
 else if(k==="relations"||k==="organization")add("relations",{...common,kind:k==="organization"?"소속":str(x.relationKind)||"관계",members:k==="organization"?"":arr(x.members).map(v=>{ref(v,"characters");return keys.get(v).n;}).join(", "),ranks:arr(x.ranks),rankNotes:arr(x.rankNotes)});
 else if(k==="characterRelations")add(k,{...base,a:ref(x.a,"characters"),b:ref(x.b,"characters"),direction:x.direction==="out"?"out":"both",label:n,note:body,visual:{},created:now});
-else if(k==="timeline")add(k,{...common,dateLabel:str(x.dateLabel),order:Number.isFinite(x.order)?x.order:0});
-else if(k==="stories")add(k,{...common,imageIds:[]});
-else if(k==="serials")add(k,{...common,episode:str(x.episode),status:str(x.status)||"초안",favorite:false});
+else if(k==="timeline")add(k,{...common,...classification,dateLabel:str(x.dateLabel),order:Number.isFinite(x.order)?x.order:0});
+else if(k==="stories")add(k,{...common,...classification,imageIds:[]});
+else if(k==="serials"){const siblings=[...(db.serials||[]),...(stage.serials||[])].filter(v=>v.project===project&&(v.folderId||"")===(classification.folderId||""));add(k,{...common,...classification,created:now,manualOrder:nextOrder(siblings,"manualOrder"),episode:str(x.episode),status:str(x.status)||"초안",favorite:false});}
 else if(k==="sseol"){const posts=arr(x.posts);if(!posts.length&&body)posts.push(body);if(!posts.length)throw Error("썰 내용이 없습니다.");add("socialThreads",{...base,name:n,created:now});posts.forEach((v,i)=>add("socialPosts",{id:uid(),project,threadId:id,text:v,quote:null,threadLinkId:"",liked:false,created:now+i,updated:now+i,images:[]}));}
 }
-const old={};for(const k of Object.keys(stage)){old[k]=db[k];db[k]=[...(db[k]||[]),...stage[k]];}
-try{renderAll();persist();}catch(e){for(const k of Object.keys(old))db[k]=old[k];try{renderAll();}catch(_){}throw e;}
+const snapshot=JSON.stringify(db),stored=localStorage.getItem(KEY),backup=localStorage.getItem(AUTO_KEY);
+try{
+ for(const k of Object.keys(stage)){if(k==="timelineCategories"){p.timelineCategories=[...(p.timelineCategories||[]),...stage[k]];p.updated=now;}else db[k]=[...(db[k]||[]),...stage[k]];}
+ renderAll();persist();
+}catch(e){
+ db=JSON.parse(snapshot);
+ try{renderAll();}catch(_){}
+ db=JSON.parse(snapshot);
+ try{if(stored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,stored);if(backup===null)localStorage.removeItem(AUTO_KEY);else localStorage.setItem(AUTO_KEY,backup);}catch(_){}
+ throw e;
+}
 closeModal();alert(chosen.length+"개 항목을 가져왔습니다.");
 }catch(e){alert("가져오기 실패: "+e.message);}
 };
