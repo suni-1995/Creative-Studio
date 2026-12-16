@@ -1800,7 +1800,7 @@ newProject=function(p){
   let imgs=(db.images||[]).filter(x=>x.project===p.id),coverOptions='<option value="">대표 이미지 없음</option>'+imgs.map(x=>`<option value="${x.id}" ${p.coverImageId===x.id?'selected':''}>${esc(x.title||'이미지')}</option>`).join('');
   let typeControl='';
   if(fixed){typeControl=`<div class="projectTypeLocked">${projectTypeLabel(existing.projectType)} (변경 불가)</div><div class="note projectTypeLockNote">일기장, 메모장, 가계부는 전용 프로젝트 유형으로 생성 후 변경할 수 없습니다.</div>`}
-  else if(existing){typeControl=`<select id="ptype"><option value="advanced" ${p.projectType==='advanced'?'selected':''}>고급 프로젝트</option><option value="general" ${p.projectType==='general'?'selected':''}>일반 프로젝트</option><option value="short" ${p.projectType==='short'?'selected':''}>단편 프로젝트</option></select><div class="note">고급 / 일반 / 단편 프로젝트끼리만 유형을 변경할 수 있습니다. 일기장, 메모장, 가계부로는 변경할 수 없습니다.</div>`}
+  else if(existing){typeControl=`<select id="ptype"><option value="advanced" ${p.projectType==='advanced'?'selected':''}>고급 프로젝트</option><option value="general" ${p.projectType==='general'?'selected':''}>일반 프로젝트</option><option value="short" ${p.projectType==='short'?'selected':''}>단편 프로젝트</option></select>`}
   else{typeControl=`<select id="ptype"><option value="advanced">고급 프로젝트</option><option value="general" selected>일반 프로젝트</option><option value="short">단편 프로젝트</option><option value="diary">일기장</option><option value="memo">메모장</option><option value="ledger">가계부</option></select>`}
   openModal(`<div class="stack"><h2>${existing?'프로젝트 수정':'새 프로젝트'}</h2><input id="pname" placeholder="프로젝트 이름" value="${esc(p.name||'')}">${typeControl}<textarea id="pdesc" style="min-height:110px" placeholder="설명">${esc(p.desc||'')}</textarea><input id="pcolor" type="color" value="${esc(p.color||'#7b61a8')}"><div class="projectCoverPicker"><div class="meta">프로젝트 대표 이미지</div><select id="pcover" onchange="previewProjectCover(this.value)">${coverOptions}</select><div id="projectCoverPreview" class="projectCoverPreview"><span class="meta">${imgs.length?'대표 이미지를 선택해 주세요.':'이미지 자료를 등록한 뒤 프로젝트 수정에서 선택할 수 있습니다.'}</span></div></div><div class="right">${existing?`<button class="danger" onclick="trashProject('${p.id}')">삭제</button>`:''}<button onclick="closeModal()">취소</button><button class="primary" onclick="saveProject('${p.id}')">저장</button></div></div>`);
   setTimeout(()=>{syncAppSelect(document.getElementById('ptype'));syncAppSelect(document.getElementById('pcover'));previewProjectCover(p.coverImageId||'')},30)
@@ -13763,7 +13763,9 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const map=new Map(options.map(o=>[o.value,o]));
     TYPE_ORDER.forEach(key=>{ const o=map.get(key); if(o) sel.appendChild(o); });
     if(current && map.has(current)) sel.value=current;
-    const helper=ensureTypeHelper(sel);
+    const editing=sel.closest('#modalCard')?.querySelector('h2')?.textContent.trim()==='프로젝트 수정';
+    if(editing)document.getElementById('ptypeHelperNote')?.remove();
+    const helper=editing?null:ensureTypeHelper(sel);
     const prev=sel.onchange;
     sel.onchange=function(ev){
       if(typeof prev==='function') prev.call(this,ev);
