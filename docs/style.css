@@ -1,42 +1,22 @@
   :root {
-    --bg: #FAF7F2;
-    --surface: #FFFFFF;
-    --surface-2: #F2EDE4;
-    --ink: #1F1E24;
-    --ink-muted: #6E6A75;
-    --border: #E3DDD2;
-    --accent: #3D4E81;
-    --accent-soft: #E9EDF7;
-    --coral: #C85A3B;
-    --coral-soft: #FCECE7;
-    --ok: #2B7A57;
-    --ok-soft: #E5F4EC;
-    --warn: #A86814;
-    --warn-soft: #FDF3E2;
-    --shadow: 0 2px 10px rgba(31, 30, 36, 0.06);
-    --radius: 14px;
-    --font-ui: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-title: 'Hahmlet', 'Pretendard', serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    color-scheme: light;
+    --bg:#e8e5ec; --surface:#f4f1f6; --surface-2:#e2dce9;
+    --ink:#302d39; --ink-muted:#716b7b; --border:#d9d3e0;
+    --accent:#5d5870; --accent-soft:#e2dce9; --accent-ink:#fff;
+    --coral:#a3434d; --coral-soft:#fff3f3;
+    --ok:#286b50; --ok-soft:#e5f4ec; --warn:#86560e; --warn-soft:#fdf3e2;
+    --shadow:0 8px 28px rgba(40,34,50,.055); --radius:18px;
+    --font-ui:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    --font-title:var(--font-ui); --font-mono:ui-monospace,monospace;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #151419;
-      --surface: #1E1D24;
-      --surface-2: #27252E;
-      --ink: #F2EFE9;
-      --ink-muted: #9E99A8;
-      --border: #32303B;
-      --accent: #7F96E0;
-      --accent-soft: #23293E;
-      --coral: #E67E62;
-      --coral-soft: #38221D;
-      --ok: #54B889;
-      --ok-soft: #1B3328;
-      --warn: #E0A44A;
-      --warn-soft: #362A17;
-      --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
-    }
+  :root[data-mode="dark"] {
+    color-scheme:dark;
+    --bg:#151519; --surface:#1e1e23; --surface-2:#292830;
+    --ink:#f2f1f5; --ink-muted:#a6a2ad; --border:#34323a;
+    --accent:#a9a0c4; --accent-soft:#34303f; --accent-ink:#201d29;
+    --coral:#ef9ba5; --coral-soft:#38262e;
+    --ok:#80c9a4; --ok-soft:#20352c; --warn:#e0b46c; --warn-soft:#362c20;
+    --shadow:0 10px 30px rgba(0,0,0,.22);
   }
   * { box-sizing: border-box; }
   html, body {
@@ -546,3 +526,39 @@
 .export-info .export-ok { color:var(--ok); font-size:12px; }
 .export-info .export-error { color:var(--coral); font-size:12px; }
 .export-disabled { opacity:0.55; }
+
+/* Creative Studio shared visual language */
+.app-header { background:var(--surface); padding:16px 20px 10px; }
+.app-header::after { content:""; position:absolute; bottom:-1px; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent),transparent 68%); opacity:.65; pointer-events:none; }
+.brand-mark { width:40px; height:40px; border-radius:13px; background:var(--accent-soft); color:var(--accent); font-size:24px; }
+.brand-text h1 { font-size:20px; font-weight:760; }
+.brand-text p { font-family:var(--font-ui); margin-top:3px; }
+.header-actions { align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+.btn { background:var(--surface-2); border-radius:11px; text-decoration:none; font-weight:680; }
+.btn-sm { padding:8px 12px; font-size:13px; }
+.btn-primary,.btn-coral,.tab-chip.active { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.btn-danger { background:var(--coral-soft); color:var(--coral); }
+.btn:hover,.tab-chip:hover { border-color:var(--accent); }
+.tabs-wrap { margin-top:14px; gap:5px; }
+.tab-chip { border-radius:11px; padding:8px 11px; font-family:var(--font-ui); background:var(--surface-2); }
+.workspace { padding-top:22px; gap:18px; }
+.panel { padding:18px; }
+.panel-title { font-size:18px; }
+.item-card { border-radius:15px; padding:14px 15px; }
+.item-card.editing { box-shadow:inset 3px 0 0 var(--accent); }
+.item-check { width:16px; height:16px; }
+.field input,.field select,.field textarea,.search-input { border-radius:12px; padding:11px 12px; }
+.field textarea { min-height:160px; line-height:1.72; }
+.field .post-text { min-height:64px; }
+:where(button,a,input,select,textarea):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.export-actions { flex-wrap:wrap; justify-content:flex-end; }
+@media(min-width:900px) { .sticky-pane { top:132px; } }
+@media(max-width:600px) {
+  .app-header { padding:12px 12px 8px; }
+  .header-top { flex-wrap:wrap; }
+  .header-actions { width:100%; justify-content:flex-end; }
+  .workspace { padding:12px; gap:12px; }
+  .panel { padding:13px; }
+  .btn-sm { font-size:12px; padding:7px 9px; }
+  .export-inner { flex-wrap:wrap; }
+}

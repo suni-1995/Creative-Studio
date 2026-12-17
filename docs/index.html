@@ -1,22 +1,24 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-mode="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>창작소 JSON 내보내기</title>
-<link rel="stylesheet" href="./style.css">
+<title>창작소 — PC</title>
+<script src="./theme.js?v=1"></script>
+<link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
 <header class="app-header">
   <div class="header-top">
     <div class="brand">
-      <div class="brand-mark">창</div>
+      <div class="brand-mark" aria-hidden="true">✦</div>
       <div class="brand-text">
-        <h1>창작소 JSON 내보내기</h1>
-        <p>creative-studio-import · v1</p>
+        <h1>창작소</h1>
+        <p>내 손안에 이야기 · JSON 작업실</p>
       </div>
     </div>
     <div class="header-actions">
+      <button type="button" class="btn btn-sm theme-toggle" id="themeToggle" aria-label="라이트 모드로 전환">☀ 라이트</button>
       <label class="btn btn-sm import-label">
         가져오기
         <input type="file" id="importInput" accept=".json,application/json" class="hidden-input">
