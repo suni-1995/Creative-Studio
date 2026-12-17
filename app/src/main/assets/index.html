@@ -14070,7 +14070,11 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     if(!timelineCategoryEnabled()||currentCategoryFilter())return;
     const list=document.getElementById('timelineList');if(!list)return;
     const line=list.querySelector(':scope > .timelineLine');
-    const cards=line?[...line.querySelectorAll(':scope > .timelineItem')]:[];
+    // A concurrent initial render may already have grouped the cards.
+    // Reuse those cards instead of replacing a populated overview with empty groups.
+    const existingOverview=list.querySelector(':scope > .timelineCategoryOverview');
+    const cards=line?[...line.querySelectorAll(':scope > .timelineItem')]:
+      existingOverview?[...existingOverview.querySelectorAll('.timelineCategoryGroupBody > .timelineItem')]:[];
     const cardById=new Map();
     cards.forEach(card=>{
       const raw=String(card.getAttribute('onclick')||'');
