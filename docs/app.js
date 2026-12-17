@@ -1218,7 +1218,10 @@
     reader.readAsText(file, 'utf-8');
   };
 
-  loadItems();
+  try { loadItems(); } catch (err) {
+    console.error('창작소 저장소 초기화 실패', err);
+    showToast('브라우저 저장소에 접근할 수 없어요. 일반 창에서 다시 열어 주세요.');
+  }
   if (items[0]) editingUid = items[0].uid;
   renderAll();
 })();
