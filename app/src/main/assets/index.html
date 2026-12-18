@@ -13393,7 +13393,11 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     if(!b)return;
     const key=b.dataset.subtab||b.dataset.hubOpen;
     const active=document.querySelector('#projectView .subtabs [data-subtab].active')?.dataset.subtab;
-    if((active==='sseol'||active==='sns')&&key!==active)resetCreativeSocialEditor();
+    if((active==='sseol'||active==='sns')&&key!==active){
+      // Memo is a temporary detour: retain the editor and its pending attachments.
+      if(b.dataset.studioNav==='memo'){captureSnsDraft();if(chatMode)saveChatDraft();setSnsKeyboardState(false);return;}
+      resetCreativeSocialEditor();
+    }
   },true);
   const chatRooms=()=>db.snsChatRooms.filter(r=>r.project===currentProjectId);
   const chatRoom=()=>chatRooms().find(r=>r.id===chatRoomId)||chatRooms()[0]||null;
@@ -17091,3 +17095,42 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
   display:inline-block;white-space:nowrap;max-width:100%;
 }
 </style>
+
+<style id="studioDarkDateTimeIndicators20261219">
+:root[data-mode="dark"] input:is([type="date"],[type="time"],[type="datetime-local"]) {color-scheme:dark!important}
+:root:not([data-mode="dark"]) input:is([type="date"],[type="time"],[type="datetime-local"]) {color-scheme:light!important}
+</style>
+<script id="studioSocialResume20261219">
+(function(){
+  let timer=0;
+  function recover(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      if(document.visibilityState==='hidden'||!currentProjectId)return;
+      const view=document.getElementById('projectView');
+      const projects=document.getElementById('projects');
+      if(!view||!projects||view.classList.contains('hidden')||projects.classList.contains('hidden')||!view.classList.contains('studioWorkspaceDetail'))return;
+      const host=view.querySelector('.studioWorkspaceActive:is(#projectSseol,#projectSns)');
+      if(!host||!host.getClientRects().length)return;
+      const key=host.id==='projectSns'?'sns':'sseol';
+      const tab=view.querySelector('.subtabs [data-subtab="'+key+'"]');
+      if(!tab)return;
+      if(!tab.classList.contains('active')){
+        view.querySelectorAll('.subtabs [data-subtab].active').forEach(el=>el.classList.remove('active'));
+        tab.classList.add('active');
+      }
+      if(!host.querySelector('.snsProjectShell,.chatNovelShell'))window.renderSnsProject?.();
+      if(!['snsComposerText','chatNovelText'].includes(document.activeElement?.id)){
+        document.body.classList.remove('snsKeyboardActive');
+        host.querySelectorAll('.snsKeyboardOpen').forEach(el=>el.classList.remove('snsKeyboardOpen'));
+      }
+    },80);
+  }
+  const back=window.studioReturnFromMemo;
+  if(typeof back==='function')window.studioReturnFromMemo=function(){const result=back.apply(this,arguments);if(result)recover();return result};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recover()});
+  window.addEventListener('pageshow',recover);
+  window.addEventListener('focus',recover);
+  document.addEventListener('click',e=>{if(e.target.closest('#studioBottomNav [data-studio-nav],#studioHub [data-hub-open]'))recover()},true);
+})();
+</script>
