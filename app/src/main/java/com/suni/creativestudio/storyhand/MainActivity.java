@@ -427,20 +427,25 @@ public class MainActivity extends Activity {
                 view.setScaleY(1f);
             }
             view.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#E8E5EC"));
+            view.setVisibility(View.VISIBLE);
             view.requestLayout();
+            if (view.getParent() instanceof View) ((View) view.getParent()).requestLayout();
             view.invalidate();
             view.postInvalidateOnAnimation();
             if (view.getParent() instanceof View) ((View) view.getParent()).invalidate();
-            view.evaluateJavascript("(function(){try{window.syncVisualViewport&&window.syncVisualViewport();window.refreshStandaloneMemoViewport&&window.refreshStandaloneMemoViewport();window.refreshBlogViewport&&window.refreshBlogViewport();}catch(e){}})()", null);
+            view.evaluateJavascript("(function(){try{window.syncVisualViewport&&window.syncVisualViewport();window.refreshStandaloneMemoViewport&&window.refreshStandaloneMemoViewport();window.refreshBlogViewport&&window.refreshBlogViewport();window.studioRecoverVisibleScreen&&window.studioRecoverVisibleScreen();}catch(e){}})()", null);
         };
         view.post(redraw);
         view.postDelayed(redraw, 120L);
         view.postDelayed(redraw, 350L);
+        view.postDelayed(redraw, 800L);
         if (android.os.Build.VERSION.SDK_INT >= 23) {
             view.postVisualStateCallback(SystemClock.uptimeMillis(), new WebView.VisualStateCallback() {
                 @Override public void onComplete(long requestId) {
                     if (generation == surfaceRefreshGeneration && view == webView && activityResumed) {
+                        view.invalidate();
                         view.postInvalidateOnAnimation();
+                        if (view.getParent() instanceof View) ((View) view.getParent()).postInvalidateOnAnimation();
                     }
                 }
             });
