@@ -36,14 +36,17 @@
     return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   }
 
-  const COMMON_STATUSES = ['아이디어', '검토중', '확정', '보류', '폐기'];
+  const IDEA_STATUSES = ['아이디어', '검토중', '확정', '보류', '폐기'];
+  const DRAFT_STATUSES = ['초안','완성'];
+  const SERIAL_STATUSES = ['초안','퇴고중','완성','보류'];
+  const statusesFor = kind => ['settings','stories','timeline'].includes(kind)?DRAFT_STATUSES:kind==='serials'?SERIAL_STATUSES:IDEA_STATUSES;
   const COMMON_STATUS_KINDS = new Set(['settings', 'characters', 'relations', 'organization', 'timeline', 'stories']);
-  const commonStatus = value => COMMON_STATUSES.includes(value) ? value : '아이디어';
+  const commonStatus = (kind,value) => {const a=statusesFor(kind);if(a.includes(value))return value;if(a===DRAFT_STATUSES&&['확정','완료'].includes(value))return '완성';if(a===IDEA_STATUSES&&value==='완성')return '확정';return a[0];};
 
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '아이디어', key: '', title: '', type: '세계관', group: '', body: '', tags: [] };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [] };
       case 'characters':
         return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', body: '', tags: [] };
       case 'relations':
@@ -53,11 +56,11 @@
       case 'organization':
         return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], body: '', tags: [] };
       case 'timeline':
-        return { kind, status: '아이디어', title: '', category: '', dateLabel: '', order: 1, body: '', tags: [] };
+        return { kind, status: '초안', title: '', category: '', dateLabel: '', order: 1, body: '', tags: [] };
       case 'stories':
-        return { kind, status: '아이디어', title: '', folder: '', body: '', tags: [] };
+        return { kind, status: '초안', title: '', folder: '', body: '', tags: [] };
       case 'serials':
-        return { kind, title: '', folder: '', episode: '1화', status: '연재중', body: '', tags: [] };
+        return { kind, title: '', folder: '', episode: '1화', status: '초안', body: '', tags: [] };
       case 'sseol':
         return { kind, title: '', posts: [''] };
       default:
@@ -125,7 +128,7 @@
   function cleanItemForExport(item) {
     const d = item.data;
     const out = { kind: d.kind };
-    if (COMMON_STATUS_KINDS.has(d.kind)) out.status = commonStatus(d.status);
+    if (COMMON_STATUS_KINDS.has(d.kind)) out.status = commonStatus(d.kind,d.status);
     if (d.key && String(d.key).trim()) out.key = String(d.key).trim();
 
     if (d.kind === 'settings') {
@@ -715,7 +718,7 @@
         </div>
         <div class="field-row">
           <div class="field"><label>회차 <code>episode</code></label><input id="f_episode" value="${escapeAttr(d.episode || '')}" placeholder="예: 1화"></div>
-          <div class="field"><label>상태 <code>status</code></label><input id="f_status" value="${escapeAttr(d.status || '')}" placeholder="예: 연재중, 완결, 초고"></div>
+          <div class="field"><label>상태 <code>status</code></label><select id="f_status">${[...SERIAL_STATUSES,...(d.status&&!SERIAL_STATUSES.includes(d.status)?[d.status]:[])].map(value => `<option value="${escapeAttr(value)}" ${value===(d.status||"초안")?"selected":""}>${escapeHtml(value)}</option>`).join("")}</select></div>
         </div>
       `;
     } else if (d.kind === 'sseol') {
@@ -730,7 +733,7 @@
     }
 
     if (COMMON_STATUS_KINDS.has(d.kind)) {
-      html += `<div class="field"><label>상태 <code>status</code></label><select id="f_status">${COMMON_STATUSES.map(value => `<option value="${value}" ${commonStatus(d.status) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>`;
+      html += `<div class="field"><label>상태 <code>status</code></label><select id="f_status">${statusesFor(d.kind).map(value => `<option value="${value}" ${commonStatus(d.kind,d.status) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>`;
     }
     if (d.kind !== 'sseol') {
       html += `
@@ -790,7 +793,7 @@
         if (nextKind === 'characterRelations') fresh.label = d.label || d.title || '';
         if ('body' in fresh && d.body) fresh.body = d.body;
         if ('tags' in fresh && d.tags) fresh.tags = d.tags;
-        if (COMMON_STATUS_KINDS.has(nextKind) && COMMON_STATUS_KINDS.has(d.kind)) fresh.status = commonStatus(d.status);
+        if (COMMON_STATUS_KINDS.has(nextKind) && COMMON_STATUS_KINDS.has(d.kind)) fresh.status = commonStatus(nextKind,d.status);
         item.data = fresh;
         saveItem(item);
         renderAll();
@@ -1164,7 +1167,7 @@
         data[field] = String(raw[field]);
       }
     }
-    if (COMMON_STATUS_KINDS.has(data.kind)) data.status = commonStatus(data.status);
+    if (COMMON_STATUS_KINDS.has(data.kind)) data.status = commonStatus(data.kind,data.status);
     if ('key' in data) data.key = data.key.trim();
     if ('direction' in data) {
       const code = directionCode(data.direction);
