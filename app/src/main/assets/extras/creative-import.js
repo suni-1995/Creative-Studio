@@ -118,4 +118,32 @@ closeModal();alert(chosen.length+"개 항목을 가져왔습니다.");
 }catch(e){alert("파일 읽기 실패: "+e.message);}
 };file.click();
 };
+function bulkStatusTargets(){
+ if(!currentProjectId||!["advanced","general","short","fanwork"].includes(currentProjectType()))return [];
+ return [...bulkSelection.items.values()].filter(t=>statusFamily(t.kind)&&getDoc(t.kind,t.id)?.project===currentProjectId);
+}
+function openBulkStatus(){
+ const pid=currentProjectId,targets=bulkStatusTargets();if(!targets.length)return;
+ const families=["common","serial"].filter(f=>targets.some(t=>statusFamily(t.kind)===f));
+ openModal('<div class="stack"><h2>상태 일괄 변경</h2><div class="meta">'+targets.length+'개 항목 · 내용과 분류는 유지됩니다.</div>'+families.map(f=>'<div class="stack"><div class="meta">'+(f==="serial"?"연재본":"일반 항목")+' · '+targets.filter(t=>statusFamily(t.kind)===f).length+'개</div><select id="studioBulkStatus_'+f+'"><option value="">변경하지 않음</option>'+statusOptions(f)+'</select></div>').join("")+'<div class="right"><button type="button" onclick="closeModal()">취소</button><button type="button" class="primary" id="studioBulkStatusSave">변경</button></div></div>');
+ document.getElementById("studioBulkStatusSave").onclick=()=>{
+  if(currentProjectId!==pid)return alert("프로젝트가 변경되었습니다.");
+  const values={};for(const f of families){const val=document.getElementById("studioBulkStatus_"+f)?.value;if((f==="serial"?serialStatuses:commonStatuses).includes(val))values[f]=val;}
+  const edits=targets.map(t=>({x:getDoc(t.kind,t.id),value:values[statusFamily(t.kind)]})).filter(t=>t.x?.project===pid&&t.value&&t.x.status!==t.value);
+  if(!edits.length){closeModal();return;}
+  const before=edits.map(t=>({x:t.x,status:t.x.status,had:Object.hasOwn(t.x,"status")}));
+  try{for(const t of edits)t.x.status=t.value;persist();}
+  catch(e){for(const t of before){if(t.had)t.x.status=t.status;else delete t.x.status;}alert("상태 변경 실패: "+e.message);return;}
+  closeModal();cancelBulkSelection();renderAll();alert(edits.length+"개 항목의 상태를 변경했습니다.");
+ };
+}
+const previousBulkUI=updateBulkUI;
+updateBulkUI=function(){
+ const result=previousBulkUI.apply(this,arguments),bar=document.getElementById("bulkSelectBar");if(!bar)return result;
+ let btn=bar.querySelector("#studioBulkStatusBtn");
+ if(!btn){btn=document.createElement("button");btn.type="button";btn.id="studioBulkStatusBtn";btn.textContent="상태 변경";btn.onclick=openBulkStatus;btn.style.gridColumn="1 / -1";bar.querySelector(".right")?.appendChild(btn);}
+ btn.hidden=!bulkSelection.active||!bulkStatusTargets().length;
+ btn.style.setProperty("display",btn.hidden?"none":"","important");
+ return result;
+};
 })();
