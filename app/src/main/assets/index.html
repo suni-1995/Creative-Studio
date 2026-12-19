@@ -421,7 +421,7 @@ async function newStory(s){
     const d=await getFile(iid);if(!d)continue;
     attached.push(`<div class="storyDirectTile"><img src="${d}" alt=""><button type="button" class="fix28MediaRemove" aria-label="첨부 이미지 제거" onclick="event.stopPropagation();this.closest('.storyDirectTile').remove()">×</button><input type="hidden" name="storyExistingImage" value="${iid}"></div>`);
   }
-  openModal(`<div class="stack"><h2>썰 / 장문</h2><input id="ttitle" placeholder="제목" value="${esc(s.title)}">${commonFields(s)}<input id="ttags" placeholder="태그" value="${esc(s.tags||'')}">${richEditor('tbody',s)}<div class="meta"><span id="charCount">${(s.body||'').length.toLocaleString()}</span>자</div><div class="linkedBox storyDirectImages"><b>이미지 삽입</b><div id="storyDirectExisting" class="storyDirectGrid">${attached.join('')}</div><div id="storyDirectPreview" class="storyDirectGrid"></div><label class="btn storyDirectAdd" style="text-align:center">+ 이미지 추가<input id="storyFiles" type="file" accept="image/*" multiple hidden></label></div>${linkedPicker(s.linkedIds||[],'stories',s.id)}<div class="right">${s.title?`<button onclick="exportItem('stories','${s.id}','txt')">TXT</button><button onclick="exportItem('stories','${s.id}','pdf')">PDF</button><button class="danger" onclick="trashItem('stories','${s.id}')">삭제</button>`:''}<button onclick="closeModal()">닫기</button><button class="primary" onclick="saveStory('${s.id}')">저장</button></div></div>`);
+  openModal(`<div class="stack"><h2>장문</h2><input id="ttitle" placeholder="제목" value="${esc(s.title)}">${commonFields(s)}<input id="ttags" placeholder="태그" value="${esc(s.tags||'')}">${richEditor('tbody',s)}<div class="meta"><span id="charCount">${(s.body||'').length.toLocaleString()}</span>자</div><div class="linkedBox storyDirectImages"><b>이미지 삽입</b><div id="storyDirectExisting" class="storyDirectGrid">${attached.join('')}</div><div id="storyDirectPreview" class="storyDirectGrid"></div><label class="btn storyDirectAdd" style="text-align:center">+ 이미지 추가<input id="storyFiles" type="file" accept="image/*" multiple hidden></label></div>${linkedPicker(s.linkedIds||[],'stories',s.id)}<div class="right">${s.title?`<button onclick="exportItem('stories','${s.id}','txt')">TXT</button><button onclick="exportItem('stories','${s.id}','pdf')">PDF</button><button class="danger" onclick="trashItem('stories','${s.id}')">삭제</button>`:''}<button onclick="closeModal()">닫기</button><button class="primary" onclick="saveStory('${s.id}')">저장</button></div></div>`);
   const body=document.getElementById('tbody');if(body){body.classList.add('storyLongEditor');body.oninput=e=>{const c=document.getElementById('charCount');if(c)c.textContent=e.target.innerText.length.toLocaleString()}}
   const input=document.getElementById('storyFiles'),preview=document.getElementById('storyDirectPreview');
   window._storyPendingFiles=[];
@@ -1225,8 +1225,8 @@ setTimeout(()=>{const b=document.querySelector('[data-subtab="calendar"]');if(b)
 
 // ===== fix14: 안정화 / 실사용 편의 / 그룹 / 인물 관계 =====
 const ICON_COLORS={default:'기본',red:'빨강',orange:'주황',yellow:'노랑',green:'초록',blue:'파랑',purple:'보라',pink:'분홍'};
-function creativeStatusValue(v){return /완성|완료/.test(String(v||''))?'완성':'초안'}
-function setCreativeStatusSelect(){const s=document.getElementById('xstatus');if(!s)return;const val=creativeStatusValue(s.value);s.innerHTML=`<option value="초안" ${val==='초안'?'selected':''}>초안</option><option value="완성" ${val==='완성'?'selected':''}>완성</option>`;syncAppSelect(s)}
+function creativeStatusValue(v){return ['완성','완료','확정'].includes(String(v||'').trim())?'완성':'초안'}
+function setCreativeStatusSelect(status){const s=document.getElementById('xstatus');if(!s)return;const val=creativeStatusValue(status??s.value);s.innerHTML=`<option value="초안" ${val==='초안'?'selected':''}>초안</option><option value="완성" ${val==='완성'?'selected':''}>완성</option>`;syncAppSelect(s)}
 function groupName(x){return String(x?.group||'').trim()||'미분류'}
 function groupWrap(groups,render){return [...groups.entries()].map(([name,items])=>`<details class="groupBlock" open><summary><span>${esc(name)}</span><span class="groupCount">${items.length}개</span></summary><div class="groupItems">${render(items)}</div></details>`).join('')}
 function groupMap(arr){const m=new Map();for(const x of arr){const g=groupName(x);if(!m.has(g))m.set(g,[]);m.get(g).push(x)}return m}
@@ -1235,7 +1235,7 @@ const __openModalFix14=openModal;
 openModal=function(h){__openModalFix14(h);const c=document.getElementById('modalCard');if(c){c.scrollTop=0;requestAnimationFrame(()=>{c.scrollTop=0})}}
 
 const __newSettingFix14=newSetting;
-newSetting=async function(x){await __newSettingFix14(x);const obj=typeof x==='string'?decodeObj(x):(x||{});const anchor=document.getElementById('stitle')?.closest('.row');if(anchor&&!document.getElementById('sgroup'))anchor.insertAdjacentHTML('afterend',`<input id="sgroup" placeholder="그룹 (예: 세계관, 국가, 종족)" value="${esc(obj.group||'')}">`);setCreativeStatusSelect();document.getElementById('modalCard').scrollTop=0}
+newSetting=async function(x){await __newSettingFix14(x);const obj=typeof x==='string'?decodeObj(x):(x||{});const anchor=document.getElementById('stitle')?.closest('.row');if(anchor&&!document.getElementById('sgroup'))anchor.insertAdjacentHTML('afterend',`<input id="sgroup" placeholder="그룹 (예: 세계관, 국가, 종족)" value="${esc(obj.group||'')}">`);setCreativeStatusSelect(obj.status);document.getElementById('modalCard').scrollTop=0}
 const __saveSettingFix14=saveSetting;
 saveSetting=function(id){const g=v('sgroup'),st=creativeStatusValue(v('xstatus'));__saveSettingFix14(id);const d=getDoc('settings',id);if(d){d.group=g;d.status=st;persist();renderSettings()}}
 
@@ -1245,13 +1245,13 @@ const __saveCharacterFix14=saveCharacter;
 saveCharacter=function(id){const g=v('cgroup');__saveCharacterFix14(id);const d=getDoc('characters',id);if(d){d.group=g;persist();renderCharacters()}}
 
 const __newStoryFix14=newStory;
-newStory=async function(x){const obj=typeof x==='string'?decodeObj(x):(x||{});await __newStoryFix14(x);setCreativeStatusSelect();let anchor=document.getElementById('storyFolder')?.closest('.stack')||document.getElementById('ttags');if(anchor&&!document.getElementById('storyIconColor')){const sel=`<div class="stack"><div class="meta">파일 아이콘 색상</div><select id="storyIconColor">${Object.entries(ICON_COLORS).map(([k,n])=>`<option value="${k}" ${(obj.iconColor||'default')===k?'selected':''}>${n}</option>`).join('')}</select></div>`;anchor.insertAdjacentHTML('afterend',sel);syncAppSelect(document.getElementById('storyIconColor'))}const ed=document.getElementById('tbody');if(ed&&!document.getElementById('storyCopyAll')){const bar=document.createElement('div');bar.className='storyCopyBar';bar.innerHTML='<button type="button" id="storyCopyAll" onclick="copyStoryAll()">전체 복사</button>';ed.closest('.richWrap')?.insertAdjacentElement('afterend',bar)}document.getElementById('modalCard').scrollTop=0}
+newStory=async function(x){const obj=typeof x==='string'?decodeObj(x):(x||{});await __newStoryFix14(x);setCreativeStatusSelect(obj.status);let anchor=document.getElementById('storyFolder')?.closest('.stack')||document.getElementById('ttags');if(anchor&&!document.getElementById('storyIconColor')){const sel=`<div class="stack"><div class="meta">파일 아이콘 색상</div><select id="storyIconColor">${Object.entries(ICON_COLORS).map(([k,n])=>`<option value="${k}" ${(obj.iconColor||'default')===k?'selected':''}>${n}</option>`).join('')}</select></div>`;anchor.insertAdjacentHTML('afterend',sel);syncAppSelect(document.getElementById('storyIconColor'))}const ed=document.getElementById('tbody');if(ed&&!document.getElementById('storyCopyAll')){const bar=document.createElement('div');bar.className='storyCopyBar';bar.innerHTML='<button type="button" id="storyCopyAll" onclick="copyStoryAll()">전체 복사</button>';ed.closest('.richWrap')?.insertAdjacentElement('afterend',bar)}document.getElementById('modalCard').scrollTop=0}
 const __saveStoryFix14=saveStory;
 saveStory=async function(id){const col=v('storyIconColor')||'default',st=creativeStatusValue(v('xstatus'));await __saveStoryFix14(id);const d=getDoc('stories',id);if(d){d.iconColor=col;d.status=st;persist();renderStories()}}
 async function copyStoryAll(){const text=richText('tbody');try{await navigator.clipboard.writeText(text);alert('전체 내용을 복사했습니다.')}catch(_){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('전체 내용을 복사했습니다.')}}
 
 const __newTimelineFix14=newTimeline;
-newTimeline=async function(x){const obj=typeof x==='string'?decodeObj(x):(x||{});await __newTimelineFix14(x);let st=document.getElementById('xstatus');if(st)setCreativeStatusSelect();else{let anchor=document.getElementById('lttags');if(anchor&&!document.getElementById('ltCreativeStatus')){anchor.insertAdjacentHTML('beforebegin',`<select id="ltCreativeStatus"><option value="초안" ${creativeStatusValue(obj.status)==='초안'?'selected':''}>초안</option><option value="완성" ${creativeStatusValue(obj.status)==='완성'?'selected':''}>완성</option></select>`);syncAppSelect(document.getElementById('ltCreativeStatus'))}}document.getElementById('modalCard').scrollTop=0}
+newTimeline=async function(x){const obj=typeof x==='string'?decodeObj(x):(x||{});await __newTimelineFix14(x);let st=document.getElementById('xstatus');if(st)setCreativeStatusSelect(obj.status);else{let anchor=document.getElementById('lttags');if(anchor&&!document.getElementById('ltCreativeStatus')){anchor.insertAdjacentHTML('beforebegin',`<select id="ltCreativeStatus"><option value="초안" ${creativeStatusValue(obj.status)==='초안'?'selected':''}>초안</option><option value="완성" ${creativeStatusValue(obj.status)==='완성'?'selected':''}>완성</option></select>`);syncAppSelect(document.getElementById('ltCreativeStatus'))}}document.getElementById('modalCard').scrollTop=0}
 const __saveTimelineFix14=saveTimeline;
 saveTimeline=async function(id){const st=creativeStatusValue(v('ltCreativeStatus')||v('xstatus'));await __saveTimelineFix14(id);const d=getDoc('timeline',id);if(d){d.status=st;persist();renderTimeline()}}
 
@@ -17132,5 +17132,55 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
   window.addEventListener('pageshow',recover);
   window.addEventListener('focus',recover);
   document.addEventListener('click',e=>{if(e.target.closest('#studioBottomNav [data-studio-nav],#studioHub [data-hub-open]'))recover()},true);
+})();
+</script>
+
+<script id="studioResumeSurface20261220">
+(function(){
+  let snapshot=null,hidden=false,restoring=false;
+  const section=()=>[...document.querySelectorAll('.wrap > .tabsec')].find(el=>!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none');
+  const view=()=>document.getElementById('projectView');
+  function capture(){
+    const root=section();if(!root)return;
+    const pv=view(),detail=root.id==='projects'&&currentProjectId&&pv&&!pv.classList.contains('hidden');
+    snapshot={root:root.id,pid:currentProjectId,detail:!!detail,workspace:!!detail&&pv.classList.contains('studioWorkspaceDetail'),sub:detail?pv.querySelector('.studioWorkspaceActive')?.id||'':'',scroll:window.scrollY};
+    hidden=true;
+  }
+  function recover(){
+    if(document.visibilityState==='hidden'||restoring)return false;
+    window.syncVisualViewport?.();
+    if(!hidden||!snapshot)return false;
+    hidden=false;
+    const state=snapshot;snapshot=null;
+    // Never re-open a project or bypass its lock after a process restart.
+    if(state.pid!==currentProjectId)return false;
+    const root=document.getElementById(state.root),pv=view();
+    if(!root)return false;
+    const active=section();
+    if(active&&active!==root)return false;
+    restoring=true;
+    try{
+      let repaired=false;
+      if(!active&&root.classList.contains('hidden')){root.classList.remove('hidden');repaired=true;}
+      if(state.detail&&pv&&state.pid&&root.id==='projects'){
+        if(pv.classList.contains('hidden')){pv.classList.remove('hidden');document.getElementById('projectHome')?.classList.add('hidden');document.body.classList.add('studioDetail');repaired=true;}
+        if(state.workspace&&state.sub){
+          const sub=document.getElementById(state.sub);
+          if(sub&&pv.contains(sub)&&(!pv.classList.contains('studioWorkspaceDetail')||!pv.querySelector('.studioWorkspaceActive'))){
+            pv.classList.remove('studioHubLanding');pv.classList.add('studioWorkspaceDetail');
+            pv.querySelectorAll('.subsec').forEach(el=>el.classList.toggle('studioWorkspaceActive',el===sub));
+            sub.classList.remove('hidden');repaired=true;
+          }
+        }
+      }
+      if(repaired)requestAnimationFrame(()=>window.scrollTo(0,state.scroll));
+      return repaired;
+    }finally{restoring=false;}
+  }
+  window.studioRecoverVisibleScreen=recover;
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')capture();else recover();});
+  window.addEventListener('pageshow',recover);
+  const previousBack=window.handleNativeBack;
+  window.handleNativeBack=function(){if(recover())return 'handled';return previousBack.apply(this,arguments);};
 })();
 </script>
