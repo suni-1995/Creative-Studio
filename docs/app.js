@@ -36,22 +36,26 @@
     return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   }
 
+  const COMMON_STATUSES = ['아이디어', '검토중', '확정', '보류', '폐기'];
+  const COMMON_STATUS_KINDS = new Set(['settings', 'characters', 'relations', 'organization', 'timeline', 'stories']);
+  const commonStatus = value => COMMON_STATUSES.includes(value) ? value : '아이디어';
+
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, key: '', title: '', type: '세계관', group: '', body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', title: '', type: '세계관', group: '', body: '', tags: [] };
       case 'characters':
-        return { kind, key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', body: '', tags: [] };
       case 'relations':
-        return { kind, key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
         return { kind, label: '', a: '', b: '', direction: '양방향', body: '' };
       case 'organization':
-        return { kind, key: '', title: '', ranks: [''], rankNotes: [''], body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], body: '', tags: [] };
       case 'timeline':
-        return { kind, title: '', category: '', dateLabel: '', order: 1, body: '', tags: [] };
+        return { kind, status: '아이디어', title: '', category: '', dateLabel: '', order: 1, body: '', tags: [] };
       case 'stories':
-        return { kind, title: '', folder: '', body: '', tags: [] };
+        return { kind, status: '아이디어', title: '', folder: '', body: '', tags: [] };
       case 'serials':
         return { kind, title: '', folder: '', episode: '1화', status: '연재중', body: '', tags: [] };
       case 'sseol':
@@ -121,6 +125,7 @@
   function cleanItemForExport(item) {
     const d = item.data;
     const out = { kind: d.kind };
+    if (COMMON_STATUS_KINDS.has(d.kind)) out.status = commonStatus(d.status);
     if (d.key && String(d.key).trim()) out.key = String(d.key).trim();
 
     if (d.kind === 'settings') {
@@ -724,6 +729,9 @@
       `;
     }
 
+    if (COMMON_STATUS_KINDS.has(d.kind)) {
+      html += `<div class="field"><label>상태 <code>status</code></label><select id="f_status">${COMMON_STATUSES.map(value => `<option value="${value}" ${commonStatus(d.status) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>`;
+    }
     if (d.kind !== 'sseol') {
       html += `
         <div class="field">
@@ -782,6 +790,7 @@
         if (nextKind === 'characterRelations') fresh.label = d.label || d.title || '';
         if ('body' in fresh && d.body) fresh.body = d.body;
         if ('tags' in fresh && d.tags) fresh.tags = d.tags;
+        if (COMMON_STATUS_KINDS.has(nextKind) && COMMON_STATUS_KINDS.has(d.kind)) fresh.status = commonStatus(d.status);
         item.data = fresh;
         saveItem(item);
         renderAll();
@@ -1155,6 +1164,7 @@
         data[field] = String(raw[field]);
       }
     }
+    if (COMMON_STATUS_KINDS.has(data.kind)) data.status = commonStatus(data.status);
     if ('key' in data) data.key = data.key.trim();
     if ('direction' in data) {
       const code = directionCode(data.direction);
