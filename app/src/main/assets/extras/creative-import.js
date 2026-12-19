@@ -5,13 +5,14 @@ const esc=v=>str(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"
 const style=document.createElement("style");style.textContent=`#modalCard #creativeImportRows label{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;color:inherit!important;font-size:inherit!important} #modalCard #creativeImportRows input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;box-shadow:none!important;accent-color:var(--accent,#7b61a8)!important} #modalCard #creativeImportRows details{margin:5px 0 0 28px;font-size:.9em} #modalCard #creativeImportApply{width:100%;margin-top:12px} #modalCard .creativeImportClassification{display:grid;gap:6px;margin:8px 0 4px 28px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)} #modalCard .creativeImportClassification input,#modalCard .creativeImportClassification select{min-width:0;width:100%;box-sizing:border-box}`;document.head.appendChild(style);
 const arr=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
 const defs={settings:{field:"group",label:"그룹",store:"settingGroups"},characters:{field:"group",label:"그룹",store:"characterGroups"},stories:{field:"folder",label:"폴더",store:"storyFolders"},serials:{field:"folder",label:"파일",store:"serialFolders"},timeline:{field:"category",label:"사건 분류",store:"timelineCategories"}};
-const commonStatuses=["아이디어","검토중","확정","보류","폐기"],serialStatuses=["초안","퇴고중","완성","보류"];
-const statusFamily=k=>["settings","characters","relations","organization","timeline","stories"].includes(k)?"common":k==="serials"?"serial":"";
-const initialStatus=(k,v)=>k==="serials"?(str(v).trim()||"초안"):commonStatuses.includes(v)?v:"아이디어";
-const statusOptions=(f,v="")=>{const a=f==="serial"?serialStatuses:commonStatuses;return [...a,...(v&&!a.includes(v)?[v]:[])].map(x=>'<option value="'+esc(x)+'" '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join("");};
+const statusSets={draft:["초안","완성"],idea:["아이디어","검토중","확정","보류","폐기"],serial:["초안","퇴고중","완성","보류"]};
+const statusLabels={draft:"설정 / 장문 / 타임라인",idea:"캐릭터 / 관계도",serial:"연재본"};
+const statusFamily=k=>["settings","timeline","stories"].includes(k)?"draft":["characters","relations","organization"].includes(k)?"idea":k==="serials"?"serial":"";
+const initialStatus=(k,v)=>{const f=statusFamily(k),a=statusSets[f]||[],value=str(v).trim();if(a.includes(value))return value;if(f==="draft")return ["확정","완료"].includes(value)?"완성":"초안";if(f==="idea")return value==="완성"?"확정":"아이디어";return value||"초안";};
+const statusOptions=(f,v="")=>{const a=statusSets[f];return [...a,...(v&&!a.includes(v)?[v]:[])].map(x=>'<option value="'+esc(x)+'" '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join("");};
 const statusHtml=r=>r.valid&&statusFamily(r.k)?'<div class="creativeImportClassification"><div class="meta">상태 지정</div><select data-import-status="'+r.i+'" aria-label="상태 지정">'+statusOptions(statusFamily(r.k),initialStatus(r.k,r.x.status))+'</select></div>':"";
 const readStatus=r=>initialStatus(r.k,document.querySelector('[data-import-status="'+r.i+'"]')?.value||r.x.status);
-const bulkStatusHtml=rows=>["common","serial"].filter(f=>rows.some(r=>r.valid&&statusFamily(r.k)===f)).map(f=>'<div class="creativeImportClassification" style="margin-left:0"><div class="meta">'+(f==="serial"?"연재본":"일반 항목")+' · 선택 항목 상태 변경</div><select data-import-bulk-status="'+f+'">'+statusOptions(f)+'</select><button type="button" data-import-bulk-apply="'+f+'">일괄 적용</button></div>').join("");
+const bulkStatusHtml=rows=>["draft","idea","serial"].filter(f=>rows.some(r=>r.valid&&statusFamily(r.k)===f)).map(f=>'<div class="creativeImportClassification" style="margin-left:0"><div class="meta">'+statusLabels[f]+' · 선택 항목 상태 변경</div><select data-import-bulk-status="'+f+'">'+statusOptions(f)+'</select><button type="button" data-import-bulk-apply="'+f+'">일괄 적용</button></div>').join("");
 const settingTypes=["세계관","지역","조직","종족","아이템","분류","기타"];
 const settingType=x=>settingTypes.includes(x.type)?x.type:"기타";
 const clean=v=>str(v).trim();
@@ -124,11 +125,11 @@ function bulkStatusTargets(){
 }
 function openBulkStatus(){
  const pid=currentProjectId,targets=bulkStatusTargets();if(!targets.length)return;
- const families=["common","serial"].filter(f=>targets.some(t=>statusFamily(t.kind)===f));
- openModal('<div class="stack"><h2>상태 일괄 변경</h2><div class="meta">'+targets.length+'개 항목 · 내용과 분류는 유지됩니다.</div>'+families.map(f=>'<div class="stack"><div class="meta">'+(f==="serial"?"연재본":"일반 항목")+' · '+targets.filter(t=>statusFamily(t.kind)===f).length+'개</div><select id="studioBulkStatus_'+f+'"><option value="">변경하지 않음</option>'+statusOptions(f)+'</select></div>').join("")+'<div class="right"><button type="button" onclick="closeModal()">취소</button><button type="button" class="primary" id="studioBulkStatusSave">변경</button></div></div>');
+ const families=["draft","idea","serial"].filter(f=>targets.some(t=>statusFamily(t.kind)===f));
+ openModal('<div class="stack"><h2>상태 일괄 변경</h2><div class="meta">'+targets.length+'개 항목 · 내용과 분류는 유지됩니다.</div>'+families.map(f=>'<div class="stack"><div class="meta">'+statusLabels[f]+' · '+targets.filter(t=>statusFamily(t.kind)===f).length+'개</div><select id="studioBulkStatus_'+f+'"><option value="">변경하지 않음</option>'+statusOptions(f)+'</select></div>').join("")+'<div class="right"><button type="button" onclick="closeModal()">취소</button><button type="button" class="primary" id="studioBulkStatusSave">변경</button></div></div>');
  document.getElementById("studioBulkStatusSave").onclick=()=>{
   if(currentProjectId!==pid)return alert("프로젝트가 변경되었습니다.");
-  const values={};for(const f of families){const val=document.getElementById("studioBulkStatus_"+f)?.value;if((f==="serial"?serialStatuses:commonStatuses).includes(val))values[f]=val;}
+  const values={};for(const f of families){const val=document.getElementById("studioBulkStatus_"+f)?.value;if(statusSets[f].includes(val))values[f]=val;}
   const edits=targets.map(t=>({x:getDoc(t.kind,t.id),value:values[statusFamily(t.kind)]})).filter(t=>t.x?.project===pid&&t.value&&t.x.status!==t.value);
   if(!edits.length){closeModal();return;}
   const before=edits.map(t=>({x:t.x,status:t.x.status,had:Object.hasOwn(t.x,"status")}));
