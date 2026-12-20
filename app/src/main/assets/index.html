@@ -17481,3 +17481,431 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
   };
 })();
 </script>
+
+<style id="personRelationVizStyle20261220">
+/* ===== 인물관계 시각화 (2026-12-20) ===== */
+#projectRelations .prModeTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px;width:100%;min-width:0}
+#projectRelations .prModeTabs .prModeTab{min-height:44px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);font-weight:800;font-size:13.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#projectRelations .prModeTabs .prModeTab.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 4px 14px color-mix(in srgb,var(--theme) 22%,transparent)}
+#projectRelations.prPersonMode #relationsList,#projectRelations.prPersonMode #relationsMore{display:none!important}
+#projectRelations.prPersonMode .relationsFilterRow2026{grid-template-columns:minmax(0,1fr)!important}
+#projectRelations.prPersonMode .relationsFilterRow2026>select,#projectRelations.prPersonMode .relationsFilterRow2026>.appSelectButton{display:none!important}
+#personRelationVizPanel{display:none;min-width:0}
+#projectRelations.prPersonMode #personRelationVizPanel{display:grid;gap:12px;min-width:0}
+.prPanel{display:grid;gap:12px;min-width:0}
+.prChipRow{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 7px;min-width:0;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.prChipRowEmpty{align-items:center;min-height:42px}
+.prChip{flex:0 0 auto;min-height:40px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;font-weight:750;white-space:nowrap}
+.prChip.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 3px 12px color-mix(in srgb,var(--theme) 24%,transparent)}
+.prChipEmpty{display:inline-flex;align-items:center;white-space:nowrap;padding:8px 2px}
+.prGraphCard{display:grid;gap:10px;min-width:0;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:12px 12px 14px}
+.prGraphHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.prGraphTitle{font-size:14px;font-weight:850;color:var(--ink);letter-spacing:-.02em;overflow-wrap:anywhere;line-height:1.4}
+.prGraphWrap{width:100%;min-width:0;display:flex;justify-content:center}
+.prGraphSvg{display:block;width:100%;height:auto;max-width:100%;overflow:visible;font-family:inherit}
+.prGraphHint{font-size:11.5px;line-height:1.5}
+.prNoCenterRel{padding:2px 2px 0}
+.prGraphCard .personRelationList{margin-top:2px}
+.prEmptyCard{display:grid;gap:6px;padding:16px;border:1px dashed var(--line);border-radius:16px;background:var(--card);text-align:center;justify-items:center}
+.prEmptyState{padding:30px 16px}
+.prGraphSvg .prEdgeLine{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;opacity:.85}
+.prGraphSvg .prEdgeLine.isBoth{stroke:color-mix(in srgb,var(--theme) 70%,var(--muted))}
+.prGraphSvg .prMarkerPath{fill:color-mix(in srgb,var(--theme) 72%,var(--ink))}
+.prGraphSvg .prEdgeLabel{fill:var(--ink);font-size:11px;font-weight:750;font-family:inherit;paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.prGraphSvg.compact .prEdgeLabel{font-size:10px;stroke-width:3px}
+.prGraphSvg .prNodeCircle{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .15s ease,fill .15s ease}
+.prGraphSvg .prCenterCircle{fill:var(--theme);stroke:var(--theme)}
+.prGraphSvg .prNeighborNode{cursor:pointer}
+.prGraphSvg .prNeighborNode:hover .prNodeCircle,.prGraphSvg .prNeighborNode:focus-visible .prNodeCircle{stroke:var(--theme);fill:color-mix(in srgb,var(--theme) 12%,var(--card))}
+.prGraphSvg .prNeighborNode:focus{outline:none}
+.prGraphSvg .prNodeName{fill:var(--ink);font-size:11px;font-weight:800;font-family:inherit;pointer-events:none}
+.prGraphSvg .prCenterName{fill:var(--themeInk);font-size:10.5px;font-weight:850}
+.prGraphSvg.compact .prNodeName{font-size:10px}
+.prGraphSvg.compact .prCenterName{font-size:9.5px}
+#modalCard .prVizDetail{display:grid;gap:6px;margin:8px 0 10px;min-width:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:8px 10px 10px}
+#modalCard .prVizDetail .prGraphWrap{display:flex;justify-content:center}
+#modalCard .prVizDetailHint{font-size:11px;line-height:1.45}
+@media(max-width:360px){
+  #projectRelations .prModeTabs .prModeTab{font-size:13px;padding:10px 6px}
+  .prChip{padding:8px 11px;font-size:12.5px}
+  .prGraphCard{padding:10px 9px 12px}
+  .prGraphTitle{font-size:13.5px}
+}
+</style>
+<script id="personRelationViz20261220">
+(function(){
+  if(window.csPersonRelationViz)return;
+  const MODE_DOCS='docs',MODE_PERSON='person';
+  let relationViewMode=MODE_DOCS;
+  let selectedCenterId=null;
+  let lastPanelProjectId=null;
+  let prMutating=false;
+  let syncScheduled=false;
+  let retryCount=0;
+
+  function charsInProject(){
+    return ((db&&Array.isArray(db.characters))?db.characters:[]).filter(c=>c&&c.project===currentProjectId);
+  }
+  function projectRelationEntries(){
+    return ((db&&Array.isArray(db.characterRelations))?db.characterRelations:[]).filter(r=>r&&r.project===currentProjectId);
+  }
+  function otherCharId(cid,r){return r.a===cid?r.b:r.a}
+  function validTargetCharacter(cid,r){
+    const oid=otherCharId(cid,r);
+    if(!oid||oid===cid)return null;
+    const other=getDoc('characters',oid);
+    if(!other||other.project!==r.project)return null;
+    return other;
+  }
+  function validRelationsOf(cid){
+    if(!cid)return [];
+    return projectRelationEntries().filter(r=>(r.a===cid||r.b===cid)&&validTargetCharacter(cid,r));
+  }
+  function validProjectRelations(){
+    const chars=charsInProject(),ids=new Set(chars.map(c=>c.id));
+    return projectRelationEntries().filter(r=>r.a!==r.b&&ids.has(r.a)&&ids.has(r.b)&&getDoc('characters',r.a)&&getDoc('characters',r.b));
+  }
+  function groupedNeighbors(centerId){
+    const map=new Map();
+    for(const r of validRelationsOf(centerId)){
+      const otherId=otherCharId(centerId,r),other=getDoc('characters',otherId);
+      if(!other)continue;
+      let g=map.get(otherId);
+      if(!g){g={id:otherId,name:String(other.name||'이름 없음'),labels:[],c2n:false,n2c:false,count:0};map.set(otherId,g)}
+      const lab=String(r.label==null?'':r.label).trim()||'관계';
+      if(!g.labels.includes(lab))g.labels.push(lab);
+      if(r.direction==='both'){g.c2n=true;g.n2c=true}
+      else if(r.a===centerId)g.c2n=true;
+      else g.n2c=true;
+      g.count++;
+    }
+    const list=[...map.values()];
+    for(const g of list)g.arrow=(g.c2n&&g.n2c)?'↔':(g.c2n?'→':'←');
+    return list;
+  }
+  function prShort(text,max){
+    const chars=Array.from(String(text==null?'':text).trim());
+    const limit=Math.max(1,Number(max)||6);
+    if(chars.length<=limit)return chars.join('');
+    return chars.slice(0,limit-1).join('')+'…';
+  }
+  function prNodeActionAttr(id,action){
+    const sid=String(id).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    const js=action==='open'?`viewDoc('characters','${sid}')`:`prSelectCenter('${sid}')`;
+    return `onclick="${esc(js)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${esc(js)}}"`;
+  }
+  function prGraphSvg(centerId,opts){
+    const o=opts||{};
+    const compact=!!o.compact;
+    const action=o.action==='open'?'open':'select';
+    const prefix=(String(o.idPrefix||'prGraph').replace(/[^A-Za-z0-9_-]/g,'')||'prGraph');
+    const center=getDoc('characters',centerId);
+    if(!center)return '';
+    const centerName=String(center.name||'이름 없음');
+    const neighbors=groupedNeighbors(centerId);
+    const n=neighbors.length;
+    const W=360,H=compact?236:320;
+    const cx=W/2,cy=H/2;
+    const cr=compact?23:28;
+    const nr=n>8?(compact?11:15):(compact?14:20);
+    const rx=compact?(n>6?96:84):(n>6?132:112);
+    const ry=compact?(n>6?66:62):(n>6?98:92);
+    const points=neighbors.map((g,i)=>{
+      const deg=n===1?0:(n===2?(-90+i*180):(-90+i*360/n));
+      const rad=deg*Math.PI/180;
+      return {g,x:cx+rx*Math.cos(rad),y:cy+ry*Math.sin(rad)};
+    });
+    const marker=(suffix,reverse)=>`<marker id="${prefix}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${compact?6.5:7.5}" markerHeight="${compact?6.5:7.5}" orient="${reverse?'auto-start-reverse':'auto'}"><path class="prMarkerPath" d="M0,0 L10,5 L0,10 Z"/></marker>`;
+    const defs=`<defs>${marker('ArrowEnd',false)}${marker('ArrowStart',true)}</defs>`;
+    const edges=points.map(({g,x,y})=>{
+      const dx=x-cx,dy=y-cy,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+      const x1=cx+ux*(cr+2),y1=cy+uy*(cr+2),x2=x-ux*(nr+2),y2=y-uy*(nr+2);
+      const arrow=g.arrow;
+      const startAttr=arrow==='→'?'':` marker-start="url(#${prefix}ArrowStart)"`;
+      const endAttr=arrow==='←'?'':` marker-end="url(#${prefix}ArrowEnd)"`;
+      let px=-uy,py=ux;
+      if(py>0){px=-px;py=-py}
+      const off=compact?9:11;
+      const lx=(x1+x2)/2+px*off,ly=(y1+y2)/2+py*off;
+      const fullLabel=g.labels.join(' · ');
+      const shownLabel=prShort(fullLabel,compact?11:14);
+      const a11y=`${centerName} ${arrow} ${g.name} · ${fullLabel}`;
+      return `<g class="prEdge" data-pr-neighbor="${esc(g.id)}" data-pr-arrow="${arrow}" data-pr-label="${esc(fullLabel)}">
+        <title>${esc(a11y)}</title>
+        <line class="prEdgeLine${arrow==='↔'?' isBoth':''}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"${startAttr}${endAttr}/>
+        <text class="prEdgeLabel" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dy=".32em">${esc(shownLabel)}</text>
+      </g>`;
+    }).join('');
+    const neighborNodes=points.map(({g,x,y})=>{
+      const labelY=y+nr+(compact?11:13);
+      return `<g class="prNode prNeighborNode" data-pr-center="${esc(g.id)}" tabindex="0" role="button" aria-label="${esc(g.name)} 보기" ${prNodeActionAttr(g.id,action)}>
+        <title>${esc(g.name)}</title>
+        <circle class="prNodeCircle" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nr}"/>
+        <text class="prNodeName" x="${x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle">${esc(prShort(g.name,compact?5:7))}</text>
+      </g>`;
+    }).join('');
+    const centerNode=`<g class="prNode prCenterNode" data-pr-center="${esc(centerId)}">
+      <title>${esc(centerName)}</title>
+      <circle class="prNodeCircle prCenterCircle" cx="${cx}" cy="${cy}" r="${cr}"/>
+      <text class="prNodeName prCenterName" x="${cx}" y="${cy}" dy=".34em" text-anchor="middle">${esc(prShort(centerName,compact?3:4))}</text>
+    </g>`;
+    const aria=`${centerName} 기준 인물 관계 그래프`;
+    return `<svg class="prGraphSvg${compact?' compact':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}" data-pr-graph-center="${esc(centerId)}" preserveAspectRatio="xMidYMid meet">${defs}${edges}${centerNode}${neighborNodes}</svg>`;
+  }
+  function sortedCharacters(chars){
+    const countMap=new Map();
+    for(const c of chars)countMap.set(c.id,validRelationsOf(c.id).length);
+    return chars.slice().sort((a,b)=>{
+      const ca=countMap.get(a.id)||0,cb=countMap.get(b.id)||0;
+      if((ca>0)!==(cb>0))return ca>0?-1:1;
+      if(ca!==cb)return cb-ca;
+      return String(a.name||'').localeCompare(String(b.name||''),'ko');
+    });
+  }
+  function personCountText(){
+    const rels=validProjectRelations();
+    const involved=new Set();
+    for(const r of rels){involved.add(r.a);involved.add(r.b)}
+    return `인물관계 등록 캐릭터 ${involved.size}명 · 관계 ${rels.length}개`;
+  }
+  function panelHtml(){
+    if(lastPanelProjectId!==currentProjectId){lastPanelProjectId=currentProjectId;selectedCenterId=null}
+    const chars=charsInProject();
+    if(!chars.length)return `<div class="empty prEmptyState">이 프로젝트에 등록된 캐릭터가 없습니다.</div>`;
+    const relsAll=validProjectRelations();
+    const ordered=sortedCharacters(chars);
+    const rawQ=typeof v==='function'?String(v('relationsSearch')||''):'';
+    const q=rawQ.trim().toLowerCase();
+    const filtered=q?ordered.filter(c=>String(c.name||'').toLowerCase().includes(q)):ordered;
+    if(!filtered.length)return `<div class="prChipRow prChipRowEmpty" id="prChipRow" role="tablist" aria-label="기준 인물 선택"><span class="prChipEmpty meta">검색 결과가 없습니다.</span></div>`;
+    let center=filtered.find(c=>c.id===selectedCenterId)||null;
+    if(!center){center=filtered[0];selectedCenterId=center.id}
+    const centerId=center.id;
+    const chips=filtered.map(c=>{
+      const active=c.id===centerId;
+      return `<button type="button" class="prChip${active?' active':''}" data-pr-center="${esc(c.id)}" role="tab" aria-selected="${active?'true':'false'}" onclick="prSelectCenter('${esc(c.id)}')">${esc(c.name||'이름 없음')}</button>`;
+    }).join('');
+    const chipRow=`<div class="prChipRow" id="prChipRow" role="tablist" aria-label="기준 인물 선택">${chips}</div>`;
+    const centerName=String(center.name||'이름 없음');
+    if(!relsAll.length){
+      return `${chipRow}<div class="prEmptyCard" id="prGraphCard"><div class="meta"><b>이 프로젝트에 등록된 인물 관계가 없습니다.</b></div><div class="meta">캐릭터 상세 화면의 '인물 관계 관리'에서 관계를 추가할 수 있어요.</div></div>`;
+    }
+    const rels=validRelationsOf(centerId);
+    const rows=rels.map(r=>personRelationDisplay(centerId,r)).filter(Boolean).join('');
+    const graph=prGraphSvg(centerId,{compact:false,idPrefix:'prPanel',action:'select'});
+    const relationBlock=rels.length
+      ?`<div class="personRelationList prRelationRows">${rows}</div>`
+      :`<div class="meta prNoCenterRel">${esc(centerName)}에게 등록된 인물 관계가 없습니다.</div>`;
+    return `${chipRow}
+      <div class="prGraphCard" id="prGraphCard" data-pr-center-id="${esc(centerId)}">
+        <div class="prGraphHead"><b class="prGraphTitle">${esc(centerName)} 기준 인물 관계 · ${rels.length}개</b></div>
+        <div class="prGraphWrap">${graph}</div>
+        ${rels.length?'<div class="prGraphHint meta">노드를 누르면 그 인물을 기준으로 관계를 볼 수 있어요.</div>':''}
+        ${relationBlock}
+      </div>`;
+  }
+  function applyChrome(){
+    const host=document.getElementById('projectRelations');
+    if(!host)return;
+    const person=relationViewMode===MODE_PERSON;
+    host.classList.toggle('prPersonMode',person);
+    const bar=host.querySelector(':scope > .prModeTabs');
+    if(bar){
+      bar.querySelectorAll('.prModeTab').forEach(btn=>{
+        const on=(btn.getAttribute('data-pr-mode')===MODE_PERSON)===person;
+        btn.classList.toggle('active',on);
+        btn.setAttribute('aria-selected',on?'true':'false');
+      });
+    }
+    const toolbar=host.querySelector(':scope > .toolbar');
+    if(toolbar){
+      const h3=toolbar.querySelector('h3');
+      if(h3){
+        if(!toolbar.dataset.prOrigH3)toolbar.dataset.prOrigH3=h3.textContent;
+        const wanted=person?'인물관계':(toolbar.dataset.prOrigH3||'관계도 / 조직도');
+        if(h3.textContent!==wanted)h3.textContent=wanted;
+      }
+      const newBtn=toolbar.querySelector('button.primary');
+      if(newBtn){
+        const disp=person?'none':'';
+        if(newBtn.style.display!==disp)newBtn.style.display=disp;
+      }
+    }
+    const countEl=document.getElementById('relationsCount');
+    if(person&&countEl){
+      const t=personCountText();
+      if(countEl.textContent!==t)countEl.textContent=t;
+    }
+    const search=document.getElementById('relationsSearch');
+    if(search){
+      if(!search.dataset.prOrigPh)search.dataset.prOrigPh=search.getAttribute('placeholder')||'관계 검색...';
+      const ph=person?'인물 이름 검색…':search.dataset.prOrigPh;
+      if(search.getAttribute('placeholder')!==ph)search.setAttribute('placeholder',ph);
+    }
+    const list=host.querySelector('#relationsList');
+    if(list){const disp=person?'none':'';if(list.style.display!==disp)list.style.display=disp}
+    const more=host.querySelector('#relationsMore');
+    if(more){const disp=person?'none':'';if(more.style.display!==disp)more.style.display=disp}
+    const panel=host.querySelector('#personRelationVizPanel');
+    if(panel){const disp=person?'grid':'none';if(panel.style.display!==disp)panel.style.display=disp}
+  }
+  function withInternalMutation(fn){
+    prMutating=true;
+    try{return fn()}
+    finally{setTimeout(()=>{prMutating=false},0)}
+  }
+  function ensurePanel(host){
+    let panel=host.querySelector('#personRelationVizPanel');
+    if(!panel){
+      panel=document.createElement('div');
+      panel.id='personRelationVizPanel';
+      panel.className='prPanel';
+      host.appendChild(panel);
+    }
+    return panel;
+  }
+  function renderPersonPanelSafe(){
+    const host=document.getElementById('projectRelations');
+    if(!host)return;
+    withInternalMutation(()=>{
+      ensurePanel(host);
+      const panel=host.querySelector('#personRelationVizPanel');
+      if(panel)panel.innerHTML=panelHtml();
+      applyChrome();
+    });
+  }
+  function syncChrome(){
+    const host=document.getElementById('projectRelations');
+    if(!host)return;
+    const row=host.querySelector('.relationsFilterRow2026');
+    if(!row){
+      if((document.getElementById('relationsSearch')||host.querySelector('.toolbar'))&&retryCount<40){
+        retryCount++;
+        setTimeout(()=>{retryCount=0;scheduleSync()},40);
+      }
+      return;
+    }
+    retryCount=0;
+    withInternalMutation(()=>{
+      let bar=host.querySelector(':scope > .prModeTabs');
+      if(!bar){
+        bar=document.createElement('div');
+        bar.className='prModeTabs';
+        bar.setAttribute('role','tablist');
+        bar.setAttribute('aria-label','관계도 화면 전환');
+        bar.innerHTML=`<button type="button" class="prModeTab" role="tab" data-pr-mode="docs" onclick="prSetRelationMode('docs')">관계/조직도</button><button type="button" class="prModeTab" role="tab" data-pr-mode="person" onclick="prSetRelationMode('person')">인물관계</button>`;
+      }
+      if(bar.parentElement!==host||bar.previousElementSibling!==row)row.insertAdjacentElement('afterend',bar);
+      const panel=ensurePanel(host);
+      applyChrome();
+      if(relationViewMode===MODE_PERSON){
+        panel.innerHTML=panelHtml();
+        const countEl=document.getElementById('relationsCount');
+        if(countEl){
+          const t=personCountText();
+          if(countEl.textContent!==t)countEl.textContent=t;
+        }
+      }
+    });
+  }
+  function scheduleSync(){
+    if(syncScheduled)return;
+    syncScheduled=true;
+    const run=()=>{syncScheduled=false;try{syncChrome()}catch(_){}};
+    if(typeof queueMicrotask==='function')queueMicrotask(run);
+    else Promise.resolve().then(run);
+    setTimeout(run,0);
+  }
+
+  window.prSetRelationMode=function(mode){
+    const next=mode===MODE_PERSON?MODE_PERSON:MODE_DOCS;
+    relationViewMode=next;
+    const search=document.getElementById('relationsSearch');
+    if(search)search.value='';
+    try{resetLimit('relations')}catch(_){}
+    if(next===MODE_PERSON){
+      renderPersonPanelSafe();
+      const c=document.getElementById('relationsCount');
+      if(c)c.textContent=personCountText();
+    }else{
+      withInternalMutation(()=>{applyChrome()});
+      try{window.renderRelations()}catch(_){}
+    }
+  };
+  window.prSelectCenter=function(id){
+    if(!id)return;
+    const c=getDoc('characters',id);
+    if(!c)return;
+    selectedCenterId=id;
+    lastPanelProjectId=currentProjectId;
+    const host=document.getElementById('projectRelations');
+    if(!host)return;
+    withInternalMutation(()=>{
+      const panel=ensurePanel(host);
+      panel.innerHTML=panelHtml();
+      applyChrome();
+    });
+  };
+
+  const prevRenderRelations=window.renderRelations;
+  window.renderRelations=function(){
+    if(relationViewMode===MODE_PERSON){
+      const host=document.getElementById('projectRelations');
+      if(host&&host.querySelector('.relationsFilterRow2026'))syncChrome();
+      else renderPersonPanelSafe();
+      return;
+    }
+    withInternalMutation(()=>{applyChrome()});
+    return typeof prevRenderRelations==='function'?prevRenderRelations.apply(this,arguments):undefined;
+  };
+
+  function injectDetailViz(characterId){
+    const card=document.getElementById('modalCard');
+    if(!card)return;
+    const sections=[...card.querySelectorAll('.detailSection')];
+    const target=sections.find(sec=>{
+      const lbl=sec.querySelector('.detailLabel');
+      return lbl&&lbl.textContent.trim()==='인물 관계';
+    });
+    if(!target)return;
+    card.querySelectorAll('.prVizDetail').forEach(el=>el.remove());
+    const rels=validRelationsOf(characterId);
+    if(!rels.length)return;
+    const label=target.querySelector('.detailLabel');
+    if(!label)return;
+    const block=document.createElement('div');
+    block.className='prVizDetail';
+    block.setAttribute('data-pr-detail-character',String(characterId));
+    block.innerHTML=`${prGraphSvg(characterId,{compact:true,idPrefix:'prDetail',action:'open'})}<div class="prVizDetailHint meta">노드를 누르면 해당 캐릭터 프로필로 이동합니다.</div>`;
+    label.insertAdjacentElement('afterend',block);
+  }
+  const prevViewDoc=window.viewDoc;
+  window.viewDoc=async function(kind,id){
+    const result=await (typeof prevViewDoc==='function'?prevViewDoc.apply(this,arguments):undefined);
+    if(kind==='characters'){
+      try{injectDetailViz(id)}catch(_){}
+    }
+    return result;
+  };
+
+  const host=document.getElementById('projectRelations');
+  if(host&&typeof MutationObserver==='function'){
+    const observer=new MutationObserver(()=>{
+      if(prMutating)return;
+      scheduleSync();
+    });
+    observer.observe(host,{childList:true,subtree:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scheduleSync);
+  scheduleSync();
+
+  window.csPersonRelationViz={
+    MODE_DOCS,MODE_PERSON,
+    getMode:()=>relationViewMode,
+    getSelectedCenter:()=>selectedCenterId,
+    charsInProject,validRelationsOf,validProjectRelations,groupedNeighbors,sortedCharacters,
+    prShort,prGraphSvg,panelHtml,personCountText,applyChrome,syncChrome,injectDetailViz,
+    _setSelectedCenter:(id)=>{selectedCenterId=id||null}
+  };
+})();
+</script>
