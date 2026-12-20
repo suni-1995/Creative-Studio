@@ -19,8 +19,8 @@ api.registerGame({id:'linkblast',title:'연결 퍼즐',icon:'✦',summary:r=>`�
   root.querySelector('#lbPause')?.addEventListener('click',pause);
   root.querySelector('#lbShuffle').onclick=shuffleBoard;
   root.querySelector('#lbAddRow').onclick=()=>{if(state!=='PLAYING')return;pressure=0;if(path.length||busy)pendingRaise=true;else raiseRow()};paint()}
- function pause(){if(state!=='PLAYING')return;state='PAUSED';pauseAt=Date.now();clearInterval(timer);timer=0;path=[];S()?.bgmStop();sfx('pause');paint()}
- function resume(){if(state!=='PAUSED')return;const d=Date.now()-pauseAt;start+=d;state='PLAYING';S()?.play('resume');S()?.bgmStart('linkblast');paint();timer=setInterval(tick,250);const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}})}
+ function pause(){if(state!=='PLAYING')return;state='PAUSED';pauseAt=Date.now();clearInterval(timer);timer=0;path=[];S()?.pauseBgm?.();sfx('pause');paint()}
+ function resume(){if(state!=='PAUSED')return;const d=Date.now()-pauseAt;start+=d;state='PLAYING';S()?.play('resume');S()?.resumeBgm?.();paint();timer=setInterval(tick,250);const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}})}
  function exitGame(){clearAll();deferred=[];S()?.bgmStop();sfx('select');root.querySelector('[data-br-back]')?.click()}
  function idxFromPoint(x,y){let stage=root.querySelector('#lbStage');if(!stage)return-1;let b=stage.getBoundingClientRect(),gx=x-b.left,gy=y-b.top;if(gx<0||gy<0||gx>b.width||gy>b.height)return-1;let cw=b.width/C,ch=b.height/R,cx=Math.max(0,Math.min(C-1,Math.floor(gx/cw))),cy=Math.max(0,Math.min(R-1,Math.floor(gy/ch))),best=-1,bestD=Infinity;for(let yy=Math.max(0,cy-1);yy<=Math.min(R-1,cy+1);yy++)for(let xx=Math.max(0,cx-1);xx<=Math.min(C-1,cx+1);xx++){if(board[yy][xx]===null)continue;let dx=gx-(xx+.5)*cw,dy=gy-(yy+.5)*ch,d=Math.hypot(dx,dy),limit=Math.min(cw,ch)*.72;if(d<=limit&&d<bestD){bestD=d;best=yy*C+xx}}return best}
  function adjacent(a,b){let ar=Math.floor(a/C),ac=a%C,br=Math.floor(b/C),bc=b%C;return Math.abs(ar-br)<=1&&Math.abs(ac-bc)<=1&&(ar!==br||ac!==bc)}

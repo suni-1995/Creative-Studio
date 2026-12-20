@@ -1,0 +1,38 @@
+/* uiux1v59: 60초 팡팡 (애니팡류 1분 퍼즐, 다크/라이트 테마 변수 사용) */
+#studioBreakroom .m3-shell{display:grid;gap:8px;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#studioBreakroom .m3-hidden{display:none!important}
+#studioBreakroom .m3-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+#studioBreakroom .m3-stats{flex:1 1 auto;justify-content:center;align-items:center;gap:6px}
+#studioBreakroom .m3-timePill{font-variant-numeric:tabular-nums;font-weight:800}
+#studioBreakroom .m3-timePill.low{background:color-mix(in srgb,#e0484f 16%,var(--card));border-color:#e0484f;color:#e0484f}
+#studioBreakroom .m3-comboPill{font-weight:800;color:var(--themeInk);background:var(--theme);border-color:var(--theme)}
+#studioBreakroom .m3-timeBar{height:7px;border-radius:999px;background:var(--soft);border:1px solid var(--line);overflow:hidden;width:min(100%,420px);margin:0 auto}
+#studioBreakroom .m3-timeBar i{display:block;height:100%;width:100%;background:var(--theme);border-radius:999px;transition:width .12s linear}
+#studioBreakroom .m3-timeBar i.low{background:#e0484f}
+#studioBreakroom .m3-boardWrap{position:relative;width:min(100%,420px);margin:0 auto}
+#studioBreakroom .m3-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px;width:100%;aspect-ratio:1/1;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--soft) 70%,var(--card));box-shadow:var(--shadow);touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:border-box}
+#studioBreakroom .m3-cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:100%;height:100%;padding:0;margin:0;border-radius:11px;border:1px solid color-mix(in srgb,var(--tc,#888) 55%,var(--line));background:color-mix(in srgb,var(--tc,#888) 26%,var(--card));box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--tc,#888) 38%,transparent);cursor:pointer;line-height:1;transition:transform .1s ease,box-shadow .12s ease}
+#studioBreakroom .m3-cell:active{transform:scale(.94)}
+#studioBreakroom .m3-t0{--tc:#ef5b6e}
+#studioBreakroom .m3-t1{--tc:#e6b422}
+#studioBreakroom .m3-t2{--tc:#9b6ee0}
+#studioBreakroom .m3-t3{--tc:#58b864}
+#studioBreakroom .m3-t4{--tc:#f08a37}
+#studioBreakroom .m3-t5{--tc:#58a6f0}
+#studioBreakroom .m3-empty{visibility:hidden}
+#studioBreakroom .m3-ico{font-size:clamp(17px,5.8vw,28px);line-height:1;pointer-events:none}
+#studioBreakroom .m3-cell.sel{box-shadow:inset 0 0 0 3px var(--theme),0 0 0 2px color-mix(in srgb,var(--theme) 40%,transparent);transform:scale(1.04);z-index:1}
+#studioBreakroom .m3-cell.pop{animation:m3Pop .17s ease-in both}
+#studioBreakroom .m3-cell.drop{animation:m3Drop .22s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--rd,0)*16ms)}
+#studioBreakroom .m3-cell.shake{animation:m3Shake .2s ease}
+#studioBreakroom .m3-cell.born{animation:m3Born .22s ease both}
+#studioBreakroom .m3-sp{position:absolute;right:2px;bottom:1px;font-style:normal;font-size:11px;font-weight:900;background:color-mix(in srgb,var(--card) 82%,transparent);border-radius:6px;padding:0 3px;line-height:1.25;pointer-events:none;color:var(--ink)}
+@keyframes m3Pop{0%{transform:scale(1.05);filter:brightness(1.15)}100%{transform:scale(.15);opacity:0}}
+@keyframes m3Drop{from{transform:translateY(-70px) scale(.82);opacity:.25}to{transform:none;opacity:1}}
+@keyframes m3Shake{0%,100%{transform:none}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-3px)}}
+@keyframes m3Born{0%{transform:scale(.6) rotate(-8deg)}60%{transform:scale(1.14)}100%{transform:none}}
+#studioBreakroom .m3-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 95%,#0a0c12);border:1px solid var(--line);border-radius:16px;text-align:center;padding:16px;color:var(--ink)}
+#studioBreakroom .m3-overlayCard{font-weight:850;font-size:21px;max-width:290px;width:100%}
+#studioBreakroom .m3-overlayCard small{display:block;font-size:12px;font-weight:500;margin:7px 0 2px;color:var(--muted);line-height:1.6}
+#studioBreakroom .m3-overlayCard button{display:block;width:100%;margin-top:9px;min-height:44px}
+#studioBreakroom .m3-record{color:#e0484f;font-weight:800}

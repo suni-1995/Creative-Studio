@@ -33,32 +33,36 @@ const map={
  shoot:()=>tone(880,.03,.045,'square'),
  explode:()=>{noise(.14,.2);tone(160,.12,.15,'sawtooth')},
  pause:()=>{tone(440,.06,.12,'sine');tone(330,.08,.12,'sine',.06)},
- resume:()=>{tone(330,.06,.12,'sine');tone(440,.08,.12,'sine',.06)}
+ resume:()=>{tone(330,.06,.12,'sine');tone(440,.08,.12,'sine',.06)},
+ capture:()=>{noise(.07,.18);tone(210,.09,.17,'triangle');tone(320,.07,.14,'triangle',.04)},
+ check:()=>[880,1040].forEach((f,i)=>tone(f,.12,.16,'square',i*.09)),
+ promotion:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.12,.18,'triangle',i*.06)),
+ castle:()=>{tone(300,.05,.12,'triangle');tone(420,.07,.13,'triangle',.05)},
+ tick:()=>tone(660,.04,.1,'sine')
 };
 function play(n){if(!sfxOn)return;try{(map[n]||map.move)()}catch(_){}}
 const wavPool=new Set();
 function wav(name,rate=1,vol=.36){if(!sfxOn)return;try{let a=new Audio('/extras/lounge/sfx/'+name+'.wav');wavPool.add(a);a.volume=vol;a.playbackRate=rate;a.onended=()=>wavPool.delete(a);const p=a.play();if(p&&p.catch)p.catch(()=>wavPool.delete(a))}catch(_){}}
 function stopWavs(){wavPool.forEach(a=>{try{a.pause();a.currentTime=0}catch(_){}});wavPool.clear()}
-/* Offline loop synth BGM tracks (MIDI note numbers, 0 = rest) */
+/* Offline loop synth BGM tracks — 4 moods, every game entry picks one at random.
+   (MIDI note numbers, 0 = rest; melody/bass are 32-step loops of eighth notes) */
 const TRACKS={
- puzzle:{bpm:88,wave:'triangle',melVol:.055,bassWave:'sine',bassVol:.05,
-  melody:[72,0,76,74,72,0,79,0,76,0,74,72,69,0,71,0,72,0,76,74,76,0,81,79,76,0,74,72,67,0,0,0],
-  bass:[48,0,0,0,48,0,0,0,45,0,0,0,45,0,0,0,48,0,0,0,41,0,0,0,43,0,0,0,48,0,0,0]},
- gomoku:{bpm:78,wave:'triangle',melVol:.055,bassWave:'sine',bassVol:.05,
-  melody:[74,0,72,69,67,0,69,0,72,0,69,67,65,0,62,0,74,0,72,69,72,0,69,67,65,69,72,0,62,0,0,0],
-  bass:[38,0,0,0,38,0,0,0,45,0,0,0,45,0,0,0,50,0,0,0,50,0,0,0,41,0,0,0,38,0,0,0]},
- shooter:{bpm:148,wave:'square',melVol:.032,melLen:1.35,bassWave:'triangle',bassVol:.06,
-  hat:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],hatVol:.012,
-  melody:[69,0,76,72,69,76,72,0,67,0,74,71,67,74,71,0,69,0,76,72,69,76,72,81,67,74,71,74,64,71,67,0],
-  bass:[45,0,45,0,45,0,45,0,43,0,43,0,43,0,43,0,45,0,45,0,45,0,45,0,41,0,41,0,43,0,43,0]},
- blockdrop:{bpm:126,wave:'triangle',melVol:.055,bassWave:'sine',bassVol:.05,
+ bloom:{bpm:98,wave:'triangle',melVol:.052,bassWave:'sine',bassVol:.048,
+  melody:[72,0,76,79,76,0,72,0,74,0,77,81,79,0,76,0,72,0,76,79,84,0,79,76,74,0,71,74,72,0,0,0],
+  bass:[48,0,0,0,48,0,0,0,50,0,0,0,50,0,0,0,48,0,0,0,45,0,0,0,41,0,0,0,43,0,43,0]},
+ cloud:{bpm:80,wave:'triangle',melVol:.05,bassWave:'sine',bassVol:.046,
+  melody:[69,0,72,76,74,0,72,0,69,0,67,64,65,0,69,0,72,0,74,76,79,0,76,74,72,0,69,67,69,0,0,0],
+  bass:[45,0,0,0,45,0,0,0,41,0,0,0,41,0,0,0,48,0,0,0,48,0,0,0,43,0,0,0,45,0,0,0]},
+ spark:{bpm:126,wave:'triangle',melVol:.05,bassWave:'triangle',bassVol:.05,
+  hat:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],hatVol:.01,
   melody:[72,76,79,76,72,0,79,0,74,77,81,77,74,0,79,0,72,76,79,84,79,76,72,0,69,72,76,72,67,71,74,0],
   bass:[48,0,48,0,48,0,48,0,50,0,50,0,50,0,50,0,48,0,48,0,45,0,45,0,41,0,41,0,43,0,43,0]},
- linkblast:{bpm:112,wave:'triangle',melVol:.055,bassWave:'sine',bassVol:.05,
+ dusk:{bpm:90,wave:'triangle',melVol:.052,bassWave:'sine',bassVol:.048,
   melody:[67,0,72,0,76,0,72,0,69,0,74,0,77,0,74,0,67,0,72,0,79,0,76,0,74,0,71,0,67,0,0,0],
   bass:[43,0,43,0,48,0,48,0,45,0,45,0,50,0,50,0,43,0,43,0,40,0,40,0,43,0,43,0,43,0,43,0]}
 };
-let bgmTrack=null,bgmTimer=0,bgmNext=0,bgmStep=0,bgmGain=null;
+const TRACK_IDS=Object.keys(TRACKS);
+let bgmTrack=null,bgmTimer=0,bgmNext=0,bgmStep=0,bgmGain=null,bgmSession=null,bgmPaused=false,bgmLast=null;
 const bgmNodes=new Set();
 function bgmNote(c,midi,t,dur,wave,vol,dest){try{const o=c.createOscillator(),g=c.createGain();o.type=wave||'triangle';o.frequency.setValueAtTime(440*Math.pow(2,(midi-69)/12),t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,vol),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.04);bgmNodes.add(o);o.onended=()=>bgmNodes.delete(o)}catch(_){}}
 function bgmHat(c,t,vol,dest){try{const n=Math.max(1,Math.floor(c.sampleRate*.025)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=vol;s.connect(g);g.connect(dest);s.start(t);bgmNodes.add(s);s.onended=()=>bgmNodes.delete(s)}catch(_){}}
@@ -77,24 +81,39 @@ function pump(){
  }
 }
 function startTimer(){
- if(bgmTimer||!bgmTrack||!bgmOn||document.hidden)return;
+ if(bgmTimer||!bgmTrack||!bgmOn||document.hidden||bgmPaused)return;
  const c=C();if(!c)return;
  try{if(c.state==='suspended')c.resume()}catch(_){}
  try{bgmGain=c.createGain();bgmGain.gain.value=.9;bgmGain.connect(c.destination)}catch(_){return}
- bgmStep=0;bgmNext=c.currentTime+.06;bgmTimer=setInterval(pump,110);pump();
+ bgmNext=c.currentTime+.06;bgmTimer=setInterval(pump,110);pump();
 }
 function silence(){
  if(bgmTimer){clearInterval(bgmTimer);bgmTimer=0}
  bgmNodes.forEach(n=>{try{n.stop()}catch(_){}try{n.disconnect()}catch(_){}});bgmNodes.clear();
  if(bgmGain){const g=bgmGain;bgmGain=null;try{g.disconnect()}catch(_){}}
 }
-function bgmStart(id){if(!id)return;if(bgmTrack===id&&bgmTimer)return;silence();bgmTrack=id;startTimer()}
-function bgmStop(){bgmTrack=null;silence()}
+function pickTrack(){
+ const rand=a=>a[Math.floor(Math.random()*a.length)];
+ let id=rand(TRACK_IDS);
+ if(TRACK_IDS.length>1&&id===bgmLast)id=rand(TRACK_IDS.filter(x=>x!==bgmLast));
+ bgmLast=id;return id;
+}
+/* Entering a game: new random track from the 4-track pool.
+   Calling bgmStart with the same session id while paused resumes the current track. */
+function bgmStart(id){
+ if(!id)return;
+ if(bgmPaused&&bgmSession===id&&bgmTrack){resumeBgm();return}
+ silence();bgmStep=0;bgmSession=id;bgmPaused=false;bgmTrack=pickTrack();startTimer();
+}
+/* Pause keeps the session track & step; resume continues the same track. */
+function pauseBgm(){if(!bgmTrack)return;bgmPaused=true;silence()}
+function resumeBgm(){if(!bgmTrack)return;bgmPaused=false;if(!bgmTimer)startTimer()}
+function bgmStop(){bgmTrack=null;bgmSession=null;bgmPaused=false;bgmStep=0;silence()}
 function setSfxOn(v){sfxOn=!!v;writeFlag(SFX_KEY,sfxOn);if(!sfxOn)stopWavs()}
-function setBgmOn(v){bgmOn=!!v;writeFlag(BGM_KEY,bgmOn);if(bgmOn){if(bgmTrack&&!bgmTimer)startTimer()}else silence()}
+function setBgmOn(v){bgmOn=!!v;writeFlag(BGM_KEY,bgmOn);if(bgmOn){if(bgmTrack&&!bgmTimer&&!bgmPaused)startTimer()}else silence()}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)silence();
- else if(bgmTrack&&bgmOn&&!bgmTimer)startTimer();
+ else if(bgmTrack&&bgmOn&&!bgmTimer&&!bgmPaused)startTimer();
 });
 window.StudioGameSfx={
  play,wav,stopWavs,
@@ -102,7 +121,11 @@ window.StudioGameSfx={
  setSfxOn,setBgmOn,
  toggleSfx:()=>{setSfxOn(!sfxOn);return sfxOn},
  toggleBgm:()=>{setBgmOn(!bgmOn);return bgmOn},
- bgmStart,bgmStop,
+ bgmStart,bgmStop,pauseBgm,resumeBgm,
+ bgmSession:()=>bgmSession,
+ bgmTrack:()=>bgmTrack,
+ bgmPaused:()=>bgmPaused,
+ bgmIds:()=>TRACK_IDS.slice(),
  bgmPlaying:()=>!!bgmTimer,
  unlock:()=>{const c=C();if(c&&c.state==='suspended')c.resume().catch(()=>{})}
 };
