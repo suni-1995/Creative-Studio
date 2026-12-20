@@ -2,13 +2,22 @@
 const api=window.StudioBreakroom;if(!api)return;
 /* ============================================================
    Match-3 engine (also exposed as window.StudioMatch3Engine)
-   7x7 board, flat array of {t:0..5, sp:null|'row'|'col'|'bomb'} or null while clearing.
+   7x7 board, flat array of {t:0..5, sp:null|'row'|'col'|'bomb'|'rainbow'} or null while clearing.
+   - 4-in-a-row      -> line special ('row' | 'col')
+   - 5-in-a-row      -> rainbow special ('rainbow')
+   - 4-item + 4-item -> cross clear (entire row + column at the swap target)
+   - rainbow + fruit -> clears every tile of that fruit type
+   - rainbow + rainbow -> clears the whole board
+   - rainbow + line  -> every tile of that fruit type turns into a line item and fires
+   - rainbow + bomb  -> every tile of that fruit type turns into a bomb and fires
    ============================================================ */
 const R=7,C=7,TYPES=6,DURATION=60000;
 const EMOJI=['🍓','🍋','🍇','🍏','🍊','🍬'];
 const NAMES=['딸기','레몬','포도','청사과','귤','사탕'];
 const randType=()=>Math.floor(Math.random()*TYPES);
 function cloneBoard(b){return b.map(c=>c?{t:c.t,sp:c.sp}:null)}
+function isLine(cell){return !!cell&&(cell.sp==='row'||cell.sp==='col')}
+function isRainbow(cell){return !!cell&&cell.sp==='rainbow'}
 function findRuns(b){
  const runs=[];
  for(let r=0;r<R;r++){
@@ -48,8 +57,17 @@ function createsRun(b,pos){
  for(let k=r+1;k<R&&b[k*C+c]&&b[k*C+c].t===t;k++)n++;
  return n>=3;
 }
+/* Any two line specials (row/col, any fruit) → cross. A rainbow special + any tile → its combo. */
+function specialSwapPair(x,y){
+ if(!x||!y)return false;
+ if(isLine(x)&&isLine(y))return true;
+ if(isRainbow(x)||isRainbow(y))return true;
+ return false;
+}
 function wouldMatch(b,a,c){
- if(!b[a]||!b[c]||b[a].t===b[c].t)return false;
+ if(!b[a]||!b[c])return false;
+ if(specialSwapPair(b[a],b[c]))return true;
+ if(b[a].t===b[c].t)return false;
  return findRuns(swapCells(b,a,c)).length>0;
 }
 function hasPossibleMove(b){
@@ -79,64 +97,150 @@ function randomBoard(){
  while(findRuns(b).length){for(let i=0;i<b.length;i++)if(createsRun(b,i))b[i].t=randType()}
  return b;
 }
-/* One cascade step: find matches, decide special spawns, expand specials, clear, score. */
-function resolveStep(b,starCells=[],combo=1){
- const runs=findRuns(b);if(!runs.length)return null;
- const toClear=new Set();
+/* Detects the special-item combo produced by swapping cells a and c (c = swap target).
+   `b` is the board AFTER the swap (the two swapped tiles now sit at a and c). */
+function detectSpecialSwap(b,a,c){
+ const A=b[a],C2=b[c];
+ if(!A||!C2)return null;
+ if(isRainbow(A)&&isRainbow(C2))return {kind:'rainbowAll',center:c,rainbow:a,other:c,fruit:null,a,c};
+ if(isRainbow(A)||isRainbow(C2)){
+  const rainbow=isRainbow(A)?a:c,other=isRainbow(A)?c:a,o=b[other];
+  if(isLine(o))return {kind:'rainbowLine',center:other,rainbow,other,fruit:o.t,a,c};
+  if(o.sp==='bomb')return {kind:'rainbowBomb',center:other,rainbow,other,fruit:o.t,a,c};
+  return {kind:'rainbow',center:other,rainbow,other,fruit:o.t,a,c};
+ }
+ if(isLine(A)&&isLine(C2))return {kind:'cross',center:c,lineA:a,lineC:c,a,c};
+ return null;
+}
+/* Alternating row/col transform used by rainbow + line (deterministic so UI and engine agree). */
+function transformedKind(i){
+ const r=Math.floor(i/C),c=i%C;
+ return ((r+c)%2===0)?'row':'col';
+}
+function comboTransform(b,effect){
+ const map=new Map();
+ if(!effect||(effect.kind!=='rainbowLine'&&effect.kind!=='rainbowBomb'))return map;
+ for(let i=0;i<R*C;i++){
+  const cell=b[i];
+  if(!cell||isRainbow(cell))continue;
+  if(cell.t!==effect.fruit)continue;
+  map.set(i,effect.kind==='rainbowBomb'?'bomb':transformedKind(i));
+ }
+ return map;
+}
+/* One cascade step: find matches, decide special spawns, expand specials (including a swap combo effect), clear, score. */
+function resolveStep(b,starCells=[],combo=1,effect=null){
+ const runs=findRuns(b);
+ if(effect&&effect.kind!=='cross'&&effect.kind!=='rainbow'&&effect.kind!=='rainbowAll'&&effect.kind!=='rainbowLine'&&effect.kind!=='rainbowBomb')effect=null;
+ if(!runs.length&&!effect)return null;
+ const toClear=new Set(),activated=new Set(),processed=new Set(),effects=[];
+ let transformed=new Map();
  runs.forEach(run=>run.cells.forEach(i=>toClear.add(i)));
  const spawns=new Map();
  for(const run of runs){
   if(run.cells.length<4)continue;
-  const kind=run.cells.length>=5?'bomb':(run.dir==='h'?'row':'col');
+  const kind=run.cells.length>=5?'rainbow':(run.dir==='h'?'row':'col');
   let host=run.cells.find(i=>starCells.includes(i));
   if(host==null)host=run.cells[Math.floor(run.cells.length/2)];
   if(!spawns.has(host))spawns.set(host,kind);
  }
  for(const h of spawns.keys())toClear.delete(h);
- const activated=new Set(),processed=new Set(),queue=[...toClear];
+ const wb=cloneBoard(b);
+ const addTarget=t=>{
+  if(t<0||t>=R*C||!wb[t])return;
+  if(spawns.has(t))spawns.delete(t);
+  toClear.add(t);
+ };
+ if(effect){
+  const r=Math.floor(effect.center/C),c=effect.center%C;
+  if(effect.kind==='cross'){
+   const cells=[];
+   for(let k=0;k<C;k++){cells.push(r*C+k);addTarget(r*C+k)}
+   for(let k=0;k<R;k++){cells.push(k*C+c);addTarget(k*C+c)}
+   for(const id of [effect.a,effect.c]){processed.add(id);if(b[id])activated.add(id)}
+   effects.push({kind:'cross',r,c,center:effect.center,cells:[...new Set(cells)]});
+  }else if(effect.kind==='rainbowAll'){
+   const cells=[];
+   for(let i=0;i<R*C;i++)if(wb[i]){cells.push(i);addTarget(i)}
+   activated.add(effect.rainbow);processed.add(effect.rainbow);
+   effects.push({kind:'rainbowAll',center:effect.center,cells});
+  }else if(effect.kind==='rainbow'){
+   const cells=[];
+   for(let i=0;i<R*C;i++)if(wb[i]&&wb[i].t===effect.fruit&&i!==effect.rainbow){cells.push(i);addTarget(i)}
+   addTarget(effect.rainbow);
+   activated.add(effect.rainbow);processed.add(effect.rainbow);
+   cells.push(effect.rainbow);
+   effects.push({kind:'rainbow',center:effect.center,fruit:effect.fruit,cells});
+  }else{
+   /* rainbow + line / rainbow + bomb: every tile of that fruit type becomes a line item/bomb and fires */
+   transformed=comboTransform(wb,effect);
+   for(const [i,sp] of transformed){
+    if(wb[i])wb[i]={t:wb[i].t,sp};
+    if(spawns.has(i))spawns.delete(i);
+    toClear.add(i);
+   }
+   addTarget(effect.rainbow);
+   activated.add(effect.rainbow);processed.add(effect.rainbow);
+   effects.push({kind:effect.kind,center:effect.center,fruit:effect.fruit,cells:[...transformed.keys(),effect.rainbow]});
+  }
+ }
+ const queue=[...toClear];
  while(queue.length){
   const i=queue.shift();
   if(processed.has(i))continue;processed.add(i);
-  const cell=b[i];if(!cell||!cell.sp)continue;
+  const cell=wb[i];if(!cell||!cell.sp)continue;
+  if(cell.sp==='rainbow'){activated.add(i);continue}
   activated.add(i);
   const r=Math.floor(i/C),c=i%C,targets=[];
-  if(cell.sp==='row')for(let k=0;k<C;k++)targets.push(r*C+k);
-  else if(cell.sp==='col')for(let k=0;k<R;k++)targets.push(k*C+c);
-  else if(cell.sp==='bomb'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<R&&cc>=0&&cc<C)targets.push(rr*C+cc)}}
+  if(cell.sp==='row'){for(let k=0;k<C;k++)targets.push(r*C+k);effects.push({kind:'row',r,c,cells:targets.slice()})}
+  else if(cell.sp==='col'){for(let k=0;k<R;k++)targets.push(k*C+c);effects.push({kind:'col',r,c,cells:targets.slice()})}
+  else if(cell.sp==='bomb'){
+   const cs=[];
+   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<R&&cc>=0&&cc<C){cs.push(rr*C+cc);targets.push(rr*C+cc)}}
+   effects.push({kind:'bomb',r,c,cells:cs});
+  }
   for(const t of targets){
-   if(!b[t])continue;
+   if(!wb[t])continue;
    if(spawns.has(t))spawns.delete(t);
    if(!toClear.has(t)){toClear.add(t);queue.push(t)}
   }
  }
  const cleared=new Set(toClear);
- const nb=cloneBoard(b);
- for(const h of spawns.keys()){if(!nb[h]||cleared.has(h)){spawns.delete(h);continue}nb[h]={t:nb[h].t,sp:spawns.get(h)}}
+ for(const h of [...spawns.keys()]){if(!wb[h]||cleared.has(h))spawns.delete(h)}
+ const nb=cloneBoard(wb);
+ for(const h of spawns.keys()){nb[h]={t:nb[h].t,sp:spawns.get(h)}}
  for(const i of cleared)nb[i]=null;
  const base=cleared.size*10+activated.size*45+spawns.size*30;
  const gained=base*Math.max(1,combo);
- return {board:nb,cleared,spawns,activated,gained,combo,runs};
+ return {board:nb,cleared,spawns,activated,transformed,effects,gained,combo,runs};
 }
 function applyGravity(b){
- const nb=cloneBoard(b),newCells=[];
+ const nb=cloneBoard(b),newCells=[],drops=new Map();
  for(let c=0;c<C;c++){
   const col=[];
-  for(let r=R-1;r>=0;r--){const cell=nb[r*C+c];if(cell)col.push(cell)}
+  for(let r=R-1;r>=0;r--){const cell=b[r*C+c];if(cell)col.push({cell,oldRow:r})}
   const emptyRows=R-col.length;
   for(let r=0;r<R;r++){
-   if(r<emptyRows){nb[r*C+c]={t:randType(),sp:null};newCells.push(r*C+c)}
-   else nb[r*C+c]=col[R-1-r];
+   if(r<emptyRows){
+    nb[r*C+c]={t:randType(),sp:null};
+    newCells.push(r*C+c);
+    drops.set(r*C+c,r+1);
+   }else{
+    const src=col[col.length-1-(r-emptyRows)];
+    nb[r*C+c]=cloneBoard([src.cell])[0];
+    if(r!==src.oldRow)drops.set(r*C+c,r-src.oldRow);
+   }
   }
  }
- return {board:nb,newCells};
+ return {board:nb,newCells,drops};
 }
 function reshuffle(){return randomBoard()}
-window.StudioMatch3Engine={R,C,TYPES,DURATION,EMOJI,NAMES,findRuns,swapCells,wouldMatch,hasPossibleMove,adjacent,randomBoard,resolveStep,applyGravity,reshuffle};
+window.StudioMatch3Engine={R,C,TYPES,DURATION,EMOJI,NAMES,findRuns,swapCells,wouldMatch,specialSwapPair,hasPossibleMove,adjacent,randomBoard,detectSpecialSwap,comboTransform,resolveStep,applyGravity,reshuffle};
 
 /* ============================================================
    UI
    ============================================================ */
-api.registerGame({id:'match3',title:'60초 팡팡',icon:'🍬',summary:r=>`최고 점수 ${Number(r.match3Best||0).toLocaleString()}`,mount({root,head,records:r,saveRecords:save}){
+const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 점수 ${Number(r.match3Best||0).toLocaleString()}`,mount({root,head,records:r,saveRecords:save}){
  const M=window.StudioMatch3Engine;
  const S=()=>window.StudioGameSfx;
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
@@ -167,10 +271,11 @@ api.registerGame({id:'match3',title:'60초 팡팡',icon:'🍬',summary:r=>`최�
    <div class="m3-timeBar"><i id="m3TimeBar"></i></div>
    <div class="m3-boardWrap" id="m3BoardWrap">
     <div class="m3-board" id="m3Board" role="grid" aria-label="퍼즐 판"></div>
+    <div class="m3-fxLayer" id="m3Fx" aria-hidden="true"></div>
     <div class="m3-overlay m3-hidden" id="m3PauseOver"><div class="m3-overlayCard"><b>일시정지</b><small>잠시 멈췄어요 · 타이머가 멈춥니다</small><button type="button" class="primary" id="m3Resume">계속하기</button><button type="button" id="m3Restart">다시 시작</button><button type="button" id="m3Exit">나가기</button></div></div>
     <div class="m3-overlay m3-hidden" id="m3Over"><div class="m3-overlayCard"><b>시간 종료!</b><small id="m3Final"></small><button type="button" class="primary" id="m3Again">다시 하기</button></div></div>
    </div>
-   <div class="brHelp">같은 과일을 가로세로 3개 이상 맞추세요. 칸을 탭해서 두 칸을 바꾸거나, 옆으로 스와이프해도 됩니다. 4개 이상을 맞추면 특수 타일이 생겨요!</div>
+   <div class="brHelp">같은 과일을 가로세로 3개 이상 맞추세요. 4개는 줄 특수(↔/↕), 5개는 무지개(✦) 아이템! 줄 특수끼리 바꾸면 십자, 무지개와 바꾸면 그 과일이 모두 사라져요.</div>
   </div>`;
   const grid=root.querySelector('#m3Board');
   grid.addEventListener('pointerdown',onPointerDown);
@@ -229,7 +334,7 @@ api.registerGame({id:'match3',title:'60초 팡팡',icon:'🍬',summary:r=>`최�
  function exitGame(){
   runGen++;
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
-  disposed=true;state='STOPPED';
+  disposed=true;state='STOPPED';busy=false;
   document.removeEventListener('visibilitychange',onVis);
   clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}
   S()?.bgmStop?.();sfx('select');
@@ -253,8 +358,9 @@ api.registerGame({id:'match3',title:'60초 팡팡',icon:'🍬',summary:r=>`최�
  }
  function cellFromEvent(e){
   const el=e.target&&e.target.closest?e.target.closest('[data-i]'):null;
+  if(el&&el.classList.contains('m3-empty'))return -1;
   if(el)return +el.dataset.i;
-  try{const el2=document.elementFromPoint?.(e.clientX,e.clientY);const b=el2?.closest?.('[data-i]');if(b)return +b.dataset.i}catch(_){}
+  try{const el2=document.elementFromPoint?.(e.clientX,e.clientY);const b=el2?.closest?.('[data-i]');if(b&&!b.classList.contains('m3-empty'))return +b.dataset.i}catch(_){}
   return -1;
  }
  function onPointerDown(e){
@@ -308,29 +414,46 @@ api.registerGame({id:'match3',title:'60초 팡팡',icon:'🍬',summary:r=>`최�
   sel=-1;busy=true;combo=0;
   sfx('select');
   renderBoard({});
-  resolveCascade(gen,[a,b]);
+  resolveCascade(gen,[a,b],{a,b});
  }
- async function resolveCascade(gen,starCells){
+ async function resolveCascade(gen,starCells,swap){
   let c=0;
   while(gen===runGen&&state==='PLAYING'){
-   const res=M.resolveStep(board,starCells,c+1);
+   let effect=null;
+   if(swap){
+    effect=M.detectSpecialSwap(board,swap.a,swap.b);
+    swap=null;
+    if(effect&&(effect.kind==='rainbowLine'||effect.kind==='rainbowBomb')){
+     const tm=M.comboTransform(board,effect);
+     for(const [i,sp] of tm)if(board[i])board[i]={t:board[i].t,sp};
+     sfx(effect.kind==='rainbowBomb'?'explode':'item');
+     renderBoard({transform:[...tm.keys()]});
+     await wait(240,gen);
+     if(gen!==runGen||state!=='PLAYING')return;
+    }
+   }
+   const res=M.resolveStep(board,starCells,c+1,effect);
    if(!res)break;
    c++;combo=c;
+   const prevBoard=board;
    board=res.board;
    score+=res.gained;
-   if(res.activated.size)sfx('boom');
+   const kinds=new Set((res.effects||[]).map(e=>e.kind));
+   if(kinds.has('rainbow')||kinds.has('rainbowAll')||kinds.has('rainbowLine')||kinds.has('rainbowBomb'))sfx('item');
+   else if(kinds.has('cross')||res.activated.size)sfx('explode');
+   else if([...res.spawns.values()].includes('rainbow'))sfx('combo');
    else if(res.spawns.size)sfx('line');
    else if(c>=2)sfx('combo');
    else if(res.cleared.size>=5)sfx('clear');
    else sfx('pop');
-   renderBoard({pop:res.cleared,spawns:res.spawns});
+   renderBoard({pop:res.cleared,preview:prevBoard,spawns:res.spawns,fx:res.effects});
    renderHud();
-   await wait(170,gen);
+   await wait(210,gen);
    if(gen!==runGen||state!=='PLAYING')return;
    const g=M.applyGravity(board);
    board=g.board;starCells=[];
-   renderBoard({drop:g.newCells});
-   await wait(115,gen);
+   renderBoard({drop:g.drops});
+   await wait(400,gen);
    if(gen!==runGen||state!=='PLAYING')return;
   }
   if(gen!==runGen||state!=='PLAYING')return;
@@ -346,23 +469,63 @@ api.registerGame({id:'match3',title:'60초 팡팡',icon:'🍬',summary:r=>`최�
   busy=false;combo=0;
   renderBoard({});renderHud();
  }
+ function spBadge(sp){return sp==='rainbow'?'<i class="m3-sp">✦</i>':sp==='row'?'<i class="m3-sp">↔</i>':sp==='col'?'<i class="m3-sp">↕</i>':sp==='bomb'?'<i class="m3-sp">💥</i>':''}
+ function fxHtml(effects){
+  if(!effects||!effects.length)return '';
+  let h='';
+  const cellPos=n=>`calc(6px + (100% - 12px) * ${n/7})`;
+  const cellMid=n=>`calc(6px + (100% - 12px) * ${(n+0.5)/7})`;
+  const cellSize='calc((100% - 12px) / 7)';
+  for(const e of effects){
+   if(e.kind==='row')h+=`<i class="m3-beam m3-beamRow" style="top:${cellPos(e.r)};height:${cellSize}"></i>`;
+   else if(e.kind==='col')h+=`<i class="m3-beam m3-beamCol" style="left:${cellPos(e.c)};width:${cellSize}"></i>`;
+   else if(e.kind==='cross'){
+    h+=`<i class="m3-beam m3-beamRow" style="top:${cellPos(e.r)};height:${cellSize}"></i><i class="m3-beam m3-beamCol" style="left:${cellPos(e.c)};width:${cellSize}"></i><i class="m3-burst" style="left:${cellMid(e.c)};top:${cellMid(e.r)}"></i>`;
+   }else if(e.kind==='bomb'){
+    h+=`<i class="m3-burst" style="left:${cellMid(e.c)};top:${cellMid(e.r)}"></i>`;
+   }else if(e.kind==='rainbow'||e.kind==='rainbowLine'||e.kind==='rainbowBomb'){
+    const cr=Math.floor(e.center/C),cc=e.center%C;
+    h+=`<i class="m3-flash" style="--fx:${cellMid(cc)};--fy:${cellMid(cr)}"></i>`;
+   }else if(e.kind==='rainbowAll'){
+    h+=`<i class="m3-flash m3-flashAll"></i>`;
+   }
+  }
+  return h;
+ }
  function renderBoard(opts={}){
   const grid=root.querySelector('#m3Board');if(!grid)return;
+  const fx=root.querySelector('#m3Fx');
+  grid.classList.toggle('m3-busy',!!busy);
   let html='';
   for(let i=0;i<R*C;i++){
+   const clearing=!!(opts.pop&&opts.pop.has(i));
+   if(clearing){
+    const pc=opts.preview?opts.preview[i]:null;
+    if(pc){
+     const sp=pc.sp;
+     const cls='m3-cell m3-t'+pc.t+' pop'+(sp==='rainbow'?' m3-spRainbow':'');
+     html+=`<div class="${cls}" aria-hidden="true" style="--rd:${Math.floor(i/C)}"><span class="m3-ico">${sp==='rainbow'?'✦':EMOJI[pc.t]}</span>${spBadge(sp)}</div>`;
+     continue;
+    }
+   }
    const cell=board[i];
    if(!cell){html+=`<div class="m3-cell m3-empty" data-i="${i}" style="--rd:${Math.floor(i/C)}"></div>`;continue}
    let cls='m3-cell m3-t'+cell.t;
    if(sel===i)cls+=' sel';
+   const sp=cell.sp;
+   if(sp==='rainbow')cls+=' m3-spRainbow';
    if(opts.pop&&opts.pop.has(i))cls+=' pop';
-   if(opts.drop&&opts.drop.includes(i))cls+=' drop';
    if(opts.shake&&opts.shake.includes(i))cls+=' shake';
    if(opts.spawns&&opts.spawns.has(i))cls+=' born';
-   const sp=cell.sp;
-   const label=NAMES[cell.t]+(sp==='row'?' 가로줄 특수':sp==='col'?' 세로줄 특수':sp==='bomb'?' 폭탄 특수':'');
-   html+=`<button type="button" class="${cls}" data-i="${i}" data-t="${cell.t}"${sp?` data-sp="${sp}"`:''} aria-label="${label}" style="--rd:${Math.floor(i/C)}"><span class="m3-ico">${EMOJI[cell.t]}</span>${sp?`<i class="m3-sp">${sp==='row'?'↔':sp==='col'?'↕':'💥'}</i>`:''}</button>`;
+   if(opts.transform&&opts.transform.includes(i))cls+=' m3-transformed';
+   let dy='';
+   if(opts.drop&&opts.drop.has&&opts.drop.has(i)){const rows=opts.drop.get(i);if(rows>0){cls+=' drop';dy=`--drop:${rows};`}}
+   else if(opts.drop&&opts.drop.includes&&opts.drop.includes(i)){cls+=' drop';dy='--drop:1;'}
+   const label=NAMES[cell.t]+(sp==='row'?' 가로줄 특수':sp==='col'?' 세로줄 특수':sp==='bomb'?' 폭탄 특수':sp==='rainbow'?' 무지개 특수':'');
+   html+=`<button type="button" class="${cls}" data-i="${i}" data-t="${cell.t}"${sp?` data-sp="${sp}"`:''} aria-label="${label}" style="--rd:${Math.floor(i/C)};${dy}"><span class="m3-ico">${sp==='rainbow'?'✦':EMOJI[cell.t]}</span>${spBadge(sp)}</button>`;
   }
   grid.innerHTML=html;
+  if(fx)fx.innerHTML=fxHtml(opts.fx);
  }
  function renderTime(){
   const tEl=root.querySelector('#m3Time'),bar=root.querySelector('#m3TimeBar');
@@ -392,6 +555,8 @@ api.registerGame({id:'match3',title:'60초 팡팡',icon:'🍬',summary:r=>`최�
  }
  buildShell();
  reset();
- return()=>{disposed=true;state='STOPPED';runGen++;document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);S()?.bgmStop?.();S()?.stopWavs?.()};
-}});
+ M.__ui={getBoard:()=>cloneBoard(board),getScore:()=>score,setBoard:(b)=>{board=cloneBoard(b);sel=-1;busy=false;combo=0;renderBoard({});renderHud();}};
+ return()=>{disposed=true;state='STOPPED';runGen++;document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);if(M.__ui)delete M.__ui;S()?.bgmStop?.();S()?.stopWavs?.()};
+}};
+api.registerGame(gameDef);
 })();

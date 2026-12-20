@@ -226,15 +226,49 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
  const AI_DELAY=240;
  let mode='normal',st=null,stStatus='PLAYING',paused=false,over=false,result=null,sel=null,targets=[],promo=null,lastMove=null,history=[],posCounts=new Map(),aiTimer=0,aiGen=0,rulesOpen=false,disposed=false;
+ const moveTimers=new Set();
  const onVis=()=>{if(document.hidden&&!paused&&!over&&!disposed)pause()};
  document.addEventListener('visibilitychange',onVis);
 
  function cancelAI(){if(aiTimer){clearTimeout(aiTimer);aiTimer=0}aiGen++}
+ function clearMoveTimers(){moveTimers.forEach(t=>clearTimeout(t));moveTimers.clear()}
+ /* FLIP-style slide: start the moved piece at its previous square's offset, then animate to translate(0,0). */
+ function animateMove(anims){
+  if(!anims||!anims.length||disposed)return;
+  const boardEl=root.querySelector('#chBoard');if(!boardEl)return;
+  for(const a of anims){
+   const pieceEl=boardEl.querySelector(`[data-sq="${a.to}"] .ch-piece`);
+   const fromEl=boardEl.querySelector(`[data-sq="${a.from}"]`);
+   const toEl=boardEl.querySelector(`[data-sq="${a.to}"]`);
+   if(!pieceEl||!fromEl||!toEl)continue;
+   let dx=0,dy=0,ok=false;
+   try{
+    const fr=fromEl.getBoundingClientRect(),tr=toEl.getBoundingClientRect();
+    if(fr.width&&tr.width){dx=fr.left-tr.left;dy=fr.top-tr.top;ok=true}
+   }catch(_){}
+   if(!ok){const dr=Math.floor(a.from/8)-Math.floor(a.to/8),dc=(a.from%8)-(a.to%8);dx=dc*44;dy=dr*44}
+   pieceEl.style.transition='none';
+   pieceEl.style.transform=`translate(${dx}px,${dy}px)`;
+   void pieceEl.offsetWidth;
+   pieceEl.classList.add('ch-moving');
+   pieceEl.style.transition='transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+   pieceEl.style.transform='translate(0,0)';
+   const done=()=>{
+    if(t&&moveTimers.has(t)){clearTimeout(t);moveTimers.delete(t)}
+    pieceEl.classList.remove('ch-moving');
+    pieceEl.style.transition='';
+    pieceEl.style.transform='';
+   };
+   let t=setTimeout(done,260);
+   moveTimers.add(t);
+   pieceEl.addEventListener('transitionend',done,{once:true});
+  }
+ }
  function stateLabel(s){
   return s==='CHECK'?'체크!':s==='CHECKMATE'?'체크메이트':s==='STALEMATE'?'스테일메이트':s==='DRAW_50'?'무승부 · 50수 규칙':s==='DRAW_INSUFFICIENT'?'무승부 · 기물 부족':s==='DRAW_REPETITION'?'무승부 · 3회 반복':s==='DRAW'?'무승부':'';
  }
  function newGame(m){
-  cancelAI();
+  cancelAI();clearMoveTimers();
   if(m)mode=m;
   st=E.initialState();stStatus='PLAYING';paused=false;over=false;result=null;sel=null;targets=[];promo=null;lastMove=null;history=[];
   posCounts=new Map();posCounts.set(E.posKey(st),1);
@@ -345,17 +379,22 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   if(mv)doMove(mv);else paint();
  }
  function doMove(mv){
+  const color=st.turn;
   history.push({st,stStatus,posCounts:new Map(posCounts),lastMove});
   st=E.applyMove(st,mv);
   lastMove={from:mv.from,to:mv.to};
   sel=null;targets=[];promo=null;
+  const anims=[{from:mv.from,to:mv.to}];
+  if(mv.castle==='K')anims.push(color==='w'?{from:63,to:61}:{from:7,to:5});
+  if(mv.castle==='Q')anims.push(color==='w'?{from:56,to:59}:{from:0,to:3});
   const key=E.posKey(st);posCounts.set(key,(posCounts.get(key)||0)+1);
   stStatus=E.computeStatus(st,posCounts.get(key)||0);
   const captured=!!(mv.cap||mv.ep);
   if(mv.promo)sfx('promotion');else if(mv.castle)sfx('castle');else if(captured)sfx('capture');else sfx('move');
   if(stStatus==='CHECK'||stStatus==='CHECKMATE')sfx('check');
-  if(stStatus==='CHECKMATE'||stStatus==='STALEMATE'||stStatus.indexOf('DRAW')===0){finishGame(stStatus);return}
+  if(stStatus==='CHECKMATE'||stStatus==='STALEMATE'||stStatus.indexOf('DRAW')===0){finishGame(stStatus);animateMove(anims);return}
   paint();
+  animateMove(anims);
   if(mode!=='2p'&&st.turn==='b')scheduleAI();
  }
  function finishGame(s){
@@ -395,7 +434,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   if(disposed||paused||promo||rulesOpen)return;
   if(!history.length)return;
   const wasOver=over;
-  cancelAI();
+  cancelAI();clearMoveTimers();
   let pops=1;
   if(mode!=='2p'&&st.turn==='w'&&history.length>=2)pops=2;
   for(let i=0;i<pops&&history.length;i++){
@@ -433,7 +472,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   if(mode!=='2p'&&st.turn==='b'&&!paused&&!over)scheduleAI();
  }
  function exitGame(){
-  cancelAI();disposed=true;
+  cancelAI();clearMoveTimers();disposed=true;
   document.removeEventListener('visibilitychange',onVis);
   S()?.bgmStop?.();sfx('select');
   root.querySelector('[data-br-back]')?.click();
@@ -484,6 +523,6 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   const pb=root.querySelector('#chPause');if(pb)pb.classList.toggle('ch-hidden',paused||over);
  }
  newGame('normal');
- return()=>{disposed=true;cancelAI();document.removeEventListener('visibilitychange',onVis);S()?.bgmStop?.();S()?.stopWavs?.()};
+ return()=>{disposed=true;cancelAI();clearMoveTimers();document.removeEventListener('visibilitychange',onVis);S()?.bgmStop?.();S()?.stopWavs?.()};
 }});
 })();
