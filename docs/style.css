@@ -562,3 +562,13 @@
   .btn-sm { font-size:12px; padding:7px 9px; }
   .export-inner { flex-wrap:wrap; }
 }
+
+/* Bulk delete confirmation modal */
+.btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+.btn:disabled:hover { border-color:var(--border); }
+.modal-backdrop { position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.55); }
+.modal-backdrop[hidden] { display:none; }
+.modal-card { width:min(420px,100%); background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:16px; padding:20px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:10px; }
+.modal-card h3 { margin:0; font-size:17px; }
+.modal-card p { margin:0; font-size:14px; line-height:1.6; color:var(--ink-muted); }
+.modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }

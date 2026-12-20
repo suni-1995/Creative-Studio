@@ -21,6 +21,7 @@
   let editingUid = null;
   let rightMode = 'edit';
   let confirmDeleteUid = null;
+  let pendingConfirm = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -400,15 +401,27 @@
     }
   }
 
+  function updateSelectionButtons() {
+    const selectedCount = items.filter(it => it.selected).length;
+    const delSel = $('deleteSelectedBtn');
+    if (delSel) {
+      delSel.textContent = selectedCount ? `선택 삭제 (${selectedCount})` : '선택 삭제';
+      delSel.disabled = selectedCount === 0;
+    }
+    const delAll = $('deleteAllBtn');
+    if (delAll) delAll.disabled = items.length === 0;
+  }
+
   function renderList() {
     const list = $('itemList');
     const visible = filteredItems();
     $('listCount').textContent = `${visible.length} / ${items.length}`;
     $('selCount').textContent = items.filter(it => it.selected).length;
+    updateSelectionButtons();
 
     if (!visible.length) {
       list.innerHTML = `<div class="empty-box">
-        <p>${items.length ? '조건에 맞는 항목이 없어요.' : '아직 등록된 창작 데이터가 없어요.<br>새 항목을 만들거나 기존 .json 파일을 가져와 보세요!'}</p>
+        <p>${items.length ? '조건에 맞는 항목이 없어요.' : '아직 등록된 창작 데이터가 없어요.<br>새 항목을 만들거나 기존 .zip · .json 파일을 가져와 보세요!'}</p>
         <div class="empty-actions">
           <button class="btn btn-primary btn-sm" id="emptyNewBtn">+ 새 항목 만들기</button>
           ${items.length ? '' : '<button class="btn btn-sm" id="sampleBtn">예시 2개 넣어보기</button>'}
@@ -488,7 +501,7 @@
     const body = $('paneBody');
 
     if (rightMode === 'json') {
-      $('paneTitle').textContent = '내보낼 JSON 미리보기 · 검증';
+      $('paneTitle').textContent = 'ZIP에 담길 JSON 미리보기 · 검증';
       const payload = buildExportPayload();
       const check = validateExportPayload(payload);
       const statusHtml = check.ok
@@ -499,6 +512,7 @@
           </div>`;
       body.innerHTML = `
         ${statusHtml}
+        <div class="hint">내보내면 이 JSON이 data.json으로 들어간 .zip 파일이 만들어져요.</div>
         <pre class="json-pre">${escapeHtml(check.jsonText || JSON.stringify(payload, null, 2))}</pre>
       `;
       return;
@@ -1002,29 +1016,33 @@
     const check = validateExportPayload(payload);
     const dl = $('downloadBtn');
     const infoEl = document.querySelector('.export-info');
+    if (currentBlobUrl) {
+      URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = null;
+    }
     if (check.ok) {
       infoEl.innerHTML = `선택됨 <span id="selCount">${payload.items.length}</span>개 · <span class="export-ok">✓ ${escapeHtml(check.summaryText)}</span>`;
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
-      }
-      if (check.jsonText.length < 1000000) {
-        dl.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(check.jsonText);
-      } else {
-        const blob = new Blob([check.jsonText], { type: 'application/json;charset=utf-8' });
-        currentBlobUrl = URL.createObjectURL(blob);
-        dl.href = currentBlobUrl;
-      }
       const now = new Date();
       const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
-      dl.download = `creative-studio-import-${stamp}.json`;
-      dl.classList.remove('export-disabled');
+      try {
+        const zipBytes = CreativeZip.createZip([{ name: 'data.json', data: check.jsonText }], { date: now });
+        const blob = new Blob([zipBytes], { type: 'application/zip' });
+        currentBlobUrl = URL.createObjectURL(blob);
+        dl.href = currentBlobUrl;
+        dl.download = `creative-studio-pc-${stamp}.zip`;
+        dl.classList.remove('export-disabled');
+      } catch (err) {
+        dl.href = '#';
+        dl.download = `creative-studio-pc-${stamp}.zip`;
+        dl.classList.add('export-disabled');
+        console.error('ZIP 생성 실패', err);
+      }
     } else {
       infoEl.innerHTML = `선택됨 <span id="selCount">${payload.items.length}</span>개 · <span class="export-error">검증 필요 (${check.errors.length}건)</span>`;
       dl.href = '#';
       dl.classList.add('export-disabled');
-      if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
     }
+    updateSelectionButtons();
   }
 
   function createNewItem() {
@@ -1109,9 +1127,44 @@
     showToast(`${visible.length}개 선택했어요`);
     renderAll();
   };
+  $('selectAllBtn').onclick = () => {
+    if (!items.length) {
+      showToast('선택할 항목이 없어요');
+      return;
+    }
+    items.forEach(it => { it.selected = true; saveItem(it); });
+    showToast(`전체 ${items.length}개를 선택했어요`);
+    renderAll();
+  };
   $('clearSelBtn').onclick = () => {
     items.forEach(it => { it.selected = false; saveItem(it); });
     renderAll();
+  };
+  $('deleteSelectedBtn').onclick = () => {
+    const targets = items.filter(it => it.selected);
+    if (!targets.length) {
+      showToast('삭제할 항목을 먼저 선택해 주세요');
+      return;
+    }
+    openConfirm({
+      title: '선택한 항목을 삭제할까요?',
+      message: `선택한 ${targets.length}개 항목을 이 브라우저 저장소에서 삭제합니다. 삭제한 항목은 되돌릴 수 없어요.`,
+      okLabel: `선택 ${targets.length}개 삭제`,
+      onConfirm: () => removeItems(targets)
+    });
+  };
+  $('deleteAllBtn').onclick = () => {
+    if (!items.length) {
+      showToast('삭제할 항목이 없어요');
+      return;
+    }
+    const total = items.length;
+    openConfirm({
+      title: '작업실의 모든 항목을 삭제할까요?',
+      message: `전체 ${total}개 항목을 이 브라우저 저장소에서 모두 삭제합니다. 삭제한 항목은 되돌릴 수 없어요.`,
+      okLabel: `전체 ${total}개 삭제`,
+      onConfirm: () => removeItems(items.slice())
+    });
   };
   $('modeEditBtn').onclick = () => { rightMode = 'edit'; renderPane(); };
   $('modeJsonBtn').onclick = () => { rightMode = 'json'; renderPane(); };
@@ -1180,7 +1233,7 @@
   function planImport(parsed) {
     const list = Array.isArray(parsed) ? parsed : parsed &&
       parsed.format === 'creative-studio-import' && parsed.version === 1 ? parsed.items : null;
-    if (!Array.isArray(list) || !list.length) throw new Error('창작소 JSON 형식이 올바르지 않아요.');
+    if (!Array.isArray(list) || !list.length) throw new Error('창작소 JSON 또는 ZIP 안의 데이터 형식이 올바르지 않아요.');
     const staged = [];
     const known = items.map(it => cleanItemForExport(it));
     let skipped = 0;
@@ -1201,35 +1254,83 @@
     return {staged, skipped};
   }
 
-  $('importInput').onchange = (e) => {
+  function readFileBytes(file) {
+    if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('파일을 읽을 수 없어요.'));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  $('importInput').onchange = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
+    try {
+      const bytes = await readFileBytes(file);
+      const parsed = await CreativeZip.parseCreativeFile(bytes);
+      const {staged, skipped} = planImport(parsed);
+      const saved = [];
       try {
-        const parsed = JSON.parse(String(reader.result));
-        const {staged, skipped} = planImport(parsed);
-        const saved = [];
-        try {
-          for (const it of staged) {
-            saveItem(it);
-            saved.push(it.uid);
-          }
-        } catch (err) {
-          saved.forEach(deleteItemStorage);
-          throw err;
+        for (const it of staged) {
+          saveItem(it);
+          saved.push(it.uid);
         }
-        items.unshift(...staged);
-        if (staged.length) editingUid = staged[0].uid;
-        showToast(`${staged.length}개 추가 · 동일 항목 ${skipped}개 제외`);
-        renderAll();
       } catch (err) {
-        showToast(err.message || '창작소 JSON 형식을 읽을 수 없어요');
+        saved.forEach(deleteItemStorage);
+        throw err;
       }
-      e.target.value = '';
-    };
-    reader.readAsText(file, 'utf-8');
+      items.unshift(...staged);
+      if (staged.length) editingUid = staged[0].uid;
+      showToast(`${staged.length}개 추가 · 동일 항목 ${skipped}개 제외`);
+      renderAll();
+    } catch (err) {
+      showToast(err.message || '창작소 ZIP·JSON 파일을 읽을 수 없어요');
+    }
+    e.target.value = '';
   };
+
+  function openConfirm({ title, message, okLabel = '삭제', onConfirm }) {
+    $('confirmTitle').textContent = title;
+    $('confirmMessage').textContent = message;
+    $('confirmOkBtn').textContent = okLabel;
+    pendingConfirm = onConfirm;
+    $('confirmModal').hidden = false;
+    $('confirmCancelBtn').focus();
+  }
+
+  function closeConfirm() {
+    $('confirmModal').hidden = true;
+    pendingConfirm = null;
+  }
+
+  function removeItems(targets) {
+    const uidSet = new Set(targets.map(it => it.uid));
+    if (!uidSet.size) return;
+    uidSet.forEach(deleteItemStorage);
+    items = items.filter(it => !uidSet.has(it.uid));
+    confirmDeleteUid = null;
+    if (editingUid && uidSet.has(editingUid)) {
+      editingUid = items[0] ? items[0].uid : null;
+    }
+    if (!items.length && rightMode === 'json') rightMode = 'edit';
+    renderAll();
+    showToast(`${uidSet.size}개 항목을 삭제했어요`);
+  }
+
+  $('confirmCancelBtn').onclick = closeConfirm;
+  $('confirmOkBtn').onclick = () => {
+    const fn = pendingConfirm;
+    closeConfirm();
+    if (fn) fn();
+  };
+  $('confirmModal').addEventListener('click', (e) => {
+    if (e.target === $('confirmModal')) closeConfirm();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('confirmModal').hidden) closeConfirm();
+  });
 
   try { loadItems(); } catch (err) {
     console.error('창작소 저장소 초기화 실패', err);

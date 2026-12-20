@@ -61,14 +61,16 @@ function updateClassificationPreview(rows,project,p){
 }
 function repairImportedRelations(){let changed=false;for(const r of db.relations||[]){if(r.ranks&&!Array.isArray(r.ranks)){r.ranks=[];changed=true;}if(r.rankNotes&&!Array.isArray(r.rankNotes)){r.rankNotes=[];changed=true;}if(Array.isArray(r.members)){r.members=r.kind==="소속"?"":r.members.map(id=>(db.characters||[]).find(c=>c.id===id)?.name||id).join(", ");changed=true;}}if(changed)persist();}
 repairImportedRelations();
+async function readCreativeFileBytes(f){if(f&&typeof f.arrayBuffer==="function")return new Uint8Array(await f.arrayBuffer());return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(new Uint8Array(r.result));r.onerror=()=>rej(r.error||new Error("파일을 읽을 수 없습니다."));r.readAsArrayBuffer(f);});}
 window.studioCreativeImport=function(){
 const project=currentProjectId, p=db.projects.find(x=>x.id===project),type=p?.projectType||"general";
 if(!p||!["advanced","general","short","fanwork"].includes(type))return;
 const allowed=k=>!(type==="short"&&["relations","organization","timeline","characterRelations"].includes(k))&&!(type==="fanwork"&&k==="stories");
-const file=document.createElement("input");file.type="file";file.accept=".json,application/json";
+const file=document.createElement("input");file.type="file";file.accept=".json,.zip,application/json,application/zip";
 file.onchange=async()=>{
 try{
-const data=JSON.parse(await file.files[0].text());
+const CZ=window.CreativeZip,bytes=await readCreativeFileBytes(file.files[0]);
+let data;if(CZ)data=await CZ.parseCreativeFile(bytes);else if(bytes.length>1&&bytes[0]===0x50&&bytes[1]===0x4b)throw Error("ZIP 읽기 기능을 불러오지 못했습니다.");else data=JSON.parse(new TextDecoder().decode(bytes).replace(/^\uFEFF/,""));
 if(data.format!=="creative-studio-import"||data.version!==1||!Array.isArray(data.items)||!data.items.length)throw Error("창작 데이터 형식이 올바르지 않습니다.");
 const rows=data.items.map((x,i)=>{
 if(!x||typeof x!=="object")throw Error("잘못된 항목");

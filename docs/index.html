@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>창작소 — PC</title>
 <script src="./theme.js?v=1"></script>
-<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
 <header class="app-header">
@@ -14,14 +14,14 @@
       <div class="brand-mark" aria-hidden="true">✦</div>
       <div class="brand-text">
         <h1>창작소</h1>
-        <p>내 손안에 이야기 · JSON 작업실</p>
+        <p>내 손안에 이야기 · ZIP · JSON 작업실</p>
       </div>
     </div>
     <div class="header-actions">
       <button type="button" class="btn btn-sm theme-toggle" id="themeToggle" aria-label="라이트 모드로 전환">☀ 라이트</button>
-      <label class="btn btn-sm import-label">
-        가져오기
-        <input type="file" id="importInput" accept=".json,application/json" class="hidden-input">
+      <label class="btn btn-sm import-label" title="창작소 ZIP 또는 JSON 파일 가져오기">
+        가져오기 (ZIP·JSON)
+        <input type="file" id="importInput" accept=".zip,.json,application/zip,application/json" class="hidden-input">
       </label>
       <button class="btn btn-primary btn-sm" id="newBtn">+ 새 항목</button>
     </div>
@@ -35,7 +35,10 @@
     <div class="toolbar">
       <div class="toolbar-left">
         <button class="btn btn-sm" id="selectTabBtn">현재 목록 전체 선택</button>
+        <button class="btn btn-sm" id="selectAllBtn">전체 항목 선택</button>
         <button class="btn btn-sm" id="clearSelBtn">선택 해제</button>
+        <button class="btn btn-sm btn-danger" id="deleteSelectedBtn">선택 삭제</button>
+        <button class="btn btn-sm btn-danger" id="deleteAllBtn">전체 삭제</button>
       </div>
       <span id="listCount" class="list-count"></span>
     </div>
@@ -60,15 +63,27 @@
         <div class="export-info">선택됨 <span id="selCount">0</span>개</div>
         <div class="export-actions">
           <button class="btn btn-sm" id="previewJsonBtn">JSON 보기</button>
-          <a class="btn btn-coral btn-sm" id="downloadBtn" href="#" download="creative-studio-import.json">.json 내보내기</a>
+          <a class="btn btn-coral btn-sm" id="downloadBtn" href="#" download="creative-studio-pc.zip">.zip 내보내기</a>
         </div>
       </div>
     </div>
   </section>
 </main>
 
+<div class="modal-backdrop" id="confirmModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <h3 id="confirmTitle">삭제할까요?</h3>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-sm" id="confirmCancelBtn">취소</button>
+      <button type="button" class="btn btn-danger btn-sm" id="confirmOkBtn">삭제</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script src="./app.js?v=3" defer></script>
+<script src="./zip.js?v=1" defer></script>
+<script src="./app.js?v=4" defer></script>
 </body>
 </html>
