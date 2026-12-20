@@ -17508,9 +17508,12 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
 .prFolderName{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.35}
 .prFolderCount{flex:0 0 auto;font-size:11.5px;font-weight:750;color:var(--muted);white-space:nowrap}
 .prFolder.open>.prFolderHead .prFolderCount{color:color-mix(in srgb,var(--theme) 68%,var(--muted))}
-.prFolderBody{display:flex;flex-wrap:wrap;gap:7px;padding:10px 11px 11px;min-width:0;max-width:100%;border-top:1px solid var(--line)}
+.prFolderBody{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 9px 10px;min-width:0;max-width:100%;max-height:268px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 40%,transparent) transparent;border-top:1px solid var(--line)}
+.prFolderBody::-webkit-scrollbar{width:6px}
+.prFolderBody::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 38%,transparent);border-radius:999px}
+.prFolderBody::-webkit-scrollbar-track{background:transparent}
 .prFolderEmpty{font-size:12px;padding:2px 0}
-.prChip{flex:0 1 auto;max-width:100%;min-height:44px;padding:9px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;font-weight:750;line-height:1.3;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.prChip{display:flex;align-items:center;justify-content:flex-start;flex:0 0 auto;width:100%;max-width:100%;min-height:44px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px;font-weight:750;line-height:1.35;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .prChip.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 3px 12px color-mix(in srgb,var(--theme) 24%,transparent)}
 .prChipEmpty{display:inline-flex;align-items:center;white-space:nowrap;padding:8px 2px}
 .prGraphCard{display:grid;gap:10px;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:12px 12px 14px}
@@ -17533,14 +17536,15 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
 .prGraphSvg .prNeighborNode:focus{outline:none}
 .prGraphSvg .prNodeName{fill:var(--ink);font-weight:800;font-family:inherit;pointer-events:none}
 .prGraphSvg .prCenterName{fill:var(--themeInk);font-weight:850}
-#modalCard .prVizDetail{display:grid;gap:6px;margin:8px 0 10px;min-width:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:8px 10px 10px}
-#modalCard .prVizDetail .prGraphWrap{display:flex;justify-content:center}
-#modalCard .prVizDetailHint{font-size:11px;line-height:1.45}
+#modalCard .prVizDetail{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:6px;margin:8px 0 10px;min-width:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:8px 10px 10px}
+#modalCard .prVizDetail .prGraphWrap{display:flex;justify-content:center;align-items:center;width:100%;min-width:0}
+#modalCard .prVizDetail>svg{margin-left:auto;margin-right:auto}
+#modalCard .prVizDetailHint{font-size:11px;line-height:1.45;text-align:left}
 @media(max-width:360px){
   #projectRelations .prModeTabs .prModeTab{font-size:13px;padding:10px 6px}
   .prChip{padding:9px 11px;font-size:12.5px}
   .prFolderHead{padding:10px 10px;font-size:13px}
-  .prFolderBody{padding:9px 9px 10px}
+  .prFolderBody{padding:7px 8px 9px;max-height:262px}
   .prGraphCard{padding:10px 9px 12px}
   .prGraphTitle{font-size:13.5px}
 }
@@ -17769,13 +17773,13 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
     const neighbors=groupedNeighbors(centerId);
     const n=neighbors.length;
     const theme={
-      centerFont:compact?11.8:13,neighborFont:compact?11.4:12.4,
-      centerMinFont:compact?9.5:10,neighborMinFont:compact?9.4:10,
+      centerFont:compact?10.8:12,neighborFont:compact?10.4:11.4,
+      centerMinFont:compact?8.6:9.2,neighborMinFont:compact?8.5:9.2,
       nameMax:compact?104:136,
       padX:compact?9:11,minPillW:compact?46:52,
       centerH:compact?28:34,neighborH:compact?26:30,
-      gap:compact?9:13,edgePad:compact?3.5:4.5,
-      marker:compact?6.2:7.2,pad:compact?10:13
+      gap:compact?20:26,edgePad:compact?2.5:3,
+      marker:compact?7.5:8.5,vgapMul:1.5,pad:compact?10:13
     };
     const cFit=prFitLabel(centerName,theme.centerFont,theme.centerMinFont,theme.nameMax,850);
     const cW=Math.max(theme.minPillW,cFit.w+theme.padX*2),cH=theme.centerH;
@@ -17796,13 +17800,13 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
     if(n>0){
       if(n<=2){
         rx=0;
-        ry=cH/2+theme.neighborH/2+theme.gap;
+        ry=cH/2+theme.neighborH/2+theme.gap*theme.vgapMul;
       }else if(n<=6){
-        rx=Math.max(cW/2+maxHW+theme.gap,compact?84:118);
-        ry=Math.max(cH/2+theme.neighborH/2+theme.gap,compact?54:72);
+        rx=Math.max(cW/2+maxHW+theme.gap+6,compact?92:124);
+        ry=Math.max(cH/2+theme.neighborH/2+theme.gap+4,compact?56:76);
       }else{
-        rx=Math.max(cW/2+maxHW+theme.gap+12,compact?104:136);
-        ry=Math.max(cH/2+theme.neighborH/2+theme.gap,compact?66:88);
+        rx=Math.max(cW/2+maxHW+theme.gap+16,compact?112:144);
+        ry=Math.max(cH/2+theme.neighborH/2+theme.gap+6,compact?68:92);
       }
     }
     const place=(rxv,ryv)=>items.map((it,i)=>{
@@ -17944,6 +17948,23 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
     }
     if(q!==lastFolderQuery){lastFolderQuery=q;searchCollapsed=new Set()}
     const centerName=String(centerEntry.c.name||'이름 없음');
+    let graphCardHtml='';
+    if(!relsAll.length){
+      graphCardHtml=`<div class="prEmptyCard" id="prGraphCard"><div class="meta"><b>이 프로젝트에 등록된 인물 관계가 없습니다.</b></div><div class="meta">캐릭터 상세 화면의 '인물 관계 관리'에서 관계를 추가할 수 있어요.</div></div>`;
+    }else{
+      const rels=validRelationsOf(centerId);
+      const rows=rels.map(r=>personRelationDisplay(centerId,r)).filter(Boolean).join('');
+      const graph=prGraphSvg(centerId,{compact:false,idPrefix:'prPanel',action:'select'});
+      const relationBlock=rels.length
+        ?`<div class="personRelationList prRelationRows">${rows}</div>`
+        :`<div class="meta prNoCenterRel">${esc(centerName)}에게 등록된 인물 관계가 없습니다.</div>`;
+      graphCardHtml=`<div class="prGraphCard" id="prGraphCard" data-pr-center-id="${esc(centerId)}">
+        <div class="prGraphHead"><b class="prGraphTitle">${esc(centerName)} 기준 인물 관계 · ${rels.length}개</b></div>
+        <div class="prGraphWrap">${graph}</div>
+        ${rels.length?'<div class="prGraphHint meta">노드를 누르면 그 인물을 기준으로 관계를 볼 수 있어요.</div>':''}
+        ${relationBlock}
+      </div>`;
+    }
     const folderHtml=visible.map(f=>{
       const def=f.def;
       const isOpen=searching?!searchCollapsed.has(def.key):!collapsedFolders.has(def.key);
@@ -17953,30 +17974,15 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
         const active=c.id===centerId;
         return `<button type="button" class="prChip${active?' active':''}" data-pr-center="${esc(c.id)}" data-pr-folder-key="${esc(def.key)}" role="tab" aria-selected="${active?'true':'false'}" onclick="prSelectCenter('${esc(c.id)}',1)">${esc(c.name||'이름 없음')}</button>`;
       }).join('');
-      return `<div class="prFolder${isOpen?' open':''}${hasActive?' has-active':''}" data-pr-folder="${esc(def.key)}">
+      const folderBlock=`<div class="prFolder${isOpen?' open':''}${hasActive?' has-active':''}" data-pr-folder="${esc(def.key)}">
         <button type="button" class="prFolderHead" data-pr-folder-toggle="${esc(def.key)}" aria-expanded="${isOpen?'true':'false'}" onclick="prToggleFolder('${keyEnc}')">
           <span class="prFolderChevron" aria-hidden="true">▾</span> <span class="prFolderName">${esc(def.label)}</span> <span class="prFolderCount">· ${f.items.length}명</span>
         </button>
         ${isOpen?`<div class="prFolderBody" role="none">${chips||'<span class="prFolderEmpty meta">캐릭터 없음</span>'}</div>`:''}
       </div>`;
+      return def.key===centerFolderKey?`${folderBlock}\n${graphCardHtml}`:folderBlock;
     }).join('');
-    const folderList=`<div class="prFolderList" id="prFolderList" role="tablist" aria-label="기준 인물 선택">${folderHtml}</div>`;
-    if(!relsAll.length){
-      return `${folderList}<div class="prEmptyCard" id="prGraphCard"><div class="meta"><b>이 프로젝트에 등록된 인물 관계가 없습니다.</b></div><div class="meta">캐릭터 상세 화면의 '인물 관계 관리'에서 관계를 추가할 수 있어요.</div></div>`;
-    }
-    const rels=validRelationsOf(centerId);
-    const rows=rels.map(r=>personRelationDisplay(centerId,r)).filter(Boolean).join('');
-    const graph=prGraphSvg(centerId,{compact:false,idPrefix:'prPanel',action:'select'});
-    const relationBlock=rels.length
-      ?`<div class="personRelationList prRelationRows">${rows}</div>`
-      :`<div class="meta prNoCenterRel">${esc(centerName)}에게 등록된 인물 관계가 없습니다.</div>`;
-    return `${folderList}
-      <div class="prGraphCard" id="prGraphCard" data-pr-center-id="${esc(centerId)}">
-        <div class="prGraphHead"><b class="prGraphTitle">${esc(centerName)} 기준 인물 관계 · ${rels.length}개</b></div>
-        <div class="prGraphWrap">${graph}</div>
-        ${rels.length?'<div class="prGraphHint meta">노드를 누르면 그 인물을 기준으로 관계를 볼 수 있어요.</div>':''}
-        ${relationBlock}
-      </div>`;
+    return `<div class="prFolderList" id="prFolderList" role="tablist" aria-label="기준 인물 선택">${folderHtml}</div>`;
   }
   function applyChrome(){
     const host=document.getElementById('projectRelations');
@@ -18165,7 +18171,7 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
     const block=document.createElement('div');
     block.className='prVizDetail';
     block.setAttribute('data-pr-detail-character',String(characterId));
-    block.innerHTML=`${prGraphSvg(characterId,{compact:true,idPrefix:'prDetail',action:'open'})}<div class="prVizDetailHint meta">노드를 누르면 해당 캐릭터 프로필로 이동합니다.</div>`;
+    block.innerHTML=`<div class="prGraphWrap">${prGraphSvg(characterId,{compact:true,idPrefix:'prDetail',action:'open'})}</div><div class="prVizDetailHint meta">노드를 누르면 해당 캐릭터 프로필로 이동합니다.</div>`;
     label.insertAdjacentElement('afterend',block);
   }
   const prevViewDoc=window.viewDoc;
