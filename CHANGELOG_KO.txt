@@ -1430,3 +1430,21 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - extras/creative-zip.js 추가(DecompressionStream deflate-raw 또는 순수 JS Inflate로 Store·Deflate ZIP 해제), index.html에 로드 추가
   - extras/creative-import.js의 파일 선택 accept를 .json,.zip,application/json,application/zip으로 변경하고, ZIP이면 data.json(또는 루트의 *.json)을 읽어 기존 미리보기·분류·상태·가져오기 과정을 그대로 사용
 - versionCode 11, versionName 2.0.9로 업데이트
+
+[uiux1v62 캐릭터별 타임라인]
+- 타임라인 탭에 [전체 타임라인] · [개별 타임라인] 모드 전환 탭 추가(관계도의 [관계/조직도]·[인물관계] 전환과 같은 디자인)
+- 전체 타임라인: 기존 세계 흐름 타임라인 기능(검색·태그·정렬·분류·순서·세부 사건·이미지·일기장 타임라인)을 그대로 유지
+  - 사건 편집/상세에 [관련 인물] 영역 추가: 캐릭터 검색으로 추가/삭제, 캐릭터 이름 + 한 줄 설명(비우면 별칭·역할 기본값) + [이동] 버튼
+  - [이동]을 누르면 개별 타임라인 탭의 해당 캐릭터 창으로 바로 이동하고, 그 사건을 '관련 사건'으로 연결한 항목을 배지·상단 배너·강조 카드로 표시
+  - 사건 상세에 이 사건을 '관련 사건'으로 기록한 캐릭터별 개별 항목 확인·이동 영역 추가
+- 개별 타임라인: 캐릭터 그룹 폴더(그룹 없는 캐릭터는 미분류)와 검색으로 캐릭터 선택
+  - 선택한 캐릭터의 연대기만 표시되고 상단에 캐릭터 정보·캐릭터 목록으로 돌아가기 버튼 표시
+  - 항목 편집기: 제목·상태·즐겨찾기·시기(dateLabel)·순서(order)·태그·본문(서식)·이미지·세부 사건(subEvents)·문서 링크 + [관련 사건] 연결/해제
+  - 항목 카드의 ↑/↓ 버튼과 order 필드로 순서 정렬, 관련 사건 링크를 누르면 전체 타임라인 모드의 해당 사건 상세로 이동
+  - 개별 항목은 db.characterTimelines 별도 배열에 저장되어 전체 타임라인(db.timeline)과 섞이지 않음
+- 데이터 호환/백업
+  - emptyDB/normalize에 characterTimelines 추가, 기존 타임라인·일기장(캘린더) 타임라인과 비간섭
+  - 전체 ZIP/JSON 백업·복원, 자동 백업 슬롯, 프로젝트 휴지통·복원에 characterTimelines와 개별 타임라인 이미지 포함
+  - 관계도/인물관계·캐릭터 그룹 폴더와 연동(group, alias, role 등)
+- extras/character-timeline.js 신규 추가, index.html에 스크립트 한 줄 연결
+- versionCode 12, versionName 2.1.0으로 업데이트

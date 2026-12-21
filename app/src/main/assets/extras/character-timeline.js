@@ -1,0 +1,1211 @@
+/* 창작소 — 캐릭터별 타임라인 (전체 타임라인 / 개별 타임라인)
+ * 2026-12-21 v2.1.0
+ * - 전체 타임라인 사건에 [관련 인물] 연결 (characterId + 한 줄 설명)
+ * - 캐릭터별 개별 타임라인(db.characterTimelines) — 전체 타임라인(db.timeline)과 완전히 분리
+ * - 개별 항목에 [관련 사건](전체 타임라인 사건) 연결
+ */
+(function () {
+  'use strict';
+
+  if (window.csCharacterTimeline) return;
+
+  const LABEL_KIND = 'characterTimelines';
+  const CREATIVE_TYPES = ['advanced', 'general', 'fanwork', 'long'];
+
+  const state = {
+    mode: 'all',              // 'all' | 'individual'
+    selectedCharId: null,
+    highlightEventId: null,
+    charQuery: '',
+    pendingJump: null,
+    lastProjectId: null
+  };
+
+  let editingPeople = [];     // 전체 사건 편집기의 [관련 인물] 임시 목록
+
+  /* ------------------------------------------------------------------ *
+   *  공통 유틸
+   * ------------------------------------------------------------------ */
+  function ctCanUse() {
+    if (!currentProjectId) return false;
+    try { if (window.studioCalendarActive?.() || window.studioLedgerActive?.()) return false; } catch (_) { }
+    const p = (db.projects || []).find(x => x.id === currentProjectId);
+    if (!p) return false;
+    return CREATIVE_TYPES.includes(p.projectType || 'general');
+  }
+
+  function ctDefaultCharDesc(c) {
+    const parts = [String(c && c.alias || '').trim(), String(c && c.role || '').trim()].filter(Boolean);
+    return parts.length ? parts.join(' · ') : '별칭·역할 없음';
+  }
+
+  function ctCharName(id) {
+    const c = getDoc('characters', id);
+    return c ? (c.name || '이름 없음') : '삭제된 캐릭터';
+  }
+
+  function ctEventTitle(id) {
+    const e = getDoc('timeline', id);
+    return e ? (e.title || '제목 없는 사건') : '';
+  }
+
+  function ctNumberOrder(v) {
+    if (v === '' || v == null) return 999999;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 999999;
+  }
+
+  function ctEventsSorted() {
+    return (db.timeline || [])
+      .filter(x => x.project === currentProjectId)
+      .slice()
+      .sort((a, b) => {
+        const ad = Number.isFinite(Number(a.displayOrder)) ? Number(a.displayOrder) : 999999;
+        const bd = Number.isFinite(Number(b.displayOrder)) ? Number(b.displayOrder) : 999999;
+        if (ad !== bd) return ad - bd;
+        const ao = ctNumberOrder(a.order), bo = ctNumberOrder(b.order);
+        if (ao !== bo) return ao - bo;
+        return (a.created || 0) - (b.created || 0);
+      });
+  }
+
+  function ctEventOptionsHtml(selected) {
+    const events = ctEventsSorted();
+    return '<option value="">연결 없음</option>' + events.map(e => {
+      const label = `${e.title || '제목 없는 사건'}${e.dateLabel ? ' (' + e.dateLabel + ')' : ''}`;
+      return `<option value="${esc(e.id)}" ${e.id === selected ? 'selected' : ''}>${esc(label)}</option>`;
+    }).join('');
+  }
+
+  function ctEntriesOf(charId) {
+    return (db.characterTimelines || []).filter(x => x.project === currentProjectId && x.characterId === charId);
+  }
+
+  function ctSortedEntries(charId) {
+    return ctEntriesOf(charId).slice().sort((a, b) => {
+      const ao = ctNumberOrder(a.order), bo = ctNumberOrder(b.order);
+      if (ao !== bo) return ao - bo;
+      const ad = Number.isFinite(Number(a.displayOrder)) ? Number(a.displayOrder) : 999999;
+      const bd = Number.isFinite(Number(b.displayOrder)) ? Number(b.displayOrder) : 999999;
+      if (ad !== bd) return ad - bd;
+      return (a.created || 0) - (b.created || 0);
+    });
+  }
+
+  function ctSubsOf(entry) {
+    if (!entry) return [];
+    if (!Array.isArray(entry.subEvents)) entry.subEvents = [];
+    entry.subEvents.forEach((s, i) => {
+      if (!s.id) s.id = uid();
+      if (!Array.isArray(s.linkedIds)) s.linkedIds = [];
+      if (!Array.isArray(s.comments)) s.comments = [];
+      if (!Number.isFinite(Number(s.displayOrder))) s.displayOrder = i;
+      if (!s.created) s.created = Date.now() + i;
+      if (!s.updated) s.updated = s.created;
+    });
+    entry.subEvents.sort((a, b) => Number(a.displayOrder) - Number(b.displayOrder) || (a.created || 0) - (b.created || 0));
+    entry.subEvents.forEach((s, i) => { s.displayOrder = i; });
+    return entry.subEvents;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  데이터 초기화 / 호환 (emptyDB, normalize)
+   * ------------------------------------------------------------------ */
+  function ctEnsureDBShape(d) {
+    if (!d || typeof d !== 'object') return d;
+    if (!Array.isArray(d.characterTimelines)) d.characterTimelines = [];
+    for (const e of d.characterTimelines) {
+      if (!e || typeof e !== 'object') continue;
+      if (!Array.isArray(e.linkedIds)) e.linkedIds = [];
+      if (!Array.isArray(e.subEvents)) e.subEvents = [];
+      if (!('relatedEventId' in e)) e.relatedEventId = '';
+      if (!('timelineImageId' in e)) e.timelineImageId = '';
+    }
+    for (const t of (d.timeline || [])) {
+      if (t && Array.isArray(t.relatedCharacters)) {
+        t.relatedCharacters = t.relatedCharacters
+          .filter(r => r && r.characterId)
+          .map(r => ({ characterId: r.characterId, note: String(r.note || '') }));
+      }
+    }
+    return d;
+  }
+
+  (function patchStorage() {
+    const baseEmpty = window.emptyDB;
+    if (typeof baseEmpty === 'function' && !baseEmpty.__ctPatched) {
+      window.emptyDB = function () {
+        const d = baseEmpty.apply(this, arguments);
+        d.characterTimelines = [];
+        return d;
+      };
+      window.emptyDB.__ctPatched = true;
+    }
+    const baseNormalize = window.normalize;
+    if (typeof baseNormalize === 'function' && !baseNormalize.__ctPatched) {
+      window.normalize = function (d) {
+        const out = baseNormalize.apply(this, arguments);
+        return ctEnsureDBShape(out);
+      };
+      window.normalize.__ctPatched = true;
+    }
+    ctEnsureDBShape(db);
+  })();
+
+  /* ------------------------------------------------------------------ *
+   *  백업 / 휴지통 연동
+   * ------------------------------------------------------------------ */
+  (function patchBackupAndTrash() {
+    const baseCollect = window.collectBackupFileIds;
+    if (typeof baseCollect === 'function' && !baseCollect.__ctPatched) {
+      window.collectBackupFileIds = function () {
+        const ids = new Set(baseCollect.apply(this, arguments));
+        for (const e of (db.characterTimelines || [])) {
+          if (e && e.timelineImageId) ids.add(e.timelineImageId);
+        }
+        return [...ids];
+      };
+      window.collectBackupFileIds.__ctPatched = true;
+    }
+
+    const baseKindLabel = window.kindLabel;
+    if (typeof baseKindLabel === 'function' && !baseKindLabel.__ctPatched) {
+      window.kindLabel = function (k) {
+        if (k === LABEL_KIND) return '캐릭터 타임라인';
+        return baseKindLabel.apply(this, arguments);
+      };
+      window.kindLabel.__ctPatched = true;
+    }
+
+    const baseTrashProject = window.trashProject;
+    if (typeof baseTrashProject === 'function' && !baseTrashProject.__ctPatched) {
+      window.trashProject = function (pid) {
+        const items = (db.characterTimelines || []).filter(x => x.project === pid);
+        const result = baseTrashProject.apply(this, arguments);
+        const trashed = (db.trash || []).find(x => x.kind === 'project' && x.data && x.data.project && x.data.project.id === pid);
+        const stillProject = (db.projects || []).some(p => p.id === pid);
+        if (trashed && !stillProject) {
+          trashed.data.items = trashed.data.items || {};
+          if (items.length) trashed.data.items[LABEL_KIND] = items;
+          db.characterTimelines = (db.characterTimelines || []).filter(x => x.project !== pid);
+          persist();
+        }
+        return result;
+      };
+      window.trashProject.__ctPatched = true;
+    }
+
+    function extraFileIdsFromTrash(t) {
+      const ids = [];
+      if (!t) return ids;
+      if (t.kind === LABEL_KIND && t.data && t.data.timelineImageId) ids.push(t.data.timelineImageId);
+      if (t.kind === 'project') {
+        for (const e of ((t.data && t.data.items && t.data.items[LABEL_KIND]) || [])) {
+          if (e && e.timelineImageId) ids.push(e.timelineImageId);
+        }
+      }
+      return ids;
+    }
+
+    const basePurgeTrash = window.purgeTrash;
+    if (typeof basePurgeTrash === 'function' && !basePurgeTrash.__ctPatched) {
+      window.purgeTrash = async function (id) {
+        const t = (db.trash || []).find(x => x.id === id);
+        const extras = extraFileIdsFromTrash(t);
+        const result = await basePurgeTrash.apply(this, arguments);
+        if (t && !(db.trash || []).some(x => x.id === id)) {
+          for (const fid of extras) { try { await delFile(fid); } catch (_) { } }
+        }
+        return result;
+      };
+      window.purgeTrash.__ctPatched = true;
+    }
+
+    const baseEmptyTrash = window.emptyTrash;
+    if (typeof baseEmptyTrash === 'function' && !baseEmptyTrash.__ctPatched) {
+      window.emptyTrash = async function () {
+        const extras = [];
+        for (const t of [...(db.trash || [])]) extras.push(...extraFileIdsFromTrash(t));
+        const result = await baseEmptyTrash.apply(this, arguments);
+        if (!(db.trash || []).length) {
+          for (const fid of extras) { try { await delFile(fid); } catch (_) { } }
+        }
+        return result;
+      };
+      window.emptyTrash.__ctPatched = true;
+    }
+  })();
+
+  /* ------------------------------------------------------------------ *
+   *  타임라인 탭 UI (모드 전환 탭 + 패널)
+   * ------------------------------------------------------------------ */
+  let ctStyleInstalled = false;
+  function ctInstallStyle() {
+    if (ctStyleInstalled || document.getElementById('characterTimelineStyles20261221')) return;
+    ctStyleInstalled = true;
+    const st = document.createElement('style');
+    st.id = 'characterTimelineStyles20261221';
+    st.textContent = `
+/* ===== 캐릭터별 타임라인 (2026-12-21) ===== */
+#projectTimeline .ctModeTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px;width:100%;min-width:0}
+#projectTimeline .ctModeTabs .ctModeTab{min-height:44px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);font-weight:800;font-size:13.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#projectTimeline .ctModeTabs .ctModeTab.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 4px 14px color-mix(in srgb,var(--theme) 22%,transparent)}
+#projectTimeline.ctIndividualMode > :not(.ctModeTabs):not(#characterTimelinePanel){display:none!important}
+#characterTimelinePanel{display:grid;gap:12px;min-width:0;max-width:100%}
+#characterTimelinePanel.hidden{display:none!important}
+.ctChooserHead h3{margin:0 0 4px}
+.ctCharSearch{width:100%}
+.ctFolderList{display:grid;gap:8px;min-width:0}
+.ctFolder{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.ctFolderHead{display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:0;border-radius:0;background:var(--soft);color:var(--ink);text-align:left;font-size:13.5px;font-weight:800;letter-spacing:-.01em;box-shadow:none;list-style:none;cursor:pointer}
+.ctFolderHead::-webkit-details-marker{display:none}
+.ctFolderHead:hover{background:color-mix(in srgb,var(--theme) 8%,var(--soft));border-color:transparent}
+.ctFolderHead:active{transform:none}
+.ctFolder[open]>.ctFolderHead{background:color-mix(in srgb,var(--theme) 9%,var(--soft))}
+.ctChevron{flex:0 0 auto;display:inline-block;width:14px;text-align:center;font-size:11px;line-height:1;color:var(--muted);transition:transform .16s ease}
+.ctFolder:not([open]) .ctChevron{transform:rotate(-90deg)}
+.ctFolderName{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.ctFolderCount{flex:0 0 auto;font-size:11.5px;font-weight:750;color:var(--muted);white-space:nowrap}
+.ctFolderBody{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 9px 10px;min-width:0;max-height:320px;overflow-y:auto;overflow-x:hidden;border-top:1px solid var(--line)}
+.ctCharPick{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;width:100%;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px;font-weight:750;line-height:1.35;text-align:left}
+.ctCharPick:hover{border-color:color-mix(in srgb,var(--theme) 55%,var(--line))}
+.ctCharPickMain{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.ctCharPickMeta{font-size:11.5px;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
+.ctCharCount{flex:0 0 auto;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:11px;font-weight:750;white-space:nowrap}
+.ctCharHeader{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 90%,var(--soft));min-width:0}
+.ctCharHero{display:flex;align-items:center;gap:12px;min-width:0}
+.ctCharPortrait{width:64px;height:64px;flex:0 0 auto;border-radius:16px;object-fit:cover;border:1px solid var(--line);background:var(--soft)}
+.ctCharInfo{min-width:0}
+.ctCharName{margin:0 0 3px;font-size:19px;font-weight:850;letter-spacing:-.03em;line-height:1.3;overflow-wrap:anywhere}
+.ctCharHeaderActions{display:flex;flex-wrap:wrap;gap:8px}
+.ctCharHeaderActions button{flex:1 1 auto}
+.ctBackBtn{justify-self:start;min-height:38px;padding:7px 11px;font-size:12.5px}
+.ctHighlightBanner{padding:10px 12px;border:1px solid color-mix(in srgb,var(--theme) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--theme) 12%,var(--card));color:var(--ink);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.ctHighlightBanner .ctBannerActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ctEntryList{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ctEntryItem{position:relative;min-width:0}
+.ctEntryItem .timelineThumb{margin-top:9px}
+.ctEntryItem.ctHighlight{border-color:var(--theme);background:color-mix(in srgb,var(--theme) 7%,var(--card));box-shadow:0 0 0 2px color-mix(in srgb,var(--theme) 35%,transparent),0 8px 22px color-mix(in srgb,var(--theme) 16%,transparent)}
+.ctHighlightBadge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--theme);color:var(--themeInk);font-size:11px;font-weight:800;vertical-align:middle}
+.ctOrderControls{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.ctOrderControls button{min-height:34px;padding:6px 10px;font-size:12px}
+.ctSubBox{display:grid;gap:8px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.ctSubBoxTitle{font-size:12px;font-weight:800;color:var(--muted)}
+.ctSubList{display:grid;gap:8px}
+.ctSubItem{padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.ctSubHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ctSubActions{display:flex;gap:5px;flex-wrap:wrap}
+.ctSubActions button{min-height:32px;padding:5px 8px;font-size:11.5px}
+.ctSubBody{margin-top:5px;font-size:12.5px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.ctEmptyActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.ctEventPeopleBox .ctPeopleRows{display:grid;gap:8px}
+.ctPersonRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ctPersonMain{min-width:0}
+.ctPersonMain b{display:block;overflow-wrap:anywhere}
+.ctPersonNote{width:100%;margin-top:6px}
+.ctPersonActions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ctPersonActions button{min-height:36px;padding:6px 10px;font-size:12px}
+.ctPersonSearchWrap{margin-top:8px}
+.ctPersonSearch{width:100%}
+.ctPersonResults{display:grid;gap:6px;max-height:190px;overflow-y:auto;margin-top:6px}
+.ctPersonCandidate{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;text-align:left;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:12.5px}
+.ctPersonCandidate b{overflow-wrap:anywhere}
+.ctPersonRowDetail{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ctPersonRowDetail .ctPersonMain .meta{margin-top:3px;overflow-wrap:anywhere}
+.ctPersonRowDetail button{min-height:36px;padding:6px 11px;font-size:12px}
+.ctLinkedRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ctLinkedRow .meta{overflow-wrap:anywhere}
+.ctLinkedRow button{min-height:36px;padding:6px 11px;font-size:12px}
+.ctEventFocus{outline:2px solid color-mix(in srgb,var(--theme) 70%,transparent);outline-offset:2px}
+.ctSubModalNote{font-size:12px;color:var(--muted)}
+@media(max-width:420px){
+  #projectTimeline .ctModeTabs .ctModeTab{font-size:13px;padding:10px 6px}
+  .ctPersonRow,.ctPersonRowDetail,.ctLinkedRow{grid-template-columns:minmax(0,1fr)}
+  .ctPersonActions{justify-content:flex-start}
+  .ctPersonRowDetail button,.ctLinkedRow button{justify-self:start}
+}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function ctEnsureChrome() {
+    const host = document.getElementById('projectTimeline');
+    if (!host) return null;
+    ctInstallStyle();
+    let tabs = host.querySelector(':scope > .ctModeTabs');
+    if (!tabs) {
+      tabs = document.createElement('div');
+      tabs.className = 'ctModeTabs';
+      tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', '타임라인 화면 전환');
+      tabs.innerHTML = `<button type="button" class="ctModeTab" role="tab" data-ct-mode="all" onclick="ctSetTimelineMode('all')">전체 타임라인</button><button type="button" class="ctModeTab" role="tab" data-ct-mode="individual" onclick="ctSetTimelineMode('individual')">개별 타임라인</button>`;
+      host.insertBefore(tabs, host.firstChild);
+    }
+    let panel = host.querySelector(':scope > #characterTimelinePanel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'characterTimelinePanel';
+      panel.className = 'ctPanel';
+      host.appendChild(panel);
+    }
+    return { host, tabs, panel };
+  }
+
+  function ctApplyModeUi() {
+    const els = ctEnsureChrome();
+    if (!els) return;
+    const { host, tabs, panel } = els;
+    const usable = ctCanUse();
+    tabs.style.display = usable ? '' : 'none';
+    if (!usable) {
+      host.classList.remove('ctIndividualMode');
+      panel.style.display = 'none';
+      panel.classList.add('hidden');
+      return;
+    }
+    tabs.querySelectorAll('.ctModeTab').forEach(btn => {
+      const on = btn.getAttribute('data-ct-mode') === state.mode;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const individual = state.mode === 'individual';
+    host.classList.toggle('ctIndividualMode', individual);
+    panel.classList.toggle('hidden', !individual);
+    panel.style.display = individual ? '' : 'none';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  개별 타임라인 패널 — 캐릭터 선택 / 캐릭터 타임라인
+   * ------------------------------------------------------------------ */
+  function ctCharFolderHtml() {
+    const q = String(state.charQuery || '').trim().toLowerCase();
+    const chars = (db.characters || []).filter(c => c.project === currentProjectId);
+    if (!chars.length) return '<div class="empty">이 프로젝트에 등록된 캐릭터가 없습니다.</div>';
+    const groups = new Map();
+    for (const c of chars) {
+      if (q) {
+        const hay = `${c.name || ''} ${c.alias || ''} ${c.role || ''} ${c.group || ''} ${c.tags || ''}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      const g = String(c.group || '').trim() || '미분류';
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(c);
+    }
+    if (!groups.size) return '<div class="empty">검색 결과가 없습니다.</div>';
+    const names = [...groups.keys()].sort((a, b) => {
+      if (a === '미분류' && b !== '미분류') return 1;
+      if (b === '미분류' && a !== '미분류') return -1;
+      return a.localeCompare(b, 'ko');
+    });
+    return names.map(g => {
+      const items = groups.get(g);
+      return `<details class="ctFolder" open>
+        <summary class="ctFolderHead"><span class="ctChevron" aria-hidden="true">▾</span><span class="ctFolderName">${esc(g)}</span><span class="ctFolderCount">· ${items.length}명</span></summary>
+        <div class="ctFolderBody">
+          ${items.map(c => {
+            const count = ctEntriesOf(c.id).length;
+            const meta = [c.alias ? c.alias : '', c.role || ''].filter(Boolean).join(' · ') || '별칭·역할 없음';
+            return `<button type="button" class="ctCharPick" data-char-id="${esc(c.id)}" onclick="ctSelectCharacter('${c.id}')">
+              <span class="ctCharPickMain"><b>${esc(c.name || '이름 없음')}</b><span class="ctCharPickMeta">${esc(meta)}</span></span>
+              <span class="ctCharCount">${count}개</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </details>`;
+    }).join('');
+  }
+
+  function ctRenderChooser(panel) {
+    panel.innerHTML = `<div class="ctChooserHead">
+        <h3>개별 타임라인</h3>
+        <div class="meta">캐릭터를 선택하면 그 캐릭터의 시각만 모아 보여 줍니다.</div>
+      </div>
+      <input id="ctCharSearch" class="search ctCharSearch" type="search" placeholder="캐릭터 이름/별칭/그룹 검색..." value="${esc(state.charQuery || '')}" oninput="ctCharSearchInput(this.value)" autocomplete="off">
+      <div id="ctCharFolderList" class="ctFolderList">${ctCharFolderHtml()}</div>`;
+  }
+
+  function ctEntryCardHtml(e, charId, img) {
+    const highlight = !!(state.highlightEventId && e.relatedEventId === state.highlightEventId);
+    const ev = e.relatedEventId ? getDoc('timeline', e.relatedEventId) : null;
+    const subs = ctSubsOf(e);
+    const relatedChip = ev
+      ? `<div class="chips"><button type="button" class="linkChip ctRelatedChip" onclick="event.stopPropagation();ctGoToEvent('${e.relatedEventId}')">관련 사건 · ${esc(ev.title || '제목 없는 사건')}</button></div>`
+      : '';
+    const orderMeta = (e.order !== '' && e.order != null) ? ` · 순서 ${esc(e.order)}` : '';
+    const subPreview = subs.length
+      ? `<div class="ctSubBox"><div class="ctSubBoxTitle">세부 사건 ${subs.length}개</div><div class="chips">${subs.slice(0, 4).map(s => `<span class="pill">${esc(s.title || '세부 사건')}</span>`).join('')}${subs.length > 4 ? `<span class="pill">+${subs.length - 4}</span>` : ''}</div></div>`
+      : '';
+    return `<div class="item ctEntryItem ${e.favorite ? 'favorite' : ''}${highlight ? ' ctHighlight' : ''}" data-entry-id="${esc(e.id)}" onclick="ctViewEntry('${e.id}')">
+      <div class="right"><button type="button" class="favBtn" onclick="event.stopPropagation();ctToggleFav('${e.id}')" aria-label="즐겨찾기">${e.favorite ? '★' : '☆'}</button></div>
+      <div class="timelineTitleLine"><b>${esc(e.title || '제목 없음')}</b><span class="status">${esc(e.status || '초안')}</span>${highlight ? '<span class="ctHighlightBadge">🔗 관련 사건</span>' : ''}</div>
+      <div class="meta">${esc(e.dateLabel || '시기 미정')}${orderMeta}</div>
+      ${tags(e.tags || '')}
+      ${relatedChip}
+      <div class="chips">${linkedChips(e.linkedIds || [])}</div>
+      <div class="snippet">${esc(e.body || '내용 없음')}</div>
+      ${img ? `<img class="timelineThumb" src="${img}" alt="">` : ''}
+      ${subPreview}
+      <div class="ctOrderControls">
+        <button type="button" onclick="event.stopPropagation();ctMoveEntry('${e.id}',-1)">↑ 위로</button>
+        <button type="button" onclick="event.stopPropagation();ctMoveEntry('${e.id}',1)">↓ 아래로</button>
+      </div>
+    </div>`;
+  }
+
+  async function ctRenderCharacterTimeline(panel, charId) {
+    const c = getDoc('characters', charId);
+    if (!c || c.project !== currentProjectId) {
+      state.selectedCharId = null;
+      ctRenderChooser(panel);
+      return;
+    }
+    const entries = ctSortedEntries(charId);
+    const portrait = c.portraitId ? await getFile(c.portraitId) : '';
+    const imgs = new Map();
+    for (const e of entries) {
+      if (e.timelineImageId) {
+        try { imgs.set(e.id, await getFile(e.timelineImageId)); } catch (_) { imgs.set(e.id, ''); }
+      }
+    }
+    const highlightEvent = state.highlightEventId ? getDoc('timeline', state.highlightEventId) : null;
+    const relatedCount = state.highlightEventId ? entries.filter(e => e.relatedEventId === state.highlightEventId).length : 0;
+    let banner = '';
+    if (state.highlightEventId) {
+      banner = `<div class="ctHighlightBanner" role="status">
+        🔗 <b>관련 사건</b> · 「${esc(highlightEvent ? (highlightEvent.title || '제목 없는 사건') : '전체 타임라인 사건')}」
+        ${relatedCount ? `과 연결된 이 캐릭터의 항목 <b>${relatedCount}개</b>를 강조 표시했습니다.` : '과 연결된 항목이 아직 없습니다.'}
+        ${relatedCount ? '' : `<div class="ctBannerActions"><button type="button" class="primary" onclick="ctNewEntry('', '${esc(state.highlightEventId)}')">이 사건에 연결된 항목 만들기</button></div>`}
+      </div>`;
+    }
+    const emptyHtml = `<div class="empty">아직 '${esc(c.name || '캐릭터')}'의 개별 타임라인이 없습니다.<div class="ctEmptyActions"><button type="button" class="primary" onclick="ctNewEntry('')">+ 첫 타임라인 만들기</button></div></div>`;
+    panel.innerHTML = `<div class="ctCharHeader">
+        <button type="button" class="ctBackBtn" onclick="ctBackToCharList()">← 캐릭터 목록</button>
+        <div class="ctCharHero">
+          ${portrait ? `<img class="ctCharPortrait" src="${portrait}" alt="">` : ''}
+          <div class="ctCharInfo">
+            <h3 class="ctCharName">${esc(c.name || '이름 없음')}</h3>
+            <div class="meta">${esc([c.alias ? '별칭 ' + c.alias : '', c.role || '', '그룹 ' + (String(c.group || '').trim() || '미분류')].filter(Boolean).join(' · '))}</div>
+            <div class="meta">개별 타임라인 ${entries.length}개</div>
+          </div>
+        </div>
+        <div class="ctCharHeaderActions">
+          <button type="button" class="primary" onclick="ctNewEntry('')">+ 새 타임라인</button>
+          <button type="button" onclick="viewDoc('characters','${charId}')">캐릭터 정보</button>
+        </div>
+      </div>
+      ${banner}
+      <div id="ctEntryList" class="ctEntryList">${entries.length ? entries.map(e => ctEntryCardHtml(e, charId, imgs.get(e.id) || '')).join('') : emptyHtml}</div>`;
+    setTimeout(() => {
+      const first = panel.querySelector('.ctEntryItem.ctHighlight');
+      if (first && typeof first.scrollIntoView === 'function') {
+        try { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { try { first.scrollIntoView(); } catch (__) { } }
+      }
+    }, 30);
+  }
+
+  async function ctRenderPanel() {
+    const els = ctEnsureChrome();
+    if (!els) return;
+    ctApplyModeUi();
+    if (state.mode !== 'individual' || !ctCanUse()) return;
+    const { panel } = els;
+    const char = state.selectedCharId ? getDoc('characters', state.selectedCharId) : null;
+    if (!state.selectedCharId || !char || char.project !== currentProjectId) {
+      state.selectedCharId = null;
+      state.highlightEventId = null;
+      ctRenderChooser(panel);
+      return;
+    }
+    await ctRenderCharacterTimeline(panel, state.selectedCharId);
+    ctApplyModeUi();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  모드 전환 / 이동
+   * ------------------------------------------------------------------ */
+  function ctActivateTimelineTab() {
+    const sec = document.getElementById('projectTimeline');
+    const view = document.getElementById('projectView');
+    if (view && view.classList.contains('studioHubLanding')) view.classList.remove('studioHubLanding');
+    const btn = document.querySelector('#projectView .subtabs button[data-subtab="timeline"]');
+    if (btn) {
+      if (!btn.classList.contains('active')) btn.click();
+      else if (sec) sec.classList.remove('hidden');
+    } else if (sec) {
+      sec.classList.remove('hidden');
+    }
+  }
+
+  window.ctCharSearchInput = function (value) {
+    state.charQuery = String(value || '');
+    const host = document.getElementById('ctCharFolderList');
+    if (host) host.innerHTML = ctCharFolderHtml();
+  };
+
+  window.ctSetTimelineMode = async function (mode) {
+    const next = mode === 'individual' ? 'individual' : 'all';
+    state.mode = next;
+    if (next === 'individual') {
+      state.selectedCharId = null;
+      state.highlightEventId = null;
+      state.pendingJump = null;
+    } else {
+      state.highlightEventId = null;
+    }
+    ctEnsureChrome();
+    ctApplyModeUi();
+    if (next === 'all') {
+      try { await window.renderTimeline(); } catch (_) { }
+      const focusId = state.lastFocusEventId;
+      state.lastFocusEventId = null;
+      if (focusId) ctScrollEvent(focusId);
+    } else {
+      await ctRenderPanel();
+      try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
+    }
+  };
+
+  window.ctBackToCharList = async function () {
+    state.selectedCharId = null;
+    state.highlightEventId = null;
+    await ctRenderPanel();
+  };
+
+  window.ctSelectCharacter = async function (charId) {
+    state.selectedCharId = charId || null;
+    state.highlightEventId = null;
+    await ctRenderPanel();
+    try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
+  };
+
+  function ctScrollEvent(eventId) {
+    if (!eventId) return;
+    const list = document.getElementById('timelineList');
+    if (!list) return;
+    list.querySelectorAll('.timelineItem.ctEventFocus').forEach(el => el.classList.remove('ctEventFocus'));
+    const cards = [...list.querySelectorAll('.timelineItem')];
+    const target = cards.find(el => String(el.getAttribute('onclick') || '').includes(`viewDoc('timeline','${eventId}')`));
+    if (!target) return;
+    target.classList.add('ctEventFocus');
+    if (typeof target.scrollIntoView === 'function') {
+      try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { try { target.scrollIntoView(); } catch (__) { } }
+    }
+  }
+
+  window.ctJumpFromEvent = async function (charId, eventId) {
+    const c = getDoc('characters', charId);
+    if (!c || c.project !== currentProjectId) {
+      alert('캐릭터를 찾을 수 없습니다.');
+      return;
+    }
+    closeModal();
+    ctActivateTimelineTab();
+    state.mode = 'individual';
+    state.selectedCharId = charId;
+    state.highlightEventId = eventId || '';
+    state.charQuery = '';
+    await ctRenderPanel();
+    try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
+  };
+
+  window.ctGoToEvent = async function (eventId) {
+    if (!eventId) return;
+    const ev = getDoc('timeline', eventId);
+    closeModal();
+    ctActivateTimelineTab();
+    state.mode = 'all';
+    state.selectedCharId = null;
+    state.highlightEventId = null;
+    state.lastFocusEventId = eventId;
+    ctEnsureChrome();
+    ctApplyModeUi();
+    try { await window.renderTimeline(); } catch (_) { }
+    const focusId = state.lastFocusEventId;
+    state.lastFocusEventId = null;
+    if (focusId) ctScrollEvent(focusId);
+    if (ev) {
+      try { await window.viewDoc('timeline', eventId); } catch (_) { }
+    } else {
+      alert('연결된 전체 타임라인 사건을 찾을 수 없습니다.');
+    }
+    if (focusId) setTimeout(() => ctScrollEvent(focusId), 40);
+  };
+
+  /* ------------------------------------------------------------------ *
+   *  개별 타임라인 항목 — 상세 / 편집 / 삭제 / 순서
+   * ------------------------------------------------------------------ */
+  function ctSubItemHtml(entryId, s, index, len) {
+    return `<div class="ctSubItem" data-sub-id="${esc(s.id)}">
+      <div class="ctSubHead">
+        <b>${esc(s.title || '세부 사건')}</b>
+        <div class="ctSubActions">
+          <button type="button" onclick="ctMoveSub('${entryId}','${s.id}',-1)" ${index <= 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" onclick="ctMoveSub('${entryId}','${s.id}',1)" ${index >= len - 1 ? 'disabled' : ''}>↓</button>
+          <button type="button" onclick="ctOpenSubEditor('${entryId}','${s.id}')">수정</button>
+          <button type="button" class="danger" onclick="ctDeleteSub('${entryId}','${s.id}')">삭제</button>
+        </div>
+      </div>
+      <div class="ctSubBody">${esc(s.body || '내용 없음').replace(/\n/g, '<br>')}</div>
+      ${(s.linkedIds || []).length ? `<div class="chips">${linkedChips(s.linkedIds)}</div>` : ''}
+    </div>`;
+  }
+
+  window.ctViewEntry = async function (id) {
+    const e = getDoc(LABEL_KIND, id);
+    if (!e) return alert('타임라인 항목을 찾을 수 없습니다.');
+    const c = getDoc('characters', e.characterId);
+    const img = e.timelineImageId ? await getFile(e.timelineImageId) : '';
+    const ev = e.relatedEventId ? getDoc('timeline', e.relatedEventId) : null;
+    const body = e.bodyHtml ? sanitizeRich(e.bodyHtml) : esc(e.body || '').replace(/\n/g, '<br>');
+    const subs = ctSubsOf(e);
+    const relatedBox = ev
+      ? `<div class="linkedBox ctEntryRelatedBox"><b>관련 사건</b><div class="meta">전체 타임라인의 이 사건과 이어져 있습니다.</div><div class="chips"><button type="button" class="linkChip ctRelatedChip" onclick="ctGoToEvent('${ev.id}')">전체 타임라인 · ${esc(ev.title || '제목 없는 사건')}</button></div></div>`
+      : `<div class="linkedBox ctEntryRelatedBox"><b>관련 사건</b><div class="meta">연결된 전체 타임라인 사건이 없습니다. 수정에서 선택할 수 있습니다.</div></div>`;
+    const subHtml = `<div class="detailSection ctEntrySubSection">
+      <div class="ctSubHead"><div class="detailLabel" style="margin-bottom:0">세부 사건</div><button type="button" onclick="ctOpenSubEditor('${e.id}')">+ 세부 사건 추가</button></div>
+      ${subs.length ? `<div class="ctSubList">${subs.map((s, i) => ctSubItemHtml(e.id, s, i, subs.length)).join('')}</div>` : '<div class="meta">등록된 세부 사건이 없습니다.</div>'}
+    </div>`;
+    openModal(`<div class="stack">
+      <div class="detailHead"><div style="min-width:0"><div class="detailTitle">${esc(e.title || '제목 없음')}</div><div class="detailMeta">${esc(e.dateLabel || '시기 미정')}${(e.order !== '' && e.order != null) ? ' · 순서 ' + esc(e.order) : ''} · ${esc(e.status || '초안')}</div></div></div>
+      <div class="chips">${c ? `<span class="pill">캐릭터 · ${esc(c.name || '이름 없음')}</span>` : '<span class="pill">삭제된 캐릭터</span>'}<span class="pill">개별 타임라인</span></div>
+      ${e.tags ? `<div class="chips">${tags(e.tags)}</div>` : ''}
+      ${img ? `<div class="detailSection"><div class="timelineImagePreview"><img src="${img}" alt=""></div></div>` : ''}
+      <div class="detailSection"><div class="detailLabel">내용</div><div class="detailBody">${body}</div></div>
+      ${relatedBox}
+      ${subHtml}
+      ${detailLinks(e.linkedIds || [])}
+      <div class="detailFooter">
+        <button type="button" class="danger" onclick="trashItem('${LABEL_KIND}','${e.id}')">삭제</button>
+        <span></span>
+        <button type="button" onclick="closeModal()">닫기</button>
+        <button type="button" class="primary" onclick="ctNewEntry('${e.id}')">수정</button>
+      </div>
+    </div>`);
+    window.scrollTo?.(0, 0);
+  };
+
+  window.ctNewEntry = async function (entryId, presetRelatedEventId) {
+    let id = '';
+    if (typeof entryId === 'string') id = entryId;
+    else if (entryId && typeof entryId === 'object') id = entryId.id || '';
+    const old = id ? getDoc(LABEL_KIND, id) : null;
+    if (id && !old) return alert('타임라인 항목을 찾을 수 없습니다.');
+    const charId = (old && old.characterId) || state.selectedCharId;
+    const c = getDoc('characters', charId);
+    if (!c || c.project !== currentProjectId) return alert('캐릭터를 먼저 선택해 주세요.');
+    let related = (old && old.relatedEventId) || '';
+    if (!old && typeof presetRelatedEventId === 'string' && presetRelatedEventId) related = presetRelatedEventId;
+    if (!old && !related && state.highlightEventId) related = state.highlightEventId;
+    if (related && !getDoc('timeline', related)) related = '';
+    const e = old || {
+      id: uid(), characterId: charId, project: currentProjectId,
+      title: '', dateLabel: '', order: '', tags: '', body: '', bodyHtml: '',
+      status: '초안', favorite: false, linkedIds: [], timelineImageId: '',
+      relatedEventId: related, subEvents: [], created: Date.now(), updated: Date.now()
+    };
+    const existingImg = e.timelineImageId ? await getFile(e.timelineImageId) : '';
+    const isEdit = !!old;
+    openModal(`<div class="stack">
+      <h2>${isEdit ? '개별 타임라인 수정' : '새 개별 타임라인'}</h2>
+      <div class="note">캐릭터 · <b>${esc(c.name || '이름 없음')}</b> — 전체 타임라인과 별도로 저장되는 이 캐릭터만의 시각입니다.</div>
+      <input id="ctTitle" placeholder="제목" value="${esc(e.title || '')}">
+      <div class="row"><select id="ctStatus"><option value="초안" ${creativeStatusValue(e.status || '초안') === '초안' ? 'selected' : ''}>초안</option><option value="완성" ${creativeStatusValue(e.status || '초안') === '완성' ? 'selected' : ''}>완성</option></select><label class="checkRow"><input id="ctFav" type="checkbox" ${e.favorite ? 'checked' : ''}> 즐겨찾기</label></div>
+      <div class="row"><input id="ctDate" placeholder="시기 (예: 왕력 203년 봄)" value="${esc(e.dateLabel || '')}"><input id="ctOrder" type="number" placeholder="정렬 순서" value="${esc(e.order ?? '')}"></div>
+      <label class="ctEventSelectLabel"><span class="meta">관련 사건</span><select id="ctRelatedEvent">${ctEventOptionsHtml(related || (e.relatedEventId || ''))}</select></label>
+      <input id="ctTags" placeholder="태그" value="${esc(e.tags || '')}">
+      ${richEditor('ctBody', e)}
+      <div class="linkedBox timelineImageEditor"><b>타임라인 이미지</b>
+        <div id="ctEntryImagePreview" class="timelineImagePreview">${existingImg ? `<img src="${existingImg}">` : '<span class="meta">첨부 이미지 없음</span>'}</div>
+        <div class="timelineImageActions">
+          <label class="btn">이미지 선택<input id="ctEntryImageFile" type="file" accept="image/*" hidden></label>
+          ${e.timelineImageId ? '<label class="checkRow"><input id="ctEntryImageRemove" type="checkbox"> 기존 이미지 제거</label>' : ''}
+        </div>
+      </div>
+      ${linkedPicker(e.linkedIds || [], LABEL_KIND, e.id)}
+      <div class="right">
+        ${isEdit ? `<button type="button" class="danger" onclick="trashItem('${LABEL_KIND}','${e.id}')">삭제</button>` : ''}
+        <button type="button" onclick="closeModal()">닫기</button>
+        <button type="button" class="primary" onclick="ctSaveEntry('${e.id}')">저장</button>
+      </div>
+    </div>`);
+    const card = document.getElementById('modalCard');
+    if (card) card.scrollTop = 0;
+    try { enhanceAllSelects(card); } catch (_) { }
+    const fi = document.getElementById('ctEntryImageFile');
+    if (fi) fi.onchange = async ev => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      try {
+        const data = await fileToData(f);
+        const prev = document.getElementById('ctEntryImagePreview');
+        if (prev) prev.innerHTML = `<img src="${data}">`;
+      } catch (_) { }
+    };
+  };
+
+  window.ctSaveEntry = async function (id) {
+    const title = v('ctTitle').trim();
+    if (!title) return alert('제목을 입력해 주세요.');
+    const old = getDoc(LABEL_KIND, id) || {};
+    const charId = old.characterId || state.selectedCharId;
+    const c = getDoc('characters', charId);
+    if (!c) return alert('캐릭터를 먼저 선택해 주세요.');
+    let imageId = old.timelineImageId || '';
+    if (document.getElementById('ctEntryImageRemove') && document.getElementById('ctEntryImageRemove').checked) imageId = '';
+    const fi = document.getElementById('ctEntryImageFile');
+    if (fi && fi.files && fi.files[0]) {
+      const data = await fileToData(fi.files[0]);
+      imageId = 'ctimg_' + uid();
+      await putFile(imageId, data);
+    }
+    let relatedEventId = v('ctRelatedEvent') || '';
+    if (relatedEventId && !getDoc('timeline', relatedEventId)) relatedEventId = '';
+    const status = creativeStatusValue(v('ctStatus') || old.status || '초안');
+    const favorite = !!(document.getElementById('ctFav') && document.getElementById('ctFav').checked);
+    const entry = {
+      ...old,
+      id: id || uid(),
+      characterId: charId,
+      project: currentProjectId,
+      title,
+      dateLabel: v('ctDate'),
+      order: v('ctOrder'),
+      tags: v('ctTags'),
+      body: richText('ctBody'),
+      bodyHtml: richHtml('ctBody'),
+      status,
+      favorite,
+      linkedIds: linkedValues(),
+      timelineImageId: imageId,
+      relatedEventId,
+      subEvents: Array.isArray(old.subEvents) ? old.subEvents : [],
+      created: old.created || Date.now(),
+      updated: Date.now()
+    };
+    upsert(LABEL_KIND, entry, false);
+    closeModal();
+    if (state.mode === 'individual') await ctRenderPanel();
+    return entry;
+  };
+
+  window.ctToggleFav = function (id) {
+    const x = getDoc(LABEL_KIND, id);
+    if (!x) return;
+    x.favorite = !x.favorite;
+    x.updated = Date.now();
+    persist();
+    if (state.mode === 'individual') ctRenderPanel();
+  };
+
+  window.ctMoveEntry = async function (id, dir) {
+    const e = getDoc(LABEL_KIND, id);
+    if (!e) return;
+    const arr = ctSortedEntries(e.characterId);
+    const idx = arr.findIndex(x => x.id === id);
+    const j = idx + Number(dir);
+    if (idx < 0 || j < 0 || j >= arr.length) return;
+    [arr[idx], arr[j]] = [arr[j], arr[idx]];
+    arr.forEach((x, i) => { x.order = i + 1; x.displayOrder = i; x.updated = Date.now(); });
+    persist();
+    if (state.mode === 'individual') await ctRenderPanel();
+  };
+
+  /* ------------------------------------------------------------------ *
+   *  세부 사건 subEvents (개별 타임라인 항목용)
+   * ------------------------------------------------------------------ */
+  window.ctOpenSubEditor = function (entryId, subId) {
+    const entry = getDoc(LABEL_KIND, entryId);
+    if (!entry) return alert('타임라인 항목을 찾을 수 없습니다.');
+    const subs = ctSubsOf(entry);
+    const existing = subs.find(s => s.id === subId) || { id: uid(), title: '', body: '', linkedIds: [], comments: [] };
+    openModal(`<div class="stack">
+      <h2>${subId ? '세부 사건 수정' : '세부 사건 추가'}</h2>
+      <div class="ctSubModalNote">세부 사건은 이 개별 타임라인 항목 안에서만 관리됩니다.</div>
+      <input id="ctSubTitle" placeholder="세부 사건 제목" value="${esc(existing.title || '')}">
+      <textarea id="ctSubBody" placeholder="세부 사건 내용을 입력해 주세요." style="min-height:150px">${esc(existing.body || '')}</textarea>
+      ${linkedPicker(existing.linkedIds || [], LABEL_KIND, entryId)}
+      <div class="right">
+        ${subId ? `<button type="button" class="danger" onclick="ctDeleteSub('${entryId}','${subId}')">삭제</button>` : ''}
+        <button type="button" onclick="ctViewEntry('${entryId}')">취소</button>
+        <button type="button" class="primary" onclick="ctSaveSub('${entryId}','${existing.id}')">저장</button>
+      </div>
+    </div>`);
+    const card = document.getElementById('modalCard');
+    if (card) card.scrollTop = 0;
+  };
+
+  window.ctSaveSub = async function (entryId, subId) {
+    const entry = getDoc(LABEL_KIND, entryId);
+    if (!entry) return alert('타임라인 항목을 찾을 수 없습니다.');
+    const title = (document.getElementById('ctSubTitle')?.value || '').trim();
+    if (!title) return alert('세부 사건 제목을 입력해 주세요.');
+    const body = (document.getElementById('ctSubBody')?.value || '');
+    const linked = linkedValues();
+    const subs = ctSubsOf(entry);
+    const old = subs.find(s => s.id === subId);
+    if (old) {
+      old.title = title;
+      old.body = body;
+      old.linkedIds = linked;
+      old.updated = Date.now();
+    } else {
+      const maxOrder = subs.reduce((m, s) => Math.max(m, Number(s.displayOrder) || 0), -1);
+      subs.push({ id: subId || uid(), title, body, linkedIds: linked, comments: [], displayOrder: maxOrder + 1, created: Date.now(), updated: Date.now() });
+    }
+    entry.subEvents = subs;
+    entry.updated = Date.now();
+    persist();
+    try { await window.renderTimeline(); } catch (_) { }
+    await window.ctViewEntry(entryId);
+  };
+
+  window.ctDeleteSub = async function (entryId, subId) {
+    const entry = getDoc(LABEL_KIND, entryId);
+    if (!entry) return;
+    const subs = ctSubsOf(entry);
+    const target = subs.find(s => s.id === subId);
+    if (!target) return;
+    if (!confirm(`'${target.title || '세부 사건'}'을 삭제할까요?`)) return;
+    entry.subEvents = subs.filter(s => s.id !== subId).map((s, i) => ({ ...s, displayOrder: i }));
+    entry.updated = Date.now();
+    persist();
+    try { await window.renderTimeline(); } catch (_) { }
+    await window.ctViewEntry(entryId);
+  };
+
+  window.ctMoveSub = async function (entryId, subId, dir) {
+    const entry = getDoc(LABEL_KIND, entryId);
+    if (!entry) return;
+    const subs = ctSubsOf(entry);
+    const i = subs.findIndex(s => s.id === subId);
+    const j = i + Number(dir);
+    if (i < 0 || j < 0 || j >= subs.length) return;
+    [subs[i], subs[j]] = [subs[j], subs[i]];
+    subs.forEach((s, n) => { s.displayOrder = n; });
+    entry.subEvents = subs;
+    entry.updated = Date.now();
+    persist();
+    try { await window.renderTimeline(); } catch (_) { }
+    await window.ctViewEntry(entryId);
+  };
+
+  /* ------------------------------------------------------------------ *
+   *  전체 타임라인 사건 편집기 — [관련 인물]
+   * ------------------------------------------------------------------ */
+  function ctCurrentEventIdFromModal() {
+    const box = document.getElementById('ctEventPeopleBox');
+    if (box && box.dataset.eventId) return box.dataset.eventId;
+    const btn = document.querySelector('#modalCard .primary[onclick^="saveTimeline"]');
+    const raw = btn ? btn.getAttribute('onclick') || '' : '';
+    const m = raw.match(/saveTimeline\('([^']+)'\)/);
+    return m ? m[1] : '';
+  }
+
+  function ctRenderPeopleRows() {
+    const host = document.getElementById('ctPeopleRows');
+    if (!host) return;
+    host.innerHTML = editingPeople.length ? editingPeople.map(p => {
+      const c = getDoc('characters', p.characterId);
+      if (!c) return '';
+      const def = ctDefaultCharDesc(c);
+      const note = p.note || '';
+      const id = esc(p.characterId);
+      return `<div class="ctPersonRow" data-char-id="${id}">
+        <div class="ctPersonMain">
+          <b>${esc(c.name || '이름 없음')}</b>
+          <div class="meta">기본 표시 · ${esc(def)}</div>
+          <input class="ctPersonNote" data-char-id="${id}" placeholder="이 사건에서의 한 줄 설명 (비우면 ${esc(def)})" value="${esc(note)}" oninput="ctUpdatePersonNote('${id}', this.value)">
+        </div>
+        <div class="ctPersonActions">
+          <button type="button" class="ctMoveBtn" onclick="ctJumpFromEventEditor('${id}')">이동</button>
+          <button type="button" class="danger" onclick="ctRemovePerson('${id}')">삭제</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="meta ctPeopleEmpty">등록된 관련 인물이 없습니다. 아래에서 캐릭터를 검색해 추가하세요.</div>';
+  }
+
+  window.ctFilterPersonCandidates = function (q) {
+    const results = document.getElementById('ctPersonResults');
+    if (!results) return;
+    const query = String(q || '').trim().toLowerCase();
+    const added = new Set(editingPeople.map(p => p.characterId));
+    const pool = (db.characters || []).filter(c => c.project === currentProjectId);
+    const list = pool.filter(c => {
+      if (added.has(c.id)) return false;
+      if (!query) return true;
+      const hay = `${c.name || ''} ${c.alias || ''} ${c.role || ''} ${c.group || ''} ${c.tags || ''}`.toLowerCase();
+      return hay.includes(query);
+    });
+    if (!pool.length) {
+      results.innerHTML = '<div class="meta">이 프로젝트에 등록된 캐릭터가 없습니다.</div>';
+      return;
+    }
+    if (!list.length) {
+      results.innerHTML = `<div class="meta">${query ? '검색 결과가 없습니다.' : '추가할 수 있는 캐릭터가 없습니다.'}</div>`;
+      return;
+    }
+    results.innerHTML = list.slice(0, 60).map(c => `<button type="button" class="ctPersonCandidate" data-char-id="${esc(c.id)}" onclick="ctAddPerson('${c.id}')">
+      <b>${esc(c.name || '이름 없음')}</b>
+      <span class="meta">${esc(ctDefaultCharDesc(c))}${c.group ? ' · ' + esc(c.group) : ''}</span>
+    </button>`).join('');
+  };
+
+  window.ctAddPerson = function (charId) {
+    if (!charId || !getDoc('characters', charId)) return;
+    if (!editingPeople.some(p => p.characterId === charId)) editingPeople.push({ characterId: charId, note: '' });
+    const search = document.getElementById('ctPersonSearch');
+    if (search) search.value = '';
+    ctRenderPeopleRows();
+    window.ctFilterPersonCandidates('');
+  };
+
+  window.ctRemovePerson = function (charId) {
+    editingPeople = editingPeople.filter(p => p.characterId !== charId);
+    ctRenderPeopleRows();
+    window.ctFilterPersonCandidates(document.getElementById('ctPersonSearch')?.value || '');
+  };
+
+  window.ctUpdatePersonNote = function (charId, value) {
+    const p = editingPeople.find(x => x.characterId === charId);
+    if (p) p.note = String(value || '');
+  };
+
+  function ctCollectPeopleFromEditor() {
+    const box = document.getElementById('ctEventPeopleBox');
+    if (!box) return null;
+    const rows = [...box.querySelectorAll('.ctPersonRow')];
+    return rows.map(row => ({
+      characterId: row.getAttribute('data-char-id') || '',
+      note: (row.querySelector('.ctPersonNote')?.value || '').trim()
+    })).filter(r => r.characterId && getDoc('characters', r.characterId));
+  }
+
+  window.ctJumpFromEventEditor = async function (charId) {
+    const box = document.getElementById('ctEventPeopleBox');
+    if (!box) return;
+    const title = v('lttitle').trim();
+    if (!title) { alert('사건 제목을 먼저 입력해 주세요.'); return; }
+    const eventId = ctCurrentEventIdFromModal();
+    if (!eventId) { alert('사건을 먼저 저장해 주세요.'); return; }
+    state.pendingJump = { charId, eventId };
+    await window.saveTimeline(eventId);
+  };
+
+  function ctInjectEventEditor(obj) {
+    const card = document.getElementById('modalCard');
+    if (!card || !document.getElementById('lttitle')) return;
+    if (card.querySelector('#ctEventPeopleBox')) return;
+    ctInstallStyle();
+    const eventId = ctCurrentEventIdFromModal();
+    editingPeople = ((obj && obj.relatedCharacters) || [])
+      .filter(r => r && r.characterId && getDoc('characters', r.characterId))
+      .map(r => ({ characterId: r.characterId, note: String(r.note || '') }));
+    const box = document.createElement('div');
+    box.className = 'linkedBox ctEventPeopleBox';
+    box.id = 'ctEventPeopleBox';
+    box.dataset.eventId = eventId || '';
+    box.innerHTML = `<b>관련 인물</b>
+      <div class="meta">이 사건에 등장하거나 연관된 캐릭터를 추가하세요. 한 줄 설명을 비워 두면 그 캐릭터의 별칭·역할이 기본으로 표시됩니다. <b>[이동]</b>을 누르면 그 캐릭터의 개별 타임라인으로 넘어갑니다.</div>
+      <div id="ctPeopleRows" class="ctPeopleRows stack"></div>
+      <div class="ctPersonSearchWrap">
+        <input id="ctPersonSearch" class="ctPersonSearch" type="search" placeholder="캐릭터 검색해서 추가..." oninput="ctFilterPersonCandidates(this.value)" autocomplete="off">
+        <div id="ctPersonResults" class="ctPersonResults"></div>
+      </div>`;
+    const foot = card.querySelector('.stack > .right:last-child');
+    if (foot) foot.before(box); else card.appendChild(box);
+    ctRenderPeopleRows();
+    window.ctFilterPersonCandidates('');
+    try { enhanceAllSelects(card); } catch (_) { }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  전체 타임라인 사건 상세 — 관련 인물 + 연동된 개별 항목
+   * ------------------------------------------------------------------ */
+  function ctEventDetailExtras(x) {
+    const card = document.getElementById('modalCard');
+    if (!card) return;
+    card.querySelectorAll('.ctEventDetailSection').forEach(el => el.remove());
+    const foot = card.querySelector('.detailFooter');
+    const people = ((x.relatedCharacters || []).filter(r => r && r.characterId && getDoc('characters', r.characterId)));
+    const sec = document.createElement('div');
+    sec.className = 'detailSection ctEventDetailSection';
+    const rowsHtml = people.map(r => {
+      const c = getDoc('characters', r.characterId);
+      const note = String(r.note || '').trim();
+      const desc = note || ctDefaultCharDesc(c);
+      const linkedCount = (db.characterTimelines || []).filter(e => e.project === currentProjectId && e.characterId === c.id && e.relatedEventId === x.id).length;
+      return `<div class="ctPersonRowDetail" data-char-id="${esc(c.id)}">
+        <div class="ctPersonMain"><b>${esc(c.name || '이름 없음')}</b><div class="meta">${esc(desc)}${linkedCount ? ` · 개별 항목 ${linkedCount}개` : ''}</div></div>
+        <button type="button" class="ctMoveBtn" onclick="ctJumpFromEvent('${c.id}','${x.id}')">이동</button>
+      </div>`;
+    }).join('');
+    sec.innerHTML = `<div class="detailLabel">관련 인물</div>${people.length ? `<div class="stack">${rowsHtml}</div>` : '<div class="meta">등록된 관련 인물이 없습니다. 수정에서 캐릭터를 추가할 수 있습니다.</div>'}`;
+    if (foot) foot.before(sec); else card.appendChild(sec);
+
+    const relatedEntries = (db.characterTimelines || []).filter(e => e.project === currentProjectId && e.relatedEventId === x.id && getDoc('characters', e.characterId));
+    if (relatedEntries.length) {
+      const byChar = new Map();
+      for (const e of relatedEntries) {
+        if (!byChar.has(e.characterId)) byChar.set(e.characterId, []);
+        byChar.get(e.characterId).push(e);
+      }
+      const sec2 = document.createElement('div');
+      sec2.className = 'detailSection ctEventDetailSection';
+      sec2.innerHTML = `<div class="detailLabel">개별 타임라인 연동</div>
+        <div class="meta" style="margin-bottom:8px">이 사건을 '관련 사건'으로 기록한 캐릭터별 시각입니다.</div>
+        <div class="stack">${[...byChar.entries()].map(([cid, arr]) => {
+          const c = getDoc('characters', cid);
+          return `<div class="ctLinkedRow" data-char-id="${esc(cid)}">
+            <div class="ctPersonMain"><b>${esc(c ? (c.name || '이름 없음') : '삭제된 캐릭터')}</b><div class="meta">${esc(arr.map(e => e.title || '제목 없음').join(', '))}</div></div>
+            <button type="button" class="ctMoveBtn" onclick="ctJumpFromEvent('${cid}','${x.id}')">보기</button>
+          </div>`;
+        }).join('')}</div>`;
+      if (foot) foot.before(sec2); else card.appendChild(sec2);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  기존 함수 래핑
+   * ------------------------------------------------------------------ */
+  (function wrapFunctions() {
+    const baseNewTimeline = window.newTimeline;
+    if (typeof baseNewTimeline === 'function') {
+      window.newTimeline = async function (t) {
+        const result = await baseNewTimeline.apply(this, arguments);
+        if (!ctCanUse()) return result;
+        let obj = t;
+        if (typeof obj === 'string') { try { obj = decodeObj(obj); } catch (_) { obj = null; } }
+        ctInjectEventEditor(obj || {});
+        return result;
+      };
+    }
+
+    const baseSaveTimeline = window.saveTimeline;
+    if (typeof baseSaveTimeline === 'function') {
+      window.saveTimeline = async function (id) {
+        const related = ctCollectPeopleFromEditor();
+        const before = getDoc('timeline', id);
+        const beforeUpdated = before ? before.updated : undefined;
+        const result = await baseSaveTimeline.apply(this, arguments);
+        const savedItem = getDoc('timeline', id);
+        const saved = !!savedItem && (savedItem !== before || savedItem.updated !== beforeUpdated);
+        if (related !== null && ctCanUse() && saved) {
+          savedItem.relatedCharacters = related;
+          persist();
+        }
+        const pending = state.pendingJump;
+        state.pendingJump = null;
+        if (pending && pending.eventId === id && saved) {
+          await window.ctJumpFromEvent(pending.charId, id);
+        }
+        return result;
+      };
+    }
+
+    const baseViewDoc = window.viewDoc;
+    if (typeof baseViewDoc === 'function') {
+      window.viewDoc = async function (kind, id) {
+        const result = await baseViewDoc.apply(this, arguments);
+        if (kind !== 'timeline' || !ctCanUse()) return result;
+        const x = getDoc('timeline', id);
+        if (!x) return result;
+        ctEventDetailExtras(x);
+        return result;
+      };
+    }
+
+    const baseRenderTimeline = window.renderTimeline;
+    if (typeof baseRenderTimeline === 'function') {
+      window.renderTimeline = async function () {
+        const result = await baseRenderTimeline.apply(this, arguments);
+        try {
+          ctEnsureChrome();
+          ctApplyModeUi();
+          if (state.mode === 'individual' && ctCanUse()) await ctRenderPanel();
+        } catch (_) { }
+        return result;
+      };
+    }
+
+    const baseSetupSections = window.setupSections;
+    if (typeof baseSetupSections === 'function') {
+      window.setupSections = function () {
+        const result = baseSetupSections.apply(this, arguments);
+        try {
+          ctEnsureChrome();
+          ctApplyModeUi();
+          if (state.mode === 'individual') ctRenderPanel();
+        } catch (_) { }
+        return result;
+      };
+    }
+
+    const baseOpenProject = window.openProject;
+    if (typeof baseOpenProject === 'function') {
+      window.openProject = function (id) {
+        state.mode = 'all';
+        state.selectedCharId = null;
+        state.highlightEventId = null;
+        state.charQuery = '';
+        state.pendingJump = null;
+        state.lastFocusEventId = null;
+        state.lastProjectId = id;
+        const result = baseOpenProject.apply(this, arguments);
+        try { ctEnsureChrome(); ctApplyModeUi(); } catch (_) { }
+        if (result && typeof result.then === 'function') {
+          return result.then(r => { try { ctEnsureChrome(); ctApplyModeUi(); } catch (_) { } return r; });
+        }
+        return result;
+      };
+    }
+
+    const baseCloseProject = window.closeProject;
+    if (typeof baseCloseProject === 'function') {
+      window.closeProject = function () {
+        state.mode = 'all';
+        state.selectedCharId = null;
+        state.highlightEventId = null;
+        state.charQuery = '';
+        state.pendingJump = null;
+        state.lastProjectId = null;
+        const result = baseCloseProject.apply(this, arguments);
+        try { ctApplyModeUi(); } catch (_) { }
+        return result;
+      };
+    }
+
+    document.addEventListener('click', function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest('.subtabs button[data-subtab="timeline"]') : null;
+      if (!btn) return;
+      setTimeout(() => {
+        try {
+          ctEnsureChrome();
+          ctApplyModeUi();
+          if (state.mode === 'individual' && ctCanUse()) ctRenderPanel();
+        } catch (_) { }
+      }, 0);
+    }, true);
+  })();
+
+  /* ------------------------------------------------------------------ *
+   *  초기화
+   * ------------------------------------------------------------------ */
+  ctEnsureChrome();
+  ctApplyModeUi();
+
+  window.csCharacterTimeline = {
+    state,
+    LABEL_KIND,
+    ctCanUse,
+    ctEnsureChrome,
+    ctApplyModeUi,
+    ctRenderPanel,
+    ctEventsSorted,
+    ctSortedEntries,
+    ctEntriesOf,
+    ctDefaultCharDesc,
+    ctEnsureDBShape,
+    ctScrollEvent,
+    getEditingPeople: () => editingPeople
+  };
+})();
