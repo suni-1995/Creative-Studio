@@ -572,3 +572,39 @@
 .modal-card h3 { margin:0; font-size:17px; }
 .modal-card p { margin:0; font-size:14px; line-height:1.6; color:var(--ink-muted); }
 .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
+
+/* ===== v2.2.0: PC 능력치 그래프(statGraph)·관련 인물·개별 타임라인 편집 UI ===== */
+.statGraphPreviewEmpty { margin-top: 6px; }
+.statGraphPreview { margin-top: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); display: grid; gap: 8px; }
+.statGraphSummary { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--ink-muted); }
+.statGraphSummary b { color: var(--ink); font-size: 15px; }
+.statRankBadge { display: inline-block; min-width: 26px; padding: 1px 7px; border-radius: 7px; background: var(--accent); color: #fff; text-align: center; font-weight: 800; font-size: 14px; }
+.statGraphLayout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.statGraphChartWrap { min-width: 0; display: flex; justify-content: center; }
+.statGraphChart { width: min(100%, 260px); height: auto; display: block; overflow: visible; }
+.statGraphGrid { fill: none; stroke: var(--border); stroke-width: 1; }
+.statGraphGrid.outer { stroke: var(--ink-muted); stroke-width: 1.4; }
+.statGraphAxis { stroke: var(--border); stroke-width: 1; }
+.statGraphArea { fill: color-mix(in srgb, var(--accent) 24%, transparent); stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+.statGraphDot { fill: var(--accent); stroke: var(--surface); stroke-width: 1.6; }
+.statGraphLabel { fill: var(--ink-muted); font-size: 10.5px; font-weight: 700; font-family: inherit; }
+.statGraphLabel.max { fill: var(--ink); font-weight: 800; }
+.statGraphTable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.statGraphTable th, .statGraphTable td { padding: 5px 7px; border-bottom: 1px solid var(--border); text-align: left; }
+.statGraphTable th { color: var(--ink-muted); font-weight: 600; }
+.statGraphTable td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.statMaxTag { display: inline-block; margin-left: 5px; padding: 0 4px; border: 1px solid var(--accent); border-radius: 4px; font-size: 9.5px; font-weight: 800; vertical-align: 1px; }
+.statGraphActions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.statGraphRow { align-items: center; }
+.statGraphRow .statValueInput { flex: 0 0 92px; width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
+.relatedCharRow { align-items: center; }
+.relatedCharRow .relatedCharSelect { flex: 0 1 170px; min-width: 110px; }
+.relatedCharRow .relatedCharNote { flex: 1 1 180px; }
+.subEventRow { align-items: flex-start; }
+.subEventRow .subEventFields { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.subEventRow .subEventFields textarea { min-height: 54px; }
+@media (max-width: 560px) {
+  .statGraphLayout { grid-template-columns: 1fr; }
+  .relatedCharRow { flex-wrap: wrap; }
+  .relatedCharRow .relatedCharSelect, .relatedCharRow .relatedCharNote { flex: 1 1 100%; }
+}

@@ -359,7 +359,7 @@ function normalize(d){d={...emptyDB(),...(d||{})};for(let k of Object.keys(empty
 function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch{return emptyDB()}}
 function persist(){try{let prev=localStorage.getItem(KEY);if(prev)localStorage.setItem(AUTO_KEY,JSON.stringify(studioGeneralBackupData(JSON.parse(prev))))}catch{}localStorage.setItem(KEY,JSON.stringify(db))}
 function save(){persist();renderAll()}function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}function esc(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}function fmt(t){return new Date(t||Date.now()).toLocaleString('ko-KR')}function safeFileName(s='문서'){return s.replace(/[\\/:*?"<>|]/g,'_').trim()||'문서'}function v(id){return document.getElementById(id)?.value||''}function richText(id){return document.getElementById(id)?.innerText.replace(/\u00a0/g,' ')||''}function sanitizeRich(html=''){let t=document.createElement('template');t.innerHTML=html;let allowed=new Set(['B','STRONG','U','BR','DIV','P','FONT']);function clean(n){for(let c of[...n.childNodes]){if(c.nodeType===3)continue;if(c.nodeType!==1){c.remove();continue}if(!allowed.has(c.tagName)){c.replaceWith(document.createTextNode(c.textContent||''));continue}for(let a of[...c.attributes]){if(c.tagName==='FONT'&&a.name==='size'){let z=parseInt(a.value);if(z>=1&&z<=7)continue}c.removeAttribute(a.name)}clean(c)}}clean(t.content);return t.innerHTML}function richHtml(id){return sanitizeRich(document.getElementById(id)?.innerHTML||'')}function richInitial(x){return x?.bodyHtml?sanitizeRich(x.bodyHtml):esc(x?.body||'').replace(/\n/g,'<br>')}const richRanges={};function rememberRichSelection(id){let e=document.getElementById(id),sel=window.getSelection();if(!e||!sel||!sel.rangeCount)return;let r=sel.getRangeAt(0);if(e.contains(r.commonAncestorContainer))richRanges[id]=r.cloneRange()}function restoreRichSelection(id){let e=document.getElementById(id),r=richRanges[id],sel=window.getSelection();if(!e||!sel)return false;e.focus({preventScroll:true});if(r){try{sel.removeAllRanges();sel.addRange(r);return true}catch(_){}}return false}function richEditor(id,x){return `<div class="richWrap"><div class="richToolbar"><button type="button" title="굵게" onpointerdown="rememberRichSelection('${id}')" onclick="richCmd('${id}','bold')"><b>B</b></button><button type="button" title="밑줄" onpointerdown="rememberRichSelection('${id}')" onclick="richCmd('${id}','underline')"><u>U</u></button><select title="글자 크기" onpointerdown="rememberRichSelection('${id}')" onchange="richSize('${id}',this.value);this.value=''"><option value="">글자 크기</option><option value="2">작게</option><option value="3">보통</option><option value="4">크게</option><option value="5">아주 크게</option></select><button type="button" onpointerdown="rememberRichSelection('${id}')" onclick="richCmd('${id}','removeFormat')">서식 지우기</button></div><div id="${id}" class="richEditor" contenteditable="true" onfocus="rememberRichSelection('${id}')" onkeyup="rememberRichSelection('${id}')" onmouseup="rememberRichSelection('${id}')" ontouchend="setTimeout(()=>rememberRichSelection('${id}'),0)" oninput="rememberRichSelection('${id}')">${richInitial(x)}</div></div>`}function richCmd(id,cmd){let e=document.getElementById(id);if(!e)return;restoreRichSelection(id);document.execCommand(cmd,false,null);rememberRichSelection(id)}function richSize(id,size){if(!size)return;let e=document.getElementById(id);if(!e)return;restoreRichSelection(id);document.execCommand('styleWithCSS',false,false);document.execCommand('fontSize',false,size);rememberRichSelection(id)}function encodeObj(o){return `'${btoa(unescape(encodeURIComponent(JSON.stringify(o))))}'`}function decodeObj(s){return JSON.parse(decodeURIComponent(escape(atob(s))))}function resetLimit(k){limits[k]=20}function more(k,fn){limits[k]+=20;fn()}function currentTheme(){return db.projects.find(p=>p.id===currentProjectId)?.color||'#7b61a8'}function contrast(hex){let h=(hex||'#7b61a8').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');let r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return(r*299+g*587+b*114)/1000>160?'#222':'#fff'}function applyTheme(c='#7b61a8'){document.documentElement.style.setProperty('--theme',c);document.documentElement.style.setProperty('--themeInk',contrast(c));let dark=document.documentElement.dataset.mode==='dark';document.documentElement.style.setProperty('--soft',dark?`color-mix(in srgb, ${c} 16%, #292830)`:`color-mix(in srgb, ${c} 13%, white)`)}function setMode(mode){document.documentElement.dataset.mode=mode;localStorage.setItem('creativeStudioStoryHandMode',mode);let b=document.getElementById('modeToggle');if(b)b.textContent=mode==='dark'?'Light':'Dark';applyTheme(currentProjectId?currentTheme():'#5d5870');try{if(window.Android)Android.setSystemBars(mode==='dark')}catch(e){}try{window.syncNativeMusicAppearance?.()}catch(e){}}function toggleMode(){setMode(document.documentElement.dataset.mode==='dark'?'light':'dark')}function cap(s){return s[0].toUpperCase()+s.slice(1)}
-function idb(){return new Promise((res,rej)=>{let r=indexedDB.open(DBNAME,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('files'))r.result.createObjectStore('files',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}async function putFile(id,data){let d=await idb();return new Promise((res,rej)=>{let tx=d.transaction('files','readwrite');tx.objectStore('files').put({id,data});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}async function getFile(id){let d=await idb();return new Promise((res,rej)=>{let r=d.transaction('files').objectStore('files').get(id);r.onsuccess=()=>res(r.result?.data||'');r.onerror=()=>rej(r.error)})}async function delFile(id){let d=await idb();return new Promise(res=>{let tx=d.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=res;tx.onerror=res})}async function clearFiles(){let d=await idb();return new Promise(res=>{let tx=d.transaction('files','readwrite');tx.objectStore('files').clear();tx.oncomplete=res;tx.onerror=res})}function fileToData(f){return new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+function idb(){return new Promise((res,rej)=>{let r=indexedDB.open(DBNAME,2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('files'))r.result.createObjectStore('files',{keyPath:'id'});if(!r.result.objectStoreNames.contains('db'))r.result.createObjectStore('db',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}async function putFile(id,data){let d=await idb();return new Promise((res,rej)=>{let tx=d.transaction('files','readwrite');tx.objectStore('files').put({id,data});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}async function getFile(id){let d=await idb();return new Promise((res,rej)=>{let r=d.transaction('files').objectStore('files').get(id);r.onsuccess=()=>res(r.result?.data||'');r.onerror=()=>rej(r.error)})}async function delFile(id){let d=await idb();return new Promise(res=>{let tx=d.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=res;tx.onerror=res})}async function clearFiles(){let d=await idb();return new Promise(res=>{let tx=d.transaction('files','readwrite');tx.objectStore('files').clear();tx.oncomplete=res;tx.onerror=res})}function fileToData(f){return new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
 function restartMotion(el,cls='motion-section-enter'){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),380)}
 function animateStagger(root=document){const els=[...root.querySelectorAll('.item,.projectCard')].filter(x=>x.offsetParent!==null).slice(0,18);els.forEach((el,i)=>{el.classList.remove('motion-stagger');el.style.animationDelay=`${Math.min(i*22,180)}ms`;void el.offsetWidth;el.classList.add('motion-stagger');setTimeout(()=>{el.classList.remove('motion-stagger');el.style.animationDelay=''},520)})}
 for(let b of document.querySelectorAll('.tabs button'))b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabsec').forEach(s=>s.classList.add('hidden'));let target=document.getElementById(b.dataset.tab);if(!target)return;target.classList.remove('hidden');restartMotion(target);if(b.dataset.tab==='music'&&typeof refreshMusicLibrary==='function')refreshMusicLibrary(false);if(b.dataset.tab==='backupTrash'&&typeof openBackupTrashPane==='function')openBackupTrashPane('export');setTimeout(()=>animateStagger(target),30)};
@@ -1586,10 +1586,11 @@ openModal=function(h){const r=__openModalFix17(h);const card=document.getElement
 // 주요 목록에서 길게 눌러 다중 선택 후 한꺼번에 휴지통으로 이동합니다.
 const bulkSelection={active:false,items:new Map()};
 function bulkKey(kind,id){return kind+'::'+id}
-function bulkLabel(kind){return {settings:'설정',characters:'캐릭터',relations:'관계도',images:'이미지',sources:'소스파일',stories:'썰 / 장문',timeline:'타임라인',serials:'연재본',quickMemos:'메모',diaries:'일기',pictureDiaries:'그림일기'}[kind]||kind}
+function bulkLabel(kind){return {settings:'설정',characters:'캐릭터',relations:'관계도',images:'이미지',sources:'소스파일',stories:'썰 / 장문',timeline:'타임라인',characterTimelines:'개별 타임라인',serials:'연재본',quickMemos:'메모',diaries:'일기',pictureDiaries:'그림일기'}[kind]||kind}
 function parseBulkTarget(el){
   if(!el)return null;const code=el.getAttribute('onclick')||'';let m;
   m=code.match(/viewDoc\('([^']+)'\s*,\s*'([^']+)'\)/);if(m)return {kind:m[1],id:m[2]};
+  m=code.match(/ctViewEntry\('([^']+)'\)/);if(m)return {kind:'characterTimelines',id:m[1]};
   m=code.match(/viewSerial\('([^']+)'\)/);if(m)return {kind:'serials',id:m[1]};
   m=code.match(/editQuickMemo\('([^']+)'\)/);if(m)return {kind:'quickMemos',id:m[1]};
   m=code.match(/viewDiaryTimelineEntry\('([^']+)'\)/);if(m)return {kind:'timeline',id:m[1]};
@@ -18342,7 +18343,7 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
 
 <!-- 음악 창 진입 자동 스크롤 + 상단 음악 알림 탭 진입 -->
 <style id="musicAutoScrollNotificationStyles20261221">
-#musicList .musicTrack.csMusicCurrentTarget{outline:2px solid var(--theme)!important;outline-offset:2px!important;box-shadow:inset 3px 0 0 var(--theme)!important}
+/* 자동 스크롤은 위치만 이동합니다. 대상 곡 카드에 별도의 outline/선을 덧그리지 않습니다. */
 </style>
 <script id="musicAutoScrollNotification20261221">
 (function(){
@@ -18407,10 +18408,7 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
     }catch(_){
       try{ row.scrollIntoView(); }catch(__){ return false; }
     }
-    try{
-      row.classList.add('csMusicCurrentTarget');
-      setTimeout(() => { try{ row.classList.remove('csMusicCurrentTarget'); }catch(_){ } }, 1800);
-    }catch(_){ }
+    // 순간 하이라이트용 outline 클래스를 추가하지 않습니다. (재생 중 표시는 .playing 테두리 하나로만 처리)
     return true;
   }
 
@@ -18984,6 +18982,249 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
     pdfTimelineRelatedHtml,pdfTimelineLinkedHtml,pdfTimelineExtrasHtml,
     pdfCtEntryHtml,pdfCtSubeventsHtml,pdfCtCharactersWithEntries,pdfCtProjectSectionHtml,
     pdfCtSelectionGroupsHtml,pdfCtEntryTxt
+  };
+})();
+</script>
+
+<!-- ===== 글 저장소 IndexedDB 이중 저장·자동 이관 (v2.2.0) ===== -->
+<script id="dbStorageIdb20261221">
+(function(){
+  'use strict';
+  if(window.csDbStorage) return;
+
+  const DB_STORE='db';
+  const DB_RECORD='__creative_studio_storyhand_db__';
+
+  function idbAvailable(){
+    try{ return typeof indexedDB!=='undefined' && !!indexedDB; }catch(_){ return false; }
+  }
+  async function dbPutRecord(json){
+    if(!idbAvailable()) throw new Error('IndexedDB를 사용할 수 없습니다.');
+    const d=await idb();
+    return new Promise((res,rej)=>{
+      try{
+        const tx=d.transaction(DB_STORE,'readwrite');
+        tx.objectStore(DB_STORE).put({id:DB_RECORD, data:json, savedAt:Date.now()});
+        tx.oncomplete=()=>res(true);
+        tx.onerror=()=>rej(tx.error||new Error('저장 실패'));
+        tx.onabort=()=>rej(tx.error||new Error('저장 중단'));
+      }catch(e){ rej(e); }
+    });
+  }
+  async function dbGetRecord(){
+    if(!idbAvailable()) return null;
+    const d=await idb();
+    return new Promise((res,rej)=>{
+      try{
+        const rq=d.transaction(DB_STORE).objectStore(DB_STORE).get(DB_RECORD);
+        rq.onsuccess=()=>res(rq.result||null);
+        rq.onerror=()=>rej(rq.error||new Error('읽기 실패'));
+      }catch(e){ rej(e); }
+    });
+  }
+  function parseSnapshot(rec){
+    if(!rec||rec.data==null) return null;
+    let raw=rec.data;
+    if(typeof raw==='string'){ try{ raw=JSON.parse(raw); }catch(_){ return null; } }
+    if(!raw||typeof raw!=='object') return null;
+    const candidate=(raw.db&&typeof raw.db==='object'&&Array.isArray(raw.db.projects))?raw.db:(Array.isArray(raw.projects)?raw:null);
+    if(!candidate) return null;
+    try{ return normalize(candidate); }catch(_){ return null; }
+  }
+  function dbStamp(d){
+    let empty={}; try{ empty=emptyDB()||{}; }catch(_){ }
+    let max=0,count=0;
+    for(const k of Object.keys(empty)){
+      const arr=Array.isArray(d&&d[k])?d[k]:[];
+      count+=arr.length;
+      for(const x of arr){
+        if(!x||typeof x!=='object') continue;
+        for(const f of ['updated','created','deletedAt','viewed','time']) if(typeof x[f]==='number'&&x[f]>max) max=x[f];
+        if(x.project&&typeof x.project==='object'&&typeof x.project.updated==='number'&&x.project.updated>max) max=x.project.updated;
+      }
+    }
+    let size=0; try{ size=JSON.stringify(d||{}).length; }catch(_){ }
+    return {max,count,size};
+  }
+  function isBlankDb(d){ return !d || dbStamp(d).count===0; }
+  function shouldPreferIdb(localDb, idbDb){
+    if(!idbDb||isBlankDb(idbDb)) return false;
+    if(!localDb||isBlankDb(localDb)) return true;
+    const l=dbStamp(localDb), r=dbStamp(idbDb);
+    if(r.max>l.max) return true;
+    if(r.max===l.max && r.size>l.size+64) return true;
+    return false;
+  }
+
+  let writeChain=Promise.resolve();
+  let lastSaveError=null;
+  function queueIdbSave(json){
+    const run=()=>dbPutRecord(json).catch(e=>{ lastSaveError=String(e&&(e.message||e)); return false; });
+    writeChain=writeChain.then(run,run);
+    return writeChain;
+  }
+
+  /* 기존 persist를 감싼다. localStorage에 쓸 수 없거나 용량 초과(QuotaExceededError)여도
+   * 오류를 밖으로 내보내지 않고, IndexedDB에 항상 전체 db 스냅샷을 비동기로 저장한다. */
+  const basePersist=window.persist;
+  window.persist=function(){
+    let localOk=true;
+    try{ basePersist.apply(this,arguments); }catch(e){ localOk=false; }
+    let json='';
+    try{ json=JSON.stringify(db); }catch(_){ json=''; }
+    if(json){
+      try{ queueIdbSave(json); }catch(_){ }
+    }
+    return localOk;
+  };
+
+  const baseRestoreAuto=window.restoreAutoBackup;
+  if(typeof baseRestoreAuto==='function'){
+    window.restoreAutoBackup=function(){
+      const r=baseRestoreAuto.apply(this,arguments);
+      try{ queueIdbSave(JSON.stringify(db)); }catch(_){ }
+      return r;
+    };
+  }
+
+  let initPromise=null;
+  function initDbStorage(){
+    if(initPromise) return initPromise;
+    initPromise=(async function(){
+      let localDb=null, localValid=false;
+      try{
+        const raw=localStorage.getItem(KEY);
+        if(raw){ try{ localDb=normalize(JSON.parse(raw)); localValid=true; }catch(_){ localDb=null; } }
+      }catch(_){ }
+      let rec=null;
+      try{ rec=await dbGetRecord(); }catch(_){ rec=null; }
+      const idbDb=parseSnapshot(rec);
+      if(!idbDb){
+        if(localValid){
+          try{ await queueIdbSave(JSON.stringify(localDb)); }catch(_){ }
+          return {source:'local', restored:false, migrated:true};
+        }
+        return {source:'none', restored:false, migrated:false};
+      }
+      if(shouldPreferIdb(localValid?localDb:null, idbDb)){
+        db=idbDb;
+        try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(_){ }
+        try{ renderAll(); }catch(_){ }
+        return {source:'idb', restored:true, migrated:false};
+      }
+      if(localValid){
+        if(!rec || JSON.stringify(parseSnapshot(rec))!==JSON.stringify(localDb)){
+          try{ await queueIdbSave(JSON.stringify(localDb)); }catch(_){ }
+        }
+        return {source:'local', restored:false, migrated:!rec};
+      }
+      return {source:'local', restored:false, migrated:false};
+    })();
+    return initPromise;
+  }
+
+  window.csDbStorage={
+    DB_STORE, DB_RECORD,
+    init: initDbStorage,
+    getSnapshotRaw: dbGetRecord,
+    saveNow: function(){ try{ return queueIdbSave(JSON.stringify(db)); }catch(_){ return Promise.resolve(false); } },
+    flush: function(){ return writeChain; },
+    dbStamp, shouldPreferIdb, isBlankDb, parseSnapshot,
+    get lastError(){ return lastSaveError; }
+  };
+
+  /* 앱 시작 시 localStorage ↔ IndexedDB 자동 비교·이관·복구 */
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded', function(){ initDbStorage(); }, {once:true});
+  } else {
+    setTimeout(function(){ initDbStorage(); }, 0);
+  }
+})();
+</script>
+
+<!-- ===== PDF 첫 장 내용 맞춤 (v2.2.0) ===== -->
+<script id="pdfFirstPageFit20261221">
+(function(){
+  'use strict';
+  if(window.csPdfFirstPageFit) return;
+
+  function markFirstPage(html){
+    let out=String(html==null?'':html);
+    if(!out) return out;
+    out=out.replace(/class="pdfHead(?=[ "])/, 'class="pdfHead pdfFirstHead');
+    out=out.replace(/<section class="projectSection(?=[ "])/, '<section class="projectSection pdfFirstSection');
+    out=out.replace(/class="projectEntry(?=[ "])/, 'class="projectEntry pdfFirstEntry');
+    out=out.replace(/class="pdfHero(?=[ "])/, 'class="pdfHero pdfFirstHero');
+    return out;
+  }
+
+  const prevAppPrintDocument=appPrintDocument;
+  appPrintDocument=function(title,html){
+    return prevAppPrintDocument(title,markFirstPage(html));
+  };
+
+  const prevPdfPrintCss=pdfPrintCss;
+  pdfPrintCss=function(){
+    let base='';
+    try{ base=prevPdfPrintCss.apply(this,arguments)||''; }catch(_){ base=''; }
+    return base+`
+/* ===== 첫 장에 첫 항목 핵심 내용이 바로 시작되도록 크기·여백·분할 규칙 조정 ===== */
+.pdfHead.pdfFirstHead,.pdfDoc>.pdfHead:first-child{padding:0 0 9px;margin-bottom:9px}
+.pdfHead.pdfFirstHead h1,.pdfDoc>.pdfHead:first-child h1{font-size:18.5pt;line-height:1.2}
+.pdfHead.pdfFirstHead .pdfEyebrow,.pdfDoc>.pdfHead:first-child .pdfEyebrow{margin-bottom:2px;font-size:8pt}
+.pdfHead.pdfFirstHead .lead,.pdfDoc>.pdfHead:first-child .lead{margin-top:4px;font-size:9.8pt}
+.projectSection.pdfFirstSection,.pdfDoc>.projectSection:first-of-type{margin-top:9px;break-before:avoid!important;page-break-before:avoid!important}
+.projectSection.pdfFirstSection>h2,.pdfDoc>.projectSection:first-of-type>h2{break-after:avoid!important;page-break-after:avoid!important;margin-bottom:6px;padding-bottom:4px;font-size:11.5pt}
+/* 첫 항목은 카드 전체를 다음 장으로 밀지 않고 첫 장부터 내용이 이어지게 한다. */
+.projectEntry.pdfFirstEntry,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type{break-inside:auto!important;page-break-inside:auto!important;margin-bottom:10px;padding:10px 11px}
+.projectEntry.pdfFirstEntry>.entryEyebrow,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type>.entryEyebrow{margin-bottom:2px;font-size:8pt}
+.projectEntry.pdfFirstEntry h3,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type h3{font-size:12.8pt;line-height:1.25;margin:0 0 6px}
+.projectEntry.pdfFirstEntry>.metaTable,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type>.metaTable{margin-bottom:8px;break-inside:avoid!important;page-break-inside:avoid!important}
+.projectEntry.pdfFirstEntry>.metaTable th,.projectEntry.pdfFirstEntry>.metaTable td{padding:5px 7px;font-size:9.4pt;line-height:1.45}
+.projectEntry.pdfFirstEntry>.entryBody,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type>.entryBody{margin-top:6px}
+.projectEntry.pdfFirstEntry>.entryBody h4,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type>.entryBody h4{font-size:10pt;margin-bottom:5px;padding-bottom:4px}
+.projectEntry.pdfFirstEntry .bodyText,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .bodyText{font-size:10pt;line-height:1.56}
+/* 첫 항목 안의 핵심 블록(초상·메타·그래프·요약)은 한 덩어리로 유지 */
+.projectEntry.pdfFirstEntry>.pdfHeroEntry,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type>.pdfHeroEntry{break-inside:avoid!important;page-break-inside:avoid!important;padding-bottom:8px;margin-bottom:8px}
+/* 캐릭터 카드는 기존에 항상 새 장에서 시작했는데, 첫 항목만은 첫 장에 이어서 배치한다. */
+.projectEntry.isCharacter.pdfFirstEntry,.pdfDoc>.projectSection:first-of-type>.projectEntry.isCharacter:first-of-type{break-before:auto!important;page-break-before:auto!important;padding-top:6px!important}
+.projectEntry.pdfFirstEntry .pdfCharacterResumeHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 0 8px;margin:0 0 8px;border-bottom:1.5px solid #282735;break-inside:avoid!important;page-break-inside:avoid!important}
+.projectEntry.pdfFirstEntry .pdfCharacterTitleBlock{padding-top:0}
+.projectEntry.pdfFirstEntry .pdfCharacterTitleBlock h3{font-size:14pt;line-height:1.2;margin:0;font-weight:850;letter-spacing:-.02em}
+.projectEntry.pdfFirstEntry .pdfCharacterTitleBlock h1{font-size:19pt;line-height:1.18;margin:0}
+.projectEntry.pdfFirstEntry .pdfCharacterPortrait{width:76px;height:92px;flex:0 0 76px;border:1px solid #d7d5dd;border-radius:4px;overflow:hidden;background:#f7f6f8;display:flex;align-items:center;justify-content:center}
+.projectEntry.pdfFirstEntry .pdfCharacterPortrait .portraitPlaceholder{font-size:7.8pt;padding:6px}
+.projectEntry.pdfFirstEntry .pdfCharacterMeta{margin:0 0 8px;break-inside:avoid!important;page-break-inside:avoid!important}
+.projectEntry.pdfFirstEntry .pdfCharacterMeta .characterMetaTable th,.projectEntry.pdfFirstEntry .pdfCharacterMeta .metaTable th,.projectEntry.pdfFirstEntry .pdfCharacterMeta .characterMetaTable td,.projectEntry.pdfFirstEntry .pdfCharacterMeta .metaTable td{padding:4px 6px;font-size:8.7pt;line-height:1.45}
+.pdfHero.pdfFirstHero{break-inside:avoid!important;page-break-inside:avoid!important;margin-bottom:10px;padding-bottom:10px}
+.pdfHero.pdfFirstHero .pdfHeroMedia{width:100px;padding-right:12px}
+.pdfHero.pdfFirstHero .portraitBox{width:84px;height:84px;border-radius:9px}
+.pdfHero.pdfFirstHero .pdfHeroMain h1{font-size:18.5pt}
+.pdfHero.pdfFirstHero.pdfHeroEntry .pdfHeroMedia{width:92px;padding-right:10px}
+.pdfHero.pdfFirstHero.pdfHeroEntry .portraitBox{width:76px;height:76px}
+.pdfHero.pdfFirstHero.pdfHeroEntry h3{font-size:13.4pt}
+.pdfHero.pdfFirstHero .heroAlias{margin-top:2px;font-size:10pt}
+.pdfHero.pdfFirstHero .characterMetaTable{margin-top:6px}
+.pdfHero.pdfFirstHero .characterMetaTable th,.pdfHero.pdfFirstHero .characterMetaTable td{padding:4px 6px;font-size:8.7pt;line-height:1.45}
+.projectEntry.pdfFirstEntry .pdfStatGraphBlock,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .pdfStatGraphBlock{margin-top:8px;break-inside:avoid!important;page-break-inside:avoid!important}
+.projectEntry.pdfFirstEntry .pdfStatGraphBlock h4,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .pdfStatGraphBlock h4{font-size:9.8pt;margin:0 0 5px}
+.projectEntry.pdfFirstEntry .pdfStatGraphLayout,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .pdfStatGraphLayout{padding:6px 8px}
+.projectEntry.pdfFirstEntry .pdfStatGraphChart,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .pdfStatGraphChart{width:46%;padding-right:8px}
+.projectEntry.pdfFirstEntry .pdfStatChartSvg,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .pdfStatChartSvg{max-width:280px;max-height:232px;width:auto}
+.projectEntry.pdfFirstEntry .pdfStatGraphTableCell,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .pdfStatGraphTableCell{width:54%}
+.projectEntry.pdfFirstEntry .pdfStatGraphTable,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .pdfStatGraphTable{font-size:8.6pt}
+.projectEntry.pdfFirstEntry .pdfStatGraphTable th,.projectEntry.pdfFirstEntry .pdfStatGraphTable td{padding:3px 6px}
+.projectEntry.pdfFirstEntry .timelinePdfRelatedBlock,.projectEntry.pdfFirstEntry .timelinePdfLinkedBlock,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .timelinePdfRelatedBlock,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .timelinePdfLinkedBlock{margin-top:8px;break-inside:avoid!important;page-break-inside:avoid!important}
+.projectEntry.pdfFirstEntry .timelinePdfRelatedTable,.projectEntry.pdfFirstEntry .timelinePdfLinkedTable,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .timelinePdfRelatedTable,.pdfDoc>.projectSection:first-of-type>.projectEntry:first-of-type .timelinePdfLinkedTable{font-size:8.6pt}
+.projectEntry.pdfFirstEntry .timelinePdfRelatedTable th,.projectEntry.pdfFirstEntry .timelinePdfLinkedTable th,.projectEntry.pdfFirstEntry .timelinePdfRelatedTable td,.projectEntry.pdfFirstEntry .timelinePdfLinkedTable td{padding:4px 6px}
+/* 둘째 이후 항목은 기존처럼 카드 단위 유지 */
+.projectSection>.projectEntry:not(.pdfFirstEntry){break-inside:avoid;page-break-inside:avoid}
+`;
+  };
+
+  window.csPdfFirstPageFit={
+    markFirstPage,
+    firstPageCssCheck:function(){ return /max-width:280px/.test(pdfPrintCss()); }
   };
 })();
 </script>

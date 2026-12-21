@@ -355,6 +355,11 @@
   .ctPersonRowDetail,.ctLinkedRow{grid-template-columns:minmax(0,1fr) auto}
   .ctPersonRowDetail button,.ctLinkedRow button{justify-self:end}
 }
+/* ===== 개별 타임라인 선택모드 (전체 타임라인 선택모드와 같은 표시) ===== */
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelectable{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected{padding-left:54px!important;outline:2px solid var(--theme)!important;outline-offset:-2px!important;transition:padding-left .12s ease}
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!important;display:grid!important;visibility:visible!important;opacity:1!important;left:12px!important;top:12px!important;width:28px!important;height:28px!important;border-radius:50%!important;place-items:center!important;background:var(--theme)!important;color:var(--themeInk)!important;font-weight:700!important;font-size:15px!important;line-height:1!important;z-index:20!important;box-shadow:0 3px 10px rgba(0,0,0,.2)!important}
+#ctEntryList .ctEntryItem.ctHighlight.bulkSelected{box-shadow:none!important}
     `;
     (document.body || document.head).appendChild(st);
   }
@@ -672,6 +677,21 @@
     </div>`;
   }
 
+  function ctCancelBulkIfActive(){
+    try{
+      if(typeof bulkSelection!=='undefined'&&bulkSelection&&bulkSelection.active&&typeof cancelBulkSelection==='function')cancelBulkSelection();
+    }catch(_){ }
+  }
+
+  function ctDecorateBulkEntries(){
+    const list=document.getElementById('ctEntryList');
+    if(!list)return;
+    try{
+      const fn=window.decorateBulkSelectable;
+      if(typeof fn==='function')fn(list);
+    }catch(_){ }
+  }
+
   async function ctRenderCharacterTimeline(panel, charId) {
     const c = getDoc('characters', charId);
     if (!c || c.project !== currentProjectId) {
@@ -720,6 +740,7 @@
       ${sortNotice}
       <div id="ctEntryList" class="${entryListClass}">${entries.length ? entries.map((e, i) => ctEntryCardHtml(e, charId, imgs.get(e.id) || '', i, entries.length)).join('') : emptyHtml}</div>`;
     setTimeout(() => {
+      ctDecorateBulkEntries();
       const first = panel.querySelector('.ctEntryItem.ctHighlight');
       if (first && typeof first.scrollIntoView === 'function') {
         try { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { try { first.scrollIntoView(); } catch (__) { } }
@@ -775,6 +796,7 @@
 
   window.ctToggleEntrySort = async function () {
     if (state.mode !== 'individual' || !state.selectedCharId) return;
+    ctCancelBulkIfActive();
     state.entrySortMode = !state.entrySortMode;
     await ctRenderPanel();
   };
@@ -801,6 +823,7 @@
   };
 
   window.ctSetTimelineMode = async function (mode) {
+    ctCancelBulkIfActive();
     const next = mode === 'individual' ? 'individual' : 'all';
     state.mode = next;
     state.entrySortMode = false;
@@ -827,6 +850,7 @@
   };
 
   window.ctBackToCharList = async function () {
+    ctCancelBulkIfActive();
     state.selectedCharId = null;
     state.highlightEventId = null;
     state.entrySortMode = false;
@@ -835,6 +859,7 @@
   };
 
   window.ctSelectCharacter = async function (charId) {
+    ctCancelBulkIfActive();
     state.selectedCharId = charId || null;
     state.highlightEventId = null;
     state.entrySortMode = false;
@@ -858,6 +883,7 @@
   }
 
   window.ctJumpFromEvent = async function (charId, eventId) {
+    ctCancelBulkIfActive();
     const c = getDoc('characters', charId);
     if (!c || c.project !== currentProjectId) {
       alert('캐릭터를 찾을 수 없습니다.');
@@ -877,6 +903,7 @@
 
   window.ctGoToEvent = async function (eventId) {
     if (!eventId) return;
+    ctCancelBulkIfActive();
     const ev = getDoc('timeline', eventId);
     closeModal();
     ctActivateTimelineTab();
@@ -1422,6 +1449,7 @@
     const baseOpenProject = window.openProject;
     if (typeof baseOpenProject === 'function') {
       window.openProject = function (id) {
+        ctCancelBulkIfActive();
         state.mode = 'all';
         state.selectedCharId = null;
         state.highlightEventId = null;
@@ -1526,6 +1554,7 @@
     ctScrollEvent,
     ctCurrentCharGroupOrder,
     ctSaveCharGroupOrder,
+    ctDecorateBulkEntries,
     getEditingPeople: () => editingPeople
   };
 })();

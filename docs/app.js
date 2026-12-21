@@ -8,6 +8,7 @@
     { id: 'characterRelations', label: '캐릭터 간 관계' },
     { id: 'organization', label: '조직도' },
     { id: 'timeline', label: '타임라인' },
+    { id: 'characterTimelines', label: '개별 타임라인' },
     { id: 'stories', label: '장문' },
     { id: 'serials', label: '연재본' },
     { id: 'sseol', label: '썰·썰타래' }
@@ -40,8 +41,8 @@
   const IDEA_STATUSES = ['아이디어', '검토중', '확정', '보류', '폐기'];
   const DRAFT_STATUSES = ['초안','완성'];
   const SERIAL_STATUSES = ['초안','퇴고중','완성','보류'];
-  const statusesFor = kind => ['settings','stories','timeline'].includes(kind)?DRAFT_STATUSES:kind==='serials'?SERIAL_STATUSES:IDEA_STATUSES;
-  const COMMON_STATUS_KINDS = new Set(['settings', 'characters', 'relations', 'organization', 'timeline', 'stories']);
+  const statusesFor = kind => ['settings','stories','timeline','characterTimelines'].includes(kind)?DRAFT_STATUSES:kind==='serials'?SERIAL_STATUSES:IDEA_STATUSES;
+  const COMMON_STATUS_KINDS = new Set(['settings', 'characters', 'relations', 'organization', 'timeline', 'characterTimelines', 'stories']);
   const commonStatus = (kind,value) => {const a=statusesFor(kind);if(a.includes(value))return value;if(a===DRAFT_STATUSES&&['확정','완료'].includes(value))return '완성';if(a===IDEA_STATUSES&&value==='완성')return '확정';return a[0];};
 
   function defaultDataForKind(kind) {
@@ -49,7 +50,7 @@
       case 'settings':
         return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [] };
       case 'characters':
-        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', statGraph: null, body: '', tags: [] };
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
@@ -57,7 +58,9 @@
       case 'organization':
         return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], body: '', tags: [] };
       case 'timeline':
-        return { kind, status: '초안', title: '', category: '', dateLabel: '', order: 1, body: '', tags: [] };
+        return { kind, status: '초안', key: '', title: '', category: '', dateLabel: '', order: 1, relatedCharacters: [], body: '', tags: [] };
+      case 'characterTimelines':
+        return { kind, status: '초안', characterKey: '', title: '', dateLabel: '', order: 1, relatedEventKey: '', body: '', tags: [], subEvents: [] };
       case 'stories':
         return { kind, status: '초안', title: '', folder: '', body: '', tags: [] };
       case 'serials':
@@ -107,6 +110,12 @@
     if (d.kind === 'sseol') {
       return (d.posts || []).filter(Boolean).join(' / ') || '타래 없음';
     }
+    if (d.kind === 'characterTimelines') {
+      const charName = findNameByKey(d.characterKey) || '캐릭터 미지정';
+      const evName = d.relatedEventKey ? findNameByKey(d.relatedEventKey) : '';
+      const meta = [charName, d.dateLabel, evName ? '관련 사건 ' + evName : ''].filter(Boolean).join(' · ');
+      return `${meta}${d.body ? ' — ' + d.body : ''}`;
+    }
     const meta = [d.type, d.group, d.folder, d.category, d.alias, d.role, d.episode, d.dateLabel, d.relationKind].filter(Boolean).join(' · ');
     return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
   }
@@ -124,6 +133,66 @@
       case 'B→A': return 'reverse';
       default: return null;
     }
+  }
+
+  /* -------- 캐릭터 능력치 그래프 (statGraph) — 앱과 같은 6각 레이더/랭크 규칙 -------- */
+  const STAT_COUNT = 6, STAT_BASE = 100, STAT_MAX = 99999;
+  function statNumber(raw) {
+    const txt = String(raw == null ? '' : raw).replace(/,/g, '').trim();
+    let n = Number(txt);
+    if (!txt || !Number.isFinite(n) || n < 0) n = 0;
+    n = Math.round(n);
+    return n > STAT_MAX ? STAT_MAX : n;
+  }
+  function statRankForTotal(total) {
+    const t = Number(total) || 0;
+    if (t >= 600) return 'S'; if (t >= 500) return 'A'; if (t >= 400) return 'B';
+    if (t >= 300) return 'C'; if (t >= 200) return 'D'; if (t >= 100) return 'E';
+    return 'F';
+  }
+  function cleanStatItems(raw) {
+    const arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
+    if (!arr.length) return [];
+    return arr.slice(0, STAT_COUNT).map((it, i) => {
+      const name = String(it && it.name != null ? it.name : '').trim().slice(0, 24) || ('능력치 ' + (i + 1));
+      return { name, value: statNumber(it && it.value) };
+    });
+  }
+  function statTotalOf(items) {
+    return (items || []).reduce((sum, it) => sum + statNumber(it && it.value), 0);
+  }
+  function statShortName(name) {
+    const chars = Array.from(String(name || ''));
+    return chars.length > 5 ? chars.slice(0, 4).join('') + '…' : chars.join('');
+  }
+  function pcStatRadarSvg(items) {
+    const list = cleanStatItems(items);
+    while (list.length < STAT_COUNT) list.push({ name: '능력치 ' + (list.length + 1), value: 0 });
+    const W = 300, H = 272, cx = 150, cy = 134, R = 82;
+    const pt = (i, r) => { const a = (-90 + i * 60) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+    const polyAt = r => [0, 1, 2, 3, 4, 5].map(i => pt(i, r).map(n => n.toFixed(2)).join(',')).join(' ');
+    const rings = [0.25, 0.5, 0.75].map(l => `<polygon class="statGraphGrid" points="${polyAt(R * l)}"/>`).join('')
+      + `<polygon class="statGraphGrid outer" points="${polyAt(R)}"/>`;
+    const axes = [0, 1, 2, 3, 4, 5].map(i => { const p = pt(i, R); return `<line class="statGraphAxis" x1="${cx}" y1="${cy}" x2="${p[0].toFixed(2)}" y2="${p[1].toFixed(2)}"/>`; }).join('');
+    const clamped = list.map(it => Math.max(0, Math.min(STAT_BASE, it.value)));
+    const verts = list.map((it, i) => pt(i, R * clamped[i] / STAT_BASE));
+    const area = `<polygon class="statGraphArea" points="${verts.map(p => p.map(n => n.toFixed(2)).join(',')).join(' ')}"/>`;
+    const dots = list.map((it, i) => `<circle class="statGraphDot${it.value > STAT_BASE ? ' max' : ''}" cx="${verts[i][0].toFixed(2)}" cy="${verts[i][1].toFixed(2)}" r="${it.value > STAT_BASE ? 4.2 : 3.4}"/>`).join('');
+    const labels = list.map((it, i) => {
+      const p = pt(i, R + 17);
+      const anchor = Math.abs(p[0] - cx) < 6 ? 'middle' : (p[0] > cx ? 'start' : 'end');
+      const ty = p[1] + (i === 0 ? -2 : (i === 3 ? 8 : 3));
+      return `<text class="statGraphLabel${it.value > STAT_BASE ? ' max' : ''}" x="${p[0].toFixed(2)}" y="${ty.toFixed(2)}" text-anchor="${anchor}">${escapeHtml(statShortName(it.name))}</text>`;
+    }).join('');
+    return `<svg class="statGraphChart" viewBox="0 0 ${W} ${H}" role="img" aria-label="능력치 그래프"><title>능력치 그래프</title>${rings}${axes}${area}${dots}${labels}</svg>`;
+  }
+  function statGraphPreviewHtml(raw) {
+    const items = cleanStatItems(raw);
+    if (!items.length) return '';
+    const total = statTotalOf(items), rank = statRankForTotal(total);
+    const rows = items.map((it, i) => `<tr class="statGraphRow" data-stat-row-index="${i}"><th>${escapeHtml(it.name)}</th><td><span class="statGraphValue">${it.value}</span>${it.value > STAT_BASE ? '<span class="statMaxTag">MAX</span>' : ''}</td></tr>`).join('');
+    return `<div class="statGraphSummary"><span>총합 <b data-stat-total>${total}</b></span><span>종합 랭크 <b class="statRankBadge" data-stat-rank>${rank}</b></span></div>
+      <div class="statGraphLayout"><div class="statGraphChartWrap">${pcStatRadarSvg(items)}</div><table class="statGraphTable"><tbody>${rows}</tbody></table></div>`;
   }
 
   function cleanItemForExport(item) {
@@ -146,6 +215,8 @@
       if (d.role) out.role = d.role;
       if (d.raceKey && String(d.raceKey).trim()) out.raceKey = String(d.raceKey).trim();
       if (d.regionKey && String(d.regionKey).trim()) out.regionKey = String(d.regionKey).trim();
+      const stat = cleanStatItems(d.statGraph);
+      if (stat.length) out.statGraph = { items: stat.map(it => ({ name: it.name, value: it.value })) };
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'relations') {
@@ -182,6 +253,25 @@
         const n = Number(d.order);
         out.order = Number.isNaN(n) ? d.order : n;
       }
+      const related = (d.relatedCharacters || [])
+        .map(r => ({ characterKey: String(r && r.characterKey != null ? r.characterKey : '').trim(), note: String(r && r.note != null ? r.note : '').trim() }))
+        .filter(r => r.characterKey);
+      if (related.length) out.relatedCharacters = related;
+      out.body = d.body || '';
+      if (d.tags && d.tags.length) out.tags = d.tags;
+    } else if (d.kind === 'characterTimelines') {
+      out.title = d.title || '';
+      out.characterKey = String(d.characterKey || '').trim();
+      if (d.dateLabel) out.dateLabel = d.dateLabel;
+      if (d.order !== '' && d.order !== undefined && d.order !== null) {
+        const n = Number(d.order);
+        out.order = Number.isNaN(n) ? d.order : n;
+      }
+      if (d.relatedEventKey && String(d.relatedEventKey).trim()) out.relatedEventKey = String(d.relatedEventKey).trim();
+      const subs = (d.subEvents || [])
+        .map(s => ({ title: String(s && s.title != null ? s.title : '').trim(), body: String(s && s.body != null ? s.body : '') }))
+        .filter(s => s.title !== '' || s.body !== '');
+      if (subs.length) out.subEvents = subs;
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'stories') {
@@ -279,6 +369,17 @@
         if (!String(it.body || '').trim()) errors.push(`[${label}] 캐릭터 본문(body)이 비어 있어요.`);
         checkRef(it.raceKey, 'settings', label, '종족');
         checkRef(it.regionKey, 'settings', label, '지역');
+        if (it.statGraph != null) {
+          const statItems = it.statGraph && Array.isArray(it.statGraph.items) ? it.statGraph.items : null;
+          if (!statItems || statItems.length < 1) errors.push(`[${label}] 능력치 그래프(statGraph)는 1개 이상의 항목이 필요해요.`);
+          else if (statItems.length > 6) errors.push(`[${label}] 능력치 그래프 항목은 최대 6개까지예요.`);
+          else statItems.forEach((st, si) => {
+            if (!st || typeof st !== 'object') { errors.push(`[${label}] 능력치 ${si + 1} 형식이 올바르지 않아요.`); return; }
+            if (!String(st.name || '').trim()) errors.push(`[${label}] 능력치 ${si + 1} 이름이 비어 있어요.`);
+            const n = Number(st.value);
+            if (!Number.isFinite(n) || n < 0 || n > 99999) errors.push(`[${label}] 능력치 ${si + 1} 수치는 0~99999 사이여야 해요.`);
+          });
+        }
       } else if (it.kind === 'relations') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 관계도 제목(title)이 비어 있어요.`);
         if ((!it.members || !it.members.length) && !String(it.body || '').trim()) {
@@ -302,6 +403,35 @@
       } else if (it.kind === 'timeline') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 사건 제목(title)이 비어 있어요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 사건 본문(body)이 비어 있어요.`);
+        if (it.relatedCharacters != null) {
+          if (!Array.isArray(it.relatedCharacters)) errors.push(`[${label}] 관련 인물(relatedCharacters)은 목록이어야 해요.`);
+          else {
+            const seenPeople = new Set();
+            it.relatedCharacters.forEach((r, ri) => {
+              if (!r || typeof r !== 'object' || !String(r.characterKey || '').trim()) {
+                errors.push(`[${label}] 관련 인물 ${ri + 1}의 캐릭터(characterKey)가 비어 있어요.`);
+                return;
+              }
+              if (seenPeople.has(r.characterKey)) errors.push(`[${label}] 관련 인물에 같은 캐릭터(${r.characterKey})가 중복돼 있어요.`);
+              seenPeople.add(r.characterKey);
+              checkRef(r.characterKey, 'characters', label);
+              if (r.note != null && typeof r.note !== 'string') errors.push(`[${label}] 관련 인물 ${ri + 1} 설명 형식이 올바르지 않아요.`);
+            });
+          }
+        }
+      } else if (it.kind === 'characterTimelines') {
+        if (!String(it.title || '').trim()) errors.push(`[${label}] 개별 타임라인 제목(title)이 비어 있어요.`);
+        if (!String(it.characterKey || '').trim()) errors.push(`[${label}] 개별 타임라인의 캐릭터(characterKey)를 선택해 주세요.`);
+        checkRef(it.characterKey, 'characters', label);
+        if (it.relatedEventKey) checkRef(it.relatedEventKey, 'timeline', label);
+        if (!String(it.body || '').trim()) errors.push(`[${label}] 개별 타임라인 본문(body)이 비어 있어요.`);
+        if (it.subEvents != null) {
+          if (!Array.isArray(it.subEvents)) errors.push(`[${label}] 세부 사건(subEvents)은 목록이어야 해요.`);
+          else it.subEvents.forEach((s, si) => {
+            if (!s || typeof s !== 'object' || !String(s.title || '').trim()) errors.push(`[${label}] 세부 사건 ${si + 1}의 제목이 비어 있어요.`);
+            else if (s.body != null && typeof s.body !== 'string') errors.push(`[${label}] 세부 사건 ${si + 1} 본문 형식이 올바르지 않아요.`);
+          });
+        }
       } else if (it.kind === 'stories' || it.kind === 'serials') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 제목(title)이 비어 있어요.`);
         if (it.folder && /[\\/]/.test(it.folder)) errors.push(`[${label}] 폴더명(${it.folder})에는 중첩 폴더(/, \\)를 쓸 수 없어요.`);
@@ -332,6 +462,11 @@
       } else if (d.kind === 'characterRelations') {
         if (d.a) neededKeys.add(d.a);
         if (d.b) neededKeys.add(d.b);
+      } else if (d.kind === 'timeline') {
+        (d.relatedCharacters || []).forEach(r => { if (r && r.characterKey) neededKeys.add(r.characterKey); });
+      } else if (d.kind === 'characterTimelines') {
+        if (d.characterKey) neededKeys.add(d.characterKey);
+        if (d.relatedEventKey) neededKeys.add(d.relatedEventKey);
       }
     });
 
@@ -558,6 +693,17 @@
       return opts;
     };
 
+    const timelineItems = items.filter(it => it.data.kind === 'timeline');
+    const buildEventOptions = (currentKey) => {
+      let opts = `<option value="">연결 없음</option>`;
+      timelineItems.forEach(t => {
+        const label = `${t.data.title || '(제목 없음)'}${t.data.dateLabel ? ` (${t.data.dateLabel})` : ''}`;
+        const selected = currentKey && t.data.key === currentKey ? 'selected' : '';
+        opts += `<option value="${escapeAttr(t.uid)}" ${selected}>${escapeHtml(label)}</option>`;
+      });
+      return opts;
+    };
+
     const kindOptions = KINDS.filter(k => k.id !== 'all').map(k =>
       `<option value="${k.id}" ${d.kind === k.id ? 'selected' : ''}>${k.label} (${k.id})</option>`
     ).join('');
@@ -568,7 +714,7 @@
           <label>항목 종류 <code>kind</code></label>
           <select id="f_kind">${kindOptions}</select>
         </div>
-        ${['settings', 'characters', 'relations', 'organization'].includes(d.kind) ? `
+        ${['settings', 'characters', 'relations', 'organization', 'timeline'].includes(d.kind) ? `
         <div class="field">
           <label>연결 ID (자동 생성됨) <code>key</code></label>
           <input type="text" id="f_key" value="${escapeAttr(d.key || '')}" placeholder="비워 두면 연결 시 자동 생성">
@@ -642,6 +788,11 @@
             ${!settingItems.length ? '<div class="hint">설정·세계관에서 지역을 만들면 여기서 바로 고를 수 있어요.</div>' : ''}
           </div>
         </div>
+        <div class="field">
+          <label>능력치 그래프 <code>statGraph</code></label>
+          <div id="statGraphArea"></div>
+          <div class="hint">100이 표준(MAX)입니다. 1~6개 항목을 넣을 수 있고, 총합으로 S~F 랭크를 계산해요. 비워 두면 그래프를 내보내지 않아요.</div>
+        </div>
       `;
     } else if (d.kind === 'relations') {
       html += `
@@ -705,6 +856,33 @@
         <div class="field-row">
           <div class="field"><label>시점 표기 <code>dateLabel</code></label><input id="f_dateLabel" value="${escapeAttr(d.dateLabel || '')}" placeholder="예: 제국력 1년"></div>
           <div class="field"><label>정렬 순서 <code>order</code></label><input type="number" id="f_order" value="${escapeAttr(d.order ?? 1)}"></div>
+        </div>
+        <div class="field">
+          <label>관련 인물 <code>relatedCharacters[]</code></label>
+          <div class="array-box" id="relatedCharsBox"></div>
+          <button type="button" class="btn btn-sm" id="addRelatedCharBtn">+ 관련 인물 추가</button>
+          <div class="hint">캐릭터를 고르면 연결 키(characterKey)가 자동 생성되고, 이 사건에서의 한 줄 설명을 함께 적을 수 있어요.</div>
+        </div>
+      `;
+    } else if (d.kind === 'characterTimelines') {
+      html += `
+        <div class="field-row">
+          <div class="field"><label>캐릭터 <code>characterKey</code></label><select id="f_characterSelect">${buildCharOptions(d.characterKey)}</select></div>
+          <div class="field"><label>시기 표기 <code>dateLabel</code></label><input id="f_dateLabel" value="${escapeAttr(d.dateLabel || '')}" placeholder="예: 왕력 203년 봄"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="이 캐릭터의 시점에서 본 사건 제목"></div>
+          <div class="field"><label>정렬 순서 <code>order</code></label><input type="number" id="f_order" value="${escapeAttr(d.order ?? 1)}"></div>
+        </div>
+        <div class="field">
+          <label>관련 사건 <code>relatedEventKey</code></label>
+          <select id="f_relatedEventSelect">${buildEventOptions(d.relatedEventKey)}</select>
+          <div class="hint">전체 타임라인의 사건과 연결하면 앱 가져오기에서 relatedEventId로 이어집니다. (선택)</div>
+        </div>
+        <div class="field">
+          <label>세부 사건 <code>subEvents[]</code></label>
+          <div class="array-box" id="subEventsBox"></div>
+          <button type="button" class="btn btn-sm" id="addSubEventBtn">+ 세부 사건 추가</button>
         </div>
       `;
     } else if (d.kind === 'stories') {
@@ -853,6 +1031,25 @@
     };
     bindCharSelect('f_aSelect', 'a');
     bindCharSelect('f_bSelect', 'b');
+    bindCharSelect('f_characterSelect', 'characterKey');
+
+    const bindTimelineSelect = (selectId, fieldName) => {
+      const sel = $(selectId);
+      if (!sel) return;
+      sel.onchange = () => {
+        if (!sel.value) {
+          d[fieldName] = '';
+        } else {
+          const target = items.find(it => it.uid === sel.value);
+          d[fieldName] = target ? ensureKey(target, 'timeline') : '';
+        }
+        saveItem(item);
+        renderDepBanner();
+        renderList();
+        updateExportBar();
+      };
+    };
+    bindTimelineSelect('f_relatedEventSelect', 'relatedEventKey');
 
     if (d.kind === 'relations') {
       document.querySelectorAll('[data-toggle-char]').forEach(btn => {
@@ -877,6 +1074,163 @@
         d.tags = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
         saveItem(item);
         renderList();
+        updateExportBar();
+      };
+    }
+
+    /* 캐릭터 능력치 그래프 편집: 항목명·수치 입력/추가/삭제 + 실시간 미리보기 */
+    if (d.kind === 'characters' && $('statGraphArea')) {
+      const area = $('statGraphArea');
+      const drawStatGraph = () => {
+        const g = d.statGraph && Array.isArray(d.statGraph.items) && d.statGraph.items.length ? d.statGraph : null;
+        if (!g) {
+          area.innerHTML = `<button type="button" class="btn btn-sm" id="addStatGraphBtn">+ 능력치 그래프 추가</button><div class="statGraphPreviewEmpty hint">능력치 그래프가 없습니다.</div>`;
+          $('addStatGraphBtn').onclick = () => {
+            d.statGraph = { items: Array.from({ length: STAT_COUNT }, () => ({ name: '', value: 50 })) };
+            saveItem(item);
+            drawStatGraph();
+            updateExportBar();
+          };
+          return;
+        }
+        g.items = g.items.slice(0, STAT_COUNT);
+        area.innerHTML = `
+          <div class="statGraphPreview" id="statGraphPreview">${statGraphPreviewHtml(g.items)}</div>
+          <div class="array-box" id="statGraphRows"></div>
+          <div class="statGraphActions">
+            <button type="button" class="btn btn-sm" id="addStatItemBtn" ${g.items.length >= STAT_COUNT ? 'disabled' : ''}>+ 능력치 항목</button>
+            <button type="button" class="btn btn-sm btn-danger" id="removeStatGraphBtn">그래프 제거</button>
+          </div>`;
+        const rowsBox = $('statGraphRows');
+        g.items.forEach((it, idx) => {
+          const row = document.createElement('div');
+          row.className = 'array-row statGraphRow';
+          row.innerHTML = `<input type="text" class="statNameInput" maxlength="24" placeholder="능력치 ${idx + 1} 이름 (예: 힘)" value="${escapeAttr(it.name || '')}">
+            <input type="number" class="statValueInput" min="0" max="99999" step="1" placeholder="100" value="${escapeAttr(it.value ?? '')}">
+            <button type="button" class="btn btn-sm btn-danger" aria-label="능력치 삭제">×</button>`;
+          const inputs = row.querySelectorAll('input');
+          const refreshPreview = () => {
+            const pv = $('statGraphPreview');
+            if (pv) pv.innerHTML = statGraphPreviewHtml(g.items);
+          };
+          inputs[0].oninput = (e) => { it.name = e.target.value; saveItem(item); refreshPreview(); updateExportBar(); };
+          inputs[1].oninput = (e) => { it.value = e.target.value; saveItem(item); refreshPreview(); updateExportBar(); };
+          row.querySelector('button').onclick = () => {
+            g.items.splice(idx, 1);
+            if (!g.items.length) d.statGraph = null;
+            saveItem(item);
+            drawStatGraph();
+            updateExportBar();
+          };
+          rowsBox.appendChild(row);
+        });
+        $('addStatItemBtn').onclick = () => {
+          if (g.items.length >= STAT_COUNT) return;
+          g.items.push({ name: '', value: 50 });
+          saveItem(item);
+          drawStatGraph();
+          updateExportBar();
+        };
+        $('removeStatGraphBtn').onclick = () => {
+          d.statGraph = null;
+          saveItem(item);
+          drawStatGraph();
+          updateExportBar();
+        };
+      };
+      drawStatGraph();
+    }
+
+    /* 전체 타임라인 관련 인물: 캐릭터 key + 한 줄 설명 */
+    if (d.kind === 'timeline' && $('relatedCharsBox')) {
+      d.relatedCharacters = Array.isArray(d.relatedCharacters) ? d.relatedCharacters : [];
+      const box = $('relatedCharsBox');
+      const charPool = items.filter(it => it.data.kind === 'characters');
+      const drawRelated = () => {
+        box.innerHTML = '';
+        d.relatedCharacters.forEach((r, idx) => {
+          const row = document.createElement('div');
+          row.className = 'array-row relatedCharRow';
+          const sel = document.createElement('select');
+          sel.className = 'relatedCharSelect';
+          let opts = `<option value="">캐릭터 선택...</option>`;
+          charPool.forEach(c => {
+            const chosen = r.characterKey && c.data.key === r.characterKey ? 'selected' : '';
+            opts += `<option value="${escapeAttr(c.uid)}" ${chosen}>${escapeHtml(c.data.name || '(이름 없음)')}</option>`;
+          });
+          sel.innerHTML = opts;
+          sel.onchange = () => {
+            if (!sel.value) r.characterKey = '';
+            else {
+              const target = items.find(it => it.uid === sel.value);
+              r.characterKey = target ? ensureKey(target, 'char') : '';
+            }
+            saveItem(item);
+            renderDepBanner();
+            renderList();
+            updateExportBar();
+          };
+          const note = document.createElement('input');
+          note.type = 'text';
+          note.className = 'relatedCharNote';
+          note.placeholder = '이 사건에서의 한 줄 설명 (선택)';
+          note.value = r.note || '';
+          note.oninput = () => { r.note = note.value; saveItem(item); updateExportBar(); };
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn btn-sm btn-danger';
+          del.textContent = '×';
+          del.onclick = () => {
+            d.relatedCharacters.splice(idx, 1);
+            saveItem(item);
+            drawRelated();
+            renderDepBanner();
+            updateExportBar();
+          };
+          row.append(sel, note, del);
+          box.appendChild(row);
+        });
+        if (!d.relatedCharacters.length) box.innerHTML = '<div class="hint">등록된 관련 인물이 없습니다.</div>';
+      };
+      drawRelated();
+      $('addRelatedCharBtn').onclick = () => {
+        d.relatedCharacters.push({ characterKey: '', note: '' });
+        saveItem(item);
+        drawRelated();
+        updateExportBar();
+      };
+    }
+
+    /* 개별 타임라인 세부 사건 */
+    if (d.kind === 'characterTimelines' && $('subEventsBox')) {
+      d.subEvents = Array.isArray(d.subEvents) ? d.subEvents : [];
+      const box = $('subEventsBox');
+      const drawSubs = () => {
+        box.innerHTML = '';
+        d.subEvents.forEach((s, idx) => {
+          const row = document.createElement('div');
+          row.className = 'array-row subEventRow';
+          row.innerHTML = `<div class="subEventFields"><input type="text" class="subEventTitle" placeholder="세부 사건 제목" value="${escapeAttr(s.title || '')}"><textarea class="post-text subEventBody" placeholder="세부 사건 내용">${escapeHtml(s.body || '')}</textarea></div>
+            <button type="button" class="btn btn-sm btn-danger" aria-label="세부 사건 삭제">×</button>`;
+          const titleEl = row.querySelector('.subEventTitle');
+          const bodyEl = row.querySelector('.subEventBody');
+          titleEl.oninput = (e) => { s.title = e.target.value; saveItem(item); updateExportBar(); };
+          bodyEl.oninput = (e) => { s.body = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('button').onclick = () => {
+            d.subEvents.splice(idx, 1);
+            saveItem(item);
+            drawSubs();
+            updateExportBar();
+          };
+          box.appendChild(row);
+        });
+        if (!d.subEvents.length) box.innerHTML = '<div class="hint">등록된 세부 사건이 없습니다.</div>';
+      };
+      drawSubs();
+      $('addSubEventBtn').onclick = () => {
+        d.subEvents.push({ title: '', body: '' });
+        saveItem(item);
+        drawSubs();
         updateExportBar();
       };
     }
@@ -1200,8 +1554,9 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
+    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents']);
     for (const field of Object.keys(data)) {
-      if (field === 'kind' || raw[field] == null) continue;
+      if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
         const value = field === 'tags' && typeof raw[field] === 'string'
           ? raw[field].split(',').map(s => s.trim()).filter(Boolean) : raw[field];
@@ -1218,6 +1573,60 @@
           throw new Error(field + ' 항목 형식이 올바르지 않아요.');
         }
         data[field] = String(raw[field]);
+      }
+    }
+    if ('statGraph' in data) {
+      if (raw.statGraph == null) {
+        data.statGraph = null;
+      } else {
+        const items = Array.isArray(raw.statGraph) ? raw.statGraph : (raw.statGraph && Array.isArray(raw.statGraph.items) ? raw.statGraph.items : null);
+        if (!items || items.length < 1 || items.length > STAT_COUNT) throw new Error('능력치 그래프(statGraph)는 1~6개 항목이어야 해요.');
+        data.statGraph = {
+          items: items.map((st, i) => {
+            if (!st || typeof st !== 'object') throw new Error('능력치 ' + (i + 1) + ' 항목 형식이 올바르지 않아요.');
+            if (st.name != null && typeof st.name !== 'string') throw new Error('능력치 ' + (i + 1) + ' 이름 형식이 올바르지 않아요.');
+            const name = String(st.name == null ? '' : st.name).trim().slice(0, 24) || ('능력치 ' + (i + 1));
+            const rawVal = st.value;
+            if (rawVal != null && typeof rawVal !== 'string' && typeof rawVal !== 'number') throw new Error('능력치 ' + (i + 1) + ' 수치 형식이 올바르지 않아요.');
+            const txt = String(rawVal == null ? '' : rawVal).replace(/,/g, '').trim();
+            const n = Number(txt);
+            if (txt !== '' && !Number.isFinite(n)) throw new Error('능력치 ' + (i + 1) + ' 수치가 숫자가 아니에요.');
+            if (!Number.isFinite(n) || n < 0 || n > STAT_MAX) throw new Error('능력치 ' + (i + 1) + ' 수치는 0~99999 사이여야 해요.');
+            return { name, value: Math.round(n) };
+          })
+        };
+      }
+    }
+    if ('relatedCharacters' in data) {
+      if (raw.relatedCharacters == null) {
+        data.relatedCharacters = [];
+      } else {
+        if (!Array.isArray(raw.relatedCharacters)) throw new Error('관련 인물(relatedCharacters)은 목록이어야 해요.');
+        const seen = new Set();
+        data.relatedCharacters = raw.relatedCharacters.map((r, i) => {
+          if (!r || typeof r !== 'object') throw new Error('관련 인물 ' + (i + 1) + ' 형식이 올바르지 않아요.');
+          if (r.note != null && typeof r.note !== 'string') throw new Error('관련 인물 ' + (i + 1) + ' 설명 형식이 올바르지 않아요.');
+          const ck = String(r.characterKey || r.character || '').trim();
+          if (!ck) throw new Error('관련 인물 ' + (i + 1) + '의 캐릭터(characterKey)가 비어 있어요.');
+          if (seen.has(ck)) throw new Error('관련 인물에 같은 캐릭터(' + ck + ')가 중복돼 있어요.');
+          seen.add(ck);
+          return { characterKey: ck, note: String(r.note || '').trim() };
+        });
+      }
+    }
+    if ('subEvents' in data) {
+      if (raw.subEvents == null) {
+        data.subEvents = [];
+      } else {
+        if (!Array.isArray(raw.subEvents)) throw new Error('세부 사건(subEvents)은 목록이어야 해요.');
+        data.subEvents = raw.subEvents.map((s, i) => {
+          if (!s || typeof s !== 'object') throw new Error('세부 사건 ' + (i + 1) + ' 형식이 올바르지 않아요.');
+          if (s.title != null && typeof s.title !== 'string') throw new Error('세부 사건 ' + (i + 1) + ' 제목 형식이 올바르지 않아요.');
+          if (s.body != null && typeof s.body !== 'string') throw new Error('세부 사건 ' + (i + 1) + ' 본문 형식이 올바르지 않아요.');
+          const title = String(s.title == null ? '' : s.title).trim();
+          if (!title) throw new Error('세부 사건 ' + (i + 1) + ' 제목이 비어 있어요.');
+          return { title, body: String(s.body == null ? '' : s.body) };
+        });
       }
     }
     if (COMMON_STATUS_KINDS.has(data.kind)) data.status = commonStatus(data.kind,data.status);
