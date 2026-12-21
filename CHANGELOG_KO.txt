@@ -1476,3 +1476,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - MainActivity onCreate/onNewIntent에서 인텐트를 받아 페이지 로드 후 window.openMusicPlayerFromNotification(uri,title,artist) 호출(로드 전이면 대기)
   - 핸들러는 열린 모달을 닫고 음악 화면으로 전환한 뒤 알림의 곡(없으면 네이티브 서비스의 현재 곡)으로 중앙 스크롤
 - versionCode 14, versionName 2.1.2로 업데이트
+
+[uiux1v65 PDF 내보내기 — 능력치 그래프·관련 인물·캐릭터별 타임라인]
+- 캐릭터 능력치 그래프(statGraph) PDF 반영
+  - 프로젝트 전체/선택 항목/개별 캐릭터 PDF의 캐릭터 카드에 흰 종이 인쇄용 레이더(육각형) SVG 그래프와 능력치 표(항목명·수치·총합·종합 랭크) 추가
+  - 라벨이 잘리지 않도록 여유 있는 viewBox(460×380)와 외곽 라벨 여백을 두고, 진한 선(#26315c)·옅은 면 채움으로 인쇄 대비 강화
+  - 그래프 블록에 break-inside: avoid 적용, 100 초과 항목은 MAX 표시, statGraph가 없는 캐릭터는 빈 영역을 그리지 않음
+- 전체 타임라인 사건 PDF 카드에 [관련 인물]·[개별 타임라인 연동] 블록 추가
+  - 관련 인물: 캐릭터 이름 + 한 줄 설명(비어 있으면 별칭·역할 기본값)을 metaTable 디자인으로 표시
+  - 개별 타임라인 연동: 이 사건을 relatedEventId로 연결한 캐릭터별 항목 제목 요약 표시
+- 개별 타임라인(db.characterTimelines) PDF 지원
+  - 프로젝트 전체 PDF(projectPdfHtml)에 '캐릭터별 타임라인' 섹션 추가: 캐릭터별 소제목으로 묶어 시기·제목·상태·태그·관련 사건·본문·첨부 이미지·세부 사건(문서 링크·코멘트 포함)을 기존 타임라인 PDF 카드 레이아웃으로 출력
+  - 선택 항목 PDF 카테고리에 ['characterTimelines', '개별 타임라인'] 추가, 캐릭터 그룹(주연/조연/미분류 등)→캐릭터별 목록으로 선택 가능
+  - 선택 항목 PDF·다중 선택 PDF·앱 전체 PDF 버튼(exportFullPdfV37)·단일 문서 PDF에서도 개별 타임라인 항목과 이미지/세부 사건 출력
+  - TXT 내보내기: 전체 타임라인 사건에 관련 인물·개별 타임라인 연동 요약, 프로젝트 전체 TXT 끝에 [캐릭터별 타임라인] 섹션 추가
+- versionCode 15, versionName 2.1.3으로 업데이트
