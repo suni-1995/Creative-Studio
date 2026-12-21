@@ -1,5 +1,8 @@
 /* 창작소 — 캐릭터별 타임라인 (전체 타임라인 / 개별 타임라인)
- * 2026-12-21 v2.1.0
+ * 2026-12-21 v2.1.1
+ * - 상단 레이아웃: 제목/직접정렬/새 항목 → 전체/개별 탭 → 분류 → 태그/정렬/검색
+ * - 타임라인 분류·개별 캐릭터 그룹 첫 진입 시 접힘, 개별 항목 직접 정렬 모드 분리
+ * - 개별 타임라인 뒤로가기 2단계(전체 타임라인 → 작업 공간)
  * - 전체 타임라인 사건에 [관련 인물] 연결 (characterId + 한 줄 설명)
  * - 캐릭터별 개별 타임라인(db.characterTimelines) — 전체 타임라인(db.timeline)과 완전히 분리
  * - 개별 항목에 [관련 사건](전체 타임라인 사건) 연결
@@ -18,7 +21,9 @@
     highlightEventId: null,
     charQuery: '',
     pendingJump: null,
-    lastProjectId: null
+    lastProjectId: null,
+    entrySortMode: false,     // 개별 타임라인 직접 정렬 모드
+    openCharGroups: new Set() // 사용자가 펼친 캐릭터 그룹(첫 진입은 모두 닫힘)
   };
 
   let editingPeople = [];     // 전체 사건 편집기의 [관련 인물] 임시 목록
@@ -250,7 +255,11 @@
 #projectTimeline .ctModeTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px;width:100%;min-width:0}
 #projectTimeline .ctModeTabs .ctModeTab{min-height:44px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);font-weight:800;font-size:13.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #projectTimeline .ctModeTabs .ctModeTab.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 4px 14px color-mix(in srgb,var(--theme) 22%,transparent)}
-#projectTimeline.ctIndividualMode > :not(.ctModeTabs):not(#characterTimelinePanel){display:none!important}
+#projectTimeline.ctIndividualMode > :not(.ctModeTabs):not(.ctTitleToolbar):not(#characterTimelinePanel){display:none!important}
+/* 상단 제목 행: 제목과 직접 정렬/새 항목 버튼 사이에 여유를 둔다 */
+#projectTimeline > .toolbar.ctTitleToolbar{gap:18px}
+#projectTimeline > .toolbar.ctTitleToolbar>div:first-child{min-width:0}
+#projectTimeline > .toolbar.ctTitleToolbar .timelineToolbarActions{gap:12px;padding-left:6px}
 #characterTimelinePanel{display:grid;gap:12px;min-width:0;max-width:100%}
 #characterTimelinePanel.hidden{display:none!important}
 .ctChooserHead h3{margin:0 0 4px}
@@ -282,13 +291,18 @@
 .ctBackBtn{justify-self:start;min-height:38px;padding:7px 11px;font-size:12.5px}
 .ctHighlightBanner{padding:10px 12px;border:1px solid color-mix(in srgb,var(--theme) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--theme) 12%,var(--card));color:var(--ink);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
 .ctHighlightBanner .ctBannerActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.ctEntryList{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ctEntryList{display:grid;gap:12px;min-width:0}
 .ctEntryItem{position:relative;min-width:0}
 .ctEntryItem .timelineThumb{margin-top:9px}
 .ctEntryItem.ctHighlight{border-color:var(--theme);background:color-mix(in srgb,var(--theme) 7%,var(--card));box-shadow:0 0 0 2px color-mix(in srgb,var(--theme) 35%,transparent),0 8px 22px color-mix(in srgb,var(--theme) 16%,transparent)}
 .ctHighlightBadge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--theme);color:var(--themeInk);font-size:11px;font-weight:800;vertical-align:middle}
-.ctOrderControls{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
-.ctOrderControls button{min-height:34px;padding:6px 10px;font-size:12px}
+.ctEntryItem.timelineItem{width:100%;min-width:0}
+#ctEntryList.timelineSortMode .ctEntryItem>.right,#ctEntryList.timelineSortMode .favBtn{display:none!important}
+#ctEntryList.timelineSortMode .ctEntryItem{cursor:default}
+#ctEntryList .ctEntrySortControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:7px 8px;border-radius:11px;background:color-mix(in srgb,var(--theme) 7%,var(--soft));border:1px solid color-mix(in srgb,var(--theme) 14%,var(--line))}
+#ctEntryList .ctEntrySortControls .orderButtons{display:flex;gap:6px;align-items:center}
+#ctEntryList .ctEntrySortControls button{min-width:42px;padding:6px 10px;font-size:13px}
+#ctEntryList .ctEntrySortControls button:disabled{opacity:.32;cursor:default;transform:none}
 .ctSubBox{display:grid;gap:8px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .ctSubBoxTitle{font-size:12px;font-weight:800;color:var(--muted)}
 .ctSubList{display:grid;gap:8px}
@@ -308,24 +322,48 @@
 .ctPersonSearchWrap{margin-top:8px}
 .ctPersonSearch{width:100%}
 .ctPersonResults{display:grid;gap:6px;max-height:190px;overflow-y:auto;margin-top:6px}
-.ctPersonCandidate{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;text-align:left;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:12.5px}
-.ctPersonCandidate b{overflow-wrap:anywhere}
+.ctPersonCandidate{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;text-align:left;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px;font-weight:750}
+.ctPersonCandidate b{min-width:0;overflow-wrap:anywhere}
+.ctPersonAdd{flex:0 0 auto;font-size:16px;line-height:1;color:var(--muted);font-weight:600}
 .ctPersonRowDetail{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .ctPersonRowDetail .ctPersonMain .meta{margin-top:3px;overflow-wrap:anywhere}
-.ctPersonRowDetail button{min-height:36px;padding:6px 11px;font-size:12px}
+.ctPersonRowDetail button{min-height:36px;padding:6px 11px;font-size:12px;white-space:nowrap}
 .ctLinkedRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .ctLinkedRow .meta{overflow-wrap:anywhere}
-.ctLinkedRow button{min-height:36px;padding:6px 11px;font-size:12px}
+.ctLinkedRow button{min-height:36px;padding:6px 11px;font-size:12px;white-space:nowrap;justify-self:end}
 .ctEventFocus{outline:2px solid color-mix(in srgb,var(--theme) 70%,transparent);outline-offset:2px}
 .ctSubModalNote{font-size:12px;color:var(--muted)}
 @media(max-width:420px){
   #projectTimeline .ctModeTabs .ctModeTab{font-size:13px;padding:10px 6px}
-  .ctPersonRow,.ctPersonRowDetail,.ctLinkedRow{grid-template-columns:minmax(0,1fr)}
+  .ctPersonRow{grid-template-columns:minmax(0,1fr)}
   .ctPersonActions{justify-content:flex-start}
-  .ctPersonRowDetail button,.ctLinkedRow button{justify-self:start}
+  /* 상세의 [이동]·[보기] 버튼은 좁은 화면에서도 오른쪽에 둔다 */
+  .ctPersonRowDetail,.ctLinkedRow{grid-template-columns:minmax(0,1fr) auto}
+  .ctPersonRowDetail button,.ctLinkedRow button{justify-self:end}
 }
     `;
-    document.head.appendChild(st);
+    (document.body || document.head).appendChild(st);
+  }
+
+  /* 화면 순서: 제목/직접정렬/새 항목 → 전체/개별 탭 → 분류 → 태그/정렬/검색 */
+  function ctArrangeTimelineLayout(host, tabs) {
+    if (!host || !tabs) return;
+    const titleBar = host.querySelector(':scope > .toolbar');
+    if (titleBar) {
+      titleBar.classList.add('ctTitleToolbar');
+      if (titleBar.nextElementSibling !== tabs) titleBar.insertAdjacentElement('afterend', tabs);
+    } else if (tabs.parentElement !== host) {
+      host.insertBefore(tabs, host.firstChild);
+    }
+    const catBar = document.getElementById('timelineCategoryBar');
+    if (catBar && catBar.parentElement === host && tabs.nextElementSibling !== catBar) {
+      tabs.insertAdjacentElement('afterend', catBar);
+    }
+    const filterRow = host.querySelector(':scope > .unifiedFilterRow');
+    const anchor = (catBar && catBar.parentElement === host) ? catBar : tabs;
+    if (filterRow && anchor.nextElementSibling !== filterRow) {
+      anchor.insertAdjacentElement('afterend', filterRow);
+    }
   }
 
   function ctEnsureChrome() {
@@ -339,7 +377,9 @@
       tabs.setAttribute('role', 'tablist');
       tabs.setAttribute('aria-label', '타임라인 화면 전환');
       tabs.innerHTML = `<button type="button" class="ctModeTab" role="tab" data-ct-mode="all" onclick="ctSetTimelineMode('all')">전체 타임라인</button><button type="button" class="ctModeTab" role="tab" data-ct-mode="individual" onclick="ctSetTimelineMode('individual')">개별 타임라인</button>`;
-      host.insertBefore(tabs, host.firstChild);
+      const titleBar = host.querySelector(':scope > .toolbar');
+      if (titleBar) { titleBar.classList.add('ctTitleToolbar'); titleBar.insertAdjacentElement('afterend', tabs); }
+      else host.insertBefore(tabs, host.firstChild);
     }
     let panel = host.querySelector(':scope > #characterTimelinePanel');
     if (!panel) {
@@ -348,7 +388,61 @@
       panel.className = 'ctPanel';
       host.appendChild(panel);
     }
+    ctArrangeTimelineLayout(host, tabs);
     return { host, tabs, panel };
+  }
+
+  /* 제목 행의 [직접 정렬]·[+ 새 항목] 버튼을 모드에 맞게 연결한다. */
+  function ctApplyTitleActions() {
+    const host = document.getElementById('projectTimeline');
+    const view = document.getElementById('projectView');
+    if (!host) return;
+    const bar = host.querySelector(':scope > .ctTitleToolbar') || host.querySelector(':scope > .toolbar');
+    const sortBtn = document.getElementById('timelineManualSortBtn');
+    const addBtn = bar ? [...bar.querySelectorAll('button')].find(b => /^\+\s*새 항목$/.test(String(b.textContent || '').trim())) : null;
+    const usable = ctCanUse();
+    const individual = usable && state.mode === 'individual';
+    const char = individual && state.selectedCharId ? getDoc('characters', state.selectedCharId) : null;
+    const charSelected = !!(char && char.project === currentProjectId);
+    if (sortBtn) {
+      if (individual) {
+        sortBtn.style.display = charSelected ? '' : 'none';
+        if (charSelected) {
+          sortBtn.textContent = state.entrySortMode ? '정렬 완료' : '직접 정렬';
+          sortBtn.classList.toggle('primary', !!state.entrySortMode);
+          sortBtn.onclick = function (ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            window.ctToggleEntrySort();
+          };
+        }
+      } else {
+        sortBtn.style.display = '';
+        const manual = !!window.timelineManualSortMode;
+        sortBtn.textContent = manual ? '정렬 완료' : '직접 정렬';
+        sortBtn.classList.toggle('primary', manual);
+        if (typeof window.toggleTimelineManualSort === 'function') sortBtn.onclick = window.toggleTimelineManualSort;
+      }
+    }
+    if (addBtn) {
+      if (!addBtn.__ctOrigOnclick) addBtn.__ctOrigOnclick = addBtn.onclick;
+      if (individual) {
+        addBtn.style.display = charSelected ? '' : 'none';
+        if (charSelected) {
+          addBtn.onclick = function (ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            window.ctNewEntry('');
+          };
+        }
+      } else {
+        addBtn.style.display = '';
+        addBtn.onclick = addBtn.__ctOrigOnclick || function () { window.newTimeline(); };
+      }
+    }
+    const backBtn = document.getElementById('studioWorkspaceBack');
+    if (backBtn && view && view.classList.contains('studioWorkspaceDetail') && host.classList.contains('studioWorkspaceActive')) {
+      const wanted = individual ? '← 전체 타임라인' : '← 작업 공간　/　타임라인';
+      if (backBtn.textContent !== wanted) backBtn.textContent = wanted;
+    }
   }
 
   function ctApplyModeUi() {
@@ -361,6 +455,7 @@
       host.classList.remove('ctIndividualMode');
       panel.style.display = 'none';
       panel.classList.add('hidden');
+      ctApplyTitleActions();
       return;
     }
     tabs.querySelectorAll('.ctModeTab').forEach(btn => {
@@ -372,6 +467,8 @@
     host.classList.toggle('ctIndividualMode', individual);
     panel.classList.toggle('hidden', !individual);
     panel.style.display = individual ? '' : 'none';
+    ctArrangeTimelineLayout(host, tabs);
+    ctApplyTitleActions();
   }
 
   /* ------------------------------------------------------------------ *
@@ -399,7 +496,8 @@
     });
     return names.map(g => {
       const items = groups.get(g);
-      return `<details class="ctFolder" open>
+      const open = state.openCharGroups.has(g);
+      return `<details class="ctFolder" data-group="${esc(g)}"${open ? ' open' : ''} ontoggle="ctCharFolderToggle(this)">
         <summary class="ctFolderHead"><span class="ctChevron" aria-hidden="true">▾</span><span class="ctFolderName">${esc(g)}</span><span class="ctFolderCount">· ${items.length}명</span></summary>
         <div class="ctFolderBody">
           ${items.map(c => {
@@ -424,7 +522,8 @@
       <div id="ctCharFolderList" class="ctFolderList">${ctCharFolderHtml()}</div>`;
   }
 
-  function ctEntryCardHtml(e, charId, img) {
+  function ctEntryCardHtml(e, charId, img, index = 0, total = 1) {
+    const sortMode = !!state.entrySortMode;
     const highlight = !!(state.highlightEventId && e.relatedEventId === state.highlightEventId);
     const ev = e.relatedEventId ? getDoc('timeline', e.relatedEventId) : null;
     const subs = ctSubsOf(e);
@@ -432,23 +531,25 @@
       ? `<div class="chips"><button type="button" class="linkChip ctRelatedChip" onclick="event.stopPropagation();ctGoToEvent('${e.relatedEventId}')">관련 사건 · ${esc(ev.title || '제목 없는 사건')}</button></div>`
       : '';
     const orderMeta = (e.order !== '' && e.order != null) ? ` · 순서 ${esc(e.order)}` : '';
+    const linkedChipRow = (e.linkedIds || []).length ? `<div class="chips">${linkedChips(e.linkedIds || [])}</div>` : '';
     const subPreview = subs.length
       ? `<div class="ctSubBox"><div class="ctSubBoxTitle">세부 사건 ${subs.length}개</div><div class="chips">${subs.slice(0, 4).map(s => `<span class="pill">${esc(s.title || '세부 사건')}</span>`).join('')}${subs.length > 4 ? `<span class="pill">+${subs.length - 4}</span>` : ''}</div></div>`
       : '';
-    return `<div class="item ctEntryItem ${e.favorite ? 'favorite' : ''}${highlight ? ' ctHighlight' : ''}" data-entry-id="${esc(e.id)}" onclick="ctViewEntry('${e.id}')">
+    const orderControls = sortMode
+      ? `<div class="timelineOrderControls ctEntrySortControls"><span class="meta">개별 타임라인 ${index + 1} / ${total}</span><div class="orderButtons"><button type="button" ${index <= 0 ? 'disabled' : ''} onclick="event.stopPropagation();ctMoveEntry('${e.id}',-1)">↑</button><button type="button" ${index >= total - 1 ? 'disabled' : ''} onclick="event.stopPropagation();ctMoveEntry('${e.id}',1)">↓</button></div></div>`
+      : '';
+    const clickAttr = sortMode ? '' : ` onclick="ctViewEntry('${e.id}')"`;
+    return `<div class="item timelineItem ctEntryItem ${e.favorite ? 'favorite ' : ''}${highlight ? 'ctHighlight' : ''}" data-entry-id="${esc(e.id)}"${clickAttr}>
       <div class="right"><button type="button" class="favBtn" onclick="event.stopPropagation();ctToggleFav('${e.id}')" aria-label="즐겨찾기">${e.favorite ? '★' : '☆'}</button></div>
+      ${orderControls}
       <div class="timelineTitleLine"><b>${esc(e.title || '제목 없음')}</b><span class="status">${esc(e.status || '초안')}</span>${highlight ? '<span class="ctHighlightBadge">🔗 관련 사건</span>' : ''}</div>
       <div class="meta">${esc(e.dateLabel || '시기 미정')}${orderMeta}</div>
       ${tags(e.tags || '')}
       ${relatedChip}
-      <div class="chips">${linkedChips(e.linkedIds || [])}</div>
+      ${linkedChipRow}
       <div class="snippet">${esc(e.body || '내용 없음')}</div>
       ${img ? `<img class="timelineThumb" src="${img}" alt="">` : ''}
       ${subPreview}
-      <div class="ctOrderControls">
-        <button type="button" onclick="event.stopPropagation();ctMoveEntry('${e.id}',-1)">↑ 위로</button>
-        <button type="button" onclick="event.stopPropagation();ctMoveEntry('${e.id}',1)">↓ 아래로</button>
-      </div>
     </div>`;
   }
 
@@ -478,6 +579,9 @@
       </div>`;
     }
     const emptyHtml = `<div class="empty">아직 '${esc(c.name || '캐릭터')}'의 개별 타임라인이 없습니다.<div class="ctEmptyActions"><button type="button" class="primary" onclick="ctNewEntry('')">+ 첫 타임라인 만들기</button></div></div>`;
+    const sortMode = !!state.entrySortMode;
+    const sortNotice = sortMode && entries.length ? `<div class="timelineSortNotice ctEntrySortNotice">↑ ↓ 버튼으로 표시 순서만 바꿉니다. 날짜와 내용은 변경되지 않습니다.</div>` : '';
+    const entryListClass = `ctEntryList${entries.length ? ' timelineLine' : ''}${sortMode ? ' timelineSortMode' : ''}`;
     panel.innerHTML = `<div class="ctCharHeader">
         <button type="button" class="ctBackBtn" onclick="ctBackToCharList()">← 캐릭터 목록</button>
         <div class="ctCharHero">
@@ -494,7 +598,8 @@
         </div>
       </div>
       ${banner}
-      <div id="ctEntryList" class="ctEntryList">${entries.length ? entries.map(e => ctEntryCardHtml(e, charId, imgs.get(e.id) || '')).join('') : emptyHtml}</div>`;
+      ${sortNotice}
+      <div id="ctEntryList" class="${entryListClass}">${entries.length ? entries.map((e, i) => ctEntryCardHtml(e, charId, imgs.get(e.id) || '', i, entries.length)).join('') : emptyHtml}</div>`;
     setTimeout(() => {
       const first = panel.querySelector('.ctEntryItem.ctHighlight');
       if (first && typeof first.scrollIntoView === 'function') {
@@ -542,14 +647,29 @@
     if (host) host.innerHTML = ctCharFolderHtml();
   };
 
+  window.ctCharFolderToggle = function (details) {
+    if (!details) return;
+    const name = details.getAttribute('data-group') || '';
+    if (!name) return;
+    if (details.open) state.openCharGroups.add(name); else state.openCharGroups.delete(name);
+  };
+
+  window.ctToggleEntrySort = async function () {
+    if (state.mode !== 'individual' || !state.selectedCharId) return;
+    state.entrySortMode = !state.entrySortMode;
+    await ctRenderPanel();
+  };
+
   window.ctSetTimelineMode = async function (mode) {
     const next = mode === 'individual' ? 'individual' : 'all';
     state.mode = next;
+    state.entrySortMode = false;
     if (next === 'individual') {
       state.selectedCharId = null;
       state.highlightEventId = null;
       state.pendingJump = null;
     } else {
+      state.selectedCharId = null;
       state.highlightEventId = null;
     }
     ctEnsureChrome();
@@ -568,12 +688,14 @@
   window.ctBackToCharList = async function () {
     state.selectedCharId = null;
     state.highlightEventId = null;
+    state.entrySortMode = false;
     await ctRenderPanel();
   };
 
   window.ctSelectCharacter = async function (charId) {
     state.selectedCharId = charId || null;
     state.highlightEventId = null;
+    state.entrySortMode = false;
     await ctRenderPanel();
     try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
   };
@@ -604,6 +726,7 @@
     state.selectedCharId = charId;
     state.highlightEventId = eventId || '';
     state.charQuery = '';
+    state.entrySortMode = false;
     await ctRenderPanel();
     try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
   };
@@ -616,6 +739,7 @@
     state.mode = 'all';
     state.selectedCharId = null;
     state.highlightEventId = null;
+    state.entrySortMode = false;
     state.lastFocusEventId = eventId;
     ctEnsureChrome();
     ctApplyModeUi();
@@ -944,9 +1068,10 @@
       results.innerHTML = `<div class="meta">${query ? '검색 결과가 없습니다.' : '추가할 수 있는 캐릭터가 없습니다.'}</div>`;
       return;
     }
+    // 문서 링크 선택 목록처럼 캐릭터 이름만 왼쪽에, 추가 표시(+)는 오른쪽에 정돈한다.
     results.innerHTML = list.slice(0, 60).map(c => `<button type="button" class="ctPersonCandidate" data-char-id="${esc(c.id)}" onclick="ctAddPerson('${c.id}')">
       <b>${esc(c.name || '이름 없음')}</b>
-      <span class="meta">${esc(ctDefaultCharDesc(c))}${c.group ? ' · ' + esc(c.group) : ''}</span>
+      <span class="ctPersonAdd" aria-hidden="true">+</span>
     </button>`).join('');
   };
 
@@ -1064,6 +1189,15 @@
     }
   }
 
+  function ctTimelineVisible() {
+    const view = document.getElementById('projectView');
+    const pm = document.getElementById('projectTimeline');
+    if (!view || !pm || view.classList.contains('hidden')) return false;
+    if (view.classList.contains('studioHubLanding')) return false;
+    if (view.classList.contains('studioWorkspaceDetail')) return pm.classList.contains('studioWorkspaceActive');
+    return !pm.classList.contains('hidden');
+  }
+
   /* ------------------------------------------------------------------ *
    *  기존 함수 래핑
    * ------------------------------------------------------------------ */
@@ -1149,6 +1283,8 @@
         state.charQuery = '';
         state.pendingJump = null;
         state.lastFocusEventId = null;
+        state.entrySortMode = false;
+        state.openCharGroups = new Set();
         state.lastProjectId = id;
         const result = baseOpenProject.apply(this, arguments);
         try { ctEnsureChrome(); ctApplyModeUi(); } catch (_) { }
@@ -1167,6 +1303,8 @@
         state.highlightEventId = null;
         state.charQuery = '';
         state.pendingJump = null;
+        state.entrySortMode = false;
+        state.openCharGroups = new Set();
         state.lastProjectId = null;
         const result = baseCloseProject.apply(this, arguments);
         try { ctApplyModeUi(); } catch (_) { }
@@ -1185,6 +1323,36 @@
         } catch (_) { }
       }, 0);
     }, true);
+
+    // 개별 타임라인 뒤로가기: 첫 번째는 전체 타임라인, 두 번째는 작업 공간(기존 체인).
+    const prevNativeBack = window.handleNativeBack;
+    window.handleNativeBack = function () {
+      const modal = document.getElementById('modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        return typeof prevNativeBack === 'function' ? prevNativeBack.apply(this, arguments) : 'handled';
+      }
+      const breakroom = document.getElementById('studioBreakroom');
+      if (breakroom && !breakroom.classList.contains('hidden')) {
+        return typeof prevNativeBack === 'function' ? prevNativeBack.apply(this, arguments) : 'handled';
+      }
+      if (state.mode === 'individual' && ctCanUse() && ctTimelineVisible()) {
+        window.ctSetTimelineMode('all');
+        return 'handled';
+      }
+      return typeof prevNativeBack === 'function' ? prevNativeBack.apply(this, arguments) : 'exit';
+    };
+
+    // 상단 [← 작업 공간 / 타임라인] 버튼도 개별 타임라인에서는 먼저 전체 타임라인으로 돌아간다.
+    window.addEventListener('click', function (e) {
+      const target = e.target;
+      const backBtn = target && target.closest ? target.closest('#studioWorkspaceBack') : null;
+      if (!backBtn) return;
+      if (state.mode === 'individual' && ctCanUse() && ctTimelineVisible()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.ctSetTimelineMode('all');
+      }
+    }, true);
   })();
 
   /* ------------------------------------------------------------------ *
@@ -1199,6 +1367,9 @@
     ctCanUse,
     ctEnsureChrome,
     ctApplyModeUi,
+    ctApplyTitleActions,
+    ctArrangeTimelineLayout,
+    ctTimelineVisible,
     ctRenderPanel,
     ctEventsSorted,
     ctSortedEntries,

@@ -14008,6 +14008,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   const CATEGORY_PROJECT_TYPES=new Set(['advanced','general','short','fanwork']);
   const categoryFilterByProject=Object.create(null);
   const collapsedCategoryByProject=Object.create(null);
+  const expandedCategoryByProject=Object.create(null);
   let timelineCategorySaveBatching=false;
 
   function projectForTimeline(){return (db.projects||[]).find(x=>x.id===currentProjectId)||null}
@@ -14026,7 +14027,12 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const pid=currentProjectId||'__none__';
     return collapsedCategoryByProject[pid]||(collapsedCategoryByProject[pid]=new Set());
   }
-  function categoryCollapsed(id){return collapsedCategorySet().has(id)}
+  function expandedCategorySet(){
+    const pid=currentProjectId||'__none__';
+    return expandedCategoryByProject[pid]||(expandedCategoryByProject[pid]=new Set());
+  }
+  // 타임라인 첫 화면에서는 분류 그룹을 접어 둔다. 사용자가 펼친 분류만 펼침 상태로 기억한다.
+  function categoryCollapsed(id){return !expandedCategorySet().has(id)}
   function timelineCategorySortMode(){return document.getElementById('timelineSort')?.value||'latest'}
   function sortedTimelineCategoryGroups(groups){
     const mode=timelineCategorySortMode(),cats=timelineCategories(),catMap=new Map(cats.map(c=>[c.id,c]));
@@ -14218,8 +14224,8 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
 
   window.fix30ToggleTimelineCategoryGroup=function(id,button){
     const group=button?.closest('.timelineCategoryGroup');if(!group)return;
-    const set=collapsedCategorySet();
-    if(group.classList.toggle('isCollapsed'))set.add(id);else set.delete(id);
+    const set=expandedCategorySet();
+    if(group.classList.toggle('isCollapsed'))set.delete(id);else set.add(id);
   };
 
   window.fix30OpenTimelineCategoryPicker=function(){
@@ -14388,7 +14394,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     const item=getDoc('timeline',id);if(!item)return r;
     item.categoryId=timelineCategoryName(categoryId)?categoryId:'';
     const savedGroupId=item.categoryId||UNCATEGORIZED_FILTER;
-    collapsedCategorySet().delete(savedGroupId);
+    expandedCategorySet().add(savedGroupId);
     const categoryChanged=oldCategoryId!==String(item.categoryId||'');
     // 숫자형 '정렬 순서' 값은 데이터로 유지하되, 화면 순서는 분류별 직접 정렬(displayOrder)로 관리한다.
     persist();
@@ -14484,7 +14490,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     let r;
     try{r=await baseSaveTimelineSubeventCategory.apply(this,arguments)}finally{timelineCategorySaveBatching=false}
     if(timelineCategoryEnabled()){
-      collapsedCategorySet().delete(groupId);
+      expandedCategorySet().add(groupId);
       persist();
       await renderTimeline();
       await viewDoc('timeline',parentId);
@@ -14498,7 +14504,7 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     let r;
     try{r=await baseDeleteTimelineSubeventCategory.apply(this,arguments)}finally{timelineCategorySaveBatching=false}
     if(timelineCategoryEnabled()){
-      collapsedCategorySet().delete(groupId);
+      expandedCategorySet().add(groupId);
       await renderTimeline();
       await viewDoc('timeline',parentId);
     }
