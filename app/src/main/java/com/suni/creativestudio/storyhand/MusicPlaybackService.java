@@ -721,6 +721,11 @@ public class MusicPlaybackService extends Service {
         String title = t == null ? "음악 플레이어" : (t.title == null || t.title.isEmpty() ? "제목 없음" : t.title);
         String artist = t == null || t.artist == null || t.artist.isEmpty() ? "창작소 : 내 손안에 이야기" : t.artist;
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        // 알림을 누르면 창작소 앱의 음악 창을 열고 이 곡으로 스크롤한다.
+        open.putExtra("open_music_player", true);
+        open.putExtra("music_uri", t == null || t.uri == null ? "" : t.uri);
+        open.putExtra("music_title", title);
+        open.putExtra("music_artist", t == null || t.artist == null ? "" : t.artist);
         PendingIntent contentIntent = PendingIntent.getActivity(this, 20, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);

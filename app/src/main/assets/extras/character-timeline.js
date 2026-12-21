@@ -1,5 +1,5 @@
 /* 창작소 — 캐릭터별 타임라인 (전체 타임라인 / 개별 타임라인)
- * 2026-12-21 v2.1.1
+ * 2026-12-21 v2.1.2
  * - 상단 레이아웃: 제목/직접정렬/새 항목 → 전체/개별 탭 → 분류 → 태그/정렬/검색
  * - 타임라인 분류·개별 캐릭터 그룹 첫 진입 시 접힘, 개별 항목 직접 정렬 모드 분리
  * - 개별 타임라인 뒤로가기 2단계(전체 타임라인 → 작업 공간)
@@ -22,7 +22,8 @@
     charQuery: '',
     pendingJump: null,
     lastProjectId: null,
-    entrySortMode: false,     // 개별 타임라인 직접 정렬 모드
+    entrySortMode: false,     // 개별 타임라인 항목(캐릭터 연대기) 직접 정렬 모드
+    groupSortMode: false,     // 개별 타임라인 캐릭터 그룹 배치 순서 직접 정렬 모드
     openCharGroups: new Set() // 사용자가 펼친 캐릭터 그룹(첫 진입은 모두 닫힘)
   };
 
@@ -262,7 +263,19 @@
 #projectTimeline > .toolbar.ctTitleToolbar .timelineToolbarActions{gap:12px;padding-left:6px}
 #characterTimelinePanel{display:grid;gap:12px;min-width:0;max-width:100%}
 #characterTimelinePanel.hidden{display:none!important}
-.ctChooserHead h3{margin:0 0 4px}
+.ctChooserHead{display:grid;gap:4px;min-width:0}
+.ctChooserHead h3{margin:0}
+.ctChooserTitleRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.ctChooserTitleRow h3{min-width:0}
+.ctGroupSortBtn{flex:0 0 auto;min-height:38px;padding:8px 12px;font-size:12.5px;white-space:nowrap}
+.ctGroupSortNotice{margin:0}
+.ctFolder.ctGroupSortRow{background:var(--card)}
+.ctGroupSortRow .ctFolderHead{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:14px;cursor:default}
+.ctGroupSortRow .ctFolderName{flex:1 1 auto}
+.ctGroupSortRow .ctGroupOrderNum{flex:0 0 auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ctGroupSortBtns{flex:0 0 auto;display:flex;gap:6px;align-items:center}
+.ctGroupSortBtns button{min-width:42px;min-height:38px;padding:6px 10px;font-size:13px}
+.ctGroupSortBtns button:disabled{opacity:.32;cursor:default;transform:none}
 .ctCharSearch{width:100%}
 .ctFolderList{display:grid;gap:8px;min-width:0}
 .ctFolder{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
@@ -313,12 +326,13 @@
 .ctSubBody{margin-top:5px;font-size:12.5px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
 .ctEmptyActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
 .ctEventPeopleBox .ctPeopleRows{display:grid;gap:8px}
-.ctPersonRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ctPersonRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .ctPersonMain{min-width:0}
 .ctPersonMain b{display:block;overflow-wrap:anywhere}
 .ctPersonNote{width:100%;margin-top:6px}
-.ctPersonActions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.ctPersonActions button{min-height:36px;padding:6px 10px;font-size:12px}
+/* [이동]/[삭제]는 해당 칸 너비를 5:5로 나눠 채우고 가운데만 살짝 띄운다. */
+.ctPersonActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;width:100%;min-width:0}
+.ctPersonActions button{width:100%;min-width:0;min-height:36px;padding:6px 10px;font-size:12px}
 .ctPersonSearchWrap{margin-top:8px}
 .ctPersonSearch{width:100%}
 .ctPersonResults{display:grid;gap:6px;max-height:190px;overflow-y:auto;margin-top:6px}
@@ -336,7 +350,7 @@
 @media(max-width:420px){
   #projectTimeline .ctModeTabs .ctModeTab{font-size:13px;padding:10px 6px}
   .ctPersonRow{grid-template-columns:minmax(0,1fr)}
-  .ctPersonActions{justify-content:flex-start}
+  .ctPersonActions{width:100%}
   /* 상세의 [이동]·[보기] 버튼은 좁은 화면에서도 오른쪽에 둔다 */
   .ctPersonRowDetail,.ctLinkedRow{grid-template-columns:minmax(0,1fr) auto}
   .ctPersonRowDetail button,.ctLinkedRow button{justify-self:end}
@@ -474,8 +488,111 @@
   /* ------------------------------------------------------------------ *
    *  개별 타임라인 패널 — 캐릭터 선택 / 캐릭터 타임라인
    * ------------------------------------------------------------------ */
+  function ctGroupNameOf(c) {
+    return String(c && c.group || '').trim() || '미분류';
+  }
+
+  function ctAllGroupNames() {
+    const names = [];
+    const seen = new Set();
+    for (const c of (db.characters || [])) {
+      if (!c || c.project !== currentProjectId) continue;
+      const g = ctGroupNameOf(c);
+      if (!seen.has(g)) { seen.add(g); names.push(g); }
+    }
+    return names;
+  }
+
+  function ctGroupRecordByName(name) {
+    return (db.characterGroups || [])
+      .filter(g => g && g.project === currentProjectId && String(g.name || '').trim() === name)
+      .slice()
+      .sort((a, b) => (a.created || 0) - (b.created || 0))[0] || null;
+  }
+
+  function ctGroupKeyForName(name) {
+    if (name === '미분류') return '__none';
+    const rec = ctGroupRecordByName(name);
+    return rec ? 'g:' + rec.id : 'name:' + name;
+  }
+
+  function ctGroupNameFromKey(key) {
+    const raw = String(key == null ? '' : key);
+    if (!raw || raw === '__none') return '미분류';
+    if (raw.indexOf('g:') === 0) {
+      const id = raw.slice(2);
+      const rec = (db.characterGroups || []).find(g => g && g.project === currentProjectId && g.id === id);
+      return rec ? (String(rec.name || '').trim() || null) : null;
+    }
+    if (raw.indexOf('name:') === 0) return raw.slice(5);
+    return raw;
+  }
+
+  function ctProjectForGroupOrder() {
+    return (db.projects || []).find(p => p && p.id === currentProjectId) || null;
+  }
+
+  /* 현재 프로젝트에 저장된 개별 타임라인 캐릭터 그룹 순서.
+   * 저장된 적이 없으면 기존처럼 그룹명 가나다순(미분류는 항상 맨 아래)을 돌려준다. */
+  function ctCurrentCharGroupOrder() {
+    const defs = ctAllGroupNames();
+    if (!defs.length) return [];
+    const has = new Set(defs);
+    const p = ctProjectForGroupOrder();
+    const saved = (p && p.categoryGroupOrder && Array.isArray(p.categoryGroupOrder.characterTimelines))
+      ? p.categoryGroupOrder.characterTimelines
+      : (p && Array.isArray(p.characterTimelineGroupOrder) ? p.characterTimelineGroupOrder : []);
+    const out = [];
+    const used = new Set();
+    for (const raw of saved) {
+      const name = ctGroupNameFromKey(raw);
+      if (name && name !== '미분류' && has.has(name) && !used.has(name)) { out.push(name); used.add(name); }
+    }
+    const rest = defs.filter(n => n !== '미분류' && !used.has(n)).sort((a, b) => a.localeCompare(b, 'ko'));
+    out.push(...rest);
+    if (has.has('미분류')) out.push('미분류');
+    return out;
+  }
+
+  function ctSaveCharGroupOrder(names) {
+    const p = ctProjectForGroupOrder();
+    if (!p) return [];
+    const keys = (Array.isArray(names) ? names : [])
+      .filter(n => n && n !== '미분류')
+      .map(ctGroupKeyForName);
+    p.categoryGroupOrder = (p.categoryGroupOrder && typeof p.categoryGroupOrder === 'object' && !Array.isArray(p.categoryGroupOrder))
+      ? p.categoryGroupOrder : {};
+    p.categoryGroupOrder.characterTimelines = keys.slice();
+    // 같은 순서를 읽기 쉬운 이름으로도 함께 보관한다. (프로젝트 객체 전체가 백업/복원에 포함)
+    p.characterTimelineGroupOrder = keys.slice();
+    p.updated = Date.now();
+    try { persist(); } catch (_) { }
+    return keys;
+  }
+
+  function ctEncGroupName(name) {
+    return encodeURIComponent(String(name == null ? '' : name)).replace(/'/g, '%27');
+  }
+
+  function ctCharGroupSortHtml(names, groups) {
+    const movable = names.filter(g => g !== '미분류');
+    return names.map(g => {
+      const items = groups.get(g) || [];
+      const idx = movable.indexOf(g);
+      const pinned = g === '미분류';
+      const controls = pinned ? '' : `<span class="ctGroupOrderNum meta">${idx + 1} / ${movable.length}</span>
+        <span class="ctGroupSortBtns"><button type="button" class="ctGroupUp" aria-label="${esc(g)} 위로" ${idx <= 0 ? 'disabled' : ''} onclick="event.stopPropagation();ctMoveCharGroup('${ctEncGroupName(g)}',-1)">↑</button><button type="button" class="ctGroupDown" aria-label="${esc(g)} 아래로" ${idx >= movable.length - 1 ? 'disabled' : ''} onclick="event.stopPropagation();ctMoveCharGroup('${ctEncGroupName(g)}',1)">↓</button></span>`;
+      return `<div class="ctFolder ctGroupSortRow" data-group="${esc(g)}">
+        <div class="ctFolderHead ctGroupSortHead">
+          <span class="ctFolderName">${esc(g)}</span><span class="ctFolderCount">· ${items.length}명</span>
+          ${controls}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
   function ctCharFolderHtml() {
-    const q = String(state.charQuery || '').trim().toLowerCase();
+    const q = state.groupSortMode ? '' : String(state.charQuery || '').trim().toLowerCase();
     const chars = (db.characters || []).filter(c => c.project === currentProjectId);
     if (!chars.length) return '<div class="empty">이 프로젝트에 등록된 캐릭터가 없습니다.</div>';
     const groups = new Map();
@@ -484,16 +601,13 @@
         const hay = `${c.name || ''} ${c.alias || ''} ${c.role || ''} ${c.group || ''} ${c.tags || ''}`.toLowerCase();
         if (!hay.includes(q)) continue;
       }
-      const g = String(c.group || '').trim() || '미분류';
+      const g = ctGroupNameOf(c);
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(c);
     }
     if (!groups.size) return '<div class="empty">검색 결과가 없습니다.</div>';
-    const names = [...groups.keys()].sort((a, b) => {
-      if (a === '미분류' && b !== '미분류') return 1;
-      if (b === '미분류' && a !== '미분류') return -1;
-      return a.localeCompare(b, 'ko');
-    });
+    const names = ctCurrentCharGroupOrder().filter(g => groups.has(g));
+    if (state.groupSortMode) return ctCharGroupSortHtml(names, groups);
     return names.map(g => {
       const items = groups.get(g);
       const open = state.openCharGroups.has(g);
@@ -514,12 +628,17 @@
   }
 
   function ctRenderChooser(panel) {
+    const sortOn = !!state.groupSortMode;
     panel.innerHTML = `<div class="ctChooserHead">
-        <h3>개별 타임라인</h3>
+        <div class="ctChooserTitleRow">
+          <h3>개별 타임라인</h3>
+          <button type="button" id="ctGroupSortBtn" class="ctGroupSortBtn${sortOn ? ' primary' : ''}" aria-pressed="${sortOn ? 'true' : 'false'}" onclick="event.stopPropagation();ctToggleGroupSort()">${sortOn ? '정렬 완료' : '직접 정렬'}</button>
+        </div>
         <div class="meta">캐릭터를 선택하면 그 캐릭터의 시각만 모아 보여 줍니다.</div>
       </div>
+      ${sortOn ? '<div class="timelineSortNotice ctGroupSortNotice">↑ ↓ 버튼으로 캐릭터 그룹 배치 순서를 바꿉니다. 그룹 안 캐릭터 순서는 캐릭터를 선택한 뒤 [직접 정렬]에서 바꿉니다.</div>' : ''}
       <input id="ctCharSearch" class="search ctCharSearch" type="search" placeholder="캐릭터 이름/별칭/그룹 검색..." value="${esc(state.charQuery || '')}" oninput="ctCharSearchInput(this.value)" autocomplete="off">
-      <div id="ctCharFolderList" class="ctFolderList">${ctCharFolderHtml()}</div>`;
+      <div id="ctCharFolderList" class="ctFolderList${sortOn ? ' ctGroupSorting' : ''}">${ctCharFolderHtml()}</div>`;
   }
 
   function ctEntryCardHtml(e, charId, img, index = 0, total = 1) {
@@ -660,10 +779,32 @@
     await ctRenderPanel();
   };
 
+  /* 개별 타임라인 캐릭터 그룹 폴더 배치 순서 직접 정렬(캐릭터 선택 화면 전용). */
+  window.ctToggleGroupSort = async function () {
+    if (state.mode !== 'individual' || state.selectedCharId) return;
+    state.groupSortMode = !state.groupSortMode;
+    if (state.groupSortMode) ctSaveCharGroupOrder(ctCurrentCharGroupOrder());
+    await ctRenderPanel();
+  };
+
+  window.ctMoveCharGroup = async function (nameEnc, dir) {
+    if (state.mode !== 'individual' || state.selectedCharId) return;
+    let name = '';
+    try { name = decodeURIComponent(String(nameEnc == null ? '' : nameEnc)); } catch (_) { name = String(nameEnc == null ? '' : nameEnc); }
+    if (!name || name === '미분류') return;
+    const order = ctCurrentCharGroupOrder().filter(n => n !== '미분류');
+    const i = order.indexOf(name), j = i + Number(dir);
+    if (i < 0 || j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    ctSaveCharGroupOrder(order);
+    await ctRenderPanel();
+  };
+
   window.ctSetTimelineMode = async function (mode) {
     const next = mode === 'individual' ? 'individual' : 'all';
     state.mode = next;
     state.entrySortMode = false;
+    state.groupSortMode = false;
     if (next === 'individual') {
       state.selectedCharId = null;
       state.highlightEventId = null;
@@ -689,6 +830,7 @@
     state.selectedCharId = null;
     state.highlightEventId = null;
     state.entrySortMode = false;
+    state.groupSortMode = false;
     await ctRenderPanel();
   };
 
@@ -696,6 +838,7 @@
     state.selectedCharId = charId || null;
     state.highlightEventId = null;
     state.entrySortMode = false;
+    state.groupSortMode = false;
     await ctRenderPanel();
     try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
   };
@@ -727,6 +870,7 @@
     state.highlightEventId = eventId || '';
     state.charQuery = '';
     state.entrySortMode = false;
+    state.groupSortMode = false;
     await ctRenderPanel();
     try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
   };
@@ -740,6 +884,7 @@
     state.selectedCharId = null;
     state.highlightEventId = null;
     state.entrySortMode = false;
+    state.groupSortMode = false;
     state.lastFocusEventId = eventId;
     ctEnsureChrome();
     ctApplyModeUi();
@@ -1284,6 +1429,7 @@
         state.pendingJump = null;
         state.lastFocusEventId = null;
         state.entrySortMode = false;
+        state.groupSortMode = false;
         state.openCharGroups = new Set();
         state.lastProjectId = id;
         const result = baseOpenProject.apply(this, arguments);
@@ -1304,6 +1450,7 @@
         state.charQuery = '';
         state.pendingJump = null;
         state.entrySortMode = false;
+        state.groupSortMode = false;
         state.openCharGroups = new Set();
         state.lastProjectId = null;
         const result = baseCloseProject.apply(this, arguments);
@@ -1377,6 +1524,8 @@
     ctDefaultCharDesc,
     ctEnsureDBShape,
     ctScrollEvent,
+    ctCurrentCharGroupOrder,
+    ctSaveCharGroupOrder,
     getEditingPeople: () => editingPeople
   };
 })();

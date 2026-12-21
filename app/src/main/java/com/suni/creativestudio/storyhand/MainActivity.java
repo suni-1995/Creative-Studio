@@ -63,6 +63,11 @@ import org.json.JSONArray;
 public class MainActivity extends Activity {
     private static final int REQ_PROJECT_ALARM_NOTIFICATION = 1010;
     private String pendingAlarmProjectId = null;
+    private boolean pendingOpenMusicPlayer = false;
+    private String pendingMusicUri = "";
+    private String pendingMusicTitle = "";
+    private String pendingMusicArtist = "";
+    private boolean appPageLoaded = false;
     private static final int REQ_FILE = 1001;
     private static final int REQ_SAVE = 1002;
     private static final int REQ_ZIP_IMPORT = 1003;
@@ -120,6 +125,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         ProjectAlarm.channel(this);
         pendingAlarmProjectId = getIntent().getStringExtra("alarm_project_id");
+        captureMusicNotificationIntent(getIntent());
 
         // Restore the last selected appearance before the splash is drawn.
         appDarkMode = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE)
@@ -302,7 +308,9 @@ public class MainActivity extends Activity {
                 // Load the optional menu only after the main document has finished.
                 // Never block or rewrite the original startup HTML.
                 if (url != null && url.startsWith("https://creative.local/")) {
+                    appPageLoaded = true;
                     openPendingAlarmProject();
+                    openPendingMusicPlayer();
                     try (InputStream videoMenu = getAssets().open("extras/video-library-menu.js");
                          ByteArrayOutputStream videoMenuBytes = new ByteArrayOutputStream()) {
                         byte[] chunk = new byte[4096];
@@ -410,6 +418,7 @@ public class MainActivity extends Activity {
         }
         evalJs("window.syncNativeMusicState&&window.syncNativeMusicState()");
         openPendingAlarmProject();
+        openPendingMusicPlayer();
         if (android.os.Build.VERSION.SDK_INT >= 31) ProjectAlarm.restore(this);
     }
 
@@ -463,7 +472,34 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         pendingAlarmProjectId = intent.getStringExtra("alarm_project_id");
+        captureMusicNotificationIntent(intent);
         openPendingAlarmProject();
+        openPendingMusicPlayer();
+    }
+
+    private void captureMusicNotificationIntent(Intent intent) {
+        if (intent == null) return;
+        if (intent.getBooleanExtra("open_music_player", false)) {
+            pendingOpenMusicPlayer = true;
+            pendingMusicUri = intent.getStringExtra("music_uri") == null ? "" : intent.getStringExtra("music_uri");
+            pendingMusicTitle = intent.getStringExtra("music_title") == null ? "" : intent.getStringExtra("music_title");
+            pendingMusicArtist = intent.getStringExtra("music_artist") == null ? "" : intent.getStringExtra("music_artist");
+            intent.removeExtra("open_music_player");
+        }
+    }
+
+    private void openPendingMusicPlayer() {
+        if (!pendingOpenMusicPlayer || webView == null || !appPageLoaded) return;
+        String uri = pendingMusicUri == null ? "" : pendingMusicUri;
+        String title = pendingMusicTitle == null ? "" : pendingMusicTitle;
+        String artist = pendingMusicArtist == null ? "" : pendingMusicArtist;
+        pendingOpenMusicPlayer = false;
+        pendingMusicUri = "";
+        pendingMusicTitle = "";
+        pendingMusicArtist = "";
+        evalJs("(function retryMusicPlayer(n){if(window.openMusicPlayerFromNotification){window.openMusicPlayerFromNotification("
+                + JSONObject.quote(uri) + "," + JSONObject.quote(title) + "," + JSONObject.quote(artist)
+                + ");}else if(n<30){setTimeout(function(){retryMusicPlayer(n+1)},200)}})(0)");
     }
 
     private void openPendingAlarmProject() {

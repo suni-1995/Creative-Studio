@@ -1461,3 +1461,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 개별 타임라인 항목 카드 정돈: 전체 타임라인과 같은 카드(타임라인 선·점·제목/상태/시기/내용/즐겨찾기) 레이아웃 적용
   - 카드 안의 ↑ 위로/↓ 아래로 버튼을 없애고, 제목 행의 [직접 정렬] 모드에서만 ↑/↓로 순서를 바꾸도록 분리(전체 타임라인 직접 정렬과 동일)
 - versionCode 13, versionName 2.1.1로 업데이트
+
+[uiux1v64 타임라인 그룹 직접정렬·관련 인물 버튼 비율 & 음악창 자동 스크롤·알림 진입]
+- 개별 타임라인 캐릭터 선택 화면: 제목('개별 타임라인') 옆에 [직접 정렬] 버튼 추가
+  - 켜면 캐릭터 그룹 폴더들이 ↑/↓ 버튼이 있는 정렬 행으로 바뀌고, 누르는 즉시 그룹 배치 순서가 바뀜(미분류는 맨 아래 고정)
+  - 정렬 결과는 프로젝트의 categoryGroupOrder.characterTimelines(및 characterTimelineGroupOrder)에 keys(g:그룹ID / name:그룹명)로 저장되어 재진입·앱 재시작·JSON/ZIP 백업·복원 후에도 유지
+  - 캐릭터를 선택한 뒤 제목 행의 [직접 정렬]은 기존처럼 그 캐릭터 연대기 항목 순서만 바꾸는 모드로 분리·공존
+- 전체 타임라인 사건 편집기의 [관련 인물] 행: [이동]/[삭제] 버튼을 행 너비 5:5 비율의 2열 그리드로 배치(가운데 gap 8px)
+- 음악 창 진입 시 자동 스크롤: 현재 재생 중이거나 마지막으로 듣던(일시정지 포함) 곡이 있으면 해당 곡 카드로 scrollIntoView({block:'center',behavior:'smooth'}) 자동 스크롤
+  - 하단 음악 버튼·화면 전환(#music 표시)으로 들어올 때마다 동작, 목록 상·하단 곡은 컨테이너 경계에서 상단/하단에 자연스럽게 고정
+  - 음악 스크립트에 현재/마지막 곡 정보를 공개하는 window.csMusicGetCurrentTrack 추가
+- 폰 상단 음악 알림 탭 → 창작소 음악 창 열기 + 해당 곡 스크롤
+  - MusicPlaybackService 알림 PendingIntent에 open_music_player=true, music_uri, music_title, music_artist extras 전달
+  - MainActivity onCreate/onNewIntent에서 인텐트를 받아 페이지 로드 후 window.openMusicPlayerFromNotification(uri,title,artist) 호출(로드 전이면 대기)
+  - 핸들러는 열린 모달을 닫고 음악 화면으로 전환한 뒤 알림의 곡(없으면 네이티브 서비스의 현재 곡)으로 중앙 스크롤
+- versionCode 14, versionName 2.1.2로 업데이트
