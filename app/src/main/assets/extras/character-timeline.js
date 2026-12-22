@@ -263,10 +263,9 @@
 #projectTimeline > .toolbar.ctTitleToolbar .timelineToolbarActions{gap:12px;padding-left:6px}
 #characterTimelinePanel{display:grid;gap:12px;min-width:0;max-width:100%}
 #characterTimelinePanel.hidden{display:none!important}
-.ctChooserHead{display:grid;gap:4px;min-width:0}
-.ctChooserHead h3{margin:0}
-.ctChooserTitleRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-.ctChooserTitleRow h3{min-width:0}
+/* 개별 타임라인 선택 화면: 중복 제목·설명은 상단 헤더로 옮기고, 직접 정렬 버튼만 오른쪽에 둔다 */
+.ctChooserHead{display:flex;justify-content:flex-end;align-items:center;min-width:0}
+.ctChooserTitleRow{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;width:100%}
 .ctGroupSortBtn{flex:0 0 auto;min-height:38px;padding:8px 12px;font-size:12.5px;white-space:nowrap}
 .ctGroupSortNotice{margin:0}
 .ctFolder.ctGroupSortRow{background:var(--card)}
@@ -420,7 +419,7 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
     return { host, tabs, panel };
   }
 
-  /* 제목 행의 [직접 정렬]·[+ 새 항목] 버튼을 모드에 맞게 연결한다. */
+  /* 제목 행의 제목·설명과 [직접 정렬]·[+ 새 항목] 버튼을 모드에 맞게 연결한다. */
   function ctApplyTitleActions() {
     const host = document.getElementById('projectTimeline');
     const view = document.getElementById('projectView');
@@ -430,6 +429,23 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
     const addBtn = bar ? [...bar.querySelectorAll('button')].find(b => /^\+\s*새 항목$/.test(String(b.textContent || '').trim())) : null;
     const usable = ctCanUse();
     const individual = usable && state.mode === 'individual';
+    // 상단 헤더: 개별 타임라인에서는 제목과 개수 자리를 설명 문구로 바꾸고, 전체 타임라인으로 돌아오면 원래대로 복원한다.
+    const titleEl = bar ? bar.querySelector('h3') : null;
+    if (titleEl) {
+      const wantedTitle = individual ? '개별 타임라인' : '타임라인';
+      if (titleEl.textContent !== wantedTitle) titleEl.textContent = wantedTitle;
+    }
+    const countEl = document.getElementById('timelineCount');
+    if (countEl) {
+      if (individual) {
+        const desc = '캐릭터를 선택하면 그 캐릭터의 시각만 모아 보여 줍니다.';
+        if (countEl.textContent !== desc) countEl.textContent = desc;
+      } else {
+        const all = (db.timeline || []).filter(x => x.project === currentProjectId).length;
+        const wantedCount = `이 프로젝트에 ${all}개`;
+        if (countEl.textContent !== wantedCount) countEl.textContent = wantedCount;
+      }
+    }
     const char = individual && state.selectedCharId ? getDoc('characters', state.selectedCharId) : null;
     const charSelected = !!(char && char.project === currentProjectId);
     if (sortBtn) {
@@ -645,10 +661,8 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
     const sortOn = !!state.groupSortMode;
     panel.innerHTML = `<div class="ctChooserHead">
         <div class="ctChooserTitleRow">
-          <h3>개별 타임라인</h3>
           <button type="button" id="ctGroupSortBtn" class="ctGroupSortBtn${sortOn ? ' primary' : ''}" aria-pressed="${sortOn ? 'true' : 'false'}" onclick="event.stopPropagation();ctToggleGroupSort()">${sortOn ? '정렬 완료' : '직접 정렬'}</button>
         </div>
-        <div class="meta">캐릭터를 선택하면 그 캐릭터의 시각만 모아 보여 줍니다.</div>
       </div>
       ${sortOn ? '<div class="timelineSortNotice ctGroupSortNotice">↑ ↓ 버튼으로 캐릭터 그룹 배치 순서를 바꿉니다. 그룹 안 캐릭터 순서는 캐릭터를 선택한 뒤 [직접 정렬]에서 바꿉니다.</div>' : ''}
       <input id="ctCharSearch" class="search ctCharSearch" type="search" placeholder="캐릭터 이름/별칭/그룹 검색..." value="${esc(state.charQuery || '')}" oninput="ctCharSearchInput(this.value)" autocomplete="off">
