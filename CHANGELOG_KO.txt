@@ -1641,3 +1641,11 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - [↑ 위로 올라가기] 버튼이 필요한 경우 기존처럼 버튼 아래(카드 맨 아래)에 유지
 - 새 파일: styles/296-late-night-polish-v246.css, scripts/297-late-night-polish-v246.js (index.html 로드 순서 끝, SPLIT_INDEX.md에 296·297 기록)
 - versionCode 24, versionName 2.4.6으로 업데이트
+
+[v2.4.7 장문·연재본 상세 창 2×2 하단 버튼 고정 복원]
+- v2.4.6 회귀 버그 수정: 장문·연재본 상세 창의 [PDF / 수정 · TXT / 닫기] 2×2 버튼이 화면 하단에 sticky 고정되지 않고 맨 아래로 스크롤해야 보이던 문제
+  - 원인: scripts/297-late-night-polish-v246.js의 applyQuadFooter가 먼저 4버튼으로 바꾸면서 [읽기]·[복사] 버튼을 제거 → 이후 90ms 타이머로 실행되는 scripts/156-studio-long-preview-sticky-footer-logic20261103.js가 필요한 버튼이 없다고 조기 종료해 푸터를 #modalCard 직속 자식(.stack 밖)으로 승격(card.appendChild(foot))하지 못함 → #modalCard>.detailFooter.longDetailQuadActions{position:sticky;bottom:0} 선택자가 매칭되지 않음
+  - 수정: applyQuadFooter에서 2×2 버튼이 이미 만들어져 있어도 foot.parentElement !== #modalCard이면 승격 로직을 반드시 실행하고, 스크롤 컨테이너 #modalCard 직속 자식으로 옮긴 뒤 [↑ 위로 올라가기] 버튼(.modalBottomScrollTop)이 있으면 푸터 뒤(맨 마지막 자식)로 유지
+  - 이제 창 진입 시 .detailFooter.longDetailQuadActions가 #modalCard의 직속 자식이라 position: sticky; bottom: 0이 바로 적용되어 버튼이 화면 하단에 고정됨
+- 회귀 테스트(tests/late-night-polish-v246.test.cjs) 강화: 장문·연재본 모두 0/60/140/240ms 타이머 각 시점마다 footer.parentElement === #modalCard, .stack 내부 아님, computed position sticky / bottom 0px, 위로 올라가기 버튼이 푸터 뒤 맨 마지막 자식인지 단언
+- versionCode 25, versionName 2.4.7로 업데이트
