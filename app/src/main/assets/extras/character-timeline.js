@@ -868,7 +868,7 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
       if (focusId) ctScrollEvent(focusId);
     } else {
       await ctRenderPanel();
-      try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
+      // 탭 전환 시 자동 스크롤하지 않는다. 누르고 있던 위치와 상단 뒤로가기 줄을 그대로 유지한다.
     }
   };
 
@@ -888,7 +888,8 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
     state.entrySortMode = false;
     state.groupSortMode = false;
     await ctRenderPanel();
-    try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
+    // 캐릭터 타임라인을 새로 열 때는 페이지 맨 위(상단 뒤로가기 줄 + 제목)부터 보여 준다.
+    try { window.scrollTo?.(0, 0); } catch (_) { }
   };
 
   function ctScrollEvent(eventId) {
@@ -921,7 +922,8 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
     state.entrySortMode = false;
     state.groupSortMode = false;
     await ctRenderPanel();
-    try { document.getElementById('projectTimeline')?.scrollIntoView({ block: 'start' }); } catch (_) { }
+    // 관련 사건에서 이동할 때도 상단 뒤로가기 줄이 보이도록 페이지 맨 위로 맞추고, 강조 항목 중앙 스크롤은 그대로 이어진다.
+    try { window.scrollTo?.(0, 0); } catch (_) { }
   };
 
   window.ctGoToEvent = async function (eventId) {
