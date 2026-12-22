@@ -355,17 +355,19 @@
   .ctPersonRowDetail,.ctLinkedRow{grid-template-columns:minmax(0,1fr) auto}
   .ctPersonRowDetail button,.ctLinkedRow button{justify-self:end}
 }
-/* ===== 개별 타임라인 선택모드 (전체 타임라인 선택모드와 같은 표시) ===== */
+/* ===== 개별 타임라인 선택모드 (전체 타임라인과 같은 표시, v2.4.1 선택 시 내용 고정 + 작은 체크) ===== */
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelectable{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected{padding-left:54px!important;outline:2px solid var(--theme)!important;outline-offset:-2px!important;transition:padding-left .12s ease}
-/* 개별 타임라인 카드는 선택 시 카드 전체(padding-left:54px)가 이미 밀리므로,
-   전역 .bulkSelectable 규칙이 제목 줄(.timelineTitleLine)에만 margin-left:40px를 더하지 않게 해 제목·시기·본문을 같은 왼쪽 기준선에 맞춘다. */
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected{outline:2px solid var(--theme)!important;outline-offset:-2px!important}
+/* 선택해도 카드 내용(제목·시기·본문)의 여백과 정렬은 조금도 바꾸지 않는다. */
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .timelineTitleLine,
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > b:first-of-type,
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .itemTop .itemTitleLine,
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .itemTop .itemMeta,
-body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .meta:first-of-type{margin-left:0!important}
-body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!important;display:grid!important;visibility:visible!important;opacity:1!important;left:12px!important;top:12px!important;width:28px!important;height:28px!important;border-radius:50%!important;place-items:center!important;background:var(--theme)!important;color:var(--themeInk)!important;font-weight:700!important;font-size:15px!important;line-height:1!important;z-index:20!important;box-shadow:0 3px 10px rgba(0,0,0,.2)!important}
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .meta:first-of-type,
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .chips,
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .snippet{margin-left:0!important;padding-left:0!important}
+/* ✓ 체크는 카드 내용을 밀지 않도록 왼쪽 위 모서리에 작게 겹쳐 둔다(별 아이콘과 겹치지 않음). */
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!important;display:grid!important;visibility:visible!important;opacity:1!important;position:absolute!important;left:-9px!important;top:-9px!important;width:22px!important;height:22px!important;border-radius:50%!important;place-items:center!important;background:var(--theme)!important;color:var(--themeInk)!important;border:2px solid var(--card)!important;font-weight:800!important;font-size:12px!important;line-height:1!important;z-index:20!important;box-shadow:0 2px 7px rgba(0,0,0,.24)!important}
 #ctEntryList .ctEntryItem.ctHighlight.bulkSelected{box-shadow:none!important}
     `;
     (document.body || document.head).appendChild(st);
