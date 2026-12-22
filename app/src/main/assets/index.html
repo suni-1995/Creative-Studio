@@ -13546,8 +13546,10 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
   function chatRender(){
     const host=snsHost();if(!host||!(isSseol()||currentProjectType()===SNS))return;
     const rooms=chatRooms(),r=chatRoomOpen?chatRoom():null;if(r){if(chatDraftProjectId!==currentProjectId||chatRoomId!==r.id){chatDraftProjectId=currentProjectId;chatRoomId=r.id;chatDraft=loadChatDraft(r.id)}else if(!document.getElementById('chatNovelText'))chatDraft=loadChatDraft(r.id);}
-    host.innerHTML='<div class="snsProjectShell chatNovelShell"><div class="chatModeSwitch"><button type="button" onclick="switchSnsChatMode(false)">썰 기록</button><button type="button" class="primary">채팅소설 만들기</button></div>'+
+    /* v2.4.2: 제목·설명 아래에 [썰 기록] [채팅소설 만들기] 버튼이 오도록 순서 변경 */
+    host.innerHTML='<div class="snsProjectShell chatNovelShell">'+
       '<div class="snsTopArea"><div class="chatCaptureHeading"><h2 style="margin:0">채팅소설</h2><button type="button" onclick="captureSnsChatNovel()">📷 캡쳐하기</button></div><div class="meta">현재 프로젝트의 등장인물로 채팅소설을 작성합니다.</div></div>'+
+      '<div class="chatModeSwitch"><button type="button" onclick="switchSnsChatMode(false)">썰 기록</button><button type="button" class="primary">채팅소설 만들기</button></div>'+
       '<div class="snsThreadBar"><select id="chatRoomSelect" onchange="switchSnsChatRoom(this.value)">'+(rooms.length?rooms.map(x=>'<option value="'+chatEsc(x.id)+'" '+(x.id===r?.id?'selected':'')+'>'+chatEsc(x.name)+'</option>').join(''):'<option value="">채팅방 없음</option>')+'</select><button type="button" onclick="openNewSnsChatRoom()">＋ 새 채팅방</button></div>'+
       (r?'<div class="chatTimeline">'+chatMessagesHtml(r)+'</div>'+
       '<div class="snsComposer chatComposer"><div class="chatSideButtons"><button type="button" onclick="chooseSnsChatSide(\'left\')">'+chatEsc(chatCharacters(r).find(c=>c.id===r.leftId)?.name||'왼쪽 캐릭터')+'</button><button type="button" onclick="openSnsChatQuotePicker()">인용</button><button type="button" onclick="chooseSnsChatSide(\'narration\')">설명문</button><button type="button" onclick="chooseSnsChatSide(\'right\')">'+chatEsc(chatCharacters(r).find(c=>c.id===r.rightId)?.name||'오른쪽 캐릭터')+'</button></div>'+
@@ -13562,7 +13564,8 @@ body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:rel
     _originalSnsChatRender.apply(this,arguments);
     if(!(isSseol()||currentProjectType()===SNS)||!snsEditorActive())return;
     const shell=snsHost()?.querySelector('.snsProjectShell');
-    if(shell&&!shell.querySelector('.chatModeSwitch'))shell.insertAdjacentHTML('afterbegin','<div class="chatModeSwitch"><button type="button" class="primary">썰 기록</button><button type="button" onclick="switchSnsChatMode(true)">채팅소설 만들기</button></div>');
+    /* v2.4.2: 제목·설명(snsTopArea) 아래, 타래 선택 줄 위에 [썰 기록] [채팅소설 만들기] 버튼 배치 */
+    if(shell&&!shell.querySelector('.chatModeSwitch')){const sw='<div class="chatModeSwitch"><button type="button" class="primary">썰 기록</button><button type="button" onclick="switchSnsChatMode(true)">채팅소설 만들기</button></div>';const top=shell.querySelector('.snsTopArea');if(top)top.insertAdjacentHTML('afterend',sw);else shell.insertAdjacentHTML('afterbegin',sw);}
   };
   window.switchSnsChatMode=function(on){if(on&&!isSseol()&&currentProjectType()!==SNS)return;if(on===chatMode)return;if(on)captureSnsDraft();if(chatMode)saveChatDraft();if(on){if(!Array.isArray(db.snsChatRooms))db.snsChatRooms=[];if(!Array.isArray(db.snsChatMessages))db.snsChatMessages=[];}chatMode=!!on;chatRoomOpen=false;if(chatMode)chatDraftProjectId=currentProjectId;chatQuote=null;chatDraft=chatMode?loadChatDraft(chatRoom()?.id):'';setSnsKeyboardState(false);if(chatMode)chatRender();else window.renderSnsProject()};
   window.switchSnsChatRoom=function(id){if(!chatRooms().some(r=>r.id===id))return;saveChatDraft();chatRoomOpen=true;chatRoomId=id;chatDraftProjectId=currentProjectId;chatSide='left';chatDraft=loadChatDraft(id);chatQuote=null;chatRender()};
@@ -20511,5 +20514,65 @@ body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharac
     branchPaneHtml, branchCardHtml, branchStatSectionHtml, branchSkillSectionHtml, branchProfilePdfHtml, branchPdfSkillBlockHtml, branchProfileTxt,
     buildCharacterProfileView, captureContext
   };
+})();
+</script>
+
+<!-- ===== v2.4.2: 캐릭터 상세 그룹·태그를 초상화 옆 왼쪽 칸 아래로 이동 (한 줄 가로 스크롤) ===== -->
+<style id="characterIdentityChipsStyle20261222">
+/* v2.4.2: 이름·나이 칸 아래에 그룹·태그를 합쳐 한 줄로 두고, 길면 줄바꿈 대신 옆으로 슬라이드 */
+.stack.charProfileStack>.detailHead.characterDetailHead{min-width:0}
+.stack.charProfileStack>.detailHead.characterDetailHead>.characterHeadMain{flex:1 1 auto;min-width:0}
+.stack.charProfileStack>.detailHead.characterDetailHead>.detailPortrait{flex:0 0 auto}
+.charProfileIdentityRow{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0;max-width:100%;margin-top:8px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:thin;overscroll-behavior-x:contain}
+.charProfileIdentityRow .pill,.charProfileIdentityRow .tag{flex:0 0 auto;margin:0;white-space:nowrap}
+.charProfileIdentityRow::-webkit-scrollbar{height:4px}
+.charProfileIdentityRow::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 36%,transparent);border-radius:999px}
+</style>
+<script id="characterIdentityChipsScript20261222">
+(function(){
+  'use strict';
+  if(window.csCharacterIdentityLayout) return;
+
+  /* 그룹·태그 칩 줄(상세 스택의 직접 자식 .chips)을 초상화 왼쪽 글 칸 안 이름·나이 아래로 합친다. */
+  function buildCharacterIdentityLayout(charId){
+    const card=document.getElementById('modalCard'); if(!card) return;
+    const tabs=card.querySelector('[data-character-profile-tabs]');
+    if(!tabs||String(tabs.dataset.characterId)!==String(charId)) return;
+    const stack=tabs.closest('.stack'); if(!stack) return;
+    const head=[...stack.children].find(el=>el.classList&&el.classList.contains('detailHead')); if(!head) return;
+    const main=[...head.children].find(el=>el.tagName==='DIV'&&el.querySelector('.detailTitle')); if(!main) return;
+    head.classList.add('characterDetailHead');
+    main.classList.add('characterHeadMain');
+    const rows=[];
+    for(const el of [...stack.children]){
+      if(el===tabs) break;
+      if(el.classList&&el.classList.contains('chips')) rows.push(el);
+    }
+    let row=main.querySelector('.charProfileIdentityRow');
+    if(rows.length){
+      if(!row){
+        row=document.createElement('div');
+        row.className='charProfileIdentityRow';
+        row.dataset.characterIdentityChips='1';
+        row.setAttribute('aria-label','그룹과 태그');
+        main.appendChild(row);
+      }
+      for(const chips of rows){
+        for(const child of [...chips.children]) row.appendChild(child);
+        chips.remove();
+      }
+    }else if(row&&!row.children.length){
+      row.remove();
+    }
+  }
+
+  const prevViewDocIdentity=window.viewDoc;
+  window.viewDoc=async function(kind,id){
+    const result=await prevViewDocIdentity.apply(this,arguments);
+    try{ if(kind==='characters') buildCharacterIdentityLayout(id); }catch(_){ }
+    return result;
+  };
+
+  window.csCharacterIdentityLayout={buildCharacterIdentityLayout};
 })();
 </script>
