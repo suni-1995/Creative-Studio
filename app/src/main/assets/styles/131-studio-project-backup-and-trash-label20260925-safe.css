@@ -1,0 +1,6 @@
+
+body.studioProjectBackupOnly #backupTrash .backupTrashNav,
+body.studioProjectBackupOnly #backupTrash #export > :not(.backupMainCard){display:none!important}
+body.studioProjectBackupOnly #backupTrash #export > .backupMainCard{display:grid!important;margin-top:0!important}
+#studioBottomNav[data-project-context="yes"] [data-studio-nav="trash"]{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;text-align:center!important;line-height:1.05!important}
+#studioBottomNav [data-studio-nav="trash"] .studioNavDualLabel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:9px;line-height:1.05;white-space:nowrap}

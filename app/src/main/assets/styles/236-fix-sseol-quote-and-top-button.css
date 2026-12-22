@@ -1,0 +1,9 @@
+
+/* Keep the global scroll-to-top control away from the SNS/썰 composer. */
+body:has(#projectSseol:not(.hidden) .snsProjectShell) #scrollTopBtn,
+body:has(#projectRecent:not(.hidden) .snsProjectShell) #scrollTopBtn{
+ top:calc(env(safe-area-inset-top, 0px) + 76px)!important;
+ right:14px!important;
+ left:auto!important;
+ bottom:auto!important;
+}

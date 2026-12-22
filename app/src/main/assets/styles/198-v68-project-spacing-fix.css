@@ -1,0 +1,33 @@
+
+/* One-column card: three equal memo buttons in one row, no inherited spans. */
+#projectList.fix27ProjectViewList>.memoProjectCard>.projectActions{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;grid-auto-rows:32px!important;
+ align-items:stretch!important;gap:6px!important;
+}
+#projectList.fix27ProjectViewList>.memoProjectCard>.projectActions>.memoCountInline{display:none!important}
+#projectList.fix27ProjectViewList>.memoProjectCard>.projectActions>button{
+ display:flex!important;grid-column:auto!important;grid-row:auto!important;
+ width:100%!important;min-width:0!important;max-width:none!important;
+ height:32px!important;min-height:32px!important;margin:0!important;padding:2px!important;
+ align-items:center!important;justify-content:center!important;
+}
+/* Two-column view: content-sized rows; do not stretch the favorites row
+   to the height of the whole project container. */
+#projectList.fix27ProjectViewCards{
+ grid-auto-rows:auto!important;align-content:start!important;align-items:start!important;
+}
+#projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard):not(.folderNativeCard){
+ height:230px!important;min-height:230px!important;max-height:230px!important;
+ align-self:start!important;overflow:hidden!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard>.projectActions{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-auto-rows:32px!important;gap:6px!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard>.projectActions>.memoCountInline{display:none!important}
+#projectList.fix27ProjectViewCards>.memoProjectCard>.projectActions>button{
+ grid-column:auto!important;grid-row:auto!important;min-width:0!important;
+ width:100%!important;min-height:32px!important;height:32px!important;
+ margin:0!important;padding:2px!important;
+}

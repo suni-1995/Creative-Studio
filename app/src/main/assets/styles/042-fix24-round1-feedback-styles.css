@@ -1,0 +1,18 @@
+
+/* 타임라인 상단 버튼: 직접 정렬 + 새 항목을 오른쪽에 붙여 배치 */
+#projectTimeline > .toolbar:first-child .timelineToolbarActions{margin-left:auto;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:nowrap}
+#projectTimeline > .toolbar:first-child .timelineToolbarActions button{white-space:nowrap}
+/* 정렬 모드에서는 즐겨찾기 별을 숨김 */
+#timelineList.timelineSortMode .favBtn,#timelineList.timelineSortMode .itemCorner,#timelineList.timelineSortMode .timelineItem>.right{display:none!important}
+/* 기본 화면 왼쪽 아래 위로가기 버튼은 글을 덜 가리도록 반투명 */
+#scrollTopBtn.show:not(.modalMode){opacity:.5!important}
+/* 상세창 공통 버튼을 3열 2행으로 정돈 */
+#modalCard .detailFooter.fix24SixActions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+#modalCard .detailFooter.fix24SixActions button{width:100%;min-width:0;white-space:nowrap}
+/* 백업 진행바를 눈에 확실히 보이게 */
+#zipBackupProgress:not(.hidden){display:block!important;height:30px!important;border-radius:10px!important;border:1px solid color-mix(in srgb,var(--theme) 52%,var(--line))!important;background:color-mix(in srgb,var(--theme) 12%,var(--card))!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08)!important}
+#zipBackupProgressFill{height:100%!important;background:var(--theme)!important;border-radius:9px!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)!important;transition:width .22s ease!important}
+#zipBackupProgressFill:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.12) 40%,rgba(255,255,255,.38) 50%,rgba(255,255,255,.12) 60%,transparent 100%)}
+#zipBackupProgressText{font-size:12px!important;font-weight:850!important;color:var(--ink)!important;text-shadow:0 1px 2px var(--card)!important;z-index:2}
+:root[data-mode="dark"] #zipBackupProgressText{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.9)!important}
+@media(max-width:560px){#projectTimeline > .toolbar:first-child{align-items:flex-end}#projectTimeline > .toolbar:first-child .timelineToolbarActions{gap:7px}.fix24SixActions button{font-size:12px!important;padding-left:5px!important;padding-right:5px!important}}

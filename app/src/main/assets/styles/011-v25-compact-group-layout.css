@@ -1,0 +1,16 @@
+
+/* 그룹형 작업 화면: 기능·이벤트는 유지하고 간격과 카드의 시각적 위계만 조정 */
+#projectCharacters .groupManageBar, #projectSettings .groupManageBar { margin:0 0 12px; }
+#projectCharacters .toolbar, #projectSettings .toolbar, #projectStories .toolbar { margin-bottom:12px; }
+#charactersList, #settingsList, #storiesList { display:flex; flex-direction:column; gap:12px; }
+#charactersList > .groupPanel, #settingsList > .groupPanel, #storiesList > .groupPanel { margin:0; border-radius:16px; box-shadow:none; }
+#charactersList .groupPanelHead, #settingsList .groupPanelHead { padding:14px 16px 12px; }
+#charactersList .groupPanelTitleRow, #settingsList .groupPanelTitleRow { align-items:center; gap:12px; }
+#charactersList .groupPanelTitle, #settingsList .groupPanelTitle { flex:1; font-size:15px; line-height:1.4; font-weight:700; }
+#charactersList .groupPanelCount, #settingsList .groupPanelCount { padding:0; font-size:12px; }
+#charactersList .groupPanelToggle, #settingsList .groupPanelToggle, #storiesList .groupPanelToggle { padding:10px 14px; min-height:40px; font-size:12px; }
+#charactersList .groupPanelBody, #settingsList .groupPanelBody, #storiesList .groupPanelBody { padding:12px; }
+@media(max-width:420px){
+ #charactersList, #settingsList, #storiesList { gap:10px; }
+ #charactersList .groupPanelHead, #settingsList .groupPanelHead { padding:12px 14px 10px; }
+}

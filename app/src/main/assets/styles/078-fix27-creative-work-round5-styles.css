@@ -1,0 +1,8 @@
+
+/* 창작물 읽기 화면은 썰/장문·연재본 읽기 모드와 같은 틀을 사용합니다. */
+.fix27CwReaderLinks{max-width:720px;margin:24px auto 0;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.fix27CwReaderLinks .creativeWorkPreviewLinks{margin-top:8px}
+.fix27CwReaderNote{white-space:pre-wrap}
+.fix27CwReaderImageStack{display:grid;gap:14px}
+.fix27CwReaderImageStack img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.fix27CwReaderFooter{grid-template-columns:repeat(3,minmax(0,1fr))!important}

@@ -1,0 +1,31 @@
+
+.characterSkillSection{padding-top:13px}
+.characterSkillHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.characterSkillHead .detailLabel{margin-bottom:0}
+.characterSkillActions{display:flex;gap:6px;flex-wrap:wrap}
+.characterSkillActions button{min-height:36px;padding:5px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-size:12px;font-weight:750}
+.characterSkillActions button:active{background:var(--soft);color:var(--ink)}
+.characterSkillGroup{display:grid;gap:5px;margin-top:8px}
+.characterSkillGroupTitle{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.characterSkillRow{display:flex;align-items:center;gap:7px;width:100%;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left}
+.characterSkillRow:active{background:var(--soft)}
+.characterSkillBadge{flex:0 0 auto;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--theme) 16%,var(--card));border:1px solid color-mix(in srgb,var(--theme) 45%,var(--line));color:var(--ink);font-size:10px;font-weight:800;white-space:nowrap;line-height:1.5}
+.characterSkillName{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.characterSkillMeta{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.characterSkillEmpty{font-size:11px;color:var(--muted);font-weight:600;padding:1px 2px}
+.skillDocFields{gap:7px}
+.skillDocFields.hidden,.skillEditorRow .hidden,.skillDocFields .hidden{display:none!important}
+.skillDetailMetaGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.skillDetailMetaGrid>div{display:grid;gap:3px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-width:0}
+.skillDetailMetaGrid span{font-size:10.5px;font-weight:750;color:var(--muted)}
+.skillDetailMetaGrid b{font-size:13px;font-weight:850;overflow-wrap:anywhere}
+.skillDetailDescSection{margin-top:2px}
+.commonSkillPickList{display:grid;gap:6px;max-height:46vh;overflow:auto}
+.commonSkillPickRow{display:flex;align-items:center;gap:7px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0}
+.commonSkillPickRow.hidden{display:none!important}
+.commonSkillPickRow input[type=checkbox]{width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;padding:0}
+.commonSkillPickRow b{flex:1 1 auto;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.commonSkillPickRow .characterSkillMeta{flex:0 0 auto}
+.skillEditorRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:7px}
+.skillEditorRow>select,.skillEditorRow>input{min-width:0;margin:0;width:100%}
+@media(max-width:390px){.skillEditorRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.skillEditorRow>select{grid-column:1/-1}.skillDetailMetaGrid{grid-template-columns:1fr}}

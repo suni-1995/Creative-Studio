@@ -1,0 +1,19 @@
+
+:root{--studio-bottom-nav-clearance:88px}
+#bulkSelectBar.show{
+  bottom:calc(var(--studio-bottom-nav-clearance,88px) + 8px)!important;
+  z-index:260!important;
+  max-height:min(260px,38dvh)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+}
+#musicSelectionDock:not(:empty){
+  bottom:calc(var(--studio-bottom-nav-clearance,88px) + 8px)!important;
+  z-index:260!important;
+}
+body.bulkSelecting .wrap,
+body.bulkSelecting #projectView,
+body.bulkSelecting #projectHome,
+body.bulkSelecting .subsec:not(.hidden){
+  padding-bottom:calc(var(--studio-bottom-nav-clearance,88px) + 190px)!important;
+}

@@ -1,0 +1,38 @@
+
+/* Header: no redundant device-music heading; count sits beside refresh. */
+#music .musicHeaderBar{align-items:center!important;margin-bottom:20px!important}
+#music .musicHeaderText{min-width:0;flex:1 1 auto}
+#music .uiux1v17RefreshWrap{display:flex!important;align-items:center!important;gap:9px!important;flex:0 0 auto}
+#music .uiux1v17MusicCount{white-space:nowrap!important;font-size:12px!important;color:var(--muted)!important}
+#music .musicListHead{display:none!important}
+#music .musicListTools{margin-top:0!important}
+
+/* Floating controller: old full feature set, compressed spacing only. */
+#musicPlayerCard.musicPlayerCard{
+  position:fixed!important;left:20px!important;right:20px!important;bottom:calc(var(--studio-bottom-nav-clearance,88px) + 12px)!important;
+  width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;transform:none!important;z-index:235!important;
+  box-sizing:border-box!important;padding:11px 14px 12px!important;border-radius:20px!important;
+  display:grid!important;grid-template-columns:1fr!important;align-items:stretch!important;gap:5px!important;
+  overflow:hidden!important;box-shadow:0 10px 34px rgba(0,0,0,.30)!important;
+}
+#musicPlayerCard .musicNowLabel{display:block!important;font-size:10px!important;line-height:1.2!important;color:var(--muted)!important;margin:0!important}
+#musicPlayerCard .musicNowArtist{display:none!important}
+#musicPlayerCard .musicNowTitle{display:block!important;position:relative!important;font-size:14px!important;font-weight:700!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin:0!important;min-width:0!important}
+#musicPlayerCard .musicSeek{display:block!important;width:100%!important;height:18px!important;margin:0!important;padding:0!important}
+#musicPlayerCard .musicTimes{display:flex!important;justify-content:space-between!important;font-size:10px!important;line-height:1!important;color:var(--muted)!important;margin-top:-3px!important}
+#musicPlayerCard .musicControls{display:grid!important;grid-template-columns:minmax(62px,1fr) 40px 44px 40px minmax(62px,1fr)!important;align-items:center!important;gap:6px!important;margin:1px 0 0!important}
+#musicPlayerCard .musicControls button{display:block!important;width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;padding:0 5px!important;border-radius:11px!important;font-size:11px!important;white-space:nowrap!important}
+#musicPlayerCard .musicControls button[aria-label="이전곡"],#musicPlayerCard .musicControls button[aria-label="다음곡"]{font-size:14px!important}
+#musicPlayerCard .musicMainPlay{width:44px!important;min-width:44px!important;font-size:15px!important}
+
+/* Selection panel always clears the taller controller. */
+#musicSelectionDock:not(:empty){
+  position:fixed!important;left:20px!important;right:20px!important;width:auto!important;max-width:none!important;transform:none!important;
+  bottom:calc(var(--studio-bottom-nav-clearance,88px) + 157px)!important;z-index:250!important;box-sizing:border-box!important;
+}
+#musicSelectionDock:not(:empty)>.musicSelectionPanel{width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important}
+@media(max-width:390px){
+ #musicPlayerCard.musicPlayerCard{left:14px!important;right:14px!important;padding-left:11px!important;padding-right:11px!important}
+ #musicSelectionDock:not(:empty){left:14px!important;right:14px!important}
+ #musicPlayerCard .musicControls{grid-template-columns:minmax(54px,1fr) 36px 42px 36px minmax(54px,1fr)!important;gap:5px!important}
+}

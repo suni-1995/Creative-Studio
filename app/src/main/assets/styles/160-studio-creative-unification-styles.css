@@ -1,0 +1,13 @@
+
+#studioHub .studioSnsEntrance{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:47px;padding:11px 15px;margin:0 0 14px;border-radius:13px;border:1px solid var(--line);color:var(--ink);background:linear-gradient(110deg,var(--card),color-mix(in srgb,var(--theme) 17%,var(--card)))!important;box-shadow:none}
+#studioHub .studioSnsEntrance span:first-child{font-size:20px;line-height:1}
+#studioHub .studioSnsEntrance span:last-child{margin-left:auto;color:var(--muted);font-size:19px}
+.studioThreadKinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.studioThreadKinds button{min-width:0;padding:10px 4px;font-size:13px}
+.studioThreadKinds button.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme)}
+.studioSnsLinks{display:grid;gap:7px;margin:0 0 12px}
+.studioSnsLinks .toolbar{margin:0 0 4px;align-items:center}
+.studioSnsLinkedRow{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-width:0}
+body.snsKeyboardActive #projectSns .snsComposer{position:sticky;bottom:6px}
+body.snsKeyboardActive #projectSns .snsProjectShell{padding-bottom:24px}
+body:has(#projectSns:not(.hidden) .snsProjectShell) #scrollTopBtn{top:calc(env(safe-area-inset-top, 0px) + 76px)!important;right:14px!important;left:auto!important;bottom:auto!important}

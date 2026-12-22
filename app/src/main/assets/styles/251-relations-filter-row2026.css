@@ -1,0 +1,4 @@
+
+#projectRelations .relationsFilterRow2026{display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,.85fr) minmax(0,1.65fr);gap:7px;align-items:stretch;margin:10px 0;width:100%}
+#projectRelations .relationsFilterRow2026>select,#projectRelations .relationsFilterRow2026>input,#projectRelations .relationsFilterRow2026>.appSelectButton{min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important}
+#projectRelations .relationsFilterRow2026>.appSelectButton{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:10px 7px!important}

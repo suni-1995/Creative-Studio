@@ -1,0 +1,14 @@
+
+/* 이미지가 있는 카드는 선택 체크 때문에 제목을 추가로 밀지 않습니다. */
+body.bulkSelecting .bulkSelectable.bulkSelected.bulkHasMedia > b:first-of-type,
+body.bulkSelecting .bulkSelectable.bulkSelected.bulkHasMedia > .timelineTitleLine,
+body.bulkSelecting .bulkSelectable.bulkSelected.bulkHasMedia > .itemTop .itemTitleLine,
+body.bulkSelecting .bulkSelectable.bulkSelected.bulkHasMedia > .itemTop .itemMeta,
+body.bulkSelecting .bulkSelectable.bulkSelected.bulkHasMedia > .diaryDate,
+body.bulkSelecting .bulkSelectable.bulkSelected.bulkHasMedia .videoTitle,
+body.bulkSelecting .bulkSelectable.bulkSelected.bulkHasMedia .memoQuickScratchText,
+body.bulkSelecting .diaryCard.bulkSelected.bulkHasMedia > .diaryTitle,
+body.bulkSelecting .pictureDiaryCard.bulkSelected.bulkHasMedia > div > .pictureDiaryDate,
+body.bulkSelecting .pictureDiaryCard.bulkSelected.bulkHasMedia > div > .pictureDiaryTitle{
+  margin-left:0!important;
+}

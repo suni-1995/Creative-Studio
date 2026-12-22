@@ -1,0 +1,7 @@
+
+#studioMore .studioSettingsCompact .studioFontToggle{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:11px 4px;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left}
+#studioMore .studioFontCollapsed{display:none!important}#studioMore .studioFontOpen{display:block!important}
+#studioMore .studioMoreGroup{margin-bottom:10px}#studioMore .studioMoreGroup h3{margin-bottom:7px}#studioMore .studioMoreVersion{margin:6px 0 0}
+#studioBreakroom .gomokuWrap{overflow:auto!important;-webkit-overflow-scrolling:touch;max-width:100%;padding-bottom:4px}
+#studioBreakroom .gomoku{width:560px!important;max-width:none!important;height:560px!important;aspect-ratio:1/1}
+#studioBreakroom .gConfirmRow{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px}#studioBreakroom .gConfirmRow button{min-width:150px}

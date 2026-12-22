@@ -1,0 +1,22 @@
+
+#bulkSelectBar.memoBulkMode{display:grid!important;grid-template-columns:1fr!important;gap:9px!important}
+#bulkSelectBar.memoBulkMode>.right{width:100%!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+#bulkSelectBar.memoBulkMode>.right button{width:100%!important;min-width:0!important}
+body.bulkSelecting .bulkSelectable.bulkSelected:after{left:12px!important;top:12px!important}
+body.bulkSelecting .bulkSelectable.bulkSelected> b:first-of-type,
+body.bulkSelecting .bulkSelectable.bulkSelected> .timelineTitleLine,
+body.bulkSelecting .bulkSelectable.bulkSelected> .itemTop .itemTitleLine,
+body.bulkSelecting .bulkSelectable.bulkSelected> .diaryDate,
+body.bulkSelecting .bulkSelectable.bulkSelected .videoTitle,
+body.bulkSelecting .bulkSelectable.bulkSelected .memoQuickScratchText{margin-left:40px!important}
+body.bulkSelecting .diaryTimelineItem.bulkSelected:not(.hasImage)> .itemBody{margin-left:40px!important;transition:margin-left .12s ease}
+body.bulkSelecting .bulkSelectable.bulkSelected> .itemTop .itemMeta{margin-left:40px!important}
+body.bulkSelecting .diaryCard.bulkSelected>.diaryTitle{margin-left:40px!important}
+body.bulkSelecting .pictureDiaryCard.bulkSelected>div>.pictureDiaryDate,
+body.bulkSelecting .pictureDiaryCard.bulkSelected>div>.pictureDiaryTitle{margin-left:40px!important}
+body.bulkSelecting .characterCardTop .characterSummary .itemTitleLine,
+body.bulkSelecting .characterCardTop .characterSummary .itemMeta{transition:margin-left .12s ease}
+body.bulkSelecting .bulkSelected .characterCardTop.characterCardNoImage .characterSummary .itemTitleLine,
+body.bulkSelecting .bulkSelected .characterCardTop.characterCardNoImage .characterSummary .itemMeta{margin-left:40px!important}
+.quickMemoActions button.bulkSelectable,.quickMemoActions button.bulkSelected{outline:none!important}
+.quickMemoActions button.bulkSelected:after{display:none!important;content:none!important}

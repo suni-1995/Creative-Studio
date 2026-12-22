@@ -1,0 +1,16 @@
+
+body.studioProjectMusicContext{
+  background:
+    radial-gradient(ellipse at 42% 14%,color-mix(in srgb,var(--studio-project-music-color,#7b61a8) 24%,transparent) 0%,transparent 54%),
+    var(--bg)!important;
+  background-attachment:fixed!important;
+}
+body.studioProjectMusicContext .wrap,
+body.studioProjectMusicContext #music,
+body.studioProjectMusicContext #music .musicPage{background:transparent!important;border-radius:0!important;box-shadow:none!important}
+/* Keep actual player/list cards intact; only remove the large page-shaped colour block. */
+#modalCard.fix26P2ReaderCard{width:100%!important;max-width:none!important;border-radius:0!important;border-left:0!important;border-right:0!important}
+#modalCard.fix26P2ReaderCard .fix26P2Reader{width:100%!important;max-width:none!important;margin:0!important;padding-left:0!important;padding-right:0!important}
+#modalCard.fix26P2ReaderCard .fix26P2Paper{width:100%!important;max-width:none!important;margin:28px 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+#modalCard.fix26P2ReaderCard .fix26P2Article{width:100%!important;max-width:none!important;margin:0!important;padding:8px 12px 28px!important;border:0!important;background:transparent!important}
+@media(max-width:680px){#modalCard.fix26P2ReaderCard .fix26P2Article{padding:8px 10px 28px!important}}

@@ -1,0 +1,14 @@
+
+.timelineSortNotice{padding:10px 12px;margin:0 0 10px;border:1px solid color-mix(in srgb,var(--theme) 24%,var(--line));border-radius:13px;background:color-mix(in srgb,var(--theme) 7%,var(--card));font-size:12px;color:var(--muted)}
+.timelineOrderControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:7px 8px;border-radius:11px;background:color-mix(in srgb,var(--theme) 7%,var(--soft));border:1px solid color-mix(in srgb,var(--theme) 14%,var(--line))}
+.timelineOrderControls .orderButtons,.timelineSubSortButtons{display:flex;gap:6px;align-items:center}
+.timelineOrderControls button,.timelineSubSortButtons button{min-width:42px;padding:6px 10px;font-size:13px}
+.timelineOrderControls button:disabled,.timelineSubSortButtons button:disabled{opacity:.32;cursor:default;transform:none}
+.timelineSortMode .timelineSubWrap.listMode{display:none!important}
+.timelineSubSortBox{margin-top:10px;padding:10px;border-left:3px solid color-mix(in srgb,var(--theme) 45%,var(--line));border-radius:0 12px 12px 0;background:color-mix(in srgb,var(--card) 94%,var(--soft));display:grid;gap:7px}
+.timelineSubSortHead{font-size:12px;font-weight:760;color:var(--muted)}
+.timelineSubSortRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.timelineSubSortRowTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:700}
+.timelineInsertBox{display:grid;gap:6px;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--card) 95%,var(--soft))}
+.timelineInsertBox label{font-weight:700}
+@media(max-width:560px){.timelineOrderControls{align-items:flex-start}.timelineSubSortRow{grid-template-columns:1fr}.timelineSubSortButtons{justify-content:flex-end}}

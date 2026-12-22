@@ -1,0 +1,9 @@
+
+/* v40: do not override html/body/.wrap/tabsec scrolling at all.
+   Horizontal containment stays scoped to the breakroom only. */
+#studioBreakroom{max-width:100%;overflow-x:hidden}
+/* Keep the verified 2048 spawn/merge fix without touching tile coordinate transform. */
+#studioBreakroom .gTile.spawn{animation:uiux1v40TileSpawn .12s ease-out!important}
+#studioBreakroom .gTile.merge{animation:uiux1v40TileMerge .14s ease-out!important}
+@keyframes uiux1v40TileSpawn{from{opacity:.18}to{opacity:1}}
+@keyframes uiux1v40TileMerge{0%{filter:brightness(1)}50%{filter:brightness(1.16)}100%{filter:brightness(1)}}

@@ -1,0 +1,24 @@
+
+/* 창작물 편집/미리보기/읽기 버튼을 버튼 수에 따라 행이 깨지지 않게 고정 배치 */
+.fix27CwActionGrid{display:grid!important;width:100%;gap:9px;margin:10px 0 2px}
+.fix27CwActionGrid>button{width:100%!important;min-width:0!important;margin:0!important;white-space:nowrap}
+/* 2~4개: 한 행 */
+.fix27CwActionGrid.cwCount2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fix27CwActionGrid.cwCount3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fix27CwActionGrid.cwCount4{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* 5개: 1행 3개 + 2행 2개 */
+.fix27CwActionGrid.cwCount5{grid-template-columns:repeat(6,minmax(0,1fr))}
+.fix27CwActionGrid.cwCount5>button:nth-child(-n+3){grid-column:span 2}
+.fix27CwActionGrid.cwCount5>button:nth-child(n+4){grid-column:span 3}
+/* 6개 이상: 3개씩 */
+.fix27CwActionGrid.cwCount6{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 기존 별도 내보내기 바/푸터 레이아웃이 새 그리드에 간섭하지 않게 */
+.fix27CwExportBar.fix27CwActionMerged{display:none!important}
+.fix27CwReaderFooter.fix27CwFooterMerged{display:block!important}
+.fix27CwReaderFooter.fix27CwFooterMerged>.fix27CwActionGrid{margin:0}
+/* 위로 올라가기 버튼은 항상 액션 그리드 다음 별도 행. 기존 fix24 구분을 유지 */
+#modalCard>.modalBottomScrollTop{margin-top:12px!important;border-top-width:1px}
+@media(max-width:420px){
+  .fix27CwActionGrid{gap:7px}
+  .fix27CwActionGrid>button{padding-left:7px!important;padding-right:7px!important;font-size:12px!important}
+}

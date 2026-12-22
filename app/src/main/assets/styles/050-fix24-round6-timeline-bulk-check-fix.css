@@ -1,0 +1,8 @@
+
+/* 고급/일반/단편 타임라인: 체크표시 높이와 겹치는 제목 주변 정보만 오른쪽으로 이동.
+   일기장 타임라인은 기존 배치가 정상이라 제외합니다. */
+body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > .timelineTitleLine,
+body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > b:first-of-type,
+body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > .meta:first-of-type{
+  margin-left:40px!important;
+}

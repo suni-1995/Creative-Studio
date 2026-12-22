@@ -1,0 +1,12 @@
+
+/* Reserve only the actual fixed bottom-nav height plus a small breathing gap.
+   Do not alter html/body overflow or the app's native scrolling model. */
+body.studioDetail .wrap{
+  padding-bottom:calc(var(--studio-bottom-nav-clearance,88px) + 10px + env(safe-area-inset-bottom,0px))!important;
+}
+/* Avoid stacking another 118/120px inside projectView; the outer wrap owns nav clearance. */
+body.studioDetail #projectView.studioHubLanding,
+body.studioDetail #projectView.studioWorkspaceDetail{
+  padding-bottom:10px!important;
+  box-sizing:border-box;
+}

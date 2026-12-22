@@ -1,0 +1,54 @@
+
+.backupTrashNav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.backupTrashNav button{min-height:42px}
+.backupTrashNav button.active{background:var(--theme);color:#fff;border-color:var(--theme)}
+#backupTrash.studioGlobalDataPane .backupTrashNav{display:none!important}
+.musicPage{display:flex;flex-direction:column;gap:12px}
+.musicHeaderBar{align-items:flex-start;flex-wrap:nowrap;gap:12px}
+.musicHeaderText{flex:1;min-width:0}
+.musicHeaderText .meta{margin-top:4px;word-break:keep-all}
+.musicRefreshBtn{flex:0 0 auto;align-self:flex-start;white-space:nowrap}
+.musicPermissionBox{padding:16px}
+.musicPermissionBox .right{margin-top:12px}
+.musicPlayerCard{padding:18px;overflow:hidden}
+.musicNowLabel{font-size:12px;color:var(--muted);margin-bottom:6px}
+.musicNowTitle{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musicNowArtist{margin-top:5px;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musicSeek{width:100%;margin:18px 0 4px;accent-color:var(--theme)}
+.musicTimes{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.musicControls{display:grid;grid-template-columns:minmax(0,1.2fr) 48px 58px 48px minmax(0,1.2fr);gap:8px;align-items:center;margin-top:16px}
+.musicControls button{min-width:0;padding-left:7px;padding-right:7px;white-space:nowrap}
+.musicMainPlay{font-size:21px;min-height:48px}
+.musicListHead{margin-top:2px;margin-bottom:-2px}
+.musicList{gap:8px}
+.musicTrack{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer}
+.musicTrack:active{transform:scale(.995)}
+.musicTrack.playing{border-color:var(--theme);box-shadow:inset 3px 0 0 var(--theme)}
+.musicTrackTitle{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musicTrackMeta{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musicTrackDuration{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.musicListTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.musicListTools label{font-size:13px;color:var(--muted)}.musicListTools select{flex:1 1 160px;min-width:0}.musicSelectionBar{display:none!important}.musicTrack{grid-template-columns:minmax(0,1fr) auto;gap:9px;min-width:0;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.musicSelectionMark{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;border:1.5px solid var(--line);border-radius:6px;display:none;align-items:center;justify-content:center;color:var(--theme);font-weight:800}.musicTrack.musicSelected{border-color:var(--theme);background:color-mix(in srgb,var(--theme) 6%,var(--card));padding-left:40px}.musicTrack.musicSelected .musicSelectionMark{display:flex;border-color:var(--theme)}.musicTrackInfo{min-width:0}.musicTrackTail{display:flex;align-items:center;gap:8px}.musicRowPlay{min-width:39px;min-height:39px;padding:6px;font-size:16px}.musicTrack:focus-visible{outline:2px solid var(--theme);outline-offset:2px}.musicSelectionDock:empty{display:none}
+/* Keep selection actions in the visible lower viewport, not after all device songs. */
+.musicPage.musicSelectionOpen{padding-bottom:154px}
+.musicSelectionDock:not(:empty){position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:19;width:min(680px,calc(100vw - 32px));max-height:min(154px,32dvh);overflow-y:auto;overscroll-behavior:contain;border-radius:18px;box-shadow:0 14px 45px rgba(0,0,0,.28);-webkit-overflow-scrolling:touch}
+.musicSelectionDock .musicSelectionPanel{border-radius:18px;background:var(--card)}.musicSelectionPanel{margin:0;padding:14px 14px 12px;border:1px solid color-mix(in srgb,var(--theme) 20%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--theme) 6%,var(--card));box-shadow:var(--shadow);display:grid;gap:10px}.musicSelectionPanelHead{display:flex;align-items:center;justify-content:space-between;gap:10px}.musicSelectionPanelTitle{font-size:15px;font-weight:800;letter-spacing:-.02em}.musicSelectionPanelCount{font-size:12px;color:var(--muted)}.musicSelectionDivider{height:1px;background:color-mix(in srgb,var(--theme) 12%,var(--line))}.musicSelectionActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.musicSelectionActions button{width:100%;min-width:0;font-size:11px;padding:9px 2px;white-space:nowrap}.musicSelectionPanel{padding:12px 12px 11px;gap:8px}.musicTrack.musicSelectionActive{cursor:pointer}.musicDeleteConfirmLayer{position:fixed;inset:0;z-index:120;background:rgba(18,16,22,.54);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px}.musicDeleteConfirmCard{width:min(430px,100%);display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.28)}.musicDeleteConfirmCard h3{margin:0;font-size:18px}.musicDeleteConfirmMessage{font-size:14px;line-height:1.7;color:var(--ink)}.musicDeleteConfirmMeta{font-size:12px;line-height:1.6;color:var(--muted)}.musicDeleteConfirmActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Music row playback buttons and single-line animated overflow title */
+.musicTrackInfo{min-width:0;overflow:hidden}
+.musicTrackTitle{width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.musicTrackTitle.isTraveling{text-overflow:clip}
+.musicTrackTitleInner{display:inline-block;max-width:none;white-space:nowrap;will-change:transform}
+.musicTrackTitle.isTraveling .musicTrackTitleInner{animation:musicTitleTravel var(--musicTitleDuration,8s) ease-in-out infinite alternate}
+@keyframes musicTitleTravel{0%,12%{transform:translateX(0)}85%,100%{transform:translateX(calc(-1 * var(--musicTitleTravel,0px)))}}
+.musicTrackTail{flex-shrink:0;gap:5px}
+.musicRowStop{min-width:39px;min-height:39px;padding:6px;font-size:15px}
+.musicRowStop:disabled{opacity:.42;cursor:default}
+.musicRowStop:disabled:hover{transform:none}
+@media (prefers-reduced-motion:reduce){.musicTrackTitle.isTraveling .musicTrackTitleInner{animation:none}.musicTrackTitle.isTraveling{overflow-x:auto;touch-action:pan-x}}
+@media(max-width:520px){
+  .musicHeaderBar{gap:10px}
+  .musicRefreshBtn{padding-left:11px;padding-right:11px}
+  .musicControls{grid-template-columns:1fr 42px 54px 42px 1fr;gap:6px}
+  .musicControls button{font-size:12px;padding:9px 5px}
+  .musicMainPlay{font-size:20px!important}
+}

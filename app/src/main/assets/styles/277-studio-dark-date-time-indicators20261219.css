@@ -1,0 +1,3 @@
+
+:root[data-mode="dark"] input:is([type="date"],[type="time"],[type="datetime-local"]) {color-scheme:dark!important}
+:root:not([data-mode="dark"]) input:is([type="date"],[type="time"],[type="datetime-local"]) {color-scheme:light!important}

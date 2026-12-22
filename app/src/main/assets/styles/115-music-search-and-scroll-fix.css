@@ -1,0 +1,15 @@
+
+#music .musicPage{display:flex;flex-direction:column;height:calc(100dvh - 180px);min-height:300px;overflow:hidden;gap:12px}
+#music .musicListHead{flex-shrink:0}
+#music #musicList{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#music .musicHeaderBar,#music .musicListTools,#music #musicPermissionBox{flex-shrink:0}
+#music .musicListTools{display:flex;flex-wrap:nowrap;gap:7px;align-items:center;margin-bottom:9px}
+#music .musicListTools #musicSort{flex:0 0 28%;width:28%;min-width:0;padding-left:8px;padding-right:18px}
+#music .musicSearchField{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 8px;height:43px}
+#music .musicSearchField input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);padding:4px 0;font:inherit;font-size:13px}
+#music .musicListTools>button{flex:0 0 auto;max-width:105px;padding:10px 8px;font-size:12px;white-space:nowrap}
+#music #musicList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+#music #musicSelectionDock{flex-shrink:0}
+/* Override later legacy padding rules: the player is fixed, not in the page flow. */
+#music .musicPage{padding-bottom:0!important;box-sizing:border-box!important;height:calc(100dvh - var(--studio-bottom-nav-clearance,88px) - 22px)!important;min-height:0!important}
+#music #musicList{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;padding-bottom:220px!important;-webkit-overflow-scrolling:touch}

@@ -1,0 +1,15 @@
+
+(function(){
+ let target=null,selected='#ff0000',hue=0,sat=1,light=.5;
+ const presets=['#ff0000','#ff8000','#ffff00','#00e000','#00dfe8','#004bff','#8000ff','#ff00dd'];
+ function rgb(h,s,l){let a=s*Math.min(l,1-l),f=n=>{let k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return '#'+[f(0),f(8),f(4)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ function show(){let d=document.querySelector('.v63ColorBackdrop');if(!d)return;d.querySelectorAll('.v63ColorSwatch').forEach(b=>b.classList.toggle('selected',b.dataset.color===selected));d.querySelector('.v63ColorPreview').style.background=selected;d.querySelector('.v63ColorHex').textContent=selected.toUpperCase()}
+ function open(el){target=el;selected=el.value||'#ff0000';let d=document.createElement('div');d.className='v63ColorBackdrop';d.innerHTML='<div class="v63ColorDialog" role="dialog" aria-modal="true"><h3>색상 선택</h3><div class="v63ColorGrid">'+presets.map(c=>'<button type="button" class="v63ColorSwatch" data-color="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('')+'</div><button type="button" class="v63OtherColor">다른 색 설정</button><div class="v63Custom" hidden><div class="v63ColorWheel"></div><label>채도 <input class="v63Sat" type="range" min="0" max="100" value="100"></label><label>밝기 <input class="v63Light" type="range" min="0" max="100" value="50"></label></div><div style="display:flex;align-items:center;gap:10px"><span class="v63ColorPreview" style="width:36px;height:36px;border-radius:9px;border:1px solid var(--line)"></span><span class="v63ColorHex"></span></div><div class="right"><button type="button" class="v63Cancel">취소</button><button type="button" class="primary v63Apply">설정</button></div></div>';document.body.appendChild(d);
+ d.querySelectorAll('.v63ColorSwatch').forEach(b=>b.onclick=()=>{selected=b.dataset.color;show()});
+ d.querySelector('.v63OtherColor').onclick=()=>{const custom=d.querySelector('.v63Custom');custom.hidden=!custom.hidden};
+ const wheel=d.querySelector('.v63ColorWheel');function pick(e){const r=wheel.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);hue=(Math.atan2(x,-y)*180/Math.PI+360)%360;selected=rgb(hue,sat,light);show()}
+ wheel.addEventListener('pointerdown',e=>{wheel.setPointerCapture(e.pointerId);pick(e)});wheel.addEventListener('pointermove',e=>{if(e.buttons)pick(e)});
+ d.querySelector('.v63Sat').oninput=e=>{sat=+e.target.value/100;selected=rgb(hue,sat,light);show()};d.querySelector('.v63Light').oninput=e=>{light=+e.target.value/100;selected=rgb(hue,sat,light);show()};
+ d.querySelector('.v63Cancel').onclick=()=>d.remove();d.querySelector('.v63Apply').onclick=()=>{if(target&&target.isConnected){target.value=selected;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}))}d.remove()};d.addEventListener('click',e=>{if(e.target===d)d.remove()});show()}
+ document.addEventListener('click',e=>{const el=e.target;if(el&&el.matches&&el.matches('input[type="color"]')&&!el.closest('.v63ColorBackdrop')){e.preventDefault();e.stopImmediatePropagation();open(el)}},true);
+})();

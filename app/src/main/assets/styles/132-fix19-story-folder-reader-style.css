@@ -1,0 +1,20 @@
+
+/* 폴더명/문서 수/읽기모드를 한 헤더에 정돈하고 열기는 아래에 유지 */
+.storyFolderPanel .groupPanelHead{padding:14px 16px 12px}
+.storyFolderPanel .groupPanelTitleRow{align-items:center;gap:12px}
+.storyFolderPanel .groupPanelTitle{flex:1;min-width:0;font-size:16px;line-height:1.4}
+.storyFolderPanel .storyFolderHead{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+.storyFolderPanel .storyFolderHeaderActions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-shrink:0}
+.storyFolderPanel .groupPanelCount{font-size:11px;padding:0;white-space:nowrap}
+.storyFolderPanel .fix19StoryReadButton{display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:36px;padding:8px 12px;border-radius:11px;font-size:12px;white-space:nowrap}
+.storyFolderPanel .groupPanelToggle{padding:10px 14px;font-size:13px}
+@media(max-width:420px){
+ .storyFolderPanel .groupPanelHead{padding:12px 12px 10px}
+ .storyFolderPanel .groupPanelTitleRow{gap:8px}
+ .storyFolderPanel .groupPanelTitle{font-size:14px}
+ .storyFolderPanel .storyFolderHeaderActions{gap:6px}
+ .storyFolderPanel .groupPanelCount{font-size:10px}
+ .storyFolderPanel .fix19StoryReadButton{font-size:11px;min-height:34px;padding:7px 9px}
+}
+.fix19StoryReaderNav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px auto;max-width:720px}
+.fix19StoryReaderNav button{min-height:44px}

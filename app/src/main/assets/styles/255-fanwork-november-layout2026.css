@@ -1,0 +1,13 @@
+
+
+
+/* Opaque fixed-height lower shield masks content that continues behind the sticky footer. */
+
+
+#modalCard:has(.fanworkPreviewActions2026)>.modalBottomScrollTop{box-sizing:border-box!important;border-radius:12px!important;min-height:48px!important;margin:14px 0 12px!important;width:100%!important;overflow:visible!important}
+#modalCard:has(.fanworkPreviewActions2026){padding-bottom:28px!important;scroll-padding-bottom:24px!important}
+#modalCard:has(.fanworkPreviewActions2026)>.modalBottomScrollTop{display:block!important;position:relative!important;flex:none!important;line-height:1.5!important;padding:15px 12px!important;min-height:54px!important;margin-bottom:16px!important;border-radius:12px!important;clip-path:none!important;transform:none!important}
+#modalCard .fanworkPreviewActions2026>button{width:100%!important;min-width:0!important;margin:0!important;grid-column:auto!important;padding:12px 6px!important}
+#projectTimeline.fanworkTimelineNoSource2026>.toolbar:first-child{display:flex!important;align-items:center!important}
+#projectTimeline.fanworkTimelineNoSource2026>.toolbar:first-child>div:first-child{flex:1;min-width:0}
+:root[data-mode="dark"] .projectStats .statPill{background:#080808!important;border:1px solid #fff!important;color:#fff!important}

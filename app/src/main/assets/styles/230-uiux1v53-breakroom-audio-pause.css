@@ -1,0 +1,12 @@
+
+#studioBreakroom .brHead{flex-wrap:wrap;row-gap:8px}
+#studioBreakroom .brHeadText{flex:1 1 auto}
+#studioBreakroom .brAudio{flex:1 0 100%;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+#studioBreakroom .brAudioBtn,#studioBreakroom .brPauseBtn{padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:11px;line-height:1.15;min-height:32px;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+#studioBreakroom .brAudioBtn.on{color:var(--ink);border-color:color-mix(in srgb,var(--theme) 55%,var(--line));background:color-mix(in srgb,var(--theme) 12%,var(--soft))}
+#studioBreakroom .shootBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#studioBreakroom .bd-shell>.brStats{flex-wrap:wrap!important;row-gap:6px}
+#studioBreakroom .bd-shell>.brStats .brPauseBtn{margin-left:2px;font-size:11px;padding:7px 10px}
+#studioBreakroom .lb-tools .brPauseBtn{font-size:12px;padding:8px 10px}
+#studioBreakroom .shootOverlay small{display:block;font-size:12px;font-weight:500;margin-top:8px}
+#studioBreakroom .bd-overlay small,#studioBreakroom .lb-overlay small{display:block;font-size:12px;font-weight:500}

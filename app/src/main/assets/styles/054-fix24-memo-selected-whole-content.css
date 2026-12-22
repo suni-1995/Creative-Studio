@@ -1,0 +1,13 @@
+
+/* FIX24 마지막 보정: 메모 프로젝트 일반 메모는 선택 시 제목뿐 아니라 내용/태그/링크/작성일까지 함께 이동 */
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected{
+  padding-left:54px!important;
+}
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > h4,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoPreview,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoTags,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoExternalLinkLine,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
+  margin-left:0!important;
+  max-width:100%!important;
+}

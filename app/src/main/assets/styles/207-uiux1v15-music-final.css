@@ -1,0 +1,15 @@
+
+/* Both floating music panels intentionally overlap the list-card footprint slightly. */
+#musicPlayerCard.musicPlayerCard,
+#musicSelectionDock:not(:empty){
+  left:20px!important;right:20px!important;width:auto!important;max-width:none!important;
+  transform:none!important;box-sizing:border-box!important;
+}
+#musicSelectionDock:not(:empty)>.musicSelectionPanel{width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important}
+.projectMusicDetailRow[data-uiux-music-jump]{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;min-height:82px!important;align-items:center!important;cursor:pointer!important}
+.projectMusicDetailRow[data-uiux-music-jump] .uiux1v15SongText{min-width:0!important;overflow:hidden!important}
+.projectMusicDetailRow[data-uiux-music-jump] .uiux1v15SongText b,
+.projectMusicDetailRow[data-uiux-music-jump] .uiux1v15SongText .meta{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.projectMusicDetailRow[data-uiux-music-jump] .uiux1v15SongControls{display:flex!important;align-items:center!important;gap:7px!important;flex-wrap:nowrap!important}
+.projectMusicDetailRow[data-uiux-music-jump] .uiux1v15SongControls button{width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important;padding:0!important;border-radius:13px!important;font-size:15px!important}
+#musicList .musicTrack.uiux1v15Target{outline:2px solid var(--theme)!important;outline-offset:2px!important;box-shadow:inset 3px 0 0 var(--theme)!important}

@@ -1,0 +1,15 @@
+
+/* 제목+유형 배지를 하나의 행으로 묶어 선택 체크와 안정적으로 간격 확보 */
+#creativeWorksList .fix27CwTitleLine{display:flex;align-items:center;gap:9px;min-width:0;margin-bottom:9px;transition:margin-left .12s ease}
+#creativeWorksList .fix27CwTitleLine>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0!important}
+#creativeWorksList .fix27CwTitleLine>.creativeWorkTypeBadge{flex:0 0 auto;margin:0!important;vertical-align:middle}
+#creativeWorksList .item>.meta:first-of-type{margin-top:0!important}
+body.bulkSelecting #creativeWorksList .item.bulkSelected>.fix27CwTitleLine,
+body.bulkSelecting #creativeWorksList .item.bulkSelected>.meta:first-of-type{margin-left:40px!important}
+body.bulkSelecting #creativeWorksList .item.bulkSelected>.fix27CwTitleLine>b,
+body.bulkSelecting #creativeWorksList .item.bulkSelected>.fix27CwTitleLine>.creativeWorkTypeBadge{margin-left:0!important}
+body.bulkSelecting #creativeWorksList .item.bulkSelected .creativeWorkPreviewThumbs,
+body.bulkSelecting #creativeWorksList .item.bulkSelected .snippet{margin-left:0!important}
+/* 개별 내보내기 버튼은 편집/미리보기/읽기 모두 같은 폭으로 */
+.fix27CwExportBar{display:grid!important;grid-template-columns:1fr 1fr;gap:9px;width:100%;margin:10px 0 2px}
+.fix27CwExportBar button{width:100%!important}

@@ -1,0 +1,1 @@
+.chatCaptureHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}.chatCaptureHeading button{flex-shrink:0;padding:9px 14px;border-radius:12px;font-size:13px}.chatCaptureHeading button:disabled{opacity:.6}

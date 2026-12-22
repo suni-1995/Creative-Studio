@@ -1,0 +1,44 @@
+
+#musicPlayerCard.musicPlayerCard .musicControls{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 42px 48px 42px minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-items:stretch!important;
+  width:100%!important;
+  height:42px!important;
+  gap:7px!important;
+  margin:3px 0 0!important;
+  padding:0!important;
+}
+#musicPlayerCard.musicPlayerCard #musicShuffleBtn,
+#musicPlayerCard.musicPlayerCard #musicRepeatBtn{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  width:100%!important;
+  min-width:0!important;
+  height:42px!important;
+  margin:0!important;
+}
+#musicPlayerCard.musicPlayerCard .musicControls button[aria-label="이전곡"],
+#musicPlayerCard.musicPlayerCard .musicControls button[aria-label="다음곡"]{
+  width:42px!important;
+  min-width:42px!important;
+  justify-self:center!important;
+  margin:0!important;
+}
+#musicPlayerCard.musicPlayerCard .musicMainPlay{
+  width:48px!important;
+  min-width:48px!important;
+  justify-self:center!important;
+  margin:0!important;
+}
+@media(max-width:390px){
+ #musicPlayerCard.musicPlayerCard .musicControls{
+   grid-template-columns:minmax(0,1fr) 38px 44px 38px minmax(0,1fr)!important;
+   gap:5px!important;
+ }
+ #musicPlayerCard.musicPlayerCard .musicControls button[aria-label="이전곡"],
+ #musicPlayerCard.musicPlayerCard .musicControls button[aria-label="다음곡"]{width:38px!important;min-width:38px!important}
+ #musicPlayerCard.musicPlayerCard .musicMainPlay{width:44px!important;min-width:44px!important}
+}

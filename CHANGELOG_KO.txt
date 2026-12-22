@@ -1607,3 +1607,17 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - [전체 타임라인] → [개별 타임라인] 탭을 눌러도 #projectTimeline 제목 줄로 강제 스크롤(scrollIntoView)하지 않아 누르고 있던 위치와 상단 뒤로가기 줄이 그대로 유지
   - 캐릭터 선택(ctSelectCharacter)·관련 사건에서 이동(ctJumpFromEvent)은 페이지 맨 위(window.scrollTo(0, 0))로 맞춰 상단 뒤로가기 줄을 잘라먹지 않도록 정리(관련 사건 강조 항목 중앙 스크롤은 유지)
 - versionCode 22, versionName 2.4.4로 업데이트
+
+[v2.4.5 index.html 스타일·스크립트 파일 분리]
+- app/src/main/assets/index.html 대용량 단일 파일 분리 (동작·화면 변화 없음)
+  - 인라인 <style> 153개 중 148개를 styles/*.css로, 인라인 <script> 122개 중 121개를 scripts/*.js로 분리
+  - 원본 블록의 코드·주석·공백·줄바꿈을 한 글자도 수정하지 않고 그대로 추출하고, 원본 index.html에서의 위치·로드 순서를 100% 동일하게 유지
+  - 파일명은 원본 index.html에서의 블록 등장 순서 번호(001~295) + 원본 id/역할 이름 사용 (예: scripts/012-core-app.js, styles/004-fix16-styles.css)
+  - index.html: 1,825,552 bytes / 20,579줄 → 135,916 bytes / 951줄
+  - 분리 후 <link href="styles/...">·<script src="scripts/...">를 원래 내용으로 다시 펼쳐 넣으면 분리 전(c961953) 원본과 바이트 단위 100% 동일함을 검증
+  - 인라인 유지 특수 블록 6개: 상대경로 fonts/ url()를 쓰는 <style> 2개(메인 스타일, fix15Styles), 기존 테스트가 textContent를 직접 읽는 <style> 3개(musicAutoScrollNotificationStyles20261221, characterBranchProfilesStyles20261222, characterIdentityChipsStyle20261222), 휴게실 테스트 하네스가 원문을 추출하는 studioBreakroomScript 1개
+  - MainActivity shouldInterceptRequest에 /styles/*.css(text/css)·/scripts/*.js(application/javascript) 로컬 asset 서빙 추가
+  - app/src/main/assets/SPLIT_INDEX.md에 로드 순서·기능별 파일 찾기 안내 문서 추가
+  - 분리된 scripts/*.js 121개 전부 node --check 통과
+  - 기존 테스트 통과: character-timeline 20/20, branch-profiles 15/15, pdf-export 11/11, db-storage 7/7, music-autoscroll 8/8, creative-studio-zip 17/17
+- versionCode 23, versionName 2.4.5로 업데이트

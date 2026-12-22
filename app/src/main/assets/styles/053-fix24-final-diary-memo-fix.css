@@ -1,0 +1,35 @@
+
+/* 일기장: 긴 파일명/URL/띄어쓰기 없는 문자열 때문에 화면 폭을 밀어내지 않도록 고정 */
+#projectDiaries,
+#projectDiaries .diaryList,
+#projectDiaries .diaryCard{
+  min-width:0!important;
+  max-width:100%!important;
+  width:100%!important;
+}
+#projectDiaries .diaryCard{
+  overflow:hidden!important;
+}
+#projectDiaries .diaryDate,
+#projectDiaries .diaryTitle,
+#projectDiaries .diaryBody{
+  min-width:0!important;
+  max-width:100%!important;
+  overflow-wrap:anywhere!important;
+  word-break:break-word!important;
+}
+#projectDiaries .diaryBody{
+  white-space:pre-wrap!important;
+}
+
+/* 가계부 간편메모: 선택 체크와 겹치는 제목 + 작성일만 같이 이동 */
+body.bulkSelecting #projectQuickMemos .ledgerMemoList .item.bulkSelected > b:first-of-type,
+body.bulkSelecting #projectQuickMemos .ledgerMemoList .item.bulkSelected > b:first-of-type + .meta{
+  margin-left:40px!important;
+}
+
+/* 메모 프로젝트 일반 메모: 선택 체크와 제목이 겹치지 않게 제목 줄만 이동 */
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > h4{
+  margin-left:40px!important;
+  max-width:calc(100% - 40px)!important;
+}

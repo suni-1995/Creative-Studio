@@ -1,0 +1,30 @@
+
+/* 일기장 타임라인 선택모드: 제목과 날짜만 체크 공간만큼 이동하고,
+   본문/태그/내용은 제자리에 유지합니다. */
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody{
+  margin-left:0!important;
+}
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .itemTitleLine,
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .meta:first-of-type{
+  margin-left:40px!important;
+  transition:margin-left .12s ease;
+}
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .snippet,
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .chips,
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .tag,
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .pill{
+  margin-left:0!important;
+}
+
+/* 연재본 선택모드: 선택 체크표시가 보이도록 하고,
+   제목/회차·날짜 메타만 이동하며 본문 미리보기는 유지합니다. */
+body.bulkSelecting #serialsList .item.bulkSelected > .itemTop .itemTitleLine,
+body.bulkSelecting #serialsList .item.bulkSelected > .itemTop .itemMeta{
+  margin-left:40px!important;
+  transition:margin-left .12s ease;
+}
+body.bulkSelecting #serialsList .item.bulkSelected > .itemBody,
+body.bulkSelecting #serialsList .item.bulkSelected > .itemBody .serialCardMeta,
+body.bulkSelecting #serialsList .item.bulkSelected > .itemBody .snippet{
+  margin-left:0!important;
+}

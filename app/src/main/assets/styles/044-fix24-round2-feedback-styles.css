@@ -1,0 +1,27 @@
+
+/* 메모 프로젝트는 항상 메모 -> 빠른 메모 순서 */
+#projectView.memoTabOrder .subtabs [data-subtab="quickMemos"]{order:1!important}
+#projectView.memoTabOrder .subtabs [data-subtab="recent"]{order:2!important}
+
+/* 백업 진행바: 단색만 사용 */
+#zipBackupProgress{background:var(--card)!important;background-image:none!important}
+#zipBackupProgressFill{background:var(--theme)!important;background-image:none!important;position:relative!important}
+#zipBackupProgressFill:after{display:none!important;content:none!important;background:none!important}
+#zipBackupProgress.indeterminate #zipBackupProgressFill{background:var(--theme)!important;background-image:none!important}
+
+/* 선택모드 하단 바가 마지막 항목을 가리지 않도록 충분한 공간 확보 */
+body.bulkSelecting #projectView{padding-bottom:190px!important}
+body.bulkSelecting #projectHome{padding-bottom:190px!important}
+body.bulkSelecting .subsec:not(.hidden){padding-bottom:170px!important}
+
+/* 선택 체크 표시와 제목이 겹치지 않게 선택된 카드 내용 전체를 자연스럽게 이동 */
+body.bulkSelecting .bulkSelectable.bulkSelected:after{content:'✓'!important;display:grid!important;visibility:visible!important;opacity:1!important;left:12px!important;top:12px!important;z-index:20!important}
+@media(max-width:640px){
+  body.bulkSelecting #projectView{padding-bottom:210px!important}
+  body.bulkSelecting .subsec:not(.hidden){padding-bottom:190px!important}
+}
+
+/* 일기장 타임라인 직접 정렬 */
+#timelineList.timelineSortMode .diaryTimelineItem{cursor:default}
+#timelineList.timelineSortMode .diaryTimelineItem .timelineOrderControls{grid-column:1/-1}
+#timelineList.timelineSortMode .diaryTimelineItem.hasImage .timelineOrderControls{grid-column:1/-1}

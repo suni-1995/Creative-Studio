@@ -1,0 +1,13 @@
+
+/* Match the music-row horizontal footprint while keeping the v09 vertical sizing. */
+#musicPlayerCard.musicPlayerCard{
+  width:calc(100vw - 56px)!important;
+  max-width:600px!important;
+}
+/* Character relation picker uses the same closed-by-default interaction as document links. */
+details.uiux1v10RelationBox{padding:0!important;overflow:hidden!important}
+details.uiux1v10RelationBox>summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.uiux1v10RelationBox>summary::-webkit-details-marker{display:none}
+details.uiux1v10RelationBox>summary:after{content:'⌄';color:var(--muted);font-size:13px}
+details.uiux1v10RelationBox[open]>summary:after{content:'⌃'}
+details.uiux1v10RelationBox>.uiux1v10RelationBody{padding:0 14px 16px;display:grid;gap:10px}

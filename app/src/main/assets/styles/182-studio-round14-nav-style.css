@@ -1,0 +1,8 @@
+
+#studioBottomNav[data-project-menu="yes"]{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;z-index:220}
+#studioBottomNav[data-project-menu="yes"] button{min-width:0;width:100%;padding-inline:0;font-size:10px}
+#studioBottomNav[data-project-menu="yes"] [data-studio-nav="trash"]{color:#e36570!important}
+#studioBottomNav[data-project-menu="yes"] [data-studio-nav="trash"] .studioNavIcon{color:#e36570!important}
+body.studioDetail .wrap{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))!important}
+body.studioProjectMusicContext #music{--music-accent:var(--studio-project-music-color,#7b61a8);background:linear-gradient(180deg,color-mix(in srgb,var(--music-accent) 19%,var(--bg,#1b1b20)),transparent 550px)!important}
+body.studioProjectMusicContext #music .musicPage,body.studioProjectMusicContext #music #musicPlayerCard{background:linear-gradient(135deg,color-mix(in srgb,var(--music-accent) 22%,var(--card,#242429)),var(--card,#242429))!important}

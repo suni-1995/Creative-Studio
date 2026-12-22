@@ -1,0 +1,133 @@
+
+/* 즐겨찾기 영역과 일반 프로젝트가 겹치지 않도록 구분선 자체에 충분한 공간 확보 */
+.fix27ProjectFavoriteDivider{
+  margin:30px 0 12px!important;
+  height:1px!important;
+  position:relative!important;
+  clear:both!important;
+}
+.fix27ProjectFavoriteDivider:before{
+  top:-21px!important;
+  line-height:16px!important;
+  padding:0 8px 0 0!important;
+}
+
+/* 2열 카드: 고정 높이/하단 밀어내기를 제거하고 실제 내용만큼만 차지 */
+#projectList.fix27ProjectViewCards{
+  align-items:start!important;
+  row-gap:12px!important;
+  column-gap:10px!important;
+  grid-auto-rows:auto!important;
+}
+#projectList.fix27ProjectViewCards>.projectCard{
+  min-height:0!important;
+  height:auto!important;
+  align-self:start!important;
+  padding:9px!important;
+}
+#projectList.fix27ProjectViewCards .fix27ProjectGridCover{
+  flex:0 0 108px!important;
+  height:108px!important;
+  margin-bottom:9px!important;
+  border-radius:13px!important;
+}
+#projectList.fix27ProjectViewCards .projectHead{
+  gap:5px!important;
+}
+#projectList.fix27ProjectViewCards .projectTitleWrap h3{
+  margin-bottom:3px!important;
+}
+#projectList.fix27ProjectViewCards .typeBadge{
+  padding:4px 7px!important;
+}
+#projectList.fix27ProjectViewCards .projectDesc{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto!important;
+  margin:8px 2px 0!important;
+  line-height:1.4!important;
+  -webkit-line-clamp:1!important;
+  white-space:nowrap!important;
+}
+#projectList.fix27ProjectViewCards .projectActions{
+  margin:10px 0 0!important;
+  padding-top:0!important;
+  align-self:stretch!important;
+}
+#projectList.fix27ProjectViewCards .projectActions>button{
+  height:38px!important;
+  min-height:38px!important;
+}
+
+/* 메모장: 입력 → 자동저장 상태 → 버튼 순. 2열에서는 메모 개수 배지를 숨김 */
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick{
+  display:flex!important;
+  flex-direction:column!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:9px 0 0!important;
+  padding:0!important;
+  gap:5px!important;
+  overflow:visible!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick textarea{
+  height:38px!important;
+  min-height:38px!important;
+  max-height:38px!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick .fix26GlobalDraftStatus,
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick .fix26GlobalDraftStatusInline{
+  position:static!important;
+  display:block!important;
+  align-self:flex-end!important;
+  width:max-content!important;
+  margin:0!important;
+  padding:4px 8px!important;
+  grid-column:auto!important;
+  justify-self:auto!important;
+  font-size:9px!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectActions{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  padding-top:0!important;
+  margin-top:8px!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectActions .memoCountInline{
+  display:none!important;
+}
+
+/* 가계부: 일반 프로젝트처럼 왼쪽 정렬하고 중앙 배치 규칙을 제거 */
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  flex:0 0 auto!important;
+  min-height:0!important;
+  padding:0 2px!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectTitleWrap{
+  width:100%!important;
+  text-align:left!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.typeBadge{
+  align-self:flex-start!important;
+  margin-top:6px!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectDesc{
+  width:100%!important;
+  text-align:left!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectActions{
+  margin-top:10px!important;
+}
+
+@media(max-width:430px){
+  #projectList.fix27ProjectViewCards>.projectCard{min-height:0!important;padding:8px!important}
+  #projectList.fix27ProjectViewCards .fix27ProjectGridCover{flex-basis:102px!important;height:102px!important}
+  #projectList.fix27ProjectViewCards{row-gap:10px!important;column-gap:8px!important}
+}

@@ -1,0 +1,66 @@
+
+/* ===== 인물관계 시각화 (2026-12-20) — 캐릭터 그룹 폴더 + 이름 pill 그래프 ===== */
+#projectRelations{min-width:0;max-width:100%}
+#projectRelations .prModeTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px;width:100%;min-width:0}
+#projectRelations .prModeTabs .prModeTab{min-height:44px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);font-weight:800;font-size:13.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#projectRelations .prModeTabs .prModeTab.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 4px 14px color-mix(in srgb,var(--theme) 22%,transparent)}
+#projectRelations.prPersonMode #relationsList,#projectRelations.prPersonMode #relationsMore{display:none!important}
+#projectRelations.prPersonMode .relationsFilterRow2026{grid-template-columns:minmax(0,1fr)!important}
+#projectRelations.prPersonMode .relationsFilterRow2026>select,#projectRelations.prPersonMode .relationsFilterRow2026>.appSelectButton{display:none!important}
+#personRelationVizPanel{display:none;min-width:0;max-width:100%}
+#projectRelations.prPersonMode #personRelationVizPanel{display:grid;gap:12px;min-width:0}
+.prPanel{display:grid;gap:12px;min-width:0;max-width:100%}
+.prFolderList{display:grid;gap:8px;min-width:0;max-width:100%}
+.prFolderListEmpty{display:flex;align-items:center;min-height:44px;padding:0 2px}
+.prFolder{min-width:0;max-width:100%;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.prFolder.has-active{border-color:color-mix(in srgb,var(--theme) 42%,var(--line))}
+.prFolderHead{display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:0;border-radius:0;background:var(--soft);color:var(--ink);text-align:left;font-size:13.5px;font-weight:800;letter-spacing:-.01em;box-shadow:none}
+.prFolderHead:hover{background:color-mix(in srgb,var(--theme) 8%,var(--soft));border-color:transparent}
+.prFolderHead:active{transform:none}
+.prFolder.open>.prFolderHead{background:color-mix(in srgb,var(--theme) 9%,var(--soft))}
+.prFolderChevron{flex:0 0 auto;display:inline-block;width:14px;text-align:center;font-size:11px;line-height:1;color:var(--muted);transition:transform .16s ease}
+.prFolder:not(.open) .prFolderChevron{transform:rotate(-90deg)}
+.prFolder.open>.prFolderHead .prFolderChevron{color:var(--theme)}
+.prFolderName{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.prFolderCount{flex:0 0 auto;font-size:11.5px;font-weight:750;color:var(--muted);white-space:nowrap}
+.prFolder.open>.prFolderHead .prFolderCount{color:color-mix(in srgb,var(--theme) 68%,var(--muted))}
+.prFolderBody{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 9px 10px;min-width:0;max-width:100%;max-height:268px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 40%,transparent) transparent;border-top:1px solid var(--line)}
+.prFolderBody::-webkit-scrollbar{width:6px}
+.prFolderBody::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 38%,transparent);border-radius:999px}
+.prFolderBody::-webkit-scrollbar-track{background:transparent}
+.prFolderEmpty{font-size:12px;padding:2px 0}
+.prChip{display:flex;align-items:center;justify-content:flex-start;flex:0 0 auto;width:100%;max-width:100%;min-height:44px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px;font-weight:750;line-height:1.35;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.prChip.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 3px 12px color-mix(in srgb,var(--theme) 24%,transparent)}
+.prChipEmpty{display:inline-flex;align-items:center;white-space:nowrap;padding:8px 2px}
+.prGraphCard{display:grid;gap:10px;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:12px 12px 14px}
+.prGraphHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.prGraphTitle{font-size:14px;font-weight:850;color:var(--ink);letter-spacing:-.02em;overflow-wrap:anywhere;line-height:1.4}
+.prGraphWrap{width:100%;min-width:0;display:flex;justify-content:center}
+.prGraphSvg{display:block;width:100%;height:auto;max-width:100%;overflow:visible;font-family:inherit}
+.prGraphHint{font-size:11.5px;line-height:1.5}
+.prNoCenterRel{padding:2px 2px 0}
+.prGraphCard .personRelationList{margin-top:2px}
+.prEmptyCard{display:grid;gap:6px;padding:16px;border:1px dashed var(--line);border-radius:16px;background:var(--card);text-align:center;justify-items:center}
+.prEmptyState{padding:30px 16px}
+.prGraphSvg .prEdgeLine{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;opacity:.85}
+.prGraphSvg .prEdgeLine.isBoth{stroke:color-mix(in srgb,var(--theme) 70%,var(--muted))}
+.prGraphSvg .prMarkerPath{fill:color-mix(in srgb,var(--theme) 72%,var(--ink))}
+.prGraphSvg .prNodePill{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .15s ease,fill .15s ease}
+.prGraphSvg .prCenterPill{fill:var(--theme);stroke:var(--theme)}
+.prGraphSvg .prNeighborNode{cursor:pointer}
+.prGraphSvg .prNeighborNode:hover .prNodePill,.prGraphSvg .prNeighborNode:focus-visible .prNodePill{stroke:var(--theme);fill:color-mix(in srgb,var(--theme) 12%,var(--card))}
+.prGraphSvg .prNeighborNode:focus{outline:none}
+.prGraphSvg .prNodeName{fill:var(--ink);font-weight:800;font-family:inherit;pointer-events:none}
+.prGraphSvg .prCenterName{fill:var(--themeInk);font-weight:850}
+#modalCard .prVizDetail{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:6px;margin:8px 0 10px;min-width:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:8px 10px 10px}
+#modalCard .prVizDetail .prGraphWrap{display:flex;justify-content:center;align-items:center;width:100%;min-width:0}
+#modalCard .prVizDetail>svg{margin-left:auto;margin-right:auto}
+#modalCard .prVizDetailHint{font-size:11px;line-height:1.45;text-align:left}
+@media(max-width:360px){
+  #projectRelations .prModeTabs .prModeTab{font-size:13px;padding:10px 6px}
+  .prChip{padding:9px 11px;font-size:12.5px}
+  .prFolderHead{padding:10px 10px;font-size:13px}
+  .prFolderBody{padding:7px 8px 9px;max-height:262px}
+  .prGraphCard{padding:10px 9px 12px}
+  .prGraphTitle{font-size:13.5px}
+}

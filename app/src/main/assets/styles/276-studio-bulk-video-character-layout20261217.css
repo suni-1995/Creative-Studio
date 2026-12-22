@@ -1,0 +1,21 @@
+
+body.bulkSelecting #videosList .videoCard.bulkSelected::after {
+  left:91px!important;top:14px!important;transform:none!important;
+}
+@media(max-width:640px){
+  body.bulkSelecting #videosList .videoCard.bulkSelected::after {
+    left:73px!important;top:12px!important;
+  }
+}
+body.bulkSelecting #charactersList .bulkSelected .characterCardTop.characterCardNoImage {
+  padding-right:0;
+}
+body.bulkSelecting #charactersList .bulkSelected .characterCardNoImage .characterSummary .itemTitleLine {
+  min-height:28px;padding-right:44px;
+}
+body.bulkSelecting #charactersList .bulkSelected .characterCardNoImage .characterSummary .itemMeta {
+  margin-left:0!important;
+}
+body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharacterUpdated {
+  display:inline-block;white-space:nowrap;max-width:100%;
+}

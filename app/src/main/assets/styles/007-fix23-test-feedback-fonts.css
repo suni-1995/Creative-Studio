@@ -1,0 +1,15 @@
+
+/* ===== FIX23 test feedback UI ===== */
+@font-face{font-family:'Fix23Kkubulim';src:url('https://creative.local/fonts/BMKkubulimTTF.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Fix23PrettyNight';src:url('https://creative.local/fonts/Cafe24Oneprettynight-v2.0.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Fix23Nuri';src:url('https://creative.local/fonts/HangeulNuriR.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+
+.fontPreview23{font-synthesis:none!important;font-weight:400!important;letter-spacing:0!important}
+.selectExportSubgroup23{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--card);margin:8px 0;min-width:0}
+.selectExportSubgroup23>summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:760;background:var(--soft);display:flex;justify-content:space-between;gap:8px;align-items:center;min-width:0}
+.selectExportSubgroup23>summary::-webkit-details-marker{display:none}.selectExportSubgroup23>summary:after{content:'+';color:var(--muted);flex:0 0 auto}.selectExportSubgroup23[open]>summary:after{content:'−'}
+.selectExportSubgroup23 .selectExportRows{padding:5px 9px 9px}
+.linkedBox,.linkedTree,.linkedCategory,.linkedCategoryBody,.linkedSubgroup,.linkedSubgroupRows,.relationPickerTree{width:100%;max-width:100%;min-width:0}
+.linkedBox{overflow:hidden}.linkedCategory,.linkedSubgroup{overflow:hidden}.linkedCategory>summary span:first-child,.linkedSubgroup>summary span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkedDocRow{max-width:100%;min-width:0}.linkedDocRow>span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.relationPickerTree{display:grid;gap:8px}.relationPickerGroup{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;min-width:0}.relationPickerGroup>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;font-weight:750}.relationPickerGroup>summary::-webkit-details-marker{display:none}.relationPickerGroup>summary:after{content:'+';color:var(--muted)}.relationPickerGroup[open]>summary:after{content:'−'}.relationPickerRows{display:grid;gap:7px;padding:0 8px 8px}.relationPickerRows .relationLinkRow{min-width:0;max-width:100%;margin:0}.relationPickerRows .relationLinkRow>div{min-width:0}

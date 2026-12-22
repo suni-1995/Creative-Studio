@@ -1,0 +1,16 @@
+
+#selectedExportCard{gap:12px}
+#selectedExportCard .selectExportGroups{display:grid;gap:10px;margin:0;padding:0;max-height:52vh;overflow-y:auto}
+#selectedExportCard .selectExportSubgroup23{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+#selectedExportCard .selectExportSubgroup23>summary{min-height:64px;padding:12px 14px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--theme) 12%,var(--card));cursor:pointer}
+#selectedExportCard .fix25ExportGroupTitle{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+#selectedExportCard .fix25ExportGroupTitle>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
+#selectedExportCard .selectExportSubgroup23>summary>.meta{flex:0 0 auto;margin-left:auto;font-size:12px}
+#selectedExportCard .selectExportSubgroup23 .selectExportRows{padding:4px 12px 10px;background:var(--card)}
+#selectedExportCard .selectExportRow{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:center;padding:12px 4px;min-height:52px}
+#selectedExportCard .selectExportRow input,#selectedExportCard .fix25ExportGroupPick{width:19px;height:19px;flex-shrink:0;margin:0}
+#selectedExportCard .selectExportRow span{min-width:0;overflow:hidden}
+#selectedExportCard .selectExportRow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#selectedExportCard .selectExportRow .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+#selectedExportCard .selectExportTools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#selectedExportCard .selectExportTools button{min-width:0}

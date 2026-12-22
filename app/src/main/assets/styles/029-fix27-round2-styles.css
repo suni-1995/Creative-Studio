@@ -1,0 +1,21 @@
+
+/* 메모장 개수 배지는 다른 프로젝트 통계 알약과 동일한 색상 유지 */
+.memoProjectCard .projectActions .memoCountInline{
+  display:inline-flex!important;align-items:center!important;padding:6px 10px!important;border-radius:999px!important;
+  background:#f7f5f2!important;border:1px solid #ebe7e1!important;color:#625e66!important;
+  font-size:11px!important;line-height:1.2!important;margin-right:auto!important;
+}
+:root[data-mode="dark"] .memoProjectCard .projectActions .memoCountInline{
+  background:#f7f5f2!important;border-color:#ebe7e1!important;color:#625e66!important;
+}
+.creativeWorkTypeBadge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:11px;color:var(--muted);margin-left:6px}
+.creativeWorkGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.creativeWorkGalleryItem{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft)}
+.creativeWorkGalleryItem img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.creativeWorkGalleryItem button{position:absolute;top:6px;right:6px;width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;min-height:36px!important;max-height:36px!important;aspect-ratio:1/1!important;padding:0!important;border-radius:9px!important;background:rgba(30,25,35,.84)!important;color:white!important;border:1px solid rgba(255,255,255,.28)!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;font-size:21px!important;line-height:1!important}
+.creativeWorkPreviewThumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.creativeWorkPreviewThumbs img{width:64px;height:64px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}
+.creativeWorkBodyBox{min-height:150px;max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--card);white-space:pre-wrap;line-height:1.72;user-select:text;-webkit-user-select:text}
+.creativeWorkContentButton{width:100%;min-height:52px;border:1px solid color-mix(in srgb,var(--theme) 55%,var(--line));color:var(--theme);background:color-mix(in srgb,var(--theme) 8%,var(--card))}
+.creativeWorkLinkRows{display:grid;gap:8px}.creativeWorkLinkRow{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) auto;gap:7px;align-items:center}
+.creativeWorkFullscreen{position:fixed;inset:0;z-index:120;background:var(--bg);padding:14px;display:flex;flex-direction:column;gap:10px}.creativeWorkFullscreen textarea{flex:1;min-height:0!important;resize:none;font-size:16px;line-height:1.75}.creativeWorkFullscreen .right{flex:0 0 auto}
+@media(max-width:640px){.creativeWorkGallery{grid-template-columns:repeat(3,minmax(0,1fr))}.creativeWorkLinkRow{grid-template-columns:1fr}.creativeWorkLinkRow button{width:100%}.creativeWorkBodyBox{min-height:140px;max-height:200px}}

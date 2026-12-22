@@ -1,0 +1,5 @@
+
+/* Keep project accent on controls; never tint the page background. */
+body.studioProjectMusicContext{background:var(--bg,#1b1b20)!important;background-attachment:scroll!important}
+body.studioProjectMusicContext #music{background:var(--bg,#1b1b20)!important}
+body.studioProjectMusicContext #music .musicPage{background:transparent!important}

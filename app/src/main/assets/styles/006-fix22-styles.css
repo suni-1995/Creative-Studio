@@ -1,0 +1,20 @@
+
+/* FIX22: story editor uses the modal as the single vertical scroll container on mobile. */
+@media(max-width:680px){
+  #modalCard .storyLongEditor{height:auto!important;min-height:275px!important;max-height:none!important;overflow-y:visible!important;touch-action:pan-y;overscroll-behavior:auto;word-break:break-word;overflow-wrap:anywhere}
+  #modalCard .richWrap:has(.storyLongEditor){min-width:0;overflow:visible}
+}
+/* FIX22: related-document picker: category > subgroup > checkbox */
+.linkedPickerSearch{margin-top:2px}
+.linkedTree{max-height:300px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:8px;padding-right:2px}
+.linkedCategory,.linkedSubgroup{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.linkedCategory>summary,.linkedSubgroup>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;font-weight:750}
+.linkedCategory>summary::-webkit-details-marker,.linkedSubgroup>summary::-webkit-details-marker{display:none}
+.linkedCategory>summary:after,.linkedSubgroup>summary:after{content:'+';font-size:15px;color:var(--muted);flex:0 0 auto}
+.linkedCategory[open]>summary:after,.linkedSubgroup[open]>summary:after{content:'−'}
+.linkedCategoryBody{padding:0 8px 8px;display:grid;gap:7px}
+.linkedSubgroup>summary{font-size:12px;padding:8px 10px;background:color-mix(in srgb,var(--theme) 4%,var(--card))}
+.linkedSubgroupRows{padding:4px 8px 8px;display:grid;gap:3px}
+.linkedSubgroupRows .checkRow{padding:7px 5px;border-radius:9px;min-width:0}
+.linkedSubgroupRows .checkRow span{min-width:0;overflow-wrap:anywhere}
+.linkedEmptySub{padding:8px 10px}

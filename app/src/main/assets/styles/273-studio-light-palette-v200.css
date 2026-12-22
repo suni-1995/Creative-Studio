@@ -1,0 +1,20 @@
+
+:root:not([data-mode="dark"]){--bg:#e8e5ec;--card:#f4f1f6;--ink:#302d39;--muted:#716b7b;--line:#d9d3e0;--soft:#e2dce9;--studio-cream:#e8e5ec;--studio-ink:#353247;--shadow:0 6px 20px #41364f0b;color-scheme:light}
+:root:not([data-mode="dark"]) body{background:var(--bg);color:var(--ink)}
+:root:not([data-mode="dark"]) .tabs{background:var(--soft)}
+:root:not([data-mode="dark"]) #studioBottomNav{background:var(--card);border-color:var(--line)}
+:root:not([data-mode="dark"]) .calendarDay,:root:not([data-mode="dark"]) .ledgerCalDay{background:var(--card);border-color:var(--line)}
+:root:not([data-mode="dark"]) .calendarDay.selected,:root:not([data-mode="dark"]) .ledgerCalDay.active{background:color-mix(in srgb,var(--theme) 23%,var(--card))!important;color:var(--ink)!important;border-color:color-mix(in srgb,var(--theme) 45%,var(--line))}
+:root:not([data-mode="dark"]) .calendarMark,:root:not([data-mode="dark"]) .calendarLegend i{background:#b3a1cc}
+:root:not([data-mode="dark"]) .calendarMark.timeline,:root:not([data-mode="dark"]) .calendarLegend .tl i{background:#92b8d8}
+:root:not([data-mode="dark"]) .calendarMark.schedule,:root:not([data-mode="dark"]) .calendarLegend .sc i{background:#d9b58d}
+:root:not([data-mode="dark"]) .calendarMark.picture,:root:not([data-mode="dark"]) .calendarLegend .pic i{background:#dfa9c1}
+:root:not([data-mode="dark"]) #studioLedgerSlot .studioLedgerDot.ledgerIncome{background:#8bc7ad}
+:root:not([data-mode="dark"]) #studioLedgerSlot .studioLedgerDot.ledgerExpense{background:#dfa0ad}
+:root:not([data-mode="dark"]) #studioLedgerSlot .studioLedgerDot.ledgerSavingColor{background:#9cbee4}
+:root:not([data-mode="dark"]) #studioLedgerSlot .studioLedgerDot.ledgerBudgetColor{background:#dec48c}
+:root:not([data-mode="dark"]) #studioLedgerSlot .studioLedgerLegend .ledgerIncome{color:#507c6a!important}
+:root:not([data-mode="dark"]) #studioLedgerSlot .studioLedgerLegend .ledgerExpense{color:#a45c6d!important}
+:root:not([data-mode="dark"]) #studioLedgerSlot .ledgerSavingColor{color:#4e739e!important}
+:root:not([data-mode="dark"]) #studioLedgerSlot .ledgerBudgetColor{color:#8c6b29!important}
+.ledgerBudgetBreakdown{justify-content:flex-start;flex-wrap:wrap;color:var(--muted);font-size:11px;line-height:1.55}

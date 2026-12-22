@@ -1,0 +1,25 @@
+
+/* Size/placement only. Music routing and playback logic are intentionally untouched. */
+#musicPlayerCard.musicPlayerCard,
+#musicSelectionDock:not(:empty){
+  left:12px!important;
+  right:12px!important;
+  width:auto!important;
+  max-width:none!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+}
+#musicPlayerCard.musicPlayerCard{
+  min-height:102px!important;
+  height:102px!important;
+  padding:14px 16px!important;
+}
+#musicSelectionDock:not(:empty){
+  bottom:calc(var(--studio-bottom-nav-clearance,88px) + 160px)!important;
+}
+#musicSelectionDock:not(:empty)>.musicSelectionPanel{
+  width:100%!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+}

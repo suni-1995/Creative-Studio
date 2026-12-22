@@ -1,0 +1,6 @@
+
+#scrollTopBtn.modalMode{top:88px!important;bottom:auto!important;right:18px!important}
+@media(max-width:640px){#scrollTopBtn.modalMode{top:82px!important;bottom:auto!important;right:14px!important}}
+.bulkSelectable{position:relative;-webkit-touch-callout:none}.bulkSelectable.bulkSelected{outline:2px solid var(--theme);outline-offset:-2px}.bulkSelectable.bulkSelected:after{content:'✓';position:absolute;left:10px;top:10px;z-index:8;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--theme);color:var(--themeInk);font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+#bulkSelectBar{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:120;display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.28)}#bulkSelectBar.show{display:flex}#bulkSelectBar .right{display:flex;gap:8px;flex-wrap:wrap}.bulkSelecting #scrollTopBtn{display:none!important}
+@media(max-width:640px){#bulkSelectBar{left:8px;right:8px;padding:10px;align-items:flex-start}#bulkSelectBar .meta{font-size:11px}}

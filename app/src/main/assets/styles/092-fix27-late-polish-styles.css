@@ -1,0 +1,10 @@
+
+#pLockPin,#pLockPinConfirm{-webkit-text-security:none!important}
+.fix27InlinePicker{display:grid;gap:10px;margin-top:10px}
+.fix27InlinePicker .linkedTree{max-height:330px}
+.fix27InlineChoice{display:flex!important;align-items:center;gap:10px;width:100%;padding:9px 7px!important;border-radius:10px;cursor:pointer}
+.fix27InlineChoice input{flex:0 0 auto;width:20px;height:20px;margin:0}
+.fix27InlineChoice span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.fix27InlineChoice.isSelected{background:color-mix(in srgb,var(--theme) 11%,var(--card));color:var(--theme);font-weight:780}
+#fix26LongMetaOverlay #fix26InlineTarget + .appSelectButton{display:none!important}
+#fix26LongMetaOverlay #fix26InlineTarget{display:none!important}

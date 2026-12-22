@@ -280,6 +280,14 @@ public class MainActivity extends Activity {
                                 InputStream font = getAssets().open(assetPath);
                                 return new WebResourceResponse("font/ttf", null, font);
                             }
+                            if (path.startsWith("/styles/") && path.endsWith(".css")) {
+                                InputStream css = getAssets().open(assetPath);
+                                return new WebResourceResponse("text/css", "UTF-8", css);
+                            }
+                            if (path.startsWith("/scripts/") && path.endsWith(".js")) {
+                                InputStream js = getAssets().open(assetPath);
+                                return new WebResourceResponse("application/javascript", "UTF-8", js);
+                            }
                             if (path.startsWith("/extras/") && path.endsWith(".css")) {
                                 InputStream css = getAssets().open(assetPath);
                                 return new WebResourceResponse("text/css", "UTF-8", css);

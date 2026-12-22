@@ -1,0 +1,9 @@
+
+.memoProjectCard .projectActions .memoCountInline{display:inline-flex!important;align-items:center!important;padding:6px 10px!important;border-radius:999px!important;background:#f7f5f2!important;border:1px solid #ebe7e1!important;font-size:11px!important;color:#625e66!important;margin-right:auto!important;line-height:1.2!important}
+html[data-mode="dark"] .memoProjectCard .projectActions .memoCountInline{background:color-mix(in srgb,var(--card) 82%,var(--soft))!important;border-color:var(--line)!important;color:var(--muted)!important}
+#modalCard #tbody.storyLongEditor,#modalCard .richWrap #tbody.storyLongEditor,#modalCard #serialBody.serialEditor{height:min(22vh,230px)!important;min-height:150px!important;max-height:230px!important}
+@media(max-width:640px){#modalCard #tbody.storyLongEditor,#modalCard .richWrap #tbody.storyLongEditor,#modalCard #serialBody.serialEditor{height:20vh!important;min-height:140px!important;max-height:200px!important}}
+.fanworkOriginBox{display:grid;gap:8px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--soft)}.fanworkOriginBox .row{grid-template-columns:1fr 1fr}.fanworkOriginSummary{margin-top:7px;font-size:12px;color:var(--muted)}
+.fanworkSourceField{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.fanworkSourceField>span{font-size:12px;font-weight:780;color:var(--muted)}
+.fanSourceBadge{display:inline-flex;align-items:center;padding:3px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--theme) 22%,var(--line));background:color-mix(in srgb,var(--theme) 8%,var(--card));font-size:10px;font-weight:760;color:color-mix(in srgb,var(--theme) 78%,var(--ink));margin:4px 5px 0;vertical-align:middle}.fanworkSourceFilter{width:auto!important;min-width:118px!important}
+@media(max-width:560px){.fanworkOriginBox .row,.fanworkSourceField{grid-template-columns:1fr}}
