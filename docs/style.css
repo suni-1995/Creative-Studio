@@ -608,3 +608,18 @@
   .relatedCharRow { flex-wrap: wrap; }
   .relatedCharRow .relatedCharSelect, .relatedCharRow .relatedCharNote { flex: 1 1 100%; }
 }
+
+/* ===== v2.3.0: PC 스킬(설정 공통 스킬 · 캐릭터 공통/개별 스킬) 편집 UI ===== */
+.skillKindBadge { display: inline-block; padding: 0 5px; border: 1px solid var(--accent); border-radius: 5px; font-size: 10.5px; font-weight: 800; white-space: nowrap; vertical-align: 1px; }
+.hint-inline { color: var(--ink-muted); font-size: 11.5px; font-weight: 600; }
+.commonSkillPickRow { display: flex; align-items: center; gap: 7px; padding: 7px 9px; margin: 4px 0 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.commonSkillPickRow input[type=checkbox] { width: 16px; height: 16px; margin: 0; flex: 0 0 16px; }
+.commonSkillLabel { min-width: 0; font-size: 13px; }
+.individualSkillRow { align-items: flex-start; flex-wrap: wrap; }
+.individualSkillRow .indSkillName { flex: 1 1 180px; min-width: 0; }
+.individualSkillRow .indSkillFields { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.individualSkillRow .indSkillFields > * { min-width: 0; }
+.individualSkillRow .indSkillDesc { flex: 1 1 100%; min-height: 54px; }
+@media (max-width: 560px) {
+  .individualSkillRow .indSkillFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

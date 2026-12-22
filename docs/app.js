@@ -48,9 +48,9 @@
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [] };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '' };
       case 'characters':
-        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', statGraph: null, body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [] };
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
@@ -115,6 +115,16 @@
       const evName = d.relatedEventKey ? findNameByKey(d.relatedEventKey) : '';
       const meta = [charName, d.dateLabel, evName ? '관련 사건 ' + evName : ''].filter(Boolean).join(' · ');
       return `${meta}${d.body ? ' — ' + d.body : ''}`;
+    }
+    if (d.kind === 'settings' && d.type === '스킬') {
+      const m = pcSkillMeta(d);
+      const meta = ['스킬', pcSkillKindLabel(d), m.skillLevel, m.skillGrade, d.group].filter(Boolean).join(' · ');
+      return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
+    }
+    if (d.kind === 'characters' && ((d.commonSkills || []).length || (d.individualSkills || []).length)) {
+      const cnt = (d.commonSkills || []).length + (d.individualSkills || []).length;
+      const meta = [d.group, d.alias, d.role, d.age, `스킬 ${cnt}개`].filter(Boolean).join(' · ');
+      return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
     }
     const meta = [d.type, d.group, d.folder, d.category, d.alias, d.role, d.episode, d.dateLabel, d.relationKind].filter(Boolean).join(' · ');
     return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
@@ -195,6 +205,46 @@
       <div class="statGraphLayout"><div class="statGraphChartWrap">${pcStatRadarSvg(items)}</div><table class="statGraphTable"><tbody>${rows}</tbody></table></div>`;
   }
 
+  /* -------- 스킬 (설정 공통 스킬 · 캐릭터 공통/개별 스킬) -------- */
+  const SKILL_KINDS = ['버프', '스킬', '기타'];
+  function pcSkillTrim(v) { return String(v == null ? '' : v).trim(); }
+  function pcSkillMeta(obj) {
+    const rawKind = pcSkillTrim(obj && obj.skillKind);
+    const kind = SKILL_KINDS.includes(rawKind) ? rawKind : (rawKind ? '기타' : '스킬');
+    let custom = pcSkillTrim(obj && obj.skillKindCustom).slice(0, 40);
+    if (rawKind && !SKILL_KINDS.includes(rawKind) && !custom) custom = rawKind.slice(0, 40);
+    return { skillKind: kind, skillKindCustom: kind === '기타' ? custom : '', skillLevel: pcSkillTrim(obj && obj.skillLevel).slice(0, 40), skillGrade: pcSkillTrim(obj && obj.skillGrade).slice(0, 40) };
+  }
+  function pcSkillKindLabel(obj) {
+    const m = pcSkillMeta(obj);
+    return m.skillKind === '기타' ? (m.skillKindCustom || '기타') : m.skillKind;
+  }
+  function cleanCommonSkills(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const r of raw) {
+      let ref = '';
+      if (typeof r === 'string') ref = r;
+      else if (r && typeof r === 'object') ref = r.key || r.id || '';
+      ref = pcSkillTrim(ref);
+      if (ref && !out.includes(ref)) out.push(ref);
+    }
+    return out;
+  }
+  function cleanIndividualSkills(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const s of raw) {
+      if (!s || typeof s !== 'object') continue;
+      const name = pcSkillTrim(s.name).slice(0, 80);
+      if (!name) continue;
+      const m = pcSkillMeta(s);
+      const descRaw = s.description != null ? s.description : (s.desc != null ? s.desc : (s.body != null ? s.body : ''));
+      out.push({ name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(descRaw == null ? '' : descRaw) });
+    }
+    return out;
+  }
+
   function cleanItemForExport(item) {
     const d = item.data;
     const out = { kind: d.kind };
@@ -205,6 +255,13 @@
       out.title = d.title || '';
       if (d.type) out.type = d.type;
       if (d.group && String(d.group).trim()) out.group = String(d.group).trim();
+      if (d.type === '스킬') {
+        const m = pcSkillMeta(d);
+        out.skillKind = m.skillKind;
+        if (m.skillKindCustom) out.skillKindCustom = m.skillKindCustom;
+        if (m.skillLevel) out.skillLevel = m.skillLevel;
+        if (m.skillGrade) out.skillGrade = m.skillGrade;
+      }
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'characters') {
@@ -217,6 +274,10 @@
       if (d.regionKey && String(d.regionKey).trim()) out.regionKey = String(d.regionKey).trim();
       const stat = cleanStatItems(d.statGraph);
       if (stat.length) out.statGraph = { items: stat.map(it => ({ name: it.name, value: it.value })) };
+      const commonSkills = cleanCommonSkills(d.commonSkills);
+      if (commonSkills.length) out.commonSkills = commonSkills;
+      const individualSkills = cleanIndividualSkills(d.individualSkills);
+      if (individualSkills.length) out.individualSkills = individualSkills;
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'relations') {
@@ -321,7 +382,7 @@
       return { ok: false, errors, summaryText: '선택된 항목 없음', jsonText };
     }
 
-    const SETTING_TYPES = ['세계관', '지역', '조직', '종족', '아이템', '분류', '기타'];
+    const SETTING_TYPES = ['세계관', '지역', '조직', '종족', '아이템', '분류', '스킬', '기타'];
     const keysInExport = new Map();
     const duplicateKeys = new Set();
     parsed.items.forEach(it => {
@@ -353,7 +414,10 @@
         if (!String(it.title || '').trim()) errors.push(`[${label}] 설정 제목(title)이 비어 있어요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 설정 본문(body)이 비어 있어요.`);
         if (it.type && !SETTING_TYPES.includes(it.type)) {
-          errors.push(`[${label}] 설정 유형(${it.type})은 세계관·지역·조직·종족·아이템·분류·기타 중 하나여야 해요.`);
+          errors.push(`[${label}] 설정 유형(${it.type})은 세계관·지역·조직·종족·아이템·분류·스킬·기타 중 하나여야 해요.`);
+        }
+        if (it.type === '스킬' && it.skillKind != null && String(it.skillKind).trim() && !SKILL_KINDS.includes(String(it.skillKind).trim())) {
+          errors.push(`[${label}] 스킬 세부 분류(skillKind)는 버프·스킬·기타 중 하나여야 해요.`);
         }
         if (it.group && String(it.group).trim()) {
           const g = String(it.group).trim();
@@ -378,6 +442,28 @@
             if (!String(st.name || '').trim()) errors.push(`[${label}] 능력치 ${si + 1} 이름이 비어 있어요.`);
             const n = Number(st.value);
             if (!Number.isFinite(n) || n < 0 || n > 99999) errors.push(`[${label}] 능력치 ${si + 1} 수치는 0~99999 사이여야 해요.`);
+          });
+        }
+        if (it.commonSkills != null) {
+          if (!Array.isArray(it.commonSkills)) errors.push(`[${label}] 공통 스킬(commonSkills)은 목록이어야 해요.`);
+          else {
+            const seenSkills = new Set();
+            it.commonSkills.forEach((sk, si) => {
+              if (typeof sk !== 'string' || !sk.trim()) { errors.push(`[${label}] 공통 스킬 ${si + 1}의 참조 키가 비어 있어요.`); return; }
+              const key = sk.trim();
+              if (seenSkills.has(key)) errors.push(`[${label}] 공통 스킬에 같은 항목(${key})이 중복돼 있어요.`);
+              seenSkills.add(key);
+              checkRef(key, 'settings', label, '스킬');
+            });
+          }
+        }
+        if (it.individualSkills != null) {
+          if (!Array.isArray(it.individualSkills)) errors.push(`[${label}] 개별 스킬(individualSkills)은 목록이어야 해요.`);
+          else it.individualSkills.forEach((sk, si) => {
+            if (!sk || typeof sk !== 'object') { errors.push(`[${label}] 개별 스킬 ${si + 1} 형식이 올바르지 않아요.`); return; }
+            if (!String(sk.name || '').trim()) errors.push(`[${label}] 개별 스킬 ${si + 1} 이름이 비어 있어요.`);
+            if (sk.skillKind != null && String(sk.skillKind).trim() && !SKILL_KINDS.includes(String(sk.skillKind).trim())) errors.push(`[${label}] 개별 스킬 ${si + 1} 세부 분류(skillKind)는 버프·스킬·기타 중 하나여야 해요.`);
+            if (sk.description != null && typeof sk.description !== 'string') errors.push(`[${label}] 개별 스킬 ${si + 1} 설명 형식이 올바르지 않아요.`);
           });
         }
       } else if (it.kind === 'relations') {
@@ -457,6 +543,7 @@
       if (d.kind === 'characters') {
         if (d.raceKey) neededKeys.add(d.raceKey);
         if (d.regionKey) neededKeys.add(d.regionKey);
+        (d.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); });
       } else if (d.kind === 'relations') {
         (d.members || []).forEach(k => k && neededKeys.add(k));
       } else if (d.kind === 'characterRelations') {
@@ -744,9 +831,9 @@
           <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 아르테 제국 / 엘프 / 마나"></div>
           <div class="field">
             <label>설정 유형 <code>type</code></label>
-            <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 조직, 종족, 아이템, 분류, 기타">
+            <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 조직, 종족, 아이템, 분류, 스킬, 기타">
             <div class="quick-chips">
-              ${['세계관', '지역', '조직', '종족', '아이템', '분류', '기타'].map(t => `<button type="button" class="quick-chip" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}
+              ${['세계관', '지역', '조직', '종족', '아이템', '분류', '스킬', '기타'].map(t => `<button type="button" class="quick-chip" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -755,6 +842,20 @@
           <input id="f_group" value="${escapeAttr(d.group || '')}" placeholder="예: 국가 설정 (필요 없으면 비워 두세요)">
           ${renderExistingChips('f_group', existingGroups)}
           <div class="hint">같은 그룹명을 쓰면 같은 그룹에 들어가요. 다른 설정 유형에서는 같은 그룹명을 피해주세요.</div>
+        </div>
+        <div class="field-row" id="skillEditorFields" style="${d.type === '스킬' ? '' : 'display:none'}">
+          <div class="field">
+            <label>스킬 세부 분류 <code>skillKind</code></label>
+            <select id="f_skillKind">${SKILL_KINDS.map(k => `<option value="${k}" ${(d.skillKind || '스킬') === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
+            <input id="f_skillKindCustom" value="${escapeAttr(d.skillKindCustom || '')}" placeholder="세부 분류 직접 입력 (기타)" style="${d.skillKind === '기타' ? '' : 'display:none'}">
+            <div class="hint">설정 유형이 '스킬'일 때 캐릭터 공통 스킬로 연결할 수 있어요.</div>
+          </div>
+          <div class="field">
+            <label>레벨 <code>skillLevel</code></label>
+            <input id="f_skillLevel" value="${escapeAttr(d.skillLevel || '')}" placeholder="예: Lv.3">
+            <label style="margin-top:8px">등급 <code>skillGrade</code></label>
+            <input id="f_skillGrade" value="${escapeAttr(d.skillGrade || '')}" placeholder="예: A급, 희귀">
+          </div>
         </div>
       `;
     } else if (d.kind === 'characters') {
@@ -792,6 +893,16 @@
           <label>능력치 그래프 <code>statGraph</code></label>
           <div id="statGraphArea"></div>
           <div class="hint">100이 표준(MAX)입니다. 1~6개 항목을 넣을 수 있고, 총합으로 S~F 랭크를 계산해요. 비워 두면 그래프를 내보내지 않아요.</div>
+        </div>
+        <div class="field">
+          <label>공통 스킬 <code>commonSkills[]</code></label>
+          <div id="commonSkillsArea"></div>
+          <div class="hint">설정·세계관에서 유형이 '스킬'인 문서를 연결하면 연결 키(key)로 저장돼요. 같은 스킬을 여러 캐릭터가 공유합니다.</div>
+        </div>
+        <div class="field">
+          <label>개별 스킬 <code>individualSkills[]</code></label>
+          <div class="array-box" id="individualSkillsArea"></div>
+          <button type="button" class="btn btn-sm" id="addIndividualSkillBtn">+ 개별 스킬 추가</button>
         </div>
       `;
     } else if (d.kind === 'relations') {
@@ -992,7 +1103,30 @@
       };
     }
 
-    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'body'].forEach(f => sync(f));
+    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'body', 'skillKindCustom', 'skillLevel', 'skillGrade'].forEach(f => sync(f));
+
+    if (d.kind === 'settings') {
+      const kindSel = $('f_skillKind');
+      const toggleSkillFields = () => {
+        const box = $('skillEditorFields');
+        if (box) box.style.display = pcSkillTrim(d.type) === '스킬' ? '' : 'none';
+        const cu = $('f_skillKindCustom');
+        if (cu) cu.style.display = pcSkillTrim(d.skillKind) === '기타' ? '' : 'none';
+      };
+      if (kindSel) {
+        const onKind = () => {
+          d.skillKind = kindSel.value;
+          saveItem(item);
+          toggleSkillFields();
+          renderList();
+          updateExportBar();
+        };
+        kindSel.onchange = onKind;
+        kindSel.oninput = onKind;
+      }
+      if ($('f_type')) $('f_type').addEventListener('input', toggleSkillFields);
+      toggleSkillFields();
+    }
 
     const bindSettingSelect = (selectId, fieldName) => {
       const sel = $(selectId);
@@ -1139,6 +1273,97 @@
         };
       };
       drawStatGraph();
+    }
+
+    /* 캐릭터 공통 스킬: 설정 유형 '스킬' 문서 key 연결 */
+    if (d.kind === 'characters' && $('commonSkillsArea')) {
+      d.commonSkills = Array.isArray(d.commonSkills) ? d.commonSkills : [];
+      const area = $('commonSkillsArea');
+      const skillSettings = items.filter(it => it.data.kind === 'settings' && it.data.type === '스킬');
+      const drawCommonSkills = () => {
+        area.innerHTML = '';
+        if (!skillSettings.length) {
+          area.innerHTML = '<div class="hint">설정·세계관에 유형이 \'스킬\'인 항목을 만들면 여기서 연결할 수 있어요.</div>';
+          return;
+        }
+        skillSettings.forEach(s => {
+          const row = document.createElement('label');
+          row.className = 'commonSkillPickRow';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'commonSkillCheck';
+          cb.checked = !!(s.data.key && d.commonSkills.includes(s.data.key));
+          const m = pcSkillMeta(s.data);
+          const label = document.createElement('span');
+          label.className = 'commonSkillLabel';
+          label.innerHTML = `<span class="skillKindBadge">${escapeHtml(pcSkillKindLabel(s.data))}</span> <b>${escapeHtml(s.data.title || '(제목 없음)')}</b>${(m.skillLevel || m.skillGrade) ? ` <span class="hint-inline">${escapeHtml([m.skillLevel, m.skillGrade].filter(Boolean).join(' · '))}</span>` : ''}`;
+          cb.onchange = () => {
+            const k = ensureKey(s, 'skill');
+            d.commonSkills = d.commonSkills || [];
+            if (cb.checked) { if (!d.commonSkills.includes(k)) d.commonSkills.push(k); }
+            else d.commonSkills = d.commonSkills.filter(x => x !== k);
+            saveItem(item);
+            renderDepBanner();
+            renderList();
+            updateExportBar();
+          };
+          row.append(cb, label);
+          area.appendChild(row);
+        });
+      };
+      drawCommonSkills();
+    }
+
+    /* 캐릭터 개별 스킬: 이름·세부 분류·레벨·등급·설명 */
+    if (d.kind === 'characters' && $('individualSkillsArea')) {
+      d.individualSkills = Array.isArray(d.individualSkills) ? d.individualSkills : [];
+      const box = $('individualSkillsArea');
+      const drawIndividualSkills = () => {
+        box.innerHTML = '';
+        d.individualSkills.forEach((sk, idx) => {
+          const row = document.createElement('div');
+          row.className = 'array-row individualSkillRow';
+          row.innerHTML = `<input type="text" class="indSkillName" maxlength="80" placeholder="스킬 이름 (예: 헌팅 스킬)" value="${escapeAttr(sk.name || '')}">
+            <div class="indSkillFields">
+              <select class="indSkillKind">${SKILL_KINDS.map(k => `<option value="${k}" ${(sk.skillKind || '스킬') === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
+              <input type="text" class="indSkillKindCustom" maxlength="40" placeholder="세부 분류 직접 입력" value="${escapeAttr(sk.skillKindCustom || '')}" style="${sk.skillKind === '기타' ? '' : 'display:none'}">
+              <input type="text" class="indSkillLevel" maxlength="40" placeholder="레벨 (예: Lv.3)" value="${escapeAttr(sk.skillLevel || '')}">
+              <input type="text" class="indSkillGrade" maxlength="40" placeholder="등급 (예: A급)" value="${escapeAttr(sk.skillGrade || '')}">
+            </div>
+            <textarea class="indSkillDesc" placeholder="스킬 설명">${escapeHtml(sk.description || '')}</textarea>
+            <button type="button" class="btn btn-sm btn-danger indSkillDelete" aria-label="개별 스킬 삭제">×</button>`;
+          const kindSel = row.querySelector('.indSkillKind');
+          const customEl = row.querySelector('.indSkillKindCustom');
+          kindSel.onchange = () => {
+            sk.skillKind = kindSel.value;
+            if (customEl) customEl.style.display = sk.skillKind === '기타' ? '' : 'none';
+            saveItem(item);
+            updateExportBar();
+          };
+          row.querySelector('.indSkillName').oninput = (e) => { sk.name = e.target.value; saveItem(item); renderList(); updateExportBar(); };
+          customEl.oninput = (e) => { sk.skillKindCustom = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillLevel').oninput = (e) => { sk.skillLevel = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillGrade').oninput = (e) => { sk.skillGrade = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillDesc').oninput = (e) => { sk.description = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillDelete').onclick = () => {
+            d.individualSkills.splice(idx, 1);
+            saveItem(item);
+            drawIndividualSkills();
+            renderList();
+            updateExportBar();
+          };
+          box.appendChild(row);
+        });
+        if (!d.individualSkills.length) box.innerHTML = '<div class="hint">아직 개별 스킬이 없습니다.</div>';
+      };
+      drawIndividualSkills();
+      $('addIndividualSkillBtn').onclick = () => {
+        d.individualSkills.push({ name: '', skillKind: '스킬', skillKindCustom: '', skillLevel: '', skillGrade: '', description: '' });
+        saveItem(item);
+        drawIndividualSkills();
+        renderList();
+        updateExportBar();
+      };
     }
 
     /* 전체 타임라인 관련 인물: 캐릭터 key + 한 줄 설명 */
@@ -1554,7 +1779,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents']);
+    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -1596,6 +1821,49 @@
           })
         };
       }
+    }
+    if ('commonSkills' in data) {
+      if (raw.commonSkills == null) {
+        data.commonSkills = [];
+      } else {
+        if (!Array.isArray(raw.commonSkills)) throw new Error('공통 스킬(commonSkills)은 목록이어야 해요.');
+        const seen = new Set();
+        const list = [];
+        raw.commonSkills.forEach((sk, i) => {
+          let ref = '';
+          if (typeof sk === 'string') ref = sk.trim();
+          else if (sk && typeof sk === 'object') ref = String(sk.key || sk.id || '').trim();
+          if (!ref) throw new Error('공통 스킬 ' + (i + 1) + '의 참조 키가 비어 있어요.');
+          if (seen.has(ref)) throw new Error('공통 스킬에 같은 항목(' + ref + ')이 중복돼 있어요.');
+          seen.add(ref);
+          list.push(ref);
+        });
+        data.commonSkills = list;
+      }
+    }
+    if ('individualSkills' in data) {
+      if (raw.individualSkills == null) {
+        data.individualSkills = [];
+      } else {
+        if (!Array.isArray(raw.individualSkills)) throw new Error('개별 스킬(individualSkills)은 목록이어야 해요.');
+        data.individualSkills = raw.individualSkills.map((sk, i) => {
+          if (!sk || typeof sk !== 'object') throw new Error('개별 스킬 ' + (i + 1) + ' 형식이 올바르지 않아요.');
+          if (sk.name != null && typeof sk.name !== 'string') throw new Error('개별 스킬 ' + (i + 1) + ' 이름 형식이 올바르지 않아요.');
+          const name = String(sk.name == null ? '' : sk.name).trim().slice(0, 80);
+          if (!name) throw new Error('개별 스킬 ' + (i + 1) + ' 이름이 비어 있어요.');
+          for (const f of ['skillKind', 'skillKindCustom', 'skillLevel', 'skillGrade', 'description']) {
+            if (sk[f] != null && typeof sk[f] !== 'string') throw new Error('개별 스킬 ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
+          }
+          const kindRaw = String(sk.skillKind || '').trim();
+          if (kindRaw && !SKILL_KINDS.includes(kindRaw)) throw new Error('개별 스킬 ' + (i + 1) + ' 세부 분류는 버프·스킬·기타 중 하나여야 해요.');
+          const m = pcSkillMeta(sk);
+          return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(sk.description || '') };
+        });
+      }
+    }
+    if (data.kind === 'settings') {
+      if (data.type === '스킬') Object.assign(data, pcSkillMeta(data));
+      else { data.skillKind = ''; data.skillKindCustom = ''; data.skillLevel = ''; data.skillGrade = ''; }
     }
     if ('relatedCharacters' in data) {
       if (raw.relatedCharacters == null) {
