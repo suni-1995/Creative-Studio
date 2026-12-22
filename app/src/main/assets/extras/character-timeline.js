@@ -358,6 +358,13 @@
 /* ===== 개별 타임라인 선택모드 (전체 타임라인 선택모드와 같은 표시) ===== */
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelectable{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected{padding-left:54px!important;outline:2px solid var(--theme)!important;outline-offset:-2px!important;transition:padding-left .12s ease}
+/* 개별 타임라인 카드는 선택 시 카드 전체(padding-left:54px)가 이미 밀리므로,
+   전역 .bulkSelectable 규칙이 제목 줄(.timelineTitleLine)에만 margin-left:40px를 더하지 않게 해 제목·시기·본문을 같은 왼쪽 기준선에 맞춘다. */
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .timelineTitleLine,
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > b:first-of-type,
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .itemTop .itemTitleLine,
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .itemTop .itemMeta,
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .meta:first-of-type{margin-left:0!important}
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!important;display:grid!important;visibility:visible!important;opacity:1!important;left:12px!important;top:12px!important;width:28px!important;height:28px!important;border-radius:50%!important;place-items:center!important;background:var(--theme)!important;color:var(--themeInk)!important;font-weight:700!important;font-size:15px!important;line-height:1!important;z-index:20!important;box-shadow:0 3px 10px rgba(0,0,0,.2)!important}
 #ctEntryList .ctEntryItem.ctHighlight.bulkSelected{box-shadow:none!important}
     `;

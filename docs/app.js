@@ -50,7 +50,7 @@
       case 'settings':
         return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '' };
       case 'characters':
-        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [] };
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
@@ -245,6 +245,25 @@
     return out;
   }
 
+  function cleanBranchProfiles(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const b of raw) {
+      if (!b || typeof b !== 'object') continue;
+      const title = pcSkillTrim(b.title).slice(0, 80);
+      const period = pcSkillTrim(b.period).slice(0, 80);
+      const stat = cleanStatItems(b.statGraph);
+      const commonSkills = cleanCommonSkills(b.commonSkills);
+      const individualSkills = cleanIndividualSkills(b.individualSkills);
+      const body = String(b.body == null ? '' : b.body);
+      const id = pcSkillTrim(b.id);
+      const branch = { title, period, statGraph: stat.length ? { items: stat.map(it => ({ name: it.name, value: it.value })) } : null, commonSkills, individualSkills, body };
+      if (id) branch.id = id;
+      out.push(branch);
+    }
+    return out;
+  }
+
   function cleanItemForExport(item) {
     const d = item.data;
     const out = { kind: d.kind };
@@ -278,6 +297,8 @@
       if (commonSkills.length) out.commonSkills = commonSkills;
       const individualSkills = cleanIndividualSkills(d.individualSkills);
       if (individualSkills.length) out.individualSkills = individualSkills;
+      const branchProfiles = cleanBranchProfiles(d.branchProfiles);
+      if (branchProfiles.length) out.branchProfiles = branchProfiles;
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'relations') {
@@ -466,6 +487,49 @@
             if (sk.description != null && typeof sk.description !== 'string') errors.push(`[${label}] 개별 스킬 ${si + 1} 설명 형식이 올바르지 않아요.`);
           });
         }
+        if (it.branchProfiles != null) {
+          if (!Array.isArray(it.branchProfiles)) errors.push(`[${label}] 분기별 프로필(branchProfiles)은 목록이어야 해요.`);
+          else it.branchProfiles.forEach((bp, bi) => {
+            const bl = `[${label} · 분기 ${bi + 1}${bp && String(bp.title || '').trim() ? ' ' + String(bp.title).trim() : ''}]`;
+            if (!bp || typeof bp !== 'object') { errors.push(`${bl} 분기별 프로필 형식이 올바르지 않아요.`); return; }
+            if (bp.title != null && typeof bp.title !== 'string') errors.push(`${bl} 분기 이름(title) 형식이 올바르지 않아요.`);
+            if (bp.period != null && typeof bp.period !== 'string') errors.push(`${bl} 시기(period) 형식이 올바르지 않아요.`);
+            if (bp.body != null && typeof bp.body !== 'string') errors.push(`${bl} 내용(body) 형식이 올바르지 않아요.`);
+            if (bp.statGraph != null) {
+              const statItems = bp.statGraph && Array.isArray(bp.statGraph.items) ? bp.statGraph.items : null;
+              if (!statItems || statItems.length < 1) errors.push(`${bl} 능력치 그래프(statGraph)는 1개 이상의 항목이 필요해요.`);
+              else if (statItems.length > 6) errors.push(`${bl} 능력치 그래프 항목은 최대 6개까지예요.`);
+              else statItems.forEach((st, si) => {
+                if (!st || typeof st !== 'object') { errors.push(`${bl} 능력치 ${si + 1} 형식이 올바르지 않아요.`); return; }
+                if (!String(st.name || '').trim()) errors.push(`${bl} 능력치 ${si + 1} 이름이 비어 있어요.`);
+                const n = Number(st.value);
+                if (!Number.isFinite(n) || n < 0 || n > 99999) errors.push(`${bl} 능력치 ${si + 1} 수치는 0~99999 사이여야 해요.`);
+              });
+            }
+            if (bp.commonSkills != null) {
+              if (!Array.isArray(bp.commonSkills)) errors.push(`${bl} 공통 스킬(commonSkills)은 목록이어야 해요.`);
+              else {
+                const seenSkills = new Set();
+                bp.commonSkills.forEach((sk, si) => {
+                  if (typeof sk !== 'string' || !sk.trim()) { errors.push(`${bl} 공통 스킬 ${si + 1}의 참조 키가 비어 있어요.`); return; }
+                  const key = sk.trim();
+                  if (seenSkills.has(key)) errors.push(`${bl} 공통 스킬에 같은 항목(${key})이 중복돼 있어요.`);
+                  seenSkills.add(key);
+                  checkRef(key, 'settings', bl, '스킬');
+                });
+              }
+            }
+            if (bp.individualSkills != null) {
+              if (!Array.isArray(bp.individualSkills)) errors.push(`${bl} 개별 스킬(individualSkills)은 목록이어야 해요.`);
+              else bp.individualSkills.forEach((sk, si) => {
+                if (!sk || typeof sk !== 'object') { errors.push(`${bl} 개별 스킬 ${si + 1} 형식이 올바르지 않아요.`); return; }
+                if (!String(sk.name || '').trim()) errors.push(`${bl} 개별 스킬 ${si + 1} 이름이 비어 있어요.`);
+                if (sk.skillKind != null && String(sk.skillKind).trim() && !SKILL_KINDS.includes(String(sk.skillKind).trim())) errors.push(`${bl} 개별 스킬 ${si + 1} 세부 분류(skillKind)는 버프·스킬·기타 중 하나여야 해요.`);
+                if (sk.description != null && typeof sk.description !== 'string') errors.push(`${bl} 개별 스킬 ${si + 1} 설명 형식이 올바르지 않아요.`);
+              });
+            }
+          });
+        }
       } else if (it.kind === 'relations') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 관계도 제목(title)이 비어 있어요.`);
         if ((!it.members || !it.members.length) && !String(it.body || '').trim()) {
@@ -544,6 +608,7 @@
         if (d.raceKey) neededKeys.add(d.raceKey);
         if (d.regionKey) neededKeys.add(d.regionKey);
         (d.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); });
+        (d.branchProfiles || []).forEach(bp => { (bp && bp.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); }); });
       } else if (d.kind === 'relations') {
         (d.members || []).forEach(k => k && neededKeys.add(k));
       } else if (d.kind === 'characterRelations') {
@@ -903,6 +968,12 @@
           <label>개별 스킬 <code>individualSkills[]</code></label>
           <div class="array-box" id="individualSkillsArea"></div>
           <button type="button" class="btn btn-sm" id="addIndividualSkillBtn">+ 개별 스킬 추가</button>
+        </div>
+        <div class="field">
+          <label>분기별 프로필 <code>branchProfiles[]</code></label>
+          <div class="array-box" id="branchProfilesArea"></div>
+          <button type="button" class="btn btn-sm" id="addBranchProfileBtn">+ 분기 추가</button>
+          <div class="hint">시기별로 바뀐 능력치 그래프·스킬·내용을 분기 세트로 기록해요. 분기 공통 스킬은 설정 ‘스킬’의 key로 연결됩니다.</div>
         </div>
       `;
     } else if (d.kind === 'relations') {
@@ -1366,6 +1437,215 @@
       };
     }
 
+    /* 캐릭터 분기별 프로필: 시기별 능력치 그래프 · 공통/개별 스킬 · 내용 */
+    if (d.kind === 'characters' && $('branchProfilesArea')) {
+      d.branchProfiles = Array.isArray(d.branchProfiles) ? d.branchProfiles : [];
+      const box = $('branchProfilesArea');
+      const skillSettings = items.filter(it => it.data.kind === 'settings' && it.data.type === '스킬');
+
+      const drawBranchCommon = (bp, host) => {
+        host.innerHTML = '';
+        bp.commonSkills = Array.isArray(bp.commonSkills) ? bp.commonSkills : [];
+        if (!skillSettings.length) {
+          host.innerHTML = '<div class="hint">설정·세계관에 유형이 \'스킬\'인 항목을 만들면 여기서 연결할 수 있어요.</div>';
+          return;
+        }
+        skillSettings.forEach(s => {
+          const row = document.createElement('label');
+          row.className = 'commonSkillPickRow';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'commonSkillCheck';
+          cb.checked = !!(s.data.key && bp.commonSkills.includes(s.data.key));
+          const m = pcSkillMeta(s.data);
+          const label = document.createElement('span');
+          label.className = 'commonSkillLabel';
+          label.innerHTML = `<span class="skillKindBadge">${escapeHtml(pcSkillKindLabel(s.data))}</span> <b>${escapeHtml(s.data.title || '(제목 없음)')}</b>${(m.skillLevel || m.skillGrade) ? ` <span class="hint-inline">${escapeHtml([m.skillLevel, m.skillGrade].filter(Boolean).join(' · '))}</span>` : ''}`;
+          cb.onchange = () => {
+            const k = ensureKey(s, 'skill');
+            bp.commonSkills = bp.commonSkills || [];
+            if (cb.checked) { if (!bp.commonSkills.includes(k)) bp.commonSkills.push(k); }
+            else bp.commonSkills = bp.commonSkills.filter(x => x !== k);
+            saveItem(item);
+            renderDepBanner();
+            renderList();
+            updateExportBar();
+          };
+          row.append(cb, label);
+          host.appendChild(row);
+        });
+      };
+
+      const drawBranchIndividual = (bp, host) => {
+        bp.individualSkills = Array.isArray(bp.individualSkills) ? bp.individualSkills : [];
+        host.innerHTML = '';
+        if (!bp.individualSkills.length) {
+          host.innerHTML = '<div class="hint">아직 개별 스킬이 없습니다.</div>';
+          return;
+        }
+        bp.individualSkills.forEach((sk, idx) => {
+          const row = document.createElement('div');
+          row.className = 'array-row individualSkillRow';
+          row.innerHTML = `<input type="text" class="indSkillName" maxlength="80" placeholder="스킬 이름 (예: 헌팅 스킬)" value="${escapeAttr(sk.name || '')}">
+            <div class="indSkillFields">
+              <select class="indSkillKind">${SKILL_KINDS.map(k => `<option value="${k}" ${(sk.skillKind || '스킬') === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
+              <input type="text" class="indSkillKindCustom" maxlength="40" placeholder="세부 분류 직접 입력" value="${escapeAttr(sk.skillKindCustom || '')}" style="${sk.skillKind === '기타' ? '' : 'display:none'}">
+              <input type="text" class="indSkillLevel" maxlength="40" placeholder="레벨 (예: Lv.3)" value="${escapeAttr(sk.skillLevel || '')}">
+              <input type="text" class="indSkillGrade" maxlength="40" placeholder="등급 (예: A급)" value="${escapeAttr(sk.skillGrade || '')}">
+            </div>
+            <textarea class="indSkillDesc" placeholder="스킬 설명">${escapeHtml(sk.description || '')}</textarea>
+            <button type="button" class="btn btn-sm btn-danger indSkillDelete" aria-label="개별 스킬 삭제">×</button>`;
+          const kindSel = row.querySelector('.indSkillKind');
+          const customEl = row.querySelector('.indSkillKindCustom');
+          kindSel.onchange = () => {
+            sk.skillKind = kindSel.value;
+            if (customEl) customEl.style.display = sk.skillKind === '기타' ? '' : 'none';
+            saveItem(item);
+            updateExportBar();
+          };
+          row.querySelector('.indSkillName').oninput = (e) => { sk.name = e.target.value; saveItem(item); renderList(); updateExportBar(); };
+          customEl.oninput = (e) => { sk.skillKindCustom = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillLevel').oninput = (e) => { sk.skillLevel = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillGrade').oninput = (e) => { sk.skillGrade = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillDesc').oninput = (e) => { sk.description = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.indSkillDelete').onclick = () => {
+            bp.individualSkills.splice(idx, 1);
+            saveItem(item);
+            drawBranchIndividual(bp, host);
+            renderList();
+            updateExportBar();
+          };
+          host.appendChild(row);
+        });
+      };
+
+      const drawBranchStat = (bp, area) => {
+        const g = bp.statGraph && Array.isArray(bp.statGraph.items) && bp.statGraph.items.length ? bp.statGraph : null;
+        if (!g) {
+          area.innerHTML = '<button type="button" class="btn btn-sm branchStatAddBtn">+ 능력치 그래프 추가</button><div class="statGraphPreviewEmpty hint">능력치 그래프가 없습니다.</div>';
+          area.querySelector('.branchStatAddBtn').onclick = () => {
+            bp.statGraph = { items: Array.from({ length: STAT_COUNT }, () => ({ name: '', value: 50 })) };
+            saveItem(item);
+            drawBranchStat(bp, area);
+            updateExportBar();
+          };
+          return;
+        }
+        g.items = g.items.slice(0, STAT_COUNT);
+        area.innerHTML = `<div class="statGraphPreview" data-branch-stat-preview>${statGraphPreviewHtml(g.items)}</div>
+          <div class="array-box branchStatRows"></div>
+          <div class="statGraphActions">
+            <button type="button" class="btn btn-sm branchStatItemAdd" ${g.items.length >= STAT_COUNT ? 'disabled' : ''}>+ 능력치 항목</button>
+            <button type="button" class="btn btn-sm btn-danger branchStatRemove">그래프 제거</button>
+          </div>`;
+        const rowsBox = area.querySelector('.branchStatRows');
+        g.items.forEach((it, idx) => {
+          const row = document.createElement('div');
+          row.className = 'array-row statGraphRow';
+          row.innerHTML = `<input type="text" class="statNameInput" maxlength="24" placeholder="능력치 ${idx + 1} 이름 (예: 힘)" value="${escapeAttr(it.name || '')}">
+            <input type="number" class="statValueInput" min="0" max="99999" step="1" placeholder="100" value="${escapeAttr(it.value ?? '')}">
+            <button type="button" class="btn btn-sm btn-danger" aria-label="능력치 삭제">×</button>`;
+          const inputs = row.querySelectorAll('input');
+          const refreshPreview = () => {
+            const pv = area.querySelector('[data-branch-stat-preview]');
+            if (pv) pv.innerHTML = statGraphPreviewHtml(g.items);
+          };
+          inputs[0].oninput = (e) => { it.name = e.target.value; saveItem(item); refreshPreview(); updateExportBar(); };
+          inputs[1].oninput = (e) => { it.value = e.target.value; saveItem(item); refreshPreview(); updateExportBar(); };
+          row.querySelector('button').onclick = () => {
+            g.items.splice(idx, 1);
+            if (!g.items.length) bp.statGraph = null;
+            saveItem(item);
+            drawBranchStat(bp, area);
+            updateExportBar();
+          };
+          rowsBox.appendChild(row);
+        });
+        area.querySelector('.branchStatItemAdd').onclick = () => {
+          if (g.items.length >= STAT_COUNT) return;
+          g.items.push({ name: '', value: 50 });
+          saveItem(item);
+          drawBranchStat(bp, area);
+          updateExportBar();
+        };
+        area.querySelector('.branchStatRemove').onclick = () => {
+          bp.statGraph = null;
+          saveItem(item);
+          drawBranchStat(bp, area);
+          updateExportBar();
+        };
+      };
+
+      const drawBranchProfiles = () => {
+        box.innerHTML = '';
+        if (!d.branchProfiles.length) box.innerHTML = '<div class="hint">아직 분기별 프로필이 없습니다. [+ 분기 추가]로 시기별 변화를 기록하세요.</div>';
+        d.branchProfiles.forEach((bp, bIdx) => {
+          if (!bp.id) bp.id = makeUid();
+          const card = document.createElement('div');
+          card.className = 'branchProfileEditorCard';
+          card.dataset.branchIndex = String(bIdx);
+          const head = document.createElement('div');
+          head.className = 'branchProfileEditorHead';
+          head.innerHTML = `<input type="text" class="branchTitleInput" maxlength="80" placeholder="분기 이름 (예: 1부, 각성 후)" value="${escapeAttr(bp.title || '')}">
+            <input type="text" class="branchPeriodInput" maxlength="80" placeholder="시기 (예: 3년 뒤)" value="${escapeAttr(bp.period || '')}">
+            <button type="button" class="btn btn-sm btn-danger branchDeleteBtn" aria-label="분기 삭제">삭제</button>`;
+          head.querySelector('.branchTitleInput').oninput = (e) => { bp.title = e.target.value; saveItem(item); renderList(); updateExportBar(); };
+          head.querySelector('.branchPeriodInput').oninput = (e) => { bp.period = e.target.value; saveItem(item); renderList(); updateExportBar(); };
+          head.querySelector('.branchDeleteBtn').onclick = () => {
+            d.branchProfiles.splice(bIdx, 1);
+            saveItem(item);
+            drawBranchProfiles();
+            renderList();
+            updateExportBar();
+          };
+          card.appendChild(head);
+
+          const statField = document.createElement('div');
+          statField.className = 'field';
+          statField.innerHTML = '<label>능력치 그래프 <code>statGraph</code></label><div class="branchStatArea"></div>';
+          card.appendChild(statField);
+          drawBranchStat(bp, statField.querySelector('.branchStatArea'));
+
+          const commonField = document.createElement('div');
+          commonField.className = 'field';
+          commonField.innerHTML = '<label>공통 스킬 <code>commonSkills[]</code></label><div class="branchCommonSkills"></div>';
+          card.appendChild(commonField);
+          drawBranchCommon(bp, commonField.querySelector('.branchCommonSkills'));
+
+          const indField = document.createElement('div');
+          indField.className = 'field';
+          indField.innerHTML = '<label>개별 스킬 <code>individualSkills[]</code></label><div class="array-box branchIndividualSkills"></div><button type="button" class="btn btn-sm branchAddIndBtn">+ 개별 스킬 추가</button>';
+          card.appendChild(indField);
+          const indHost = indField.querySelector('.branchIndividualSkills');
+          drawBranchIndividual(bp, indHost);
+          indField.querySelector('.branchAddIndBtn').onclick = () => {
+            bp.individualSkills = Array.isArray(bp.individualSkills) ? bp.individualSkills : [];
+            bp.individualSkills.push({ name: '', skillKind: '스킬', skillKindCustom: '', skillLevel: '', skillGrade: '', description: '' });
+            saveItem(item);
+            drawBranchIndividual(bp, indHost);
+            renderList();
+            updateExportBar();
+          };
+
+          const bodyField = document.createElement('div');
+          bodyField.className = 'field';
+          bodyField.innerHTML = `<label>내용 <code>body</code></label><textarea class="branchBodyInput" placeholder="이 시기의 내용을 입력하세요.">${escapeHtml(bp.body || '')}</textarea>`;
+          bodyField.querySelector('.branchBodyInput').oninput = (e) => { bp.body = e.target.value; saveItem(item); updateExportBar(); };
+          card.appendChild(bodyField);
+          box.appendChild(card);
+        });
+      };
+      drawBranchProfiles();
+      $('addBranchProfileBtn').onclick = () => {
+        d.branchProfiles = Array.isArray(d.branchProfiles) ? d.branchProfiles : [];
+        d.branchProfiles.push({ id: makeUid(), title: '', period: '', statGraph: null, commonSkills: [], individualSkills: [], body: '' });
+        saveItem(item);
+        drawBranchProfiles();
+        renderList();
+        updateExportBar();
+      };
+    }
+
     /* 전체 타임라인 관련 인물: 캐릭터 key + 한 줄 설명 */
     if (d.kind === 'timeline' && $('relatedCharsBox')) {
       d.relatedCharacters = Array.isArray(d.relatedCharacters) ? d.relatedCharacters : [];
@@ -1779,7 +2059,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills']);
+    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -1858,6 +2138,74 @@
           if (kindRaw && !SKILL_KINDS.includes(kindRaw)) throw new Error('개별 스킬 ' + (i + 1) + ' 세부 분류는 버프·스킬·기타 중 하나여야 해요.');
           const m = pcSkillMeta(sk);
           return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(sk.description || '') };
+        });
+      }
+    }
+    if ('branchProfiles' in data) {
+      if (raw.branchProfiles == null) {
+        data.branchProfiles = [];
+      } else {
+        if (!Array.isArray(raw.branchProfiles)) throw new Error('분기별 프로필(branchProfiles)은 목록이어야 해요.');
+        data.branchProfiles = raw.branchProfiles.map((bp, bi) => {
+          if (!bp || typeof bp !== 'object') throw new Error('분기 ' + (bi + 1) + ' 형식이 올바르지 않아요.');
+          for (const f of ['title', 'period', 'body', 'id']) {
+            if (bp[f] != null && typeof bp[f] !== 'string') throw new Error('분기 ' + (bi + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
+          }
+          const title = String(bp.title == null ? '' : bp.title).trim().slice(0, 80);
+          const period = String(bp.period == null ? '' : bp.period).trim().slice(0, 80);
+          const body = String(bp.body == null ? '' : bp.body);
+          let statGraph = null;
+          if (bp.statGraph != null) {
+            const items = Array.isArray(bp.statGraph) ? bp.statGraph : (bp.statGraph && Array.isArray(bp.statGraph.items) ? bp.statGraph.items : null);
+            if (!items || items.length < 1 || items.length > STAT_COUNT) throw new Error('분기 ' + (bi + 1) + ' 능력치 그래프(statGraph)는 1~6개 항목이어야 해요.');
+            statGraph = {
+              items: items.map((st, i) => {
+                if (!st || typeof st !== 'object') throw new Error('분기 ' + (bi + 1) + ' 능력치 ' + (i + 1) + ' 항목 형식이 올바르지 않아요.');
+                if (st.name != null && typeof st.name !== 'string') throw new Error('분기 ' + (bi + 1) + ' 능력치 ' + (i + 1) + ' 이름 형식이 올바르지 않아요.');
+                const name = String(st.name == null ? '' : st.name).trim().slice(0, 24) || ('능력치 ' + (i + 1));
+                const rawVal = st.value;
+                if (rawVal != null && typeof rawVal !== 'string' && typeof rawVal !== 'number') throw new Error('분기 ' + (bi + 1) + ' 능력치 ' + (i + 1) + ' 수치 형식이 올바르지 않아요.');
+                const txt = String(rawVal == null ? '' : rawVal).replace(/,/g, '').trim();
+                const n = Number(txt);
+                if (txt !== '' && !Number.isFinite(n)) throw new Error('분기 ' + (bi + 1) + ' 능력치 ' + (i + 1) + ' 수치가 숫자가 아니에요.');
+                if (!Number.isFinite(n) || n < 0 || n > STAT_MAX) throw new Error('분기 ' + (bi + 1) + ' 능력치 ' + (i + 1) + ' 수치는 0~99999 사이여야 해요.');
+                return { name, value: Math.round(n) };
+              })
+            };
+          }
+          let commonSkills = [];
+          if (bp.commonSkills != null) {
+            if (!Array.isArray(bp.commonSkills)) throw new Error('분기 ' + (bi + 1) + ' 공통 스킬(commonSkills)은 목록이어야 해요.');
+            const seen = new Set();
+            bp.commonSkills.forEach((sk, i) => {
+              let ref = '';
+              if (typeof sk === 'string') ref = sk.trim();
+              else if (sk && typeof sk === 'object') ref = String(sk.key || sk.id || '').trim();
+              if (!ref) throw new Error('분기 ' + (bi + 1) + ' 공통 스킬 ' + (i + 1) + '의 참조 키가 비어 있어요.');
+              if (seen.has(ref)) throw new Error('분기 ' + (bi + 1) + ' 공통 스킬에 같은 항목(' + ref + ')이 중복돼 있어요.');
+              seen.add(ref);
+              commonSkills.push(ref);
+            });
+          }
+          let individualSkills = [];
+          if (bp.individualSkills != null) {
+            if (!Array.isArray(bp.individualSkills)) throw new Error('분기 ' + (bi + 1) + ' 개별 스킬(individualSkills)은 목록이어야 해요.');
+            individualSkills = bp.individualSkills.map((sk, i) => {
+              if (!sk || typeof sk !== 'object') throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' 형식이 올바르지 않아요.');
+              if (sk.name != null && typeof sk.name !== 'string') throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' 이름 형식이 올바르지 않아요.');
+              const name = String(sk.name == null ? '' : sk.name).trim().slice(0, 80);
+              if (!name) throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' 이름이 비어 있어요.');
+              for (const f of ['skillKind', 'skillKindCustom', 'skillLevel', 'skillGrade', 'description']) {
+                if (sk[f] != null && typeof sk[f] !== 'string') throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
+              }
+              const kindRaw = String(sk.skillKind || '').trim();
+              if (kindRaw && !SKILL_KINDS.includes(kindRaw)) throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' 세부 분류는 버프·스킬·기타 중 하나여야 해요.');
+              const m = pcSkillMeta(sk);
+              return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(sk.description || '') };
+            });
+          }
+          const id = String(bp.id == null ? '' : bp.id).trim() || makeUid();
+          return { id, title, period, statGraph, commonSkills, individualSkills, body };
         });
       }
     }
