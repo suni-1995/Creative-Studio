@@ -305,6 +305,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 293 `scripts/293-character-branch-profiles20261222.js` (id: `characterBranchProfiles20261222`) — ---------- 데이터 정규화 / 공통 스킬 해석 ----------
 - 294 **인라인 유지** `style` `#characterIdentityChipsStyle20261222` — 기존 테스트가 getElementById("characterIdentityChipsStyle20261222").textContent로 CSS 내용을 직접 검사함
 - 295 `scripts/295-character-identity-chips-script20261222.js` (id: `characterIdentityChipsScript20261222`) — 그룹·태그 칩 줄(상세 스택의 직접 자식 .chips)을 초상화 왼쪽 글 칸 안 이름·나이 아래로 합친다.
+- 296 `styles/296-late-night-polish-v246.css` (id: `lateNightPolish246Styles20261222`) — v2.4.6: 연재본 파일 카드 펼침/접힘 + 장문·연재본 상세 창 2×2 버튼
+- 297 `scripts/297-late-night-polish-v246.js` (id: `lateNightPolish246Script20261222`) — v2.4.6: 장문·연재본 상세 창 하단 [PDF/수정]·[TXT/닫기] 4버튼 정리 (이후 새 블록은 298번부터)
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

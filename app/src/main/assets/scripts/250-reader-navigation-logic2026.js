@@ -9,10 +9,17 @@
   if(!footer)return;
   let bar=reader.querySelector(':scope > .readerNavigation2026');
   if(!bar){bar=document.createElement('div');bar.className='readerNavigation2026';reader.appendChild(bar)}
-  const nav=reader.querySelector('#fix28FolderReaderNav');
+  // 연재본 폴더(#fix28FolderReaderNav)와 장문 폴더(.fix19StoryReaderNav) 모두 같은 하단 이동 바에 붙인다.
+  const nav=reader.querySelector('#fix28FolderReaderNav, .fix19StoryReaderNav');
   if(nav){
    const buttons=[...nav.querySelectorAll('button')];
-   if(buttons.length===2){buttons[0].dataset.readerNav='prev';buttons[1].dataset.readerNav='next';buttons.forEach(b=>bar.appendChild(b))}
+   if(buttons.length===2){
+    // 자리표시자(비활성) 버튼이 먼저 만들어져 있으면 실제 이동 버튼으로 교체한다.
+    for(const k of ['prev','next'])bar.querySelectorAll('[data-reader-nav="'+k+'"]').forEach(b=>b.remove());
+    buttons[0].dataset.readerNav='prev';buttons[1].dataset.readerNav='next';
+    buttons[0].textContent='← 이전화';buttons[1].textContent='다음화 →';
+    buttons.forEach(b=>bar.appendChild(b));
+   }
    nav.remove();
   }
   for(const b of [...footer.querySelectorAll('button')]){

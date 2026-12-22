@@ -60,6 +60,50 @@
     return arr.sort((a,b)=>(a.manualOrder??999999)-(b.manualOrder??999999)||(a.created||a.updated||0)-(b.created||b.updated||0));
   }
   function serialCard(x){return `<div class="item bulkSelectable ${x.favorite?'favorite':''}" data-bulk-kind="serials" data-bulk-id="${x.id}" onclick="viewSerial('${x.id}')">${itemTop(x.title,x.status||'초안',`${x.episode?esc(x.episode)+' · ':''}${fmt(x.updated)} · ${(x.body||'').length.toLocaleString()}자`,'serials',x)}<div class="itemBody"><div class="serialCardMeta">${x.episode?`<span class="pill serialEpisode">${esc(x.episode)}</span>`:''}${tags(x.tags)}</div><div class="snippet">${esc(x.body||'내용 없음')}</div></div></div>`}
+  // v2.4.6: 연재본 파일 카드도 장문 폴더와 같은 접기/펼치기 · 내부 직접 정렬 구조를 사용한다.
+  const serialOpenFolders=new Set();
+  let serialInnerSortFid='';
+  function serialFolderItems(fid){
+    const items=(db.serials||[]).filter(x=>x.project===currentProjectId&&x.folderId===fid);
+    let max=-1;
+    for(const x of (db.serials||[])){const n=Number(x.manualOrder);if(Number.isFinite(n))max=Math.max(max,n)}
+    let changed=false;
+    for(const x of items){if(!(x.manualOrder!==null&&x.manualOrder!==undefined&&x.manualOrder!==''&&Number.isFinite(Number(x.manualOrder)))){x.manualOrder=++max;changed=true}}
+    if(changed){try{persist()}catch(_){}}
+    return items.slice().sort((a,b)=>Number(a.manualOrder)-Number(b.manualOrder)||(a.created||0)-(b.created||0));
+  }
+  function serialFolderBadgeType(items){
+    const types=[...new Set((items||[]).map(x=>{const t=String(x.writingType||'').trim();return t==='잡썰'?'기타':(t||'본편')}))];
+    return types.length===1?types[0]:'';
+  }
+  function serialInnerSortRows(fid){
+    const arr=serialFolderItems(fid);
+    return `<div class="fix26StoryInnerSortList">${arr.length?arr.map((x,i)=>`<div class="fix26StoryInnerSortRow"><div class="fix26StoryInnerSortInfo"><b>${esc(x.title||'제목 없음')}</b><span class="meta">${x.episode?esc(x.episode)+' · ':''}${i+1} / ${arr.length}</span></div><div class="fix26StoryInnerSortBtns"><button type="button" ${i===0?'disabled':''} onclick="fix28MoveSerialInFolder('${encodeURIComponent(fid)}','${x.id}',-1)">↑</button><button type="button" ${i===arr.length-1?'disabled':''} onclick="fix28MoveSerialInFolder('${encodeURIComponent(fid)}','${x.id}',1)">↓</button></div></div>`).join(''):'<div class="groupPanelEmpty">정렬할 연재분이 없습니다.</div>'}</div>`;
+  }
+  window.fix28ToggleSerialFolderOpen=function(fid){
+    if(!fid)return;
+    if(serialOpenFolders.has(fid)){serialOpenFolders.delete(fid);if(serialInnerSortFid===fid)serialInnerSortFid='';}
+    else serialOpenFolders.add(fid);
+    try{window.renderSerials()}catch(_){ }
+  };
+  window.fix28ToggleSerialInnerSort=function(fid){
+    if(!fid)return;
+    serialOpenFolders.add(fid);
+    serialInnerSortFid=serialInnerSortFid===fid?'':fid;
+    try{window.renderSerials()}catch(_){ }
+  };
+  window.fix28MoveSerialInFolder=function(fidEnc,id,dir){
+    let fid='';try{fid=decodeURIComponent(String(fidEnc==null?'':fidEnc))}catch(_){fid=String(fidEnc==null?'':fidEnc)}
+    const arr=serialFolderItems(fid);const i=arr.findIndex(x=>x.id===id),j=i+Number(dir);
+    if(i<0||j<0||j>=arr.length)return;
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+    arr.forEach((x,n)=>{x.manualOrder=n});
+    try{persist()}catch(_){ }
+    const getScroller=()=>[...document.querySelectorAll('#serialsList .serialFolderPanel')].find(p=>p.getAttribute('data-serial-folder')===fid)?.querySelector('.groupPanelItemsScroll');
+    const top=getScroller()?getScroller().scrollTop:0;
+    try{window.renderSerials()}catch(_){ }
+    const next=getScroller();if(next)next.scrollTop=top;
+  };
   function ensureSerialBar(){
     const sec=document.getElementById('projectSerials');if(!sec)return;
     let bar=document.getElementById('fix28SerialBar');if(bar)return;
@@ -91,7 +135,12 @@
     const arr=all.filter(x=>['title','episode','tags','body','status'].map(f=>x[f]||'').join(' ').toLowerCase().includes(q)&&(!tg||String(x.tags||'').split(',').map(t=>t.trim()).includes(tg)));
     const count=document.getElementById('serialsCount');if(count)count.textContent=`이 프로젝트에 ${all.length}개`;toggleMore('serialsMore',0,999999);
     const folders=serialFoldersForDisplay(mode);let html='';
-    for(const f of folders){const items=sortSerials(arr.filter(x=>x.folderId===f.id),'manual');const fc=folderColor(f);html+=`<details class="fix28SerialFolder"><summary><span class="fix28FolderTitle"><span class="fix28FolderIcon" style="--folderColor:${fc}"></span><span>${esc(f.name)} <span class="meta">${items.length}화</span></span></span><span class="fix28SerialFolderActions"><button type="button" onclick="event.preventDefault();event.stopPropagation();fix28ReadSerialFolder('${f.id}')">읽기모드</button></span></summary><div class="fix28SerialFolderBody">${items.length?items.map(serialCard).join(''):'<div class="empty">이 파일에 연재분이 없습니다.</div>'}</div></details>`}
+    for(const f of folders){
+      const allItems=serialFolderItems(f.id),itemSet=new Set(arr),items=allItems.filter(x=>itemSet.has(x));
+      const fc=folderColor(f),open=serialOpenFolders.has(f.id),sorting=serialInnerSortFid===f.id,badge=serialFolderBadgeType(allItems);
+      const bodyInner=sorting?serialInnerSortRows(f.id):(items.length?items.map(serialCard).join(''):'<div class="groupPanelEmpty">이 파일에 연재분이 없습니다.</div>');
+      html+=`<div class="groupPanel storyFolderPanel serialFolderPanel${open?' open':''}" data-serial-folder="${esc(f.id)}"><div class="groupPanelHead"><div class="groupPanelTitleRow"><div class="groupPanelTitle"><span class="storyFolderHead"><span class="folderColorIcon" style="--folder:${fc}"></span><span class="groupPanelNameText">${esc(f.name)}</span></span>${badge?`<span class="writingTypeBadge fix26FolderPanelType">${esc(badge)}</span>`:''}</div><div class="groupPanelMeta"><div class="storyFolderHeaderActions"><span class="groupPanelCount fix28SerialFolderCount">${items.length}화</span><button type="button" class="fix19StoryReadButton serialFolderReadButton" onclick="event.preventDefault();event.stopPropagation();fix28ReadSerialFolder('${f.id}')">읽기모드</button></div></div></div></div><button type="button" class="groupPanelToggle" onclick="event.stopPropagation();fix28ToggleSerialFolderOpen('${f.id}')">${open?'▲ 접기':'▼ 열기'}</button><div class="groupPanelBody"><div class="fix26StoryInnerSortBar serialInnerSortBar"><button type="button" class="${sorting?'primary':''}" onclick="event.stopPropagation();fix28ToggleSerialInnerSort('${f.id}')">${sorting?'정렬 완료':'직접 정렬'}</button></div><div class="groupPanelItemsScroll">${bodyInner}</div></div></div>`;
+    }
     const loose=sortSerials(arr.filter(x=>!x.folderId),'manual');if(loose.length)html+=`<div class="fix28SerialUnfiled"><div class="toolbar"><h3>미분류</h3></div>${loose.map(serialCard).join('')}</div>`;
     list.innerHTML=html||'<div class="empty">작성 중인 연재본이 없습니다.</div>';setTimeout(()=>{try{decorateBulkSelectable(list)}catch(_){ }},0);
   };
@@ -122,7 +171,7 @@
     const fs=serialFolders();const options=[`<option value="">미분류</option>`,...fs.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`)].join('');openModal(`<div class="stack"><h2>연재분 직접 정렬</h2><select id="fix28OrderFolder" onchange="fix28RenderSerialOrderRows()">${options}</select><div id="fix28OrderRows"></div><div class="right"><button onclick="closeModal();renderSerials()">닫기</button></div></div>`);try{syncAppSelect(document.getElementById('fix28OrderFolder'))}catch(_){ }fix28RenderSerialOrderRows()};
   window.fix28RenderSerialOrderRows=function(){const fid=document.getElementById('fix28OrderFolder')?.value||'';const arr=sortSerials((db.serials||[]).filter(x=>x.project===currentProjectId&&(x.folderId||'')===fid),'manual');const host=document.getElementById('fix28OrderRows');if(!host)return;host.innerHTML=`<div class="fix28SortList">${arr.length?arr.map((x,i)=>`<div class="fix28SortRow"><div><b>${esc(x.title||'제목 없음')}</b><div class="meta">${esc(x.episode||'회차 미지정')}</div></div><div class="fix28SortBtns"><button ${i===0?'disabled':''} onclick="fix28MoveSerialItem('${x.id}',-1)">↑</button><button ${i===arr.length-1?'disabled':''} onclick="fix28MoveSerialItem('${x.id}',1)">↓</button></div></div>`).join(''):'<div class="empty">연재분이 없습니다.</div>'}</div>`};
   window.fix28MoveSerialItem=function(id,dir){const x=getDoc('serials',id);if(!x)return;const arr=sortSerials((db.serials||[]).filter(z=>z.project===x.project&&(z.folderId||'')===(x.folderId||'')),'manual');arr.forEach((z,i)=>z.manualOrder=i);const i=arr.findIndex(z=>z.id===id),j=i+dir;if(i<0||j<0||j>=arr.length)return;[arr[i].manualOrder,arr[j].manualOrder]=[arr[j].manualOrder,arr[i].manualOrder];persist();fix28RenderSerialOrderRows()};
-  function folderSequence(fid){return sortSerials((db.serials||[]).filter(x=>x.project===currentProjectId&&x.folderId===fid))}
+  function folderSequence(fid){return sortSerials((db.serials||[]).filter(x=>x.project===currentProjectId&&x.folderId===fid),'manual')}
   window.fix28ReadSerialFolder=function(fid,startId=''){const arr=folderSequence(fid);if(!arr.length)return alert('이 파일에 연재분이 없습니다.');const idx=Math.max(0,startId?arr.findIndex(x=>x.id===startId):0);fix28OpenSerialFolderReader(fid,arr[idx]?.id||arr[0].id)};
   window.fix28OpenSerialFolderReader=async function(fid,id){
     const arr=folderSequence(fid),idx=arr.findIndex(x=>x.id===id),x=arr[idx];if(!x)return;

@@ -76,6 +76,9 @@
     if(kind==='timeline'){
       foot.innerHTML=`<button onclick="exportItem('timeline','${id}','pdf')">PDF</button><button onclick="exportItem('timeline','${id}','txt')">TXT</button><button onclick="fix24DuplicateDetail('timeline','${id}')">복제</button><button onclick="openTimelineSubeventEditor('${id}')">사건 추가</button><button class="primary" onclick="editDoc('timeline','${id}')">수정</button><button onclick="closeModal()">닫기</button>`;
       const topAdd=card.querySelector('.timelineSubDetailSection > .timelineSubHead button');if(topAdd)topAdd.remove();
+    }else if(kind==='settings'){
+      // 설정 상세: 1행 PDF / 복제 / 수정(강조), 2행 TXT / 복사 / 닫기
+      foot.innerHTML=`<button onclick="exportItem('settings','${id}','pdf')">PDF</button><button onclick="fix24DuplicateDetail('settings','${id}')">복제</button><button class="primary" onclick="editDoc('settings','${id}')">수정</button><button onclick="exportItem('settings','${id}','txt')">TXT</button><button onclick="fix24CopyDetail('settings','${id}')">복사</button><button onclick="closeModal()">닫기</button>`;
     }else{
       foot.innerHTML=`<button onclick="exportItem('${kind}','${id}','pdf')">PDF</button><button onclick="exportItem('${kind}','${id}','txt')">TXT</button><button onclick="fix24CopyDetail('${kind}','${id}')">복사</button><button onclick="fix24DuplicateDetail('${kind}','${id}')">복제</button><button class="primary" onclick="editDoc('${kind}','${id}')">수정</button><button onclick="closeModal()">닫기</button>`;
     }

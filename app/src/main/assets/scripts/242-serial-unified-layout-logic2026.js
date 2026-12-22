@@ -12,10 +12,12 @@
   const add=[...head.querySelectorAll('button')].find(b=>b.textContent.includes('새 항목'));
   if(add){
    let actions=head.querySelector('.serialUnifiedActions');if(!actions){actions=document.createElement('div');actions.className='serialUnifiedActions';head.append(actions)}
-   for(const [id,label,fn] of [['serialUnifiedFile','파일 관리','fix28OpenSerialFolderManager'],['serialUnifiedOrder','순서 정렬','fix28OpenSerialOrderManager']]){
+   // v2.4.6: 파일 내부에서 직접 정렬하므로 상단 헤더의 '순서 정렬' 버튼은 두지 않는다.
+   for(const [id,label,fn] of [['serialUnifiedFile','파일 관리','fix28OpenSerialFolderManager']]){
     let b=document.getElementById(id);if(!b){b=document.createElement('button');b.id=id;b.type='button';b.textContent=label;b.onclick=()=>window[fn]?.()}
     if(b.parentElement!==actions)actions.append(b);
    }
+   document.getElementById('serialUnifiedOrder')?.remove();
    if(add.parentElement!==actions)actions.append(add);
   }
   const tag=document.getElementById('serialsTag'),sort=document.getElementById('serialsSort'),search=document.getElementById('serialsSearch');
@@ -49,10 +51,10 @@
     const doc=(db.serials||[]).find(x=>x.id===id&&x.project===currentProjectId);
     if(doc&&category(doc)!==active)card.remove();
    }
-   for(const folder of list.querySelectorAll('.fix28SerialFolder')){
-    const count=folder.querySelectorAll('.item').length;
+   for(const folder of list.querySelectorAll('.serialFolderPanel')){
+    const count=folder.querySelectorAll('.groupPanelItemsScroll .item').length;
     if(!count){folder.remove();continue}
-    const meta=folder.querySelector('.fix28FolderTitle .meta');if(meta)meta.textContent=count+'화';
+    const meta=folder.querySelector('.fix28SerialFolderCount');if(meta)meta.textContent=count+'화';
    }
    for(const loose of list.querySelectorAll('.fix28SerialUnfiled'))if(!loose.querySelector('.item'))loose.remove();
   }

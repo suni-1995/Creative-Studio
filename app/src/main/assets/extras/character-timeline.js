@@ -263,10 +263,7 @@
 #projectTimeline > .toolbar.ctTitleToolbar .timelineToolbarActions{gap:12px;padding-left:6px}
 #characterTimelinePanel{display:grid;gap:12px;min-width:0;max-width:100%}
 #characterTimelinePanel.hidden{display:none!important}
-/* 개별 타임라인 선택 화면: 중복 제목·설명은 상단 헤더로 옮기고, 직접 정렬 버튼만 오른쪽에 둔다 */
-.ctChooserHead{display:flex;justify-content:flex-end;align-items:center;min-width:0}
-.ctChooserTitleRow{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;width:100%}
-.ctGroupSortBtn{flex:0 0 auto;min-height:38px;padding:8px 12px;font-size:12.5px;white-space:nowrap}
+/* 개별 타임라인 선택 화면: [직접 정렬] 버튼은 상단 제목 행 오른쪽에 함께 두고, 아래에 별도 줄을 만들지 않는다 */
 .ctGroupSortNotice{margin:0}
 .ctFolder.ctGroupSortRow{background:var(--card)}
 .ctGroupSortRow .ctFolderHead{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:14px;cursor:default}
@@ -450,13 +447,24 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
     const charSelected = !!(char && char.project === currentProjectId);
     if (sortBtn) {
       if (individual) {
-        sortBtn.style.display = charSelected ? '' : 'none';
+        // 캐릭터 선택 전에는 캐릭터 그룹 배치 순서 정렬 버튼으로 상단 제목 옆에 표시하고,
+        // 캐릭터를 선택한 뒤에는 그 캐릭터의 개별 타임라인 항목 정렬 버튼으로 바뀐다.
+        sortBtn.style.display = '';
         if (charSelected) {
           sortBtn.textContent = state.entrySortMode ? '정렬 완료' : '직접 정렬';
           sortBtn.classList.toggle('primary', !!state.entrySortMode);
+          sortBtn.setAttribute('aria-pressed', state.entrySortMode ? 'true' : 'false');
           sortBtn.onclick = function (ev) {
             if (ev) { ev.preventDefault(); ev.stopPropagation(); }
             window.ctToggleEntrySort();
+          };
+        } else {
+          sortBtn.textContent = state.groupSortMode ? '정렬 완료' : '직접 정렬';
+          sortBtn.classList.toggle('primary', !!state.groupSortMode);
+          sortBtn.setAttribute('aria-pressed', state.groupSortMode ? 'true' : 'false');
+          sortBtn.onclick = function (ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            window.ctToggleGroupSort();
           };
         }
       } else {
@@ -659,14 +667,11 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!im
 
   function ctRenderChooser(panel) {
     const sortOn = !!state.groupSortMode;
-    panel.innerHTML = `<div class="ctChooserHead">
-        <div class="ctChooserTitleRow">
-          <button type="button" id="ctGroupSortBtn" class="ctGroupSortBtn${sortOn ? ' primary' : ''}" aria-pressed="${sortOn ? 'true' : 'false'}" onclick="event.stopPropagation();ctToggleGroupSort()">${sortOn ? '정렬 완료' : '직접 정렬'}</button>
-        </div>
-      </div>
-      ${sortOn ? '<div class="timelineSortNotice ctGroupSortNotice">↑ ↓ 버튼으로 캐릭터 그룹 배치 순서를 바꿉니다. 그룹 안 캐릭터 순서는 캐릭터를 선택한 뒤 [직접 정렬]에서 바꿉니다.</div>' : ''}
+    // [직접 정렬] 버튼은 상단 제목 행(timelineManualSortBtn)으로 옮겨 렌더링한다. 전환 버튼 아래에는 빈 줄을 두지 않는다.
+    panel.innerHTML = `${sortOn ? '<div class="timelineSortNotice ctGroupSortNotice">↑ ↓ 버튼으로 캐릭터 그룹 배치 순서를 바꿉니다. 그룹 안 캐릭터 순서는 캐릭터를 선택한 뒤 [직접 정렬]에서 바꿉니다.</div>' : ''}
       <input id="ctCharSearch" class="search ctCharSearch" type="search" placeholder="캐릭터 이름/별칭/그룹 검색..." value="${esc(state.charQuery || '')}" oninput="ctCharSearchInput(this.value)" autocomplete="off">
       <div id="ctCharFolderList" class="ctFolderList${sortOn ? ' ctGroupSorting' : ''}">${ctCharFolderHtml()}</div>`;
+    ctApplyTitleActions();
   }
 
   function ctEntryCardHtml(e, charId, img, index = 0, total = 1) {

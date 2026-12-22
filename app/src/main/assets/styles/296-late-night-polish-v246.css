@@ -1,0 +1,12 @@
+/* v2.4.6: 연재본 파일 카드 통일 + 장문·연재본 상세 창 2×2 버튼 */
+/* 연재본 파일 카드: 접힌 상태에서는 본문 숨김(장문 폴더와 같은 ▼ 열기 / ▲ 접기 바), 펼치면 본문 표시 */
+.serialFolderPanel:not(.open)>.groupPanelBody{display:none!important}
+.serialFolderPanel.open>.groupPanelBody{display:block!important}
+.serialFolderPanel .serialFolderReadButton{white-space:nowrap}
+/* 장문·연재본 상세 창 하단: 1행 PDF / 수정(강조), 2행 TXT / 닫기 — 정확히 2행 2열 */
+#modalCard .detailFooter.longDetailQuadActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:9px!important;margin:10px 0 0!important;padding-top:12px!important}
+#modalCard .detailFooter.longDetailQuadActions>button{width:100%!important;min-width:0!important;min-height:46px!important;margin:0!important;white-space:nowrap}
+#modalCard>.detailFooter.longDetailQuadActions{position:sticky!important;bottom:0!important;z-index:30!important;margin:14px 0 0!important;padding:12px 0!important;background:var(--card)!important;box-shadow:0 14px 0 14px var(--card)!important;isolation:isolate!important}
+#modalCard>.detailFooter.longDetailQuadActions::after{content:none!important;display:none!important}
+#modalCard:has(>.detailFooter.longDetailQuadActions)>.modalBottomScrollTop{position:relative!important;z-index:40!important;margin-top:14px!important}
+@media(max-width:420px){#modalCard .detailFooter.longDetailQuadActions{gap:7px!important}}
