@@ -11,6 +11,7 @@
     { id: 'characterTimelines', label: '개별 타임라인' },
     { id: 'stories', label: '장문' },
     { id: 'serials', label: '연재본' },
+    { id: 'foreshadows', label: '떡밥 노트' },
     { id: 'sseol', label: '썰·썰타래' }
   ];
 
@@ -23,6 +24,8 @@
   let rightMode = 'edit';
   let confirmDeleteUid = null;
   let pendingConfirm = null;
+  let fsStatusFilter = 'all';
+  let fsFolderFilter = 'all';
 
   const $ = (id) => document.getElementById(id);
 
@@ -41,6 +44,10 @@
   const IDEA_STATUSES = ['아이디어', '검토중', '확정', '보류', '폐기'];
   const DRAFT_STATUSES = ['초안','완성'];
   const SERIAL_STATUSES = ['초안','퇴고중','완성','보류'];
+  const FORESHADOW_STATUSES = [{ value: 'open', label: '미회수' }, { value: 'progress', label: '진행중' }, { value: 'resolved', label: '회수완료' }, { value: 'dropped', label: '폐기' }];
+  const FORESHADOW_IMPORTANCES = [{ value: 'high', label: '높음' }, { value: 'normal', label: '보통' }, { value: 'low', label: '낮음' }];
+  const fsStatusLabel = value => (FORESHADOW_STATUSES.find(o => o.value === value) || FORESHADOW_STATUSES[0]).label;
+  const fsImportanceLabel = value => (FORESHADOW_IMPORTANCES.find(o => o.value === value) || FORESHADOW_IMPORTANCES[1]).label;
   const statusesFor = kind => ['settings','stories','timeline','characterTimelines'].includes(kind)?DRAFT_STATUSES:kind==='serials'?SERIAL_STATUSES:IDEA_STATUSES;
   const COMMON_STATUS_KINDS = new Set(['settings', 'characters', 'relations', 'organization', 'timeline', 'characterTimelines', 'stories']);
   const commonStatus = (kind,value) => {const a=statusesFor(kind);if(a.includes(value))return value;if(a===DRAFT_STATUSES&&['확정','완료'].includes(value))return '완성';if(a===IDEA_STATUSES&&value==='완성')return '확정';return a[0];};
@@ -64,7 +71,9 @@
       case 'stories':
         return { kind, status: '초안', title: '', folder: '', body: '', tags: [] };
       case 'serials':
-        return { kind, title: '', folder: '', episode: '1화', status: '초안', body: '', tags: [] };
+        return { kind, key: '', title: '', folder: '', episode: '1화', status: '초안', body: '', tags: [] };
+      case 'foreshadows':
+        return { kind, key: '', title: '', folder: '', status: 'open', importance: 'normal', content: '', plantedSerialKeys: [], resolvedSerialKeys: [], relatedCharacterKeys: [], tags: [] };
       case 'sseol':
         return { kind, title: '', posts: [''] };
       default:
@@ -125,6 +134,10 @@
       const cnt = (d.commonSkills || []).length + (d.individualSkills || []).length;
       const meta = [d.group, d.alias, d.role, d.age, `스킬 ${cnt}개`].filter(Boolean).join(' · ');
       return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
+    }
+    if (d.kind === 'foreshadows') {
+      const meta = [fsStatusLabel(d.status), '중요도 ' + fsImportanceLabel(d.importance), String(d.folder || '').trim() || '미분류', `뿌린 화 ${(d.plantedSerialKeys || []).length}`, `회수한 화 ${(d.resolvedSerialKeys || []).length}`, `관련 캐릭터 ${(d.relatedCharacterKeys || []).length}`].filter(Boolean).join(' · ');
+      return `${meta}${d.content ? ' — ' + d.content : ''}`;
     }
     const meta = [d.type, d.group, d.folder, d.category, d.alias, d.role, d.episode, d.dateLabel, d.relationKind].filter(Boolean).join(' · ');
     return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
@@ -368,6 +381,19 @@
       if (d.status) out.status = d.status;
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
+    } else if (d.kind === 'foreshadows') {
+      out.title = d.title || '';
+      out.content = d.content || '';
+      out.status = FORESHADOW_STATUSES.some(o => o.value === d.status) ? d.status : 'open';
+      out.importance = FORESHADOW_IMPORTANCES.some(o => o.value === d.importance) ? d.importance : 'normal';
+      if (d.folder && String(d.folder).trim()) out.folder = String(d.folder).trim();
+      const planted = (d.plantedSerialKeys || []).map(k => String(k || '').trim()).filter(Boolean);
+      if (planted.length) out.plantedSerialKeys = planted;
+      const resolved = (d.resolvedSerialKeys || []).map(k => String(k || '').trim()).filter(Boolean);
+      if (resolved.length) out.resolvedSerialKeys = resolved;
+      const related = (d.relatedCharacterKeys || []).map(k => String(k || '').trim()).filter(Boolean);
+      if (related.length) out.relatedCharacterKeys = related;
+      if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'sseol') {
       out.title = d.title || '';
       out.posts = (d.posts || []).filter(s => s !== '');
@@ -586,6 +612,36 @@
         if (!String(it.title || '').trim()) errors.push(`[${label}] 제목(title)이 비어 있어요.`);
         if (it.folder && /[\\/]/.test(it.folder)) errors.push(`[${label}] 폴더명(${it.folder})에는 중첩 폴더(/, \\)를 쓸 수 없어요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 본문(body)이 비어 있어요.`);
+      } else if (it.kind === 'foreshadows') {
+        if (!String(it.title || '').trim()) errors.push(`[${label}] 떡밥 제목(title)이 비어 있어요.`);
+        if (!FORESHADOW_STATUSES.some(o => o.value === it.status)) errors.push(`[${label}] 떡밥 상태(status)는 open·progress·resolved·dropped 중 하나여야 해요.`);
+        if (!FORESHADOW_IMPORTANCES.some(o => o.value === it.importance)) errors.push(`[${label}] 떡밥 중요도(importance)는 high·normal·low 중 하나여야 해요.`);
+        if (it.folder && /[\\/]/.test(it.folder)) errors.push(`[${label}] 폴더명(${it.folder})에는 중첩 폴더(/, \\)를 쓸 수 없어요.`);
+        for (const [field, kind, kindName] of [['plantedSerialKeys', 'serials', '뿌린 화'], ['resolvedSerialKeys', 'serials', '회수한 화']]) {
+          if (it[field] == null) continue;
+          if (!Array.isArray(it[field])) { errors.push(`[${label}] ${kindName}(${field})은 목록이어야 해요.`); continue; }
+          const seen = new Set();
+          it[field].forEach((k, ki) => {
+            if (typeof k !== 'string' || !k.trim()) { errors.push(`[${label}] ${kindName} ${ki + 1}의 참조 키가 비어 있어요.`); return; }
+            const key = k.trim();
+            if (seen.has(key)) errors.push(`[${label}] ${kindName}에 같은 항목(${key})이 중복돼 있어요.`);
+            seen.add(key);
+            checkRef(key, kind, label);
+          });
+        }
+        if (it.relatedCharacterKeys != null) {
+          if (!Array.isArray(it.relatedCharacterKeys)) errors.push(`[${label}] 관련 캐릭터(relatedCharacterKeys)는 목록이어야 해요.`);
+          else {
+            const seen = new Set();
+            it.relatedCharacterKeys.forEach((k, ki) => {
+              if (typeof k !== 'string' || !k.trim()) { errors.push(`[${label}] 관련 캐릭터 ${ki + 1}의 참조 키가 비어 있어요.`); return; }
+              const key = k.trim();
+              if (seen.has(key)) errors.push(`[${label}] 관련 캐릭터에 같은 항목(${key})이 중복돼 있어요.`);
+              seen.add(key);
+              checkRef(key, 'characters', label);
+            });
+          }
+        }
       } else if (it.kind === 'sseol') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 썰 제목(title)이 비어 있어요.`);
         if (!it.posts || !it.posts.length) errors.push(`[${label}] 타래(posts)가 최소 1개 이상 필요해요.`);
@@ -619,6 +675,10 @@
       } else if (d.kind === 'characterTimelines') {
         if (d.characterKey) neededKeys.add(d.characterKey);
         if (d.relatedEventKey) neededKeys.add(d.relatedEventKey);
+      } else if (d.kind === 'foreshadows') {
+        (d.plantedSerialKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+        (d.resolvedSerialKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+        (d.relatedCharacterKeys || []).forEach(k => { if (k) neededKeys.add(k); });
       }
     });
 
@@ -637,10 +697,38 @@
     const q = searchQuery.trim().toLowerCase();
     return items.filter(it => {
       if (activeTab !== 'all' && it.data.kind !== activeTab) return false;
+      if (activeTab === 'foreshadows') {
+        if (fsStatusFilter !== 'all' && it.data.status !== fsStatusFilter) return false;
+        if (fsFolderFilter !== 'all') {
+          const f = String(it.data.folder || '').trim();
+          if ((f ? 'f:' + f : '__none__') !== fsFolderFilter) return false;
+        }
+      }
       if (!q) return true;
       const hay = JSON.stringify(it.data).toLowerCase();
       return hay.includes(q);
     });
+  }
+
+  function renderForeshadowFilters() {
+    const bar = $('foreshadowFilters');
+    if (!bar) return;
+    bar.hidden = activeTab !== 'foreshadows';
+    if (bar.hidden) return;
+    const sel = $('fsFolderFilter');
+    if (sel) {
+      const fsItems = items.filter(it => it.data.kind === 'foreshadows');
+      const names = [];
+      fsItems.forEach(it => { const f = String(it.data.folder || '').trim(); if (f && !names.includes(f)) names.push(f); });
+      names.sort((a, b) => a.localeCompare(b, 'ko'));
+      const opts = ['<option value="all">모든 폴더</option>'].concat(names.map(n => `<option value="${escapeAttr('f:' + n)}">${escapeHtml(n)}</option>`));
+      if (fsItems.some(it => !String(it.data.folder || '').trim())) opts.push('<option value="__none__">미분류</option>');
+      sel.innerHTML = opts.join('');
+      if (![...sel.options].some(o => o.value === fsFolderFilter)) fsFolderFilter = 'all';
+      sel.value = fsFolderFilter;
+    }
+    const statusSel = $('fsStatusFilter');
+    if (statusSel) statusSel.value = fsStatusFilter;
   }
 
   function renderTabs() {
@@ -1095,6 +1183,55 @@
           <div class="field"><label>상태 <code>status</code></label><select id="f_status">${[...SERIAL_STATUSES,...(d.status&&!SERIAL_STATUSES.includes(d.status)?[d.status]:[])].map(value => `<option value="${escapeAttr(value)}" ${value===(d.status||"초안")?"selected":""}>${escapeHtml(value)}</option>`).join("")}</select></div>
         </div>
       `;
+    } else if (d.kind === 'foreshadows') {
+      const existingFsFolders = existingValues(it => it.data.kind === 'foreshadows' || it.data.kind === 'serials', 'folder');
+      const serialPool = items.filter(it => it.data.kind === 'serials');
+      const fsCharPool = items.filter(it => it.data.kind === 'characters');
+      const serialLabelOf = (s) => { const ep = String(s.data.episode || '').trim(); const t = String(s.data.title || '').trim(); return ep && t && !t.includes(ep) ? `${ep} · ${t}` : (t || ep || '(제목 없음)'); };
+      const fsChipRow = (kind, field, pool, labelOf) => {
+        if (!pool.length) return `<div class="hint">${kind === 'serial' ? '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.' : '캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 고를 수 있어요.'}</div>`;
+        return `<div class="quick-chips">${pool.map(it => {
+          const active = !!it.data.key && Array.isArray(d[field]) && d[field].includes(it.data.key);
+          return `<button type="button" class="tab-chip${active ? ' active' : ''}" data-toggle-fs="${kind}" data-fs-field="${field}" data-uid="${escapeAttr(it.uid)}" data-fs-rep="${escapeAttr(it.data.key || '')}">${active ? '✓ ' : '+ '}${escapeHtml(labelOf(it))}</button>`;
+        }).join('')}</div>`;
+      };
+      html += `
+        <div class="field-row">
+          <div class="field"><label>떡밥 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 검은 검의 정체"></div>
+          <div class="field">
+            <label>폴더 <code>folder</code></label>
+            <input id="f_folder" value="${escapeAttr(d.folder || '')}" placeholder="예: 시즌 1 (연재본 폴더와 같은 이름)">
+            ${renderExistingChips('f_folder', existingFsFolders)}
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>상태 <code>status</code></label>
+            <select id="f_status">${FORESHADOW_STATUSES.map(o => `<option value="${o.value}" ${(d.status || 'open') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>
+          </div>
+          <div class="field">
+            <label>중요도 <code>importance</code></label>
+            <select id="f_importance">${FORESHADOW_IMPORTANCES.map(o => `<option value="${o.value}" ${(d.importance || 'normal') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="field">
+          <label>뿌린 화 <code>plantedSerialKeys[]</code></label>
+          ${fsChipRow('serial', 'plantedSerialKeys', serialPool, serialLabelOf)}
+          <div class="hint">복선을 심은 회차를 연결하면 앱 가져오기에서 화 id로 이어집니다. (선택)</div>
+        </div>
+        <div class="field">
+          <label>회수한 화 <code>resolvedSerialKeys[]</code></label>
+          ${fsChipRow('serial', 'resolvedSerialKeys', serialPool, serialLabelOf)}
+        </div>
+        <div class="field">
+          <label>관련 캐릭터 <code>relatedCharacterKeys[]</code></label>
+          ${fsChipRow('char', 'relatedCharacterKeys', fsCharPool, c => c.data.name || '(이름 없음)')}
+        </div>
+        <div class="field">
+          <label>내용 <code>content</code></label>
+          <textarea id="f_content" placeholder="떡밥 설명 / 메모">${escapeHtml(d.content || '')}</textarea>
+        </div>
+      `;
     } else if (d.kind === 'sseol') {
       html += `
         <div class="field"><label>썰 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 둘이 카페에서 마주친다면"></div>
@@ -1109,7 +1246,7 @@
     if (COMMON_STATUS_KINDS.has(d.kind)) {
       html += `<div class="field"><label>상태 <code>status</code></label><select id="f_status">${statusesFor(d.kind).map(value => `<option value="${value}" ${commonStatus(d.kind,d.status) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>`;
     }
-    if (d.kind !== 'sseol') {
+    if (d.kind !== 'sseol' && d.kind !== 'foreshadows') {
       html += `
         <div class="field">
           <label>본문 <code>body</code></label>
@@ -1174,7 +1311,7 @@
       };
     }
 
-    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'body', 'skillKindCustom', 'skillLevel', 'skillGrade'].forEach(f => sync(f));
+    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'importance', 'body', 'content', 'skillKindCustom', 'skillLevel', 'skillGrade'].forEach(f => sync(f));
 
     if (d.kind === 'settings') {
       const kindSel = $('f_skillKind');
@@ -1268,6 +1405,34 @@
           } else {
             d.members.push(k);
           }
+          saveItem(item);
+          renderAll();
+        };
+      });
+    }
+
+    if (d.kind === 'foreshadows') {
+      ['f_status', 'f_importance'].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        el.onchange = () => {
+          d[id === 'f_status' ? 'status' : 'importance'] = el.value;
+          saveItem(item);
+          renderList();
+          updateExportBar();
+        };
+      });
+      document.querySelectorAll('[data-toggle-fs]').forEach(btn => {
+        btn.onclick = () => {
+          const target = items.find(it => it.uid === btn.dataset.uid);
+          if (!target) return;
+          const field = btn.dataset.fsField;
+          const kindKey = btn.dataset.toggleFs === 'serial' ? 'serial' : 'char';
+          const k = ensureKey(target, kindKey);
+          if (!k) return;
+          d[field] = Array.isArray(d[field]) ? d[field] : [];
+          if (d[field].includes(k)) d[field] = d[field].filter(x => x !== k);
+          else d[field].push(k);
           saveItem(item);
           renderAll();
         };
@@ -1962,6 +2127,7 @@
 
   function renderAll() {
     renderTabs();
+    renderForeshadowFilters();
     renderDepBanner();
     renderList();
     renderPane();
@@ -1978,6 +2144,14 @@
   $('newBtn').onclick = createNewItem;
   $('searchInput').oninput = (e) => {
     searchQuery = e.target.value;
+    renderList();
+  };
+  if ($('fsStatusFilter')) $('fsStatusFilter').onchange = (e) => {
+    fsStatusFilter = e.target.value || 'all';
+    renderList();
+  };
+  if ($('fsFolderFilter')) $('fsFolderFilter').onchange = (e) => {
+    fsFolderFilter = e.target.value || 'all';
     renderList();
   };
   $('selectTabBtn').onclick = () => {
@@ -2212,6 +2386,10 @@
     if (data.kind === 'settings') {
       if (data.type === '스킬') Object.assign(data, pcSkillMeta(data));
       else { data.skillKind = ''; data.skillKindCustom = ''; data.skillLevel = ''; data.skillGrade = ''; }
+    }
+    if (data.kind === 'foreshadows') {
+      if (!FORESHADOW_STATUSES.some(o => o.value === data.status)) data.status = 'open';
+      if (!FORESHADOW_IMPORTANCES.some(o => o.value === data.importance)) data.importance = 'normal';
     }
     if ('relatedCharacters' in data) {
       if (raw.relatedCharacters == null) {

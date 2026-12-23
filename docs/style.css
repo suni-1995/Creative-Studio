@@ -631,3 +631,14 @@
 @media (max-width: 560px) { .branchProfileEditorHead { grid-template-columns: 1fr auto; } .branchProfileEditorHead .branchPeriodInput { grid-column: 1 / -1; grid-row: 2; } }
 .branchProfileEditorCard .field { margin-bottom: 0; }
 .branchProfileEditorCard .branchCommonSkills { display: grid; gap: 4px; }
+
+/* ===== v2.5.0: PC 떡밥 노트(연재본 화별 연결 · 관련 캐릭터 · 상태/폴더 필터) ===== */
+.fs-filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.fs-filter-bar[hidden] { display: none !important; }
+.fs-filter-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-muted); font-weight: 600; min-width: 0; }
+.fs-filter-label select { width: auto; min-width: 106px; max-width: 48vw; }
+.foreshadowStatusBadge { display: inline-block; padding: 1px 6px; border: 1px solid var(--accent); border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; vertical-align: 1px; }
+.foreshadowStatusBadge.fs-open { background: var(--accent-soft); }
+.foreshadowStatusBadge.fs-progress { border-style: dashed; }
+.foreshadowStatusBadge.fs-resolved { background: var(--accent); color: var(--accent-ink); }
+.foreshadowStatusBadge.fs-dropped { color: var(--ink-muted); border-color: var(--border); text-decoration: line-through; }
