@@ -56,9 +56,9 @@
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '' };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', linkedIds: [] };
       case 'characters':
-        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
@@ -257,6 +257,169 @@
     }
   }
 
+  /* -------- v2.5.5: 설정 편집창 '연동 캐릭터' 선택 · 양방향 저장 (앱 304와 같은 규칙) -------- */
+  function pcSettingCharDirectLinked(settingItem, charItem, type) {
+    const s = settingItem && settingItem.data;
+    const c = charItem && charItem.data;
+    if (!s || !c) return false;
+    const key = pcLinkTrim(s.key);
+    const kind = type || pcLinkTrim(s.type);
+    if (!key) return false;
+    if (kind === '종족') return pcLinkTrim(c.raceKey) === key;
+    if (kind === '지역') return pcLinkTrim(c.regionKey) === key;
+    if (kind === '분류') return pcLinkTrim(c.classificationKey) === key || pcLinkTrim(c.classificationId) === key;
+    if (kind === '스킬') {
+      const commons = Array.isArray(c.commonSkills) ? c.commonSkills : [];
+      return commons.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key);
+    }
+    return false;
+  }
+  function pcSettingCharPairLinked(settingItem, charItem) {
+    const s = settingItem && settingItem.data;
+    const c = charItem && charItem.data;
+    if (!s || !c) return false;
+    const setRefs = [pcLinkTrim(s.key), pcLinkTrim(settingItem.uid)].filter(Boolean).map(v => 'settings:' + v);
+    const charRefs = [pcLinkTrim(c.key), pcLinkTrim(charItem.uid)].filter(Boolean).map(v => 'characters:' + v);
+    const cLinked = Array.isArray(c.linkedIds) ? c.linkedIds.map(pcLinkTrim) : [];
+    const sLinked = Array.isArray(s.linkedIds) ? s.linkedIds.map(pcLinkTrim) : [];
+    return cLinked.some(v => setRefs.includes(v)) || sLinked.some(v => charRefs.includes(v));
+  }
+  function pcSettingCharBranchLabels(settingItem, charItem) {
+    const s = settingItem && settingItem.data;
+    const c = charItem && charItem.data;
+    if (!s || !c || pcLinkTrim(s.type) !== '스킬') return [];
+    const key = pcLinkTrim(s.key);
+    if (!key) return [];
+    const out = [];
+    const branches = Array.isArray(c.branchProfiles) ? c.branchProfiles : [];
+    branches.forEach((bp, i) => {
+      if (!bp || typeof bp !== 'object') return;
+      const list = Array.isArray(bp.commonSkills) ? bp.commonSkills : [];
+      if (list.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key)) {
+        const title = pcLinkTrim(bp.title) || ('분기 ' + (i + 1));
+        if (!out.includes(title)) out.push(title);
+      }
+    });
+    return out;
+  }
+  function settingCharSyncChecked(settingItem, charItem, type) {
+    return pcSettingCharDirectLinked(settingItem, charItem, type) || pcSettingCharPairLinked(settingItem, charItem);
+  }
+  function settingCharSyncNote(type) {
+    if (type === '종족') return '체크한 캐릭터의 종족(raceKey)을 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
+    if (type === '지역') return '체크한 캐릭터의 지역(regionKey)을 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
+    if (type === '분류') return '체크한 캐릭터의 분류(classificationKey)를 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
+    if (type === '스킬') return '체크하면 캐릭터의 공통 스킬(commonSkills)에 추가돼요. 분기별 프로필의 스킬은 그대로 보존해요.';
+    return '체크하면 설정과 캐릭터의 문서 링크(linkedIds)에 양방향으로 연결돼요.';
+  }
+  function settingCharSyncEditorHtml(settingItem) {
+    const d = settingItem.data;
+    const type = pcLinkTrim(d.type) || '세계관';
+    const chars = items.filter(it => it && it.data && it.data.kind === 'characters');
+    const rows = chars.map(cItem => {
+      const c = cItem.data;
+      const checked = settingCharSyncChecked(settingItem, cItem, type);
+      const badges = [];
+      const addBadge = (cls, text) => { if (text && !badges.some(b => b.text === text)) badges.push({ cls, text }); };
+      if (type === '스킬') {
+        const branches = pcSettingCharBranchLabels(settingItem, cItem);
+        if (branches.length) addBadge('is-branch', '(분기 스킬) ' + branches.join(' · '));
+        if (pcSettingCharDirectLinked(settingItem, cItem, type)) addBadge('is-direct', '공통 스킬');
+      } else if (pcSettingCharDirectLinked(settingItem, cItem, type)) {
+        if (type === '종족') addBadge('is-direct', '종족 지정됨');
+        else if (type === '지역') addBadge('is-direct', '지역 지정됨');
+        else if (type === '분류') addBadge('is-direct', '분류 지정됨');
+      }
+      if (pcSettingCharPairLinked(settingItem, cItem)) addBadge('is-link', '문서 연결');
+      const name = pcLinkTrim(c.name) || '이름 없음';
+      return `<label class="settingCharSyncRow" data-setting-char-sync-row="${escapeAttr(cItem.uid)}">
+        <input type="checkbox" class="settingCharSyncCheck" data-setting-char-sync-check="${escapeAttr(cItem.uid)}" ${checked ? 'checked' : ''}>
+        <span class="settingCharSyncMain">
+          <span class="settingCharSyncName">${escapeHtml(name)}</span>
+          ${badges.length ? `<span class="settingCharSyncMeta">${badges.map(b => `<span class="settingCharSyncBadge ${b.cls}">${escapeHtml(b.text)}</span>`).join('')}</span>` : ''}
+        </span>
+      </label>`;
+    }).join('');
+    const selectedCount = chars.filter(cItem => settingCharSyncChecked(settingItem, cItem, type)).length;
+    const search = chars.length > 4 ? `<input type="search" class="settingCharSyncSearch" placeholder="캐릭터 이름 검색" aria-label="연동 캐릭터 검색">` : '';
+    return `<div class="field settingCharSyncField" data-setting-char-sync-field="${escapeAttr(settingItem.uid)}">
+      <div class="settingCharSyncHead"><label>연동 캐릭터</label><span class="settingCharSyncCount">${selectedCount}명 선택 · 전체 ${chars.length}명</span></div>
+      <div class="hint">${escapeHtml(settingCharSyncNote(type))}</div>
+      ${search}
+      <div class="settingCharSyncList">${rows || '<div class="hint">캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 연결할 수 있어요.</div>'}</div>
+    </div>`;
+  }
+  function pcRemoveSettingCharPair(settingItem, charItem, key) {
+    const s = settingItem.data, c = charItem.data;
+    const setRefs = [key, pcLinkTrim(settingItem.uid)].filter(Boolean).map(v => 'settings:' + v);
+    const charRefs = [pcLinkTrim(c.key), pcLinkTrim(charItem.uid)].filter(Boolean).map(v => 'characters:' + v);
+    if (Array.isArray(c.linkedIds)) c.linkedIds = c.linkedIds.filter(v => !setRefs.includes(pcLinkTrim(v)));
+    if (Array.isArray(s.linkedIds)) s.linkedIds = s.linkedIds.filter(v => !charRefs.includes(pcLinkTrim(v)));
+  }
+  function pcAddSettingCharPair(settingItem, charItem, key, ckey) {
+    const s = settingItem.data, c = charItem.data;
+    const setRefs = [key, pcLinkTrim(settingItem.uid)].filter(Boolean).map(v => 'settings:' + v);
+    const charRefs = [ckey, pcLinkTrim(charItem.uid)].filter(Boolean).map(v => 'characters:' + v);
+    if (!Array.isArray(c.linkedIds)) c.linkedIds = [];
+    c.linkedIds = c.linkedIds.filter(v => !setRefs.includes(pcLinkTrim(v)));
+    c.linkedIds.push('settings:' + key);
+    if (!Array.isArray(s.linkedIds)) s.linkedIds = [];
+    s.linkedIds = s.linkedIds.filter(v => !charRefs.includes(pcLinkTrim(v)));
+    s.linkedIds.push('characters:' + ckey);
+  }
+  function applySettingCharSyncToggle(settingItem, charItem, checked) {
+    const s = settingItem.data, c = charItem.data;
+    const type = pcLinkTrim(s.type) || '세계관';
+    const key = ensureKey(settingItem, 'set');
+    const ckey = ensureKey(charItem, 'char');
+    if (checked) {
+      if (type === '종족') c.raceKey = key;
+      else if (type === '지역') c.regionKey = key;
+      else if (type === '분류') c.classificationKey = key;
+      else if (type === '스킬') {
+        if (!Array.isArray(c.commonSkills)) c.commonSkills = [];
+        if (!c.commonSkills.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key)) c.commonSkills.push(key);
+      } else {
+        pcAddSettingCharPair(settingItem, charItem, key, ckey);
+      }
+    } else {
+      if (type === '종족') { if (pcLinkTrim(c.raceKey) === key) c.raceKey = ''; }
+      else if (type === '지역') { if (pcLinkTrim(c.regionKey) === key) c.regionKey = ''; }
+      else if (type === '분류') {
+        if (pcLinkTrim(c.classificationKey) === key) c.classificationKey = '';
+        if (pcLinkTrim(c.classificationId) === key) c.classificationId = '';
+      } else if (type === '스킬') {
+        if (Array.isArray(c.commonSkills)) c.commonSkills = c.commonSkills.filter(sk => pcLinkTrim(pcSkillRefValue(sk)) !== key);
+      }
+      pcRemoveSettingCharPair(settingItem, charItem, key);
+    }
+  }
+  function bindSettingCharSync(settingItem) {
+    const field = document.querySelector('[data-setting-char-sync-field]');
+    if (!field) return;
+    field.querySelectorAll('[data-setting-char-sync-check]').forEach(cb => {
+      cb.onchange = () => {
+        const charUid = cb.getAttribute('data-setting-char-sync-check');
+        const charItem = items.find(it => it.uid === charUid && it.data.kind === 'characters');
+        if (!charItem) return;
+        applySettingCharSyncToggle(settingItem, charItem, cb.checked);
+        saveItem(settingItem);
+        saveItem(charItem);
+        renderAll();
+      };
+    });
+    const search = field.querySelector('.settingCharSyncSearch');
+    if (search) {
+      search.oninput = () => {
+        const q = pcLinkTrim(search.value).toLowerCase();
+        field.querySelectorAll('[data-setting-char-sync-row]').forEach(row => {
+          const name = (row.querySelector('.settingCharSyncName')?.textContent || '').toLowerCase();
+          row.style.display = (!q || name.includes(q)) ? '' : 'none';
+        });
+      };
+    }
+  }
+
   function directionCode(value) {
     switch (String(value || '').trim()) {
       case '': case '양방향': case 'both': return 'both';
@@ -404,6 +567,8 @@
       }
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
+      const settingLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
+      if (settingLinkedIds.length) out.linkedIds = settingLinkedIds;
     } else if (d.kind === 'characters') {
       out.name = d.name || '';
       if (d.group && String(d.group).trim()) out.group = String(d.group).trim();
@@ -412,6 +577,9 @@
       if (d.role) out.role = d.role;
       if (d.raceKey && String(d.raceKey).trim()) out.raceKey = String(d.raceKey).trim();
       if (d.regionKey && String(d.regionKey).trim()) out.regionKey = String(d.regionKey).trim();
+      if (d.classificationKey && String(d.classificationKey).trim()) out.classificationKey = String(d.classificationKey).trim();
+      const charLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
+      if (charLinkedIds.length) out.linkedIds = charLinkedIds;
       const stat = cleanStatItems(d.statGraph);
       if (stat.length) out.statGraph = { items: stat.map(it => ({ name: it.name, value: it.value })) };
       const commonSkills = cleanCommonSkills(d.commonSkills);
@@ -588,6 +756,7 @@
         if (!String(it.body || '').trim()) errors.push(`[${label}] 캐릭터 본문(body)이 비어 있어요.`);
         checkRef(it.raceKey, 'settings', label, '종족');
         checkRef(it.regionKey, 'settings', label, '지역');
+        checkRef(it.classificationKey, 'settings', label, '분류');
         if (it.statGraph != null) {
           const statItems = it.statGraph && Array.isArray(it.statGraph.items) ? it.statGraph.items : null;
           if (!statItems || statItems.length < 1) errors.push(`[${label}] 능력치 그래프(statGraph)는 1개 이상의 항목이 필요해요.`);
@@ -1370,6 +1539,7 @@
       if (d.kind === 'settings') {
         const linkedChars = linkedCharactersForSetting(item);
         if (linkedChars.length) html += settingLinkedCharsHtml(item, linkedChars);
+        html += settingCharSyncEditorHtml(item);
       }
     }
 
@@ -1452,6 +1622,18 @@
       }
       if ($('f_type')) $('f_type').addEventListener('input', toggleSkillFields);
       toggleSkillFields();
+      bindSettingCharSync(item);
+      if ($('f_type')) $('f_type').addEventListener('input', () => {
+        const old = document.querySelector('[data-setting-char-sync-field]');
+        if (!old) return;
+        const holder = document.createElement('div');
+        holder.innerHTML = settingCharSyncEditorHtml(item).trim();
+        const next = holder.firstElementChild;
+        if (next) {
+          old.replaceWith(next);
+          bindSettingCharSync(item);
+        }
+      });
     }
 
     const bindSettingSelect = (selectId, fieldName) => {

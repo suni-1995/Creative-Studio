@@ -315,6 +315,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 302 `scripts/302-studio-workspace-resume20261223.js` (id: `studioWorkspaceResumeScript20261223`) — v2.5.2: 작업공간 상세 화면(개별 타임라인·인물관계·떡밥 노트 등) 복귀 빈 화면 복구 · 마지막 화면/모드 복원
 - 303 `styles/303-setting-linked-characters20261223.css` (id: `settingLinkedCharactersStyles20261223`) — v2.5.3: 설정 상세 '연동 캐릭터' 섹션(이름·참조 맥락·작은 [프로필] 버튼 · 복귀 버튼)
 - 303 `scripts/303-setting-linked-characters20261223.js` (id: `settingLinkedCharactersScript20261223`) — v2.5.3: 설정 상세 코멘트 위 연동 캐릭터 표시(raceId·regionId·classificationId·commonSkills·분기 공통 스킬·linkedIds) + [프로필] → 캐릭터 상세·설정 복귀 / v2.5.4: 같은 매칭으로 설정 PDF(단일·프로젝트·선택 항목)·TXT 내보내기에 '연동 캐릭터' 섹션(0명 숨김·코멘트 앞)
+- 304 `styles/304-setting-character-sync20261224.css` (id: `settingCharacterSyncStyles20261224`) — v2.5.5: 설정 작성·수정 창 '연동 캐릭터' 선택 칸(체크 목록·검색·스크롤·분기 스킬 배지)
+- 304 `scripts/304-setting-character-sync20261224.js` (id: `settingCharacterSyncScript20261224`) — v2.5.5: 설정 ↔ 캐릭터 양방향 연동(종족·지역·분류·스킬 commonSkills·기타 linkedIds 양방향 · 체크 해제 시 기존 연결만 비움 · 분기 스킬 보존 · 캐릭터 상세 연결 설정 노출)
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

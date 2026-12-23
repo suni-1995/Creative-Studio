@@ -1742,3 +1742,26 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - docs/index.html: 캐시 버스터 app.js?v=8 · style.css?v=8
 - tests/serial-foreshadow.test.cjs: 설정 PDF 연동 캐릭터 출력(0명 숨김·1명 이상 표시·맥락 병합·다른 프로젝트 제외·코멘트 앞 배치)·TXT·인쇄 CSS·PC 웹 연동 캐릭터 표시/[프로필]/복귀 회귀 테스트 추가, 정적 로드/버전 확인 갱신
 - versionCode 30, versionName 2.5.4로 업데이트
+
+[v2.5.5 설정 ↔ 캐릭터 양방향 연동]
+- 앱(설정 작성·수정 창)에 '연동 캐릭터' 직접 선택 칸 추가 (scripts/304-setting-character-sync20261224.js · styles/304-setting-character-sync20261224.css)
+  - 같은 프로젝트 캐릭터만 체크 목록으로 표시(이름 + 연결 맥락 배지 · 44px 터치 높이 · 264px 스크롤 · 캐릭터가 많으면 이름 검색)
+  - 이미 연결된 캐릭터는 체크된 상태로 시작하고, 설정을 저장하면 종류(type)에 따라 캐릭터 쪽에도 즉시 반영
+    · 종족: raceId 지정 / 체크 해제 시 이 설정을 가리키던 캐릭터만 비움
+    · 지역: regionId 지정 / 해제 시 비움
+    · 분류: classificationId 지정 / 해제 시 비움
+    · 스킬: commonSkills에 설정 id 추가 / 해제 시 제거(291·293의 id/key 해석 규칙과 동일). branchProfiles[].commonSkills는 덮어쓰거나 지우지 않고 '(분기 스킬)' 배지로 표시해 보존
+    · 세계관·조직·아이템·기타(그 외 모든 종류): 설정.linkedIds ↔ 캐릭터.linkedIds 양방향('characters:<id>' ↔ 'settings:<id>') 추가·해제, 한쪽에만 있던 연결도 저장 시 양방향으로 정규화
+  - 제목·본문만 고쳐 저장해도 기존 연동 유지, 다른 프로젝트 캐릭터는 목록에서 제외
+  - 아직 저장 전인 신규 설정(ID 없는 객체 포함)에서도 저장 시 새 설정 ID로 캐릭터 쪽에 반영, 빈 제목 등 저장 실패 시에는 반영하지 않음
+  - 캐릭터 상세 창에도 linkedIds로 연결된 설정(역방향만 있는 경우 포함)을 '연결 문서' 칩으로 간결하게 노출
+  - v2.5.3·v2.5.4의 설정 상세 '연동 캐릭터' 표시·[프로필] 복귀·PDF/TXT 내보내기는 바뀐 데이터를 그대로 자동 반영
+- PC 웹(docs/app.js · docs/style.css · docs/index.html 캐시 버스터 v=9)
+  - 설정 편집 화면의 본문/읽기 전용 '연동 캐릭터' 아래에 같은 '연동 캐릭터' 선택 칸(체크 즉시 저장 · 검색 · (분기 스킬) 배지) 추가
+  - PC 데이터 구조(raceKey · regionKey · classificationKey · commonSkills · branchProfiles[].commonSkills · linkedIds)에 맞춰 양방향 반영·해제
+  - PC ZIP 내보내기/가져오기에 characters.classificationKey · settings/characters linkedIds 보존 추가(내보내기 검증에서 classificationKey 참조 확인)
+- 테스트
+  - tests/setting-character-sync.test.cjs 신규: 앱·PC 양방향 선택/해제, 스킬 분기 보존, 신규 설정, 제목만 수정 보존, 다른 프로젝트 제외, 설정/캐릭터 상세 노출, PDF/TXT·앱 데이터 왕복, PC [프로필] 복귀·ZIP 왕복
+  - tests/serial-foreshadow.test.cjs: v2.5.5 로드 순서·버전확인(31/2.5.5 · docs v=9) 및 PC 0명 표시 확인 갱신
+- 새 파일: styles/304-setting-character-sync20261224.css, scripts/304-setting-character-sync20261224.js (index.html 로드 순서 끝 303 다음, SPLIT_INDEX.md에 304 기록)
+- versionCode 31, versionName 2.5.5로 업데이트

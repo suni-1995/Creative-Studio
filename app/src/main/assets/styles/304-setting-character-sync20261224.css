@@ -1,0 +1,17 @@
+/* v2.5.5: 설정 ↔ 캐릭터 양방향 연동 — 설정 작성·수정 창 '연동 캐릭터' 선택 칸 */
+.settingCharSyncSection{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--theme) 5%,var(--card));color:var(--ink)}
+.settingCharSyncHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.settingCharSyncHead b{font-size:12.5px;font-weight:850;color:var(--ink)}
+.settingCharSyncCount{font-size:11px;font-weight:750;color:var(--muted);white-space:nowrap}
+.settingCharSyncNote{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.settingCharSyncSearch{width:100%;min-height:42px}
+.settingCharSyncList{display:grid;gap:6px;max-height:264px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-right:2px}
+.settingCharSyncRow{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.settingCharSyncRow:has(.settingCharSyncCheck:checked){border-color:color-mix(in srgb,var(--theme) 55%,var(--line));background:color-mix(in srgb,var(--theme) 12%,var(--card))}
+.settingCharSyncCheck{flex:0 0 auto;width:20px;height:20px;margin:0;accent-color:var(--theme)}
+.settingCharSyncMain{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.settingCharSyncName{font-size:13px;font-weight:800;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.settingCharSyncMeta{display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px;font-weight:700;color:var(--muted)}
+.settingCharSyncBadge{display:inline-flex;align-items:center;padding:1px 6px;border:1px solid color-mix(in srgb,var(--theme) 40%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--theme) 10%,var(--card));color:var(--ink);white-space:nowrap;line-height:1.5}
+.settingCharSyncBadge.is-branch{border-style:dashed}
+.characterLinkedSettings .chips{display:flex;flex-wrap:wrap;gap:6px}
