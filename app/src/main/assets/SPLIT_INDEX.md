@@ -309,6 +309,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 297 `scripts/297-late-night-polish-v246.js` (id: `lateNightPolish246Script20261222`) — v2.4.6: 장문·연재본 상세 창 하단 [PDF/수정]·[TXT/닫기] 4버튼 정리
 - 298 `styles/298-serial-foreshadow-notes20261223.css` (id: `serialForeshadowNotesStyles20261223`) — v2.5.0: 연재본 떡밥 노트(모드 탭·카드·필터·피커·회차 상세 연동)
 - 299 `scripts/299-serial-foreshadow-notes20261223.js` (id: `serialForeshadowNotesScript20261223`) — v2.5.0: 연재본 떡밥 노트(db.foreshadows · [회차 목록]/[떡밥 노트] · 화/캐릭터 연결 · PDF/TXT) (이후 새 블록은 300번부터)
+- 300 `styles/300-serial-foreshadow-selection20261223.css` (id: `serialForeshadowSelectionStyles20261223`) — v2.5.1: 떡밥 노트 선택모드(선택 테두리 · 22px ✓ 좌상단 · 내용 고정)
+- 301 `scripts/301-serial-foreshadow-selection20261223.js` (id: `serialForeshadowSelectionScript20261223`) — v2.5.1: 떡밥 노트 선택모드(길게 탭 선택 · 하단 바 PDF 내보내기/선택 삭제/상태 변경 · 탭 전환/뒤로가기 해제)
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

@@ -1677,3 +1677,21 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 새 파일: styles/298-serial-foreshadow-notes20261223.css, scripts/299-serial-foreshadow-notes20261223.js (index.html 로드 순서 끝, SPLIT_INDEX.md에 298·299 기록)
 - 새 테스트: tests/serial-foreshadow.test.cjs (모드 탭·CRUD·필터/정렬·pill 이동·회차 상세 연동/스티키 푸터 무회귀·PDF/TXT·PC/ZIP 왕복·앱 가져오기·정적 확인)
 - versionCode 26, versionName 2.5.0으로 업데이트
+
+[v2.5.1 떡밥 노트 선택모드]
+- 떡밥 노트 카드에 개별 타임라인(v2.4.1)과 같은 선택모드 추가
+  - 카드를 길게 탭(long-press)하면 선택모드 진입(누른 카드 선택·짧은 진동), 선택모드에서는 짧은 탭으로 선택 토글(상세 창 열지 않음), 일반 모드에서는 기존처럼 떡밥 상세 열기
+  - 선택된 카드는 var(--theme) 테두리(outline 2px, offset -2px), 왼쪽 위 모서리(top:-9px; left:-9px)에 22px ✓ 체크 원 배지(내용 흐름 밖 absolute)
+  - 선택해도 카드 제목·메타·본문은 오른쪽으로 밀리지 않고 제자리 고정(margin-left/padding-left 변경 없음)
+  - 하단 액션 바 4버튼: 취소 / PDF 내보내기 / 선택 삭제 / 상태 변경(개별 타임라인 선택모드와 같은 바·디자인)
+    - 취소: 선택모드 해제 및 선택 초기화
+    - PDF 내보내기: 선택된 떡밥만 기존 떡밥 PDF 인쇄 디자인(projectEntry sfPdfEntry · break-inside:avoid · 흰 종이 고대비 · 상태/중요도/폴더/뿌린 화/회수한 화/관련 캐릭터/태그/내용)으로 선택 항목 PDF 생성
+    - 선택 삭제: 확인 후 선택된 떡밥들을 일괄 삭제하고 persist() 저장(개별 삭제 sfDeleteNote와 같은 동작)
+    - 상태 변경: 떡밥 전용 모달에서 미회수(open)/진행중(progress)/회수완료(resolved)/폐기(dropped) 중 하나로 일괄 변경 후 persist() 저장
+  - 떡밥 노트를 벗어나면(회차 목록으로 모드 탭 전환·다른 탭/서브탭 이동·프로젝트 닫기) 선택모드 자동 해제
+  - 뒤로가기(handleNativeBack): 선택모드 중에는 선택모드를 먼저 해제하고, 다음 뒤로가기에서 기존처럼 떡밥 노트 → 회차 목록 → 작업 공간 순으로 이동
+  - 직접 정렬(manual) 중에는 선택모드를 쓰지 않고(카드 선택 대상 제외), 직접 정렬로 바꾸면 진행 중 선택모드를 해제
+  - 상태 필터/폴더 필터/검색/정렬을 바꾸면 진행 중 선택모드 해제
+- 새 파일: styles/300-serial-foreshadow-selection20261223.css, scripts/301-serial-foreshadow-selection20261223.js (index.html 로드 순서 끝, SPLIT_INDEX.md에 300·301 기록)
+- tests/serial-foreshadow.test.cjs에 선택모드 테스트 추가(길게 탭 진입·탭 토글·22px ✓ 좌상단/내용 고정 CSS·하단 바 4버튼·상태 일괄 변경·다중 삭제·선택 PDF·모드/탭/뒤로가기 해제·직접 정렬 비활성)
+- versionCode 27, versionName 2.5.1로 업데이트
