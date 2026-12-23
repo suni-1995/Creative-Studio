@@ -153,7 +153,9 @@
   };
 
   /* ------------------------------------------------------------------ *
-   *  3) 선택 삭제 — 떡밥은 개별 삭제(sfDeleteNote)와 같이 확인 후 목록에서 제거
+   *  3) 선택 삭제 — v2.5.3: 단일 삭제(sfDeleteNote)와 같이 휴지통으로 이동(소프트 삭제)
+   *     다른 항목들의 선택 삭제와 같은 안내 문구('휴지통으로 이동')를 쓰고,
+   *     db.trash에 원래 프로젝트·화/캐릭터 연결을 그대로 보관해 휴지통에서 복구/영구삭제한다.
    * ------------------------------------------------------------------ */
   const prevDeleteBulkSelection=window.deleteBulkSelection;
   window.deleteBulkSelection=function(){
@@ -163,10 +165,15 @@
     const ids=new Set(selectedForeshadowIds());
     const arr=[...ids].map(id=>getDoc(KIND,id)).filter(Boolean);
     if(!arr.length){ try{ cancelBulkSelection(); }catch(_){ } return; }
-    if(!confirm(`${arr.length}개의 떡밥을 삭제할까요?`)) return;
+    if(!confirm(`${arr.length}개 항목을 휴지통으로 이동하시겠습니까?`)) return;
+    if(!Array.isArray(db.trash)) db.trash=[];
+    for(const note of arr){
+      db.trash.unshift({id:uid(),kind:KIND,data:note,deletedAt:Date.now()});
+    }
     db.foreshadows=(db.foreshadows||[]).filter(x=>!ids.has(x.id));
     persist();
     try{ cancelBulkSelection(); }catch(_){ }
+    try{ if(typeof renderTrash==='function') renderTrash(); }catch(_){ }
     sfRerenderNotes();
   };
 

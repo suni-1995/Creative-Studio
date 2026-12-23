@@ -1710,3 +1710,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - index.html 로드 순서 끝(301 다음)에 302 CSS/JS 추가, SPLIT_INDEX.md에 302 기록
   - tests/serial-foreshadow.test.cjs: v2.5.1의 22px ✓ 단언을 "떡밥 카드 선택 시 ✓ 없음 + 테마 outline만"으로 갱신하고, 숨김→복귀 유지·빈 화면 복구·페인트 강제·새 페이지 로드 시 화면/모드 복원(개별 타임라인·인물관계·떡밥 노트)·오래된/잠금 스냅샷 제외 회귀 테스트 추가
 - versionCode 28, versionName 2.5.2로 업데이트
+
+[v2.5.3 떡밥 노트 휴지통 이동 · 설정 상세 연동 캐릭터]
+- 떡밥 노트 삭제 → 휴지통 이동(소프트 삭제) (카드 `14595f3e9f86`)
+  - 개별 삭제(sfDeleteNote)는 기존 항목들과 같은 trashItem 경로로 db.trash({id, kind:'foreshadows', data, deletedAt})에 넣고 확인 문구도 '휴지통으로 이동하시겠습니까?'로 통일
+  - 선택모드 일괄 삭제(301 deleteBulkSelection)도 즉시 제거하지 않고 db.trash로 이동('N개 항목을 휴지통으로 이동하시겠습니까?'), 원래 project·뿌린 화/회수한 화/관련 캐릭터 연결을 그대로 보관
+  - 프로젝트 휴지통 화면에서 '떡밥 노트' 라벨로 표시되고 복원(원래 프로젝트·연재본 화 연결 유지)·영구삭제·휴지통 비우기까지 기존 휴지통 흐름 그대로 동작
+- 설정 상세 창 '연동 캐릭터' 섹션 (카드 `743bd1ac4ccd`)
+  - 설정(세계관·지역·조직·종족·아이템·분류·스킬·기타) 상세 창의 코멘트 섹션 바로 위에, 이 설정을 참조하는 같은 프로젝트 캐릭터가 1명 이상일 때만 '연동 캐릭터'(N명) 섹션 표시(0명이면 빈 영역 없음)
+  - 실제 참조 필드 전수 확인: raceId(종족) · regionId(지역) · classificationId(분류) · commonSkills(공통 스킬, id/key 참조) · branchProfiles[].commonSkills(분기 공통 스킬) · linkedIds 문서 링크(양방향)
+  - 캐릭터 줄: 왼쪽에 캐릭터 이름, 이름 아래에 참조 맥락을 간결히 표시('종족', '지역', '분류', '공통 스킬', '분기 · 1부', '연결 문서' 등 · 겹치면 합쳐 표시), 오른쪽에 작은 [프로필] 버튼(스킬 줄과 어울리는 테마색 카드형 디자인)
+  - [프로필] → 기존 캐릭터 프로필 상세(viewDoc('characters', id)) 열림 + 프로필 하단 '← 설정으로 돌아가기' 버튼(설정 상세로 복귀, 이전 스크롤 위치 복원)
+  - 설정 상세 창 버튼 순서(PDF/복제/수정 · TXT/복사/닫기)와 다른 화면은 변경 없음
+- 새 파일: styles/303-setting-linked-characters20261223.css, scripts/303-setting-linked-characters20261223.js (index.html 로드 순서 끝 302 다음, SPLIT_INDEX.md에 303 기록)
+- tests/serial-foreshadow.test.cjs: 떡밥 단일/선택 삭제 → 휴지통 이동 → 표시 → 복구/영구삭제/비우기 회귀 테스트, 설정 상세 연동 캐릭터(참조 필드별·0명 숨김·[프로필]·설정 복귀) 테스트, 정적 로드/버전 확인 갱신
+- versionCode 29, versionName 2.5.3으로 업데이트

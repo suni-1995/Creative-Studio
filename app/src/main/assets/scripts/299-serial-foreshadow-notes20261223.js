@@ -527,12 +527,18 @@
   };
 
   window.sfDeleteNote=function(id){
-    if(!getDoc(KIND,id)) return;
-    if(!confirm('이 떡밥을 삭제할까요?')) return;
+    const note=getDoc(KIND,id);
+    if(!note) return;
+    // v2.5.3: 다른 항목들과 같은 휴지통 이동(소프트 삭제).
+    // trashItem이 '휴지통으로 이동하시겠습니까?' 확인 후 db.trash에 넣고 모달을 닫고 다시 그린다.
+    if(typeof window.trashItem==='function'){ window.trashItem(KIND,id); return; }
+    if(!confirm('휴지통으로 이동하시겠습니까?')) return;
+    if(!Array.isArray(db.trash)) db.trash=[];
+    db.trash.unshift({id:uid(),kind:KIND,data:note,deletedAt:Date.now()});
     db.foreshadows=(db.foreshadows||[]).filter(x=>x.id!==id);
     persist();
     closeModal();
-    sfRenderNotes();
+    try{ if(typeof renderAll==='function') renderAll(); else sfRenderNotes(); }catch(_){ sfRenderNotes(); }
   };
 
   window.sfOpenNoteDetail=function(id, fromSerialId){
