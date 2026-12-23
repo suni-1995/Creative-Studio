@@ -311,6 +311,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 299 `scripts/299-serial-foreshadow-notes20261223.js` (id: `serialForeshadowNotesScript20261223`) — v2.5.0: 연재본 떡밥 노트(db.foreshadows · [회차 목록]/[떡밥 노트] · 화/캐릭터 연결 · PDF/TXT) (이후 새 블록은 300번부터)
 - 300 `styles/300-serial-foreshadow-selection20261223.css` (id: `serialForeshadowSelectionStyles20261223`) — v2.5.1: 떡밥 노트 선택모드(선택 테두리 · 22px ✓ 좌상단 · 내용 고정)
 - 301 `scripts/301-serial-foreshadow-selection20261223.js` (id: `serialForeshadowSelectionScript20261223`) — v2.5.1: 떡밥 노트 선택모드(길게 탭 선택 · 하단 바 PDF 내보내기/선택 삭제/상태 변경 · 탭 전환/뒤로가기 해제)
+- 302 `styles/302-studio-workspace-resume20261223.css` (id: `studioWorkspaceResumeStyles20261223`) — v2.5.2: 앱 복귀 시 활성 작업공간 상세 화면 페인트 강제(.studioResumePaint)
+- 302 `scripts/302-studio-workspace-resume20261223.js` (id: `studioWorkspaceResumeScript20261223`) — v2.5.2: 작업공간 상세 화면(개별 타임라인·인물관계·떡밥 노트 등) 복귀 빈 화면 복구 · 마지막 화면/모드 복원
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

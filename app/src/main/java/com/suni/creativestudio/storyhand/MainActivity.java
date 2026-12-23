@@ -451,6 +451,9 @@ public class MainActivity extends Activity {
             view.postInvalidateOnAnimation();
             if (view.getParent() instanceof View) ((View) view.getParent()).invalidate();
             view.evaluateJavascript("(function(){try{window.syncVisualViewport&&window.syncVisualViewport();window.refreshStandaloneMemoViewport&&window.refreshStandaloneMemoViewport();window.refreshBlogViewport&&window.refreshBlogViewport();window.studioRecoverVisibleScreen&&window.studioRecoverVisibleScreen();}catch(e){}})()", null);
+            // 작업공간 상세 화면(개별 타임라인·인물관계·떡밥 노트 등) 복귀 보호는 앞 호출과 따로 실행해
+            // 한쪽 스크립트 오류가 있어도 빈 화면 복구·페인트 강제가 항상 돌게 한다.
+            view.evaluateJavascript("(function(){try{window.studioResumeRepair?window.studioResumeRepair():window.studioRecoverVisibleScreen&&window.studioRecoverVisibleScreen();}catch(e){}})()", null);
         };
         view.post(redraw);
         view.postDelayed(redraw, 120L);
