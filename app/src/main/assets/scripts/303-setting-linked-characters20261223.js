@@ -8,6 +8,8 @@
 // - 캐릭터 줄은 왼쪽에 이름(참조 맥락은 이름 아래 작은 글씨), 오른쪽에 작은 [프로필] 버튼.
 //   [프로필] → 기존 캐릭터 프로필 상세(viewDoc('characters', id)) + '← 설정으로 돌아가기' 버튼.
 // - 연동 캐릭터가 0명이면 빈 영역을 만들지 않는다.
+// - v2.5.4: 같은 매칭 규칙으로 설정 PDF(단일/프로젝트/선택 항목)와 TXT 내보내기에도
+//   '연동 캐릭터' 섹션(이름 + 연결 맥락 표)을 본문/내용 아래·코멘트 앞에 표시한다.
 (function(){
   'use strict';
   if(window.csSettingLinkedCharacters) return;
@@ -270,10 +272,110 @@
     };
   }
 
+  /* ------------------------------------------------------------------ *
+   *  PDF / TXT 내보내기 — 설정 문서 '연동 캐릭터'
+   * ------------------------------------------------------------------ */
+  const PDF_COMMENT_MARKER='<section class="fix28PdfComments"';
+  function pdfLinkedCharBlockHtml(doc, list){
+    if(!doc||!list||!list.length) return '';
+    const rows=list.map(({character:c, contexts})=>{
+      const name=esc(trim(c.name)||'이름 없음');
+      const ctx=esc((contexts||[]).join(' · ')||'연결');
+      return `<tr data-pdf-linked-char="${esc(c.id||'')}"><th>${name}</th><td>${ctx}</td></tr>`;
+    }).join('');
+    return `<section class="settingLinkedPdfBlock" data-pdf-setting-linked="${esc(doc.id||'')}">`
+      +`<h4>연동 캐릭터<span class="settingLinkedPdfCount">${list.length}명</span></h4>`
+      +`<table class="metaTable settingLinkedPdfTable"><tbody>${rows}</tbody></table>`
+      +`</section>`;
+  }
+  function pdfSettingLinkedBlock(doc){
+    const list=linkedCharactersForSetting(doc);
+    if(!list.length) return '';
+    return pdfLinkedCharBlockHtml(doc,list);
+  }
+  // 단일 설정 PDF: <article class="pdfDoc"> ... 본문(pdfBody) → 연동 캐릭터 → 코멘트(fix28PdfComments) → </article>
+  function insertSettingPdfBlock(html, doc){
+    html=String(html||'');
+    const block=pdfSettingLinkedBlock(doc);
+    if(!block) return html;
+    const ci=html.indexOf(PDF_COMMENT_MARKER);
+    if(ci>=0) return html.slice(0,ci)+block+html.slice(ci);
+    const end=html.lastIndexOf('</article>');
+    if(end>=0) return html.slice(0,end)+block+html.slice(end);
+    return html+block;
+  }
+  // 프로젝트/선택 항목 PDF: projectEntry 카드 안쪽(내용 아래·카드 닫힘 전)에 넣는다.
+  function insertSettingEntryBlock(html, doc){
+    html=String(html||'');
+    const block=pdfSettingLinkedBlock(doc);
+    if(!block) return html;
+    const ci=html.indexOf(PDF_COMMENT_MARKER);
+    if(ci>=0){
+      const closeIdx=html.lastIndexOf('</div>',ci);
+      if(closeIdx>=0) return html.slice(0,closeIdx)+block+html.slice(closeIdx);
+      return html.slice(0,ci)+block+html.slice(ci);
+    }
+    const j=html.lastIndexOf('</div>');
+    if(j>=0) return html.slice(0,j)+block+html.slice(j);
+    return html+block;
+  }
+  const prevPdfDocumentHtmlLink=window.pdfDocumentHtml;
+  if(typeof prevPdfDocumentHtmlLink==='function'){
+    window.pdfDocumentHtml=async function(kind,x){
+      const html=await prevPdfDocumentHtmlLink.apply(this,arguments);
+      try{
+        if(kind==='settings'&&x&&typeof x==='object') return insertSettingPdfBlock(html,x);
+      }catch(_){ }
+      return html;
+    };
+  }
+  const prevProjectEntryHtmlLink=window.projectEntryHtml;
+  if(typeof prevProjectEntryHtmlLink==='function'){
+    window.projectEntryHtml=async function(kind,x){
+      const html=await prevProjectEntryHtmlLink.apply(this,arguments);
+      try{
+        if(kind==='settings'&&x&&typeof x==='object') return insertSettingEntryBlock(html,x);
+      }catch(_){ }
+      return html;
+    };
+  }
+  const prevItemTextLink=window.itemText;
+  if(typeof prevItemTextLink==='function'){
+    window.itemText=function(kind,x){
+      let out=prevItemTextLink.apply(this,arguments);
+      try{
+        if(kind==='settings'&&x&&typeof x==='object'&&typeof out==='string'){
+          const list=linkedCharactersForSetting(x);
+          if(list.length){
+            const lines=list.map(({character:c, contexts})=>`- ${trim(c.name)||'이름 없음'}${contexts.length?(' ('+contexts.join(' · ')+')'):''}`);
+            out+=`\n\n연동 캐릭터 (${list.length}명):\n`+lines.join('\n');
+          }
+        }
+      }catch(_){ }
+      return out;
+    };
+  }
+  const prevPdfPrintCssLink=window.pdfPrintCss;
+  if(typeof prevPdfPrintCssLink==='function'){
+    window.pdfPrintCss=function(){
+      let base='';
+      try{ base=prevPdfPrintCssLink.apply(this,arguments)||''; }catch(_){ base=''; }
+      return base+`
+.settingLinkedPdfBlock{margin-top:14px;break-inside:avoid!important;page-break-inside:avoid!important}
+.settingLinkedPdfBlock h4{display:flex;align-items:baseline;gap:8px;font-size:10.4pt;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #d8d6dc;font-weight:820;color:#202027}
+.settingLinkedPdfCount{font-size:8.4pt;font-weight:680;color:#777582}
+.settingLinkedPdfTable{margin:0!important;width:100%!important;font-size:9.2pt;table-layout:fixed!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.settingLinkedPdfTable th{width:30%!important;background:#f3f2f5;text-align:left;font-weight:780;color:#202027;overflow-wrap:anywhere;vertical-align:top}
+.settingLinkedPdfTable td{width:70%!important;padding:5px 7px;vertical-align:top;background:#fff;color:#3f3d48;overflow-wrap:anywhere}
+`;
+    };
+  }
+
   window.csSettingLinkedCharacters={
     KIND, linkedCharactersForSetting, contextsForCharacter, linkedCharactersSectionHtml,
     injectLinkedCharactersSection, ensureLinkedSection, isSettingDetailCard, findLinkedSection,
     openCharacterProfileFromSetting, returnToSettingFromProfile,
+    pdfLinkedCharBlockHtml, insertSettingPdfBlock, insertSettingEntryBlock,
     getReturnContext:()=>returnContext
   };
 })();

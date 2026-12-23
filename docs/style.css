@@ -642,3 +642,19 @@
 .foreshadowStatusBadge.fs-progress { border-style: dashed; }
 .foreshadowStatusBadge.fs-resolved { background: var(--accent); color: var(--accent-ink); }
 .foreshadowStatusBadge.fs-dropped { color: var(--ink-muted); border-color: var(--border); text-decoration: line-through; }
+
+/* ===== v2.5.4: PC 설정 상세 '연동 캐릭터' (이름·연결 맥락·[프로필] → 캐릭터 프로필 · ← 설정으로 돌아가기) ===== */
+.settingLinkedCharsField { margin-bottom: 12px; }
+.settingLinkedCharsSection { display: grid; gap: 8px; padding: 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.settingLinkedCharsHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.settingLinkedCharsTitle { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.settingLinkedCharsCount { font-size: 11px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.settingLinkedCharsList { display: grid; gap: 6px; }
+.settingLinkedCharRow { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 6px 7px 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.settingLinkedCharMain { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.settingLinkedCharName { font-size: 13px; font-weight: 800; line-height: 1.35; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settingLinkedCharMeta { font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ink-muted); overflow-wrap: anywhere; }
+.settingLinkedCharProfileBtn { flex: 0 0 auto; min-height: 32px; padding: 4px 10px; font-size: 12px; font-weight: 800; line-height: 1.3; white-space: nowrap; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--ink); }
+.settingLinkedCharProfileBtn:active { background: var(--surface-2); }
+.settingProfileReturnBar { display: flex; margin: 0 0 12px; }
+.settingProfileReturnBtn { width: 100%; min-height: 42px; font-weight: 800; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--ink); }

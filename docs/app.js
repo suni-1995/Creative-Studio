@@ -26,6 +26,7 @@
   let pendingConfirm = null;
   let fsStatusFilter = 'all';
   let fsFolderFilter = 'all';
+  let settingReturnContext = null; // v2.5.4: 설정 상세 [프로필]로 연 캐릭터 화면의 복귀 정보
 
   const $ = (id) => document.getElementById(id);
 
@@ -147,6 +148,113 @@
     if (!key) return '';
     const found = items.find(it => it.data.key === key);
     return found ? (found.data.name || found.data.title || key) : '';
+  }
+
+  /* -------- v2.5.4: 설정 ↔ 캐릭터 연동 (PC 웹) — 앱 303과 같은 매칭 규칙 -------- */
+  function pcLinkTrim(v) { return String(v == null ? '' : v).trim(); }
+  function pcSkillRefValue(sk) {
+    if (typeof sk === 'string') return sk;
+    if (sk && typeof sk === 'object') return sk.key || sk.id || sk.settingId || '';
+    return '';
+  }
+  function settingLinkedContextsFor(settingItem, charItem) {
+    const s = settingItem && settingItem.data;
+    const c = charItem && charItem.data;
+    const out = [];
+    const add = (label) => { if (label && !out.includes(label)) out.push(label); };
+    if (!s || !c) return out;
+    const key = pcLinkTrim(s.key);
+    const type = pcLinkTrim(s.type);
+    if (key) {
+      if (type === '종족' && pcLinkTrim(c.raceKey) === key) add('종족');
+      if (type === '지역' && pcLinkTrim(c.regionKey) === key) add('지역');
+      if (type === '분류' && (pcLinkTrim(c.classificationKey) === key || pcLinkTrim(c.classificationId) === key)) add('분류');
+      if (type === '스킬') {
+        const commons = Array.isArray(c.commonSkills) ? c.commonSkills : [];
+        if (commons.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key)) add('공통 스킬');
+        const branches = Array.isArray(c.branchProfiles) ? c.branchProfiles : [];
+        branches.forEach((bp, i) => {
+          if (!bp || typeof bp !== 'object') return;
+          const list = Array.isArray(bp.commonSkills) ? bp.commonSkills : [];
+          if (list.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key)) {
+            add('분기 · ' + (pcLinkTrim(bp.title) || ('분기 ' + (i + 1))));
+          }
+        });
+      }
+    }
+    // 양방향 문서 링크(linkedIds)는 데이터에 있을 때만 해석한다. (앱: 'settings:<id>' / 'characters:<id>')
+    const settingRefs = [key, pcLinkTrim(settingItem.uid)].filter(Boolean).map(v => 'settings:' + v);
+    const charLinked = Array.isArray(c.linkedIds) ? c.linkedIds.map(pcLinkTrim) : [];
+    if (charLinked.some(v => settingRefs.includes(v))) add('연결 문서');
+    const charRefs = [pcLinkTrim(charItem.data.key), pcLinkTrim(charItem.uid)].filter(Boolean).map(v => 'characters:' + v);
+    const settingLinked = Array.isArray(s.linkedIds) ? s.linkedIds.map(pcLinkTrim) : [];
+    if (settingLinked.some(v => charRefs.includes(v))) add('연결 문서');
+    return out;
+  }
+  function linkedCharactersForSetting(settingItem) {
+    if (!settingItem || !settingItem.data || settingItem.data.kind !== 'settings') return [];
+    const out = [];
+    items.forEach(it => {
+      if (!it || !it.data || it.data.kind !== 'characters') return;
+      const contexts = settingLinkedContextsFor(settingItem, it);
+      if (contexts.length) out.push({ item: it, character: it.data, contexts });
+    });
+    return out;
+  }
+  function settingLinkedCharsHtml(settingItem, list) {
+    if (!settingItem || !list || !list.length) return '';
+    const rows = list.map(({ item: cItem, character: c, contexts }) => {
+      const name = pcLinkTrim(c.name) || '이름 없음';
+      return `<div class="settingLinkedCharRow" data-setting-linked-char="${escapeAttr(cItem.uid)}">
+        <div class="settingLinkedCharMain">
+          <span class="settingLinkedCharName">${escapeHtml(name)}</span>
+          ${contexts.length ? `<span class="settingLinkedCharMeta">${escapeHtml(contexts.join(' · '))}</span>` : ''}
+        </div>
+        <button type="button" class="btn btn-sm settingLinkedCharProfileBtn" data-setting-profile-btn="${escapeAttr(cItem.uid)}" data-setting-id="${escapeAttr(settingItem.uid)}" aria-label="${escapeAttr(name)} 프로필 보기">프로필</button>
+      </div>`;
+    }).join('');
+    return `<div class="field settingLinkedCharsField" data-setting-linked-field="${escapeAttr(settingItem.uid)}">
+      <section class="settingLinkedCharsSection" data-setting-linked-chars="${escapeAttr(settingItem.uid)}">
+        <div class="settingLinkedCharsHead">
+          <span class="settingLinkedCharsTitle">연동 캐릭터</span>
+          <span class="settingLinkedCharsCount">${list.length}명</span>
+        </div>
+        <div class="settingLinkedCharsList">${rows}</div>
+      </section>
+    </div>`;
+  }
+  function openCharacterProfileFromSetting(charUid, settingUid) {
+    const cItem = items.find(it => it.uid === charUid && it.data.kind === 'characters');
+    if (!cItem) { showToast('연동된 캐릭터를 찾을 수 없어요'); return; }
+    const sItem = items.find(it => it.uid === settingUid && it.data.kind === 'settings');
+    if (!sItem) { showToast('설정 문서를 찾을 수 없어요'); return; }
+    settingReturnContext = {
+      charUid: charUid,
+      settingUid: settingUid,
+      prevTab: activeTab,
+      scrollY: (typeof window.scrollY === 'number' ? window.scrollY : 0)
+    };
+    editingUid = cItem.uid;
+    if (activeTab !== 'all') activeTab = 'characters';
+    rightMode = 'edit';
+    confirmDeleteUid = null;
+    renderAll();
+    if (settingReturnContext && settingReturnContext.scrollY > 0) { try { window.scrollTo(0, 0); } catch (_) {} }
+  }
+  function returnToSettingFromProfile() {
+    const ctx = settingReturnContext;
+    settingReturnContext = null;
+    if (!ctx) return;
+    const sItem = items.find(it => it.uid === ctx.settingUid && it.data.kind === 'settings');
+    if (!sItem) { showToast('설정 문서를 찾을 수 없어요'); renderPane(); return; }
+    editingUid = sItem.uid;
+    activeTab = ctx.prevTab || 'settings';
+    rightMode = 'edit';
+    confirmDeleteUid = null;
+    renderAll();
+    if (ctx.scrollY > 0) {
+      setTimeout(() => { try { window.scrollTo(0, ctx.scrollY); } catch (_) {} }, 0);
+    }
   }
 
   function directionCode(value) {
@@ -903,6 +1011,7 @@
     }
     editingUid = item.uid;
     const d = item.data;
+    if (settingReturnContext && editingUid !== settingReturnContext.charUid) settingReturnContext = null;
 
 
     const charItems = items.filter(it => it.data.kind === 'characters');
@@ -961,6 +1070,11 @@
         </div>` : '<div></div>'}
       </div>
     `;
+    if (settingReturnContext && settingReturnContext.charUid === item.uid && d.kind === 'characters') {
+      html = `<div class="settingProfileReturnBar">
+        <button type="button" class="btn btn-sm settingProfileReturnBtn" id="settingProfileReturnBtn" data-setting-return="${escapeAttr(settingReturnContext.settingUid)}">← 설정으로 돌아가기</button>
+      </div>` + html;
+    }
 
     const existingValues = (filterFn, field) => {
       const set = new Set();
@@ -1253,6 +1367,10 @@
           <textarea id="f_body" placeholder="원문의 줄바꿈과 문체를 그대로 유지해 입력해 주세요.">${escapeHtml(d.body || '')}</textarea>
         </div>
       `;
+      if (d.kind === 'settings') {
+        const linkedChars = linkedCharactersForSetting(item);
+        if (linkedChars.length) html += settingLinkedCharsHtml(item, linkedChars);
+      }
     }
 
     if (!['characterRelations', 'sseol'].includes(d.kind)) {
@@ -2031,6 +2149,16 @@
         showToast('항목을 복제했어요');
         renderAll();
       };
+    }
+
+    /* v2.5.4: 설정 '연동 캐릭터' [프로필] 이동 · 캐릭터 화면의 '← 설정으로 돌아가기' */
+    if (d.kind === 'settings') {
+      document.querySelectorAll('.settingLinkedCharProfileBtn').forEach(btn => {
+        btn.onclick = () => openCharacterProfileFromSetting(btn.dataset.settingProfileBtn, btn.dataset.settingId);
+      });
+    }
+    if ($('settingProfileReturnBtn')) {
+      $('settingProfileReturnBtn').onclick = returnToSettingFromProfile;
     }
   }
 
