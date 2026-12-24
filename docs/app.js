@@ -12,6 +12,7 @@
     { id: 'stories', label: '장문' },
     { id: 'serials', label: '연재본' },
     { id: 'foreshadows', label: '떡밥 노트' },
+    { id: 'sentenceVault', label: '문장 보관함', inTabs: false },
     { id: 'sseol', label: '썰·썰타래' }
   ];
 
@@ -26,6 +27,8 @@
   let pendingConfirm = null;
   let fsStatusFilter = 'all';
   let fsFolderFilter = 'all';
+  let storyMode = 'list'; // v2.6.0: 장문 탭 안의 [장문 보관함] | [문장 보관함]
+  let svCategoryFilter = 'all';
   let settingReturnContext = null; // v2.5.4: 설정 상세 [프로필]로 연 캐릭터 화면의 복귀 정보
 
   const $ = (id) => document.getElementById(id);
@@ -47,6 +50,8 @@
   const SERIAL_STATUSES = ['초안','퇴고중','완성','보류'];
   const FORESHADOW_STATUSES = [{ value: 'open', label: '미회수' }, { value: 'progress', label: '진행중' }, { value: 'resolved', label: '회수완료' }, { value: 'dropped', label: '폐기' }];
   const FORESHADOW_IMPORTANCES = [{ value: 'high', label: '높음' }, { value: 'normal', label: '보통' }, { value: 'low', label: '낮음' }];
+  const SENTENCE_CATEGORIES = [{ value: 'dialogue', label: '대사' }, { value: 'description', label: '묘사' }, { value: 'monologue', label: '독백' }, { value: 'deleted', label: '삭제 원고' }];
+  const svCategoryLabel = value => (SENTENCE_CATEGORIES.find(o => o.value === value) || SENTENCE_CATEGORIES[1]).label;
   const fsStatusLabel = value => (FORESHADOW_STATUSES.find(o => o.value === value) || FORESHADOW_STATUSES[0]).label;
   const fsImportanceLabel = value => (FORESHADOW_IMPORTANCES.find(o => o.value === value) || FORESHADOW_IMPORTANCES[1]).label;
   const statusesFor = kind => ['settings','stories','timeline','characterTimelines'].includes(kind)?DRAFT_STATUSES:kind==='serials'?SERIAL_STATUSES:IDEA_STATUSES;
@@ -70,11 +75,13 @@
       case 'characterTimelines':
         return { kind, status: '초안', characterKey: '', title: '', dateLabel: '', order: 1, relatedEventKey: '', body: '', tags: [], subEvents: [] };
       case 'stories':
-        return { kind, status: '초안', title: '', folder: '', body: '', tags: [] };
+        return { kind, key: '', status: '초안', title: '', folder: '', body: '', tags: [] };
       case 'serials':
         return { kind, key: '', title: '', folder: '', episode: '1화', status: '초안', body: '', tags: [] };
       case 'foreshadows':
         return { kind, key: '', title: '', folder: '', status: 'open', importance: 'normal', content: '', plantedSerialKeys: [], resolvedSerialKeys: [], relatedCharacterKeys: [], tags: [] };
+      case 'sentenceVault':
+        return { kind, category: 'dialogue', text: '', label: '', sourceStoryKey: '', sourceExcerpt: '', characterKeys: [], memo: '', tags: [] };
       case 'sseol':
         return { kind, title: '', posts: [''] };
       default:
@@ -107,6 +114,10 @@
 
   function itemDisplayTitle(item) {
     const d = item.data;
+    if (d.kind === 'sentenceVault') {
+      const t = String(d.text || '').replace(/\s+/g, ' ').trim();
+      return t ? (t.length > 40 ? t.slice(0, 40) + '…' : t) : '(빈 문장)';
+    }
     return d.title || d.name || d.label || '(제목 없음)';
   }
 
@@ -139,6 +150,15 @@
     if (d.kind === 'foreshadows') {
       const meta = [fsStatusLabel(d.status), '중요도 ' + fsImportanceLabel(d.importance), String(d.folder || '').trim() || '미분류', `뿌린 화 ${(d.plantedSerialKeys || []).length}`, `회수한 화 ${(d.resolvedSerialKeys || []).length}`, `관련 캐릭터 ${(d.relatedCharacterKeys || []).length}`].filter(Boolean).join(' · ');
       return `${meta}${d.content ? ' — ' + d.content : ''}`;
+    }
+    if (d.kind === 'sentenceVault') {
+      const parts = [svCategoryLabel(d.category)];
+      if (String(d.label || '').trim()) parts.push(String(d.label).trim());
+      const story = d.sourceStoryKey ? items.find(it => it.data.kind === 'stories' && it.data.key === d.sourceStoryKey) : null;
+      if (story) parts.push('원본 ' + (story.data.title || '(제목 없음)'));
+      const charNames = (d.characterKeys || []).map(k => items.find(it => it.data.kind === 'characters' && it.data.key === k)).filter(Boolean).map(it => it.data.name || '(이름 없음)');
+      if (charNames.length) parts.push(charNames.join(', '));
+      return parts.join(' · ');
     }
     const meta = [d.type, d.group, d.folder, d.category, d.alias, d.role, d.episode, d.dateLabel, d.relationKind].filter(Boolean).join(' · ');
     return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
@@ -333,6 +353,17 @@
   function pcFsUiKey(field) { return String(editingUid || 'new') + ':' + field; }
   function pcFsUiState(field) {
     return pcFsPickerUiState.get(pcFsUiKey(field)) || { open: false, query: '', openGroups: [] };
+  }
+  /* -------- v2.6.0: PC 문장 보관함 피커 상태 · 저장 -------- */
+  const pcSvPickerUiState = new Map();
+  function pcSvUiKey(field) { return 'sv:' + String(editingUid || 'new') + ':' + field; }
+  function pcSvUiState(field) {
+    return pcSvPickerUiState.get(pcSvUiKey(field)) || { open: false, query: '', openGroups: [] };
+  }
+  function pcGuessSvCategory(text) {
+    const t = String(text || '').trim();
+    if (/^[["'“”‘’「」『』]/.test(t) || /(^|\s)[「『“"][^」』”"]+[」』”"]/.test(t) || /[」』”"]$/.test(t)) return 'dialogue';
+    return 'description';
   }
 
   function settingCharSyncEditorHtml(settingItem) {
@@ -752,6 +783,16 @@
       const related = (d.relatedCharacterKeys || []).map(k => String(k || '').trim()).filter(Boolean);
       if (related.length) out.relatedCharacterKeys = related;
       if (d.tags && d.tags.length) out.tags = d.tags;
+    } else if (d.kind === 'sentenceVault') {
+      out.category = SENTENCE_CATEGORIES.some(o => o.value === d.category) ? d.category : 'description';
+      out.text = d.text || '';
+      if (d.label && String(d.label).trim()) out.label = String(d.label).trim();
+      if (d.sourceStoryKey && String(d.sourceStoryKey).trim()) out.sourceStoryKey = String(d.sourceStoryKey).trim();
+      if (d.sourceExcerpt && String(d.sourceExcerpt).trim()) out.sourceExcerpt = String(d.sourceExcerpt).trim();
+      const svChars = (d.characterKeys || []).map(k => String(k || '').trim()).filter(Boolean);
+      if (svChars.length) out.characterKeys = svChars;
+      if (d.memo && String(d.memo).trim()) out.memo = String(d.memo);
+      if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'sseol') {
       out.title = d.title || '';
       out.posts = (d.posts || []).filter(s => s !== '');
@@ -810,7 +851,7 @@
     const kindCounts = {};
 
     parsed.items.forEach((it, idx) => {
-      const label = it.title || it.name || it.label || `${idx + 1}번째 항목`;
+      const label = it.kind === 'sentenceVault' ? (String(it.text || '').trim().slice(0, 24) || '문장') : (it.title || it.name || it.label || `${idx + 1}번째 항목`);
       const kLabel = KIND_MAP[it.kind] || it.kind;
       kindCounts[kLabel] = (kindCounts[kLabel] || 0) + 1;
       if (!KINDS.some(k => k.id !== 'all' && k.id === it.kind)) errors.push(`[${label}] 지원하지 않는 항목 종류예요.`);
@@ -1001,6 +1042,23 @@
             });
           }
         }
+      } else if (it.kind === 'sentenceVault') {
+        if (!String(it.text || '').trim()) errors.push(`[${label}] 문장(text)이 비어 있어요.`);
+        if (!SENTENCE_CATEGORIES.some(o => o.value === it.category)) errors.push(`[${label}] 문장 분류(category)는 dialogue·description·monologue·deleted 중 하나여야 해요.`);
+        if (it.sourceStoryKey) checkRef(it.sourceStoryKey, 'stories', label);
+        if (it.characterKeys != null) {
+          if (!Array.isArray(it.characterKeys)) errors.push(`[${label}] 관련 캐릭터(characterKeys)는 목록이어야 해요.`);
+          else {
+            const seen = new Set();
+            it.characterKeys.forEach((k, ki) => {
+              if (typeof k !== 'string' || !k.trim()) { errors.push(`[${label}] 관련 캐릭터 ${ki + 1}의 참조 키가 비어 있어요.`); return; }
+              const key = k.trim();
+              if (seen.has(key)) errors.push(`[${label}] 관련 캐릭터에 같은 항목(${key})이 중복돼 있어요.`);
+              seen.add(key);
+              checkRef(key, 'characters', label);
+            });
+          }
+        }
       } else if (it.kind === 'sseol') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 썰 제목(title)이 비어 있어요.`);
         if (!it.posts || !it.posts.length) errors.push(`[${label}] 타래(posts)가 최소 1개 이상 필요해요.`);
@@ -1038,6 +1096,9 @@
         (d.plantedSerialKeys || []).forEach(k => { if (k) neededKeys.add(k); });
         (d.resolvedSerialKeys || []).forEach(k => { if (k) neededKeys.add(k); });
         (d.relatedCharacterKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+      } else if (d.kind === 'sentenceVault') {
+        if (d.sourceStoryKey) neededKeys.add(d.sourceStoryKey);
+        (d.characterKeys || []).forEach(k => { if (k) neededKeys.add(k); });
       }
     });
 
@@ -1054,8 +1115,11 @@
 
   function filteredItems() {
     const q = searchQuery.trim().toLowerCase();
+    const vaultMode = activeTab === 'stories' && storyMode === 'vault';
+    const effectiveKind = vaultMode ? 'sentenceVault' : activeTab;
     return items.filter(it => {
-      if (activeTab !== 'all' && it.data.kind !== activeTab) return false;
+      if (effectiveKind !== 'all' && it.data.kind !== effectiveKind) return false;
+      if (vaultMode && svCategoryFilter !== 'all' && it.data.category !== svCategoryFilter) return false;
       if (activeTab === 'foreshadows') {
         if (fsStatusFilter !== 'all' && it.data.status !== fsStatusFilter) return false;
         if (fsFolderFilter !== 'all') {
@@ -1090,15 +1154,45 @@
     if (statusSel) statusSel.value = fsStatusFilter;
   }
 
+  /* v2.6.0: PC 장문 [장문 보관함] | [문장 보관함] 전환 · 분류 필터 */
+  function renderStoryModeUi() {
+    const bar = $('storyModeBar');
+    const isStories = activeTab === 'stories';
+    if (bar) bar.hidden = !isStories;
+    if (bar && isStories) {
+      const listBtn = $('storyModeList'), vaultBtn = $('storyModeVault');
+      if (listBtn) { listBtn.classList.toggle('active', storyMode === 'list'); listBtn.setAttribute('aria-selected', storyMode === 'list' ? 'true' : 'false'); }
+      if (vaultBtn) { vaultBtn.classList.toggle('active', storyMode === 'vault'); vaultBtn.setAttribute('aria-selected', storyMode === 'vault' ? 'true' : 'false'); }
+    }
+    const svBar = $('sentenceVaultBar');
+    const vault = isStories && storyMode === 'vault';
+    if (svBar) svBar.hidden = !vault;
+    if (vault) {
+      const pills = $('svCatFilters');
+      if (pills) {
+        const svItems = items.filter(it => it.data.kind === 'sentenceVault');
+        const opts = [{ value: 'all', label: '전체' }, ...SENTENCE_CATEGORIES];
+        pills.innerHTML = opts.map(o => {
+          const n = o.value === 'all' ? svItems.length : svItems.filter(it => it.data.category === o.value).length;
+          return `<button type="button" class="tab-chip${svCategoryFilter === o.value ? ' active' : ''}" role="tab" aria-selected="${svCategoryFilter === o.value ? 'true' : 'false'}" data-sv-cat="${o.value}">${escapeHtml(o.label)} <span class="tab-count">${n}</span></button>`;
+        }).join('');
+      }
+    }
+    const sInput = $('searchInput');
+    if (sInput) sInput.placeholder = vault ? '문장/라벨/태그/메모/장문/캐릭터 검색...' : '제목, 이름, 태그, 본문 검색...';
+  }
+
   function renderTabs() {
     const wrap = $('kindTabs');
     wrap.innerHTML = '';
     KINDS.forEach(k => {
+      if (k.inTabs === false) return;
       const count = k.id === 'all' ? items.length : items.filter(it => it.data.kind === k.id).length;
       const btn = document.createElement('button');
       btn.className = 'tab-chip' + (activeTab === k.id ? ' active' : '');
       btn.innerHTML = `${k.label} <span class="tab-count">${count}</span>`;
       btn.onclick = () => {
+        if (k.id !== 'stories' && activeTab !== k.id) storyMode = 'list';
         activeTab = k.id;
         renderAll();
       };
@@ -1304,7 +1398,7 @@
       return opts;
     };
 
-    const kindOptions = KINDS.filter(k => k.id !== 'all').map(k =>
+    const kindOptions = KINDS.filter(k => k.id !== 'all' && (k.inTabs !== false || k.id === d.kind)).map(k =>
       `<option value="${k.id}" ${d.kind === k.id ? 'selected' : ''}>${k.label} (${k.id})</option>`
     ).join('');
 
@@ -1652,6 +1746,92 @@
           <textarea id="f_content" placeholder="떡밥 설명 / 메모">${escapeHtml(d.content || '')}</textarea>
         </div>
       `;
+    } else if (d.kind === 'sentenceVault') {
+      const storyPool = items.filter(it => it.data.kind === 'stories');
+      const svCharPool = items.filter(it => it.data.kind === 'characters');
+      const storyLabelOf = (s) => { const t = String(s.data.title || '').trim(); const f = String(s.data.folder || '').trim(); return (f ? '[' + f + '] ' : '') + (t || '(제목 없음)'); };
+      /* v2.6.0: 접힌 details 피커 · 고정 박스 안쪽 스크롤 · sticky 검색 · 그룹 2차 접기 (v2.5.7 패턴) */
+      const svPicker = (kind, field, pool, labelOf, titleHtml, emptyHint) => {
+        if (!pool.length) return `<div class="field svPickerField"><div class="hint">${emptyHint}</div></div>`;
+        const ui = pcSvUiState(field);
+        const openGroups = Array.isArray(ui.openGroups) ? ui.openGroups : [];
+        const filterQ = pcLinkTrim(ui.query).toLowerCase();
+        const isSingle = kind === 'story';
+        const unit = isSingle ? '편' : '명';
+        const selectedKeys = isSingle ? (d[field] ? [d[field]] : []) : (Array.isArray(d[field]) ? d[field] : []);
+        const selectedCount = pool.filter(it => it.data.key && selectedKeys.includes(it.data.key)).length;
+        let groups;
+        if (isSingle) {
+          const map = new Map();
+          const firstSeen = [];
+          pool.forEach(it => {
+            const fname = pcLinkTrim(it.data.folder);
+            if (fname && !firstSeen.includes(fname)) firstSeen.push(fname);
+            const key = fname ? 'f:' + fname : '__none__';
+            if (!map.has(key)) map.set(key, { key, name: fname, label: fname || '폴더 없음', items: [] });
+            map.get(key).items.push(it);
+          });
+          groups = [...map.values()];
+          const order = new Map(firstSeen.map((n, i) => [n, i]));
+          groups.sort((a, b) => {
+            if (a.key === '__none__' && b.key !== '__none__') return 1;
+            if (b.key === '__none__' && a.key !== '__none__') return -1;
+            if (a.key === '__none__') return 0;
+            const ai = order.has(a.name) ? order.get(a.name) : 99999;
+            const bi = order.has(b.name) ? order.get(b.name) : 99999;
+            return ai - bi || a.name.localeCompare(b.name, 'ko');
+          });
+        } else {
+          groups = pcCharGroupsFor(pool);
+        }
+        const groupHtml = groups.map(g => {
+          const rows = g.items.map(it => {
+            const active = !!it.data.key && selectedKeys.includes(it.data.key);
+            const label = labelOf(it);
+            return `<button type="button" class="tab-chip svPickRow${active ? ' active' : ''}" role="${isSingle ? 'radio' : 'checkbox'}" aria-checked="${active ? 'true' : 'false'}" data-toggle-sv="${kind}" data-sv-field="${field}" data-uid="${escapeAttr(it.uid)}" data-sv-rep="${escapeAttr(it.data.key || '')}" data-sv-row-text="${escapeAttr(label.toLowerCase())}">${active ? '✓ ' : '+ '}${escapeHtml(label)}</button>`;
+          }).join('');
+          const picked = g.items.filter(it => !!it.data.key && selectedKeys.includes(it.data.key)).length;
+          const matches = !filterQ || g.items.some(it => String(labelOf(it)).toLowerCase().includes(filterQ));
+          const isOpen = filterQ ? matches : openGroups.includes(g.key);
+          return `<details class="svPickGroup" data-sv-group="${escapeAttr(g.key)}"${isOpen ? ' open' : ''}>
+            <summary class="svPickGroupHead"><span class="svPickGroupName"><b>${escapeHtml(g.label)}</b></span><span class="svPickGroupMeta"><span class="svPickGroupPick${picked ? ' has-pick' : ''}" data-sv-group-pick>${picked ? `${picked}${unit} 선택` : ''}</span><span class="svPickGroupCount">${g.items.length}${unit}</span></span></summary>
+            <div class="svPickGroupRows">${rows}</div>
+          </details>`;
+        }).join('');
+        const searchLabel = isSingle ? '장문 제목·폴더 검색' : '캐릭터 이름 검색';
+        const noneBtn = isSingle ? `<button type="button" class="btn btn-sm svPickClear" data-sv-clear-story="1">연결 없음</button>` : '';
+        const summaryCount = isSingle ? `${selectedCount ? '1편 선택' : '연결 없음'} · 전체 ${pool.length}편` : `${selectedCount}명 선택 · 전체 ${pool.length}명`;
+        return `<details class="field svPickerField" data-sv-picker="${field}"${ui.open ? ' open' : ''}>
+          <summary class="svPickerSummary"><span class="svPickerSummaryText"><b>${titleHtml}</b><span class="svPickerCount">${summaryCount}</span><span class="hint svPickerHint">탭하여 열기</span></span></summary>
+          <div class="svPickerBody">
+            ${noneBtn ? `<div>${noneBtn}</div>` : ''}
+            <div class="svPickerScroll" data-sv-picker-scroll>
+              <div class="svPickerSticky">
+                <input type="search" class="svPickerSearch" placeholder="${searchLabel}" aria-label="${searchLabel}" value="${escapeAttr(ui.query || '')}">
+              </div>
+              <div class="svPickerGroups">${groupHtml}<div class="hint svPickNoResult hidden">검색 결과가 없습니다.</div></div>
+            </div>
+          </div>
+        </details>`;
+      };
+      html += `
+        <div class="field-row">
+          <div class="field"><label>분류 <code>category</code></label>
+            <select id="f_category">${SENTENCE_CATEGORIES.map(o => `<option value="${o.value}" ${(SENTENCE_CATEGORIES.some(x => x.value === d.category) ? d.category : 'dialogue') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label>보조 라벨 <code>label</code></label><input id="f_label" value="${escapeAttr(d.label || '')}" placeholder="예: 배경, 아카데미편, 캐릭터명"></div>
+        </div>
+        <div class="field sv-editor-text"><label>문장 <code>text</code></label><textarea id="f_text" placeholder="보관할 대사 / 묘사 / 독백">${escapeHtml(d.text || '')}</textarea></div>
+        <div class="field"><label>원본 장문 <code>sourceStoryKey</code></label>
+          ${svPicker('story', 'sourceStoryKey', storyPool, storyLabelOf, '원본 장문', '장문 탭에서 글을 먼저 만들면 여기서 고를 수 있어요.')}
+          <div class="hint">원본 장문을 연결하면 앱 가져오기에서 sourceStoryId로 이어집니다. (선택)</div>
+        </div>
+        <div class="field"><label>관련 캐릭터 <code>characterKeys[]</code></label>
+          ${svPicker('char', 'characterKeys', svCharPool, c => c.data.name || '(이름 없음)', '관련 캐릭터', '캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 고를 수 있어요.')}
+        </div>
+        <div class="field"><label>출처 맥락 <code>sourceExcerpt</code></label><input id="f_sourceExcerpt" value="${escapeAttr(d.sourceExcerpt || '')}" placeholder="원본 장문 앞뒤 맥락 (선택)"></div>
+        <div class="field"><label>작가 메모 <code>memo</code></label><textarea id="f_memo" class="svMemoInput" placeholder="메모 (선택)">${escapeHtml(d.memo || '')}</textarea></div>
+      `;
     } else if (d.kind === 'sseol') {
       html += `
         <div class="field"><label>썰 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 둘이 카페에서 마주친다면"></div>
@@ -1666,13 +1846,20 @@
     if (COMMON_STATUS_KINDS.has(d.kind)) {
       html += `<div class="field"><label>상태 <code>status</code></label><select id="f_status">${statusesFor(d.kind).map(value => `<option value="${value}" ${commonStatus(d.kind,d.status) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>`;
     }
-    if (d.kind !== 'sseol' && d.kind !== 'foreshadows') {
+    if (d.kind !== 'sseol' && d.kind !== 'foreshadows' && d.kind !== 'sentenceVault') {
       html += `
         <div class="field">
           <label>본문 <code>body</code></label>
           <textarea id="f_body" placeholder="원문의 줄바꿈과 문체를 그대로 유지해 입력해 주세요.">${escapeHtml(d.body || '')}</textarea>
         </div>
       `;
+      if (d.kind === 'stories') {
+        html += `
+        <div class="field sv-story-pick-row">
+          <button type="button" class="btn btn-sm" id="svPickFromStory">문장 보관함에 담기</button>
+          <div class="hint">본문에서 문장(대사·묘사)을 선택한 뒤 누르면 문장 보관함 항목으로 담기고 이 장문이 원본으로 연결돼요.</div>
+        </div>`;
+      }
       if (d.kind === 'settings') {
         const linkedChars = linkedCharactersForSetting(item);
         if (linkedChars.length) html += settingLinkedCharsHtml(item, linkedChars);
@@ -1736,7 +1923,7 @@
       };
     }
 
-    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'importance', 'body', 'content', 'skillKindCustom', 'skillLevel', 'skillGrade'].forEach(f => sync(f));
+    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'importance', 'body', 'content', 'text', 'memo', 'sourceExcerpt', 'skillKindCustom', 'skillLevel', 'skillGrade'].forEach(f => sync(f));
 
     if (d.kind === 'settings') {
       const kindSel = $('f_skillKind');
@@ -1928,6 +2115,128 @@
           if (search.value) applyFilter();
         }
       });
+    }
+
+    if (d.kind === 'sentenceVault') {
+      const catEl = $('f_category');
+      if (catEl) {
+        const onCat = () => {
+          d.category = SENTENCE_CATEGORIES.some(o => o.value === catEl.value) ? catEl.value : 'dialogue';
+          saveItem(item);
+          renderList();
+          updateExportBar();
+        };
+        catEl.onchange = onCat;
+      }
+      document.querySelectorAll('[data-toggle-sv]').forEach(btn => {
+        btn.onclick = () => {
+          const details = btn.closest('details[data-sv-picker]');
+          if (details) {
+            const f = btn.dataset.svField;
+            const cur = pcSvUiState(f);
+            pcSvPickerUiState.set(pcSvUiKey(f), { open: details.open, query: details.querySelector('.svPickerSearch')?.value || '', openGroups: cur.openGroups || [] });
+          }
+          const target = items.find(it => it.uid === btn.dataset.uid);
+          if (!target) return;
+          const field = btn.dataset.svField;
+          const isSingle = btn.dataset.toggleSv === 'story';
+          const k = ensureKey(target, isSingle ? 'story' : 'char');
+          if (!k) return;
+          if (isSingle) {
+            d[field] = d[field] === k ? '' : k;
+          } else {
+            d[field] = Array.isArray(d[field]) ? d[field] : [];
+            if (d[field].includes(k)) d[field] = d[field].filter(x => x !== k);
+            else d[field].push(k);
+          }
+          saveItem(item);
+          renderAll();
+        };
+      });
+      document.querySelectorAll('[data-sv-clear-story]').forEach(btn => {
+        btn.onclick = () => {
+          const details = btn.closest('details[data-sv-picker]');
+          if (details) {
+            const cur = pcSvUiState('sourceStoryKey');
+            pcSvPickerUiState.set(pcSvUiKey('sourceStoryKey'), { open: details.open, query: details.querySelector('.svPickerSearch')?.value || '', openGroups: cur.openGroups || [] });
+          }
+          d.sourceStoryKey = '';
+          saveItem(item);
+          renderAll();
+        };
+      });
+      document.querySelectorAll('details[data-sv-picker]').forEach(det => {
+        const fieldName = det.getAttribute('data-sv-picker');
+        det.addEventListener('toggle', () => {
+          const cur = pcSvUiState(fieldName);
+          pcSvPickerUiState.set(pcSvUiKey(fieldName), { open: det.open, query: cur.query || '', openGroups: cur.openGroups || [] });
+        });
+        const search = det.querySelector('.svPickerSearch');
+        const queryValue = () => pcLinkTrim(search ? search.value : '');
+        const applyFilter = () => {
+          const q = queryValue().toLowerCase();
+          const openGroups = pcSvUiState(fieldName).openGroups || [];
+          let visibleTotal = 0;
+          det.querySelectorAll('.svPickGroup').forEach(g => {
+            let any = false;
+            g.querySelectorAll('.svPickRow').forEach(row => {
+              const hay = String(row.getAttribute('data-sv-row-text') || '').toLowerCase();
+              const show = !q || hay.includes(q);
+              row.style.display = show ? '' : 'none';
+              if (show) any = true;
+            });
+            g.style.display = any ? '' : 'none';
+            if (any) visibleTotal++;
+            if (q) g.open = any;
+            else g.open = openGroups.includes(g.getAttribute('data-sv-group') || '');
+          });
+          const empty = det.querySelector('.svPickNoResult');
+          if (empty) empty.classList.toggle('hidden', !q || visibleTotal > 0);
+        };
+        det.querySelectorAll('details.svPickGroup').forEach(group => {
+          group.addEventListener('toggle', () => {
+            if (queryValue()) return;
+            const cur = pcSvUiState(fieldName);
+            const key = group.getAttribute('data-sv-group') || '';
+            const set = new Set(cur.openGroups || []);
+            if (group.open) set.add(key); else set.delete(key);
+            pcSvPickerUiState.set(pcSvUiKey(fieldName), { open: det.open, query: cur.query || '', openGroups: [...set] });
+          });
+        });
+        if (search) {
+          search.oninput = () => {
+            const cur = pcSvUiState(fieldName);
+            pcSvPickerUiState.set(pcSvUiKey(fieldName), { open: det.open, query: search.value, openGroups: cur.openGroups || [] });
+            applyFilter();
+          };
+          if (search.value) applyFilter();
+        }
+      });
+    }
+
+    if (d.kind === 'stories' && $('svPickFromStory')) {
+      $('svPickFromStory').onclick = () => {
+        const ta = $('f_body');
+        const val = ta ? ta.value : String(d.body || '');
+        const start = ta && typeof ta.selectionStart === 'number' ? ta.selectionStart : 0;
+        const end = ta && typeof ta.selectionEnd === 'number' ? ta.selectionEnd : 0;
+        const selected = start < end ? val.slice(start, end).replace(/\s+/g, ' ').trim() : '';
+        if (!selected) { showToast('본문에서 문장을 먼저 선택해 주세요'); return; }
+        if (String(d.body || '') !== val) { d.body = val; saveItem(item); }
+        const storyKey = ensureKey(item, 'story');
+        const excerptRaw = val.slice(Math.max(0, start - 40), Math.min(val.length, end + 40)).replace(/\s+/g, ' ').trim();
+        const excerpt = (start > 40 ? '…' : '') + excerptRaw + (end + 40 < val.length ? '…' : '');
+        const fresh = defaultDataForKind('sentenceVault');
+        Object.assign(fresh, { category: pcGuessSvCategory(selected), text: selected, sourceStoryKey: storyKey, sourceExcerpt: excerpt });
+        const newItem = { uid: makeUid(), selected: true, updatedAt: Date.now(), data: fresh };
+        items.unshift(newItem);
+        saveItem(newItem);
+        editingUid = newItem.uid;
+        rightMode = 'edit';
+        confirmDeleteUid = null;
+        showToast('문장 보관함에 담았어요');
+        renderAll();
+      };
     }
 
     if ($('f_tags')) {
@@ -2570,8 +2879,56 @@
     updateSelectionButtons();
   }
 
+  /* v2.6.0: PC 문장 보관함 PDF/TXT 내보내기 (현재 분류·검색 결과 기준) */
+  function svPcListLabel() {
+    const cat = svCategoryFilter === 'all' ? '전체' : svCategoryLabel(svCategoryFilter);
+    const q = searchQuery.trim();
+    return `${cat}${q ? ' · 검색: ' + q : ''}`;
+  }
+  function svPcEntryLines(d) {
+    const lines = [`[${svCategoryLabel(d.category)}] ${d.text || ''}`];
+    if (String(d.label || '').trim()) lines.push(`출처: ${String(d.label).trim()}`);
+    if (d.sourceStoryKey) { const story = items.find(s => s.data.kind === 'stories' && s.data.key === d.sourceStoryKey); if (story) lines.push(`원본 장문: ${story.data.title || '(제목 없음)'}`); }
+    const chars = (d.characterKeys || []).map(k => items.find(c => c.data.kind === 'characters' && c.data.key === k)).filter(Boolean).map(c => c.data.name || '(이름 없음)');
+    if (chars.length) lines.push(`관련 캐릭터: ${chars.join(', ')}`);
+    lines.push(`태그: ${(d.tags || []).join(', ') || '없음'}`);
+    if (String(d.memo || '').trim()) lines.push(`메모: ${d.memo}`);
+    if (String(d.sourceExcerpt || '').trim()) lines.push(`출처 맥락: ${d.sourceExcerpt}`);
+    return lines;
+  }
+  function svPcPdfEntryHtml(it) {
+    const d = it.data;
+    const story = d.sourceStoryKey ? items.find(s => s.data.kind === 'stories' && s.data.key === d.sourceStoryKey) : null;
+    const chars = (d.characterKeys || []).map(k => items.find(c => c.data.kind === 'characters' && c.data.key === k)).filter(Boolean).map(c => c.data.name || '(이름 없음)');
+    return `<section class="svPdfEntry" data-pdf-sentence-id="${escapeAttr(it.uid)}"><div class="pdfEyebrow">문장 보관함 · ${escapeHtml(svCategoryLabel(d.category))}</div><h3>${escapeHtml(String(d.label || '').trim() || svCategoryLabel(d.category))}</h3><p class="svPdfText">${escapeHtml(d.text || '').replace(/\n/g, '<br>')}</p><table class="svPdfMeta"><tbody><tr><th>분류</th><td>${escapeHtml(svCategoryLabel(d.category))}</td></tr>${story ? `<tr><th>원본 장문</th><td>${escapeHtml(story.data.title || '(제목 없음)')}</td></tr>` : ''}${chars.length ? `<tr><th>관련 캐릭터</th><td>${escapeHtml(chars.join(', '))}</td></tr>` : ''}<tr><th>태그</th><td>${escapeHtml((d.tags || []).join(', ') || '없음')}</td></tr>${String(d.memo || '').trim() ? `<tr><th>메모</th><td>${escapeHtml(d.memo).replace(/\n/g, '<br>')}</td></tr>` : ''}</tbody></table>${String(d.sourceExcerpt || '').trim() ? `<div class="svPdfExcerpt">출처 맥락: ${escapeHtml(d.sourceExcerpt)}</div>` : ''}</section>`;
+  }
+  const svPcPrintCss = '@page{margin:14mm}body{font-family:system-ui,-apple-system,\'Segoe UI\',sans-serif;max-width:820px;margin:0 auto;color:#202027;font-size:10.8pt;line-height:1.62;background:#fff}.pdfEyebrow{font-size:8.6pt;font-weight:780;letter-spacing:.08em;color:#777582;margin-bottom:4px}.svPdfEntry{margin:0 0 16px;padding:14px;border:1px solid #e0dee4;border-radius:10px;break-inside:avoid}.svPdfEntry h3{font-size:13pt;margin:0 0 8px}.svPdfText{font-size:10.8pt;line-height:1.75;margin:0 0 10px}.svPdfMeta{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:9.4pt}.svPdfMeta th,.svPdfMeta td{padding:6px 8px;border:1px solid #e2e0e6;text-align:left}.svPdfMeta th{width:22%;background:#f3f2f5}.svPdfExcerpt{font-size:8.8pt;color:#66636d}';
+  function svPcExportTxt() {
+    const list = filteredItems().filter(it => it.data.kind === 'sentenceVault');
+    if (!list.length) { showToast('내보낼 문장이 없어요'); return; }
+    let out = `문장 보관함 — ${svPcListLabel()} (${list.length}개)\n${'='.repeat(12)}\n\n`;
+    list.forEach((it, i) => { out += `${i + 1}. ${svPcEntryLines(it.data).join('\n')}\n\n`; });
+    const blob = new Blob(['\ufeff' + out], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '문장보관함.txt'; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 700);
+    showToast(`${list.length}개 문장을 TXT로 내보냈어요`);
+  }
+  function svPcExportPdf() {
+    const list = filteredItems().filter(it => it.data.kind === 'sentenceVault');
+    if (!list.length) { showToast('내보낼 문장이 없어요'); return; }
+    const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>문장 보관함</title><style>${svPcPrintCss}</style></head><body><header><div class="pdfEyebrow">문장 보관함</div><h1>문장 보관함</h1><p>${escapeHtml(svPcListLabel())} · ${list.length}개</p></header>${list.map(svPcPdfEntryHtml).join('')}<script>setTimeout(()=>print(),400)<\/script></body></html>`;
+    if (typeof window.open !== 'function') { showToast('PDF 창을 열 수 없어요'); return; }
+    const w = window.open('', '_blank');
+    if (!w) { showToast('팝업을 허용해 주세요'); return; }
+    try { w.document.write(html); w.document.close(); } catch (_) { showToast('PDF 창을 열지 못했어요'); return; }
+    showToast(`${list.length}개 문장을 PDF로 준비했어요`);
+  }
+
   function createNewItem() {
-    const kind = activeTab === 'all' ? 'characters' : activeTab;
+    const kind = activeTab === 'all' ? 'characters' : (activeTab === 'stories' && storyMode === 'vault' ? 'sentenceVault' : activeTab);
     const item = {
       uid: makeUid(),
       selected: true,
@@ -2628,6 +2985,7 @@
 
   function renderAll() {
     renderTabs();
+    renderStoryModeUi();
     renderForeshadowFilters();
     renderDepBanner();
     renderList();
@@ -2702,6 +3060,16 @@
   };
   $('modeEditBtn').onclick = () => { rightMode = 'edit'; renderPane(); };
   $('modeJsonBtn').onclick = () => { rightMode = 'json'; renderPane(); };
+  if ($('storyModeList')) $('storyModeList').onclick = () => { storyMode = 'list'; renderAll(); };
+  if ($('storyModeVault')) $('storyModeVault').onclick = () => { storyMode = 'vault'; svCategoryFilter = 'all'; renderAll(); };
+  if ($('svCatFilters')) $('svCatFilters').onclick = (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-sv-cat]') : null;
+    if (!btn) return;
+    svCategoryFilter = btn.getAttribute('data-sv-cat') || 'all';
+    renderAll();
+  };
+  if ($('svTxtBtn')) $('svTxtBtn').onclick = svPcExportTxt;
+  if ($('svPdfBtn')) $('svPdfBtn').onclick = svPcExportPdf;
 
   $('previewJsonBtn').onclick = () => {
     const payload = buildExportPayload();
@@ -2891,6 +3259,9 @@
     if (data.kind === 'foreshadows') {
       if (!FORESHADOW_STATUSES.some(o => o.value === data.status)) data.status = 'open';
       if (!FORESHADOW_IMPORTANCES.some(o => o.value === data.importance)) data.importance = 'normal';
+    }
+    if (data.kind === 'sentenceVault') {
+      if (!SENTENCE_CATEGORIES.some(o => o.value === data.category)) data.category = 'dialogue';
     }
     if ('relatedCharacters' in data) {
       if (raw.relatedCharacters == null) {

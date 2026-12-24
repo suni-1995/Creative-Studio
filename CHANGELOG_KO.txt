@@ -1812,3 +1812,35 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - tests/setting-character-sync.test.cjs: 앱/PC 피커의 고정 박스 안쪽 스크롤·sticky 머리·그룹 2차 접기 기본 접힘·토글·검색 자동 펼침/해제 복원·그룹 선택 배지·PC 재렌더 후 그룹 펼침 유지 검증으로 교체
   - tests/serial-foreshadow.test.cjs: 떡밥 피커 3개(앱)와 PC 피커의 고정 박스·sticky·그룹 2차 접기·자동 펼침·선택 배지·캐릭터 그룹 상태 유지 검증, 버전 33/2.5.7·docs v=11 갱신
 - versionCode 33, versionName 2.5.7로 업데이트
+
+[v2.6.0 장문 문장 보관함]
+- 기능: 장문 화면 상단에 [장문 보관함] | [문장 보관함] 전환 버튼 추가(연재본 떡밥 노트 전환과 같은 디자인)
+  - 문장 보관함: 아까운 대사·묘사·독백·삭제 원고를 모아 두고 원본 장문과 연결해 출처를 남기는 공간
+  - 분류 필터(전체 / 대사 / 묘사 / 독백 / 삭제 원고) · 검색(문장/라벨/태그/메모/장문/캐릭터) · 정렬(최신순/분류순/본문순/오래된순)
+  - [문장 추가] · [TXT 내보내기] · [PDF 내보내기](현재 필터·검색 결과 기준, 분류·출처·문장·태그·메모·원본 장문 제목 포함)
+  - 깔끔한 구분선 카드: 분류 · 라벨/캐릭터 메타, 문장 본문, '태그: …', 원본 장문 출처 pill(탭 시 원본 장문 상세로 이동 + '← 문장 보관함으로 돌아가기')
+- 앱(scripts/305-long-sentence-vault20261224.js · styles/305-long-sentence-vault20261224.css · index.html 로드 순서 끝 304 다음)
+  - 새 데이터 `db.sentenceVault[]`: id · project/projectId · category(dialogue/description/monologue/deleted) · text · label · sourceStoryId · sourceExcerpt · characterIds[] · memo · tags[] · createdAt/updatedAt/manualOrder (기존 데이터 100% 호환, 없으면 빈 배열 자동 초기화)
+  - 편집/등록 모달: 분류·문장·보조 라벨·태그·작가 메모·출처 맥락 + 원본 장문 선택(단일) + 관련 캐릭터 선택(다중)
+    · v2.5.7 패턴 그대로: 바깥 <details> 기본 접힘(summary 선택 현황·'탭하여 열기'), 펼치면 고정 높이 박스(max-height:min(340px,50vh); overflow-y:auto; overscroll-behavior:contain) 안쪽 스크롤 + sticky 검색
+    · 장문 폴더별 / 캐릭터 그룹별 2차 접기(기본 접힘, +/^ 토글, 선택 배지, 개수), 검색 시 일치 그룹 자동 펼침·해제 시 자동 펼친 그룹만 다시 접음
+  - 장문 상세·읽기 전용(openLongReader) 화면에서 본문을 선택하면 [문장 보관함에 담기] 플로팅 버튼이 나타남 → 선택한 텍스트 · 원본 장문(sourceStoryId) · 앞뒤 출처 맥락 · 분류 추정(따옴표 대사→대사, 일반 서술→묘사)이 채워진 채 등록 모달이 열리고, 저장/취소 후 보던 장문 화면으로 돌아감
+  - 문장 카드 탭 → 상세(분류·본문·원본 장문·출처 맥락·관련 캐릭터 [프로필]·메모·태그·복사·수정·삭제)
+  - 삭제는 기존 db.trash 휴지통 경유(kind: 'sentenceVault', 라벨 '문장 보관함') — 복원·영구삭제·휴지통 비우기·프로젝트 삭제 번들 포함
+  - 프로젝트 전체 PDF/TXT 내보내기에 문장 보관함 항목이 1개 이상 있을 때만 섹션 포함(0개면 숨김), 선택 항목 PDF에도 추가
+  - 뒤로가기: 문장 보관함 → 장문 보관함 → 작업 공간 2단계(앱 네이티브 뒤로가기 · 작업공간 뒤로가기 버튼)
+- 앱 복귀 보호(scripts/302-studio-workspace-resume20261223.js)
+  - 스냅샷에 svMode(vault/list) 기록 · 복귀 시 문장 보관함 모드의 빈 패널/탭 복구(repairStories, 멀쩡할 땐 건드리지 않음) · WebView 재생성 시 문장 보관함 모드로 복원
+- PC 웹(docs/app.js · docs/style.css · docs/index.html 캐시 버스터 v=12)
+  - 장문 탭에 [장문 보관함] | [문장 보관함] 전환 · 분류 pill(전체/대사/묘사/독백/삭제 원고) · 검색 · TXT/PDF 내보내기
+  - 문장 추가/수정/삭제 · 원본 장문·캐릭터 피커(고정 박스 + sticky 검색 + 2차 접기 + 검색 자동 펼침/복원 + 선택 배지)
+  - 장문 편집기의 본문에서 문장을 선택해 [문장 보관함에 담기](sourceStoryKey 자동 연결 · 출처 맥락 · 분류 추정)
+  - PC ZIP 내보내기/가져오기(sentenceVault: category/text/label/sourceStoryKey/sourceExcerpt/characterKeys/memo/tags, stories key 보존, 참조 검증·의존성 배너)
+- 앱 ZIP/JSON 가져오기(extras/creative-import.js)
+  - sentenceVault 가져오기: story key→sourceStoryId, characterKeys→characterIds, project/projectId·id(중복 없으면 유지)·tags·memo·sourceExcerpt 보존, 잘못된 참조는 명확한 오류
+  - 장문(stories) 가져오기 시 key 유지
+- 테스트
+  - tests/sentence-vault.test.cjs 신규: 전환/필터/검색/정렬, 추가·수정, 상세·복사·[프로필], 원본 장문 이동·돌아가기(2×2 스티키 푸터 유지), 상세·읽기 본문 선택 담기, 휴지통 복원/영구삭제/비우기/프로젝트 번들, 목록·프로젝트 PDF/TXT, 302 복귀 보호, PC 웹 전체 흐름, ZIP 왕복, 정적 확인
+  - tests/serial-foreshadow.test.cjs: 버전 34/2.6.0 · docs v=12 갱신
+- 새 파일: styles/305-long-sentence-vault20261224.css, scripts/305-long-sentence-vault20261224.js (SPLIT_INDEX.md에 305 기록)
+- versionCode 34, versionName 2.6.0으로 업데이트

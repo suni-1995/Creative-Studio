@@ -317,6 +317,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 303 `scripts/303-setting-linked-characters20261223.js` (id: `settingLinkedCharactersScript20261223`) — v2.5.3: 설정 상세 코멘트 위 연동 캐릭터 표시(raceId·regionId·classificationId·commonSkills·분기 공통 스킬·linkedIds) + [프로필] → 캐릭터 상세·설정 복귀 / v2.5.4: 같은 매칭으로 설정 PDF(단일·프로젝트·선택 항목)·TXT 내보내기에 '연동 캐릭터' 섹션(0명 숨김·코멘트 앞)
 - 304 `styles/304-setting-character-sync20261224.css` (id: `settingCharacterSyncStyles20261224`) — v2.5.5: 설정 작성·수정 창 '연동 캐릭터' 선택 칸(체크 목록·검색·분기 스킬 배지) / v2.5.6: 문서 링크처럼 접힌 details·캐릭터 group별 묶음·안쪽 스크롤 제거 / v2.5.7: 고정 높이 박스 안쪽 스크롤(.settingCharSyncScroll max-height:min(340px,50vh)·overscroll-behavior:contain) + sticky 머리(.settingCharSyncSticky) + 그룹 2차 접기(details.settingCharSyncGroup, +/^ 토글·선택 배지)
 - 304 `scripts/304-setting-character-sync20261224.js` (id: `settingCharacterSyncScript20261224`) — v2.5.5: 설정 ↔ 캐릭터 양방향 연동(종족·지역·분류·스킬 commonSkills·기타 linkedIds 양방향 · 체크 해제 시 기존 연결만 비움 · 분기 스킬 보존 · 캐릭터 상세 연결 설정 노출) / v2.5.6: '연동 캐릭터' 접기 피커·캐릭터 그룹(characterGroups 순서 → 이름순 → 그룹 없음) 묶음·summary 선택 현황 / v2.5.7: 고정 박스 안쪽 스크롤·그룹 2차 접기(기본 접힘)·검색 시 일치 그룹 자동 펼침/해제 복원·그룹 선택 수 배지
+- 305 `styles/305-long-sentence-vault20261224.css` (id: `longSentenceVaultStyles20261224`) — v2.6.0: 장문 [장문 보관함] | [문장 보관함] 전환 탭 · 분류 필터 pill · 검색/정렬 · 구분선 카드 · 상세 · 원본 장문/캐릭터 2차 접기 피커(고정 박스 max-height:min(340px,50vh) 안쪽 스크롤 + sticky 검색) · 본문 선택 플로팅 [문장 보관함에 담기]
+- 305 `scripts/305-long-sentence-vault20261224.js` (id: `longSentenceVaultScript20261224`) — v2.6.0: db.sentenceVault 데이터 규격/정규화 · 문장 보관함 CRUD(휴지통 경유) · 원본 장문(sourceStoryId) 이동/돌아가기 · 관련 캐릭터 [프로필] · 장문 상세/읽기 본문 선택 담기 · 목록/프로젝트/선택 항목 PDF·TXT · 302 복귀 보호 연동
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

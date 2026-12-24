@@ -57,6 +57,7 @@
     const ct=window.csCharacterTimeline&&window.csCharacterTimeline.state;
     const pr=window.csPersonRelationViz;
     const sf=window.csSerialForeshadows&&window.csSerialForeshadows.state;
+    const sv=window.csSentenceVault&&window.csSentenceVault.state;
     let scroll=0;
     try{ scroll=Math.max(0,Math.round(window.scrollY||window.pageYOffset||0)); }catch(_){ scroll=0; }
     return {
@@ -67,6 +68,7 @@
       prMode: (pr&&typeof pr.getMode==='function'&&pr.getMode()==='person')?'person':'docs',
       prCenter: (pr&&typeof pr.getSelectedCenter==='function'&&pr.getSelectedCenter())?String(pr.getSelectedCenter()):'',
       sfMode: (sf&&sf.mode==='notes')?'notes':'list',
+      svMode: (sv&&sv.mode==='vault')?'vault':'list',
       scroll
     };
   }
@@ -201,6 +203,24 @@
     return repaired;
   }
 
+  function repairStories(host){
+    const sv=window.csSentenceVault;
+    if(!sv) return false;
+    let repaired=false;
+    try{ sv.svEnsureChrome(); sv.svApplyModeUi(); }catch(_){ }
+    const mode=(sv.state&&sv.state.mode)==='vault'?'vault':'list';
+    if(mode==='vault'||host.classList.contains('svVaultMode')){
+      const panel=host.querySelector('#svPanel');
+      const list=host.querySelector('#svList');
+      const hasVault=(db.sentenceVault||[]).some(x=>x&&x.project===currentProjectId);
+      if(!panel||(isBlankList(list)&&hasVault)){
+        repaired=true;
+        try{ sv.svRender(); }catch(_){ }
+      }
+    }
+    return repaired;
+  }
+
   function repairGenericLists(host){
     let repaired=false;
     try{
@@ -249,6 +269,7 @@
       if(sub.id==='projectTimeline') repaired=repairTimeline(sub)||repaired;
       else if(sub.id==='projectRelations') repaired=repairRelations(sub)||repaired;
       else if(sub.id==='projectSerials') repaired=repairSerials(sub)||repaired;
+      else if(sub.id==='projectStories') repaired=repairStories(sub)||repaired;
       repaired=repairGenericLists(sub)||repaired;
     }catch(_){ }
     return repaired;
@@ -310,6 +331,8 @@
         }
       }else if(subEl.id==='projectSerials'){
         if(snap.sfMode==='notes'&&typeof window.sfSetSerialMode==='function'){ window.sfSetSerialMode('notes'); await tick(80); }
+      }else if(subEl.id==='projectStories'){
+        if(snap.svMode==='vault'&&typeof window.svSetMode==='function'){ window.svSetMode('vault'); await tick(80); }
       }
     }catch(_){ }
   }
@@ -392,6 +415,7 @@
   try{ wrapFn('prSetRelationMode'); }catch(_){ }
   try{ wrapFn('prSelectCenter'); }catch(_){ }
   try{ wrapFn('sfSetSerialMode'); }catch(_){ }
+  try{ wrapFn('svSetMode'); }catch(_){ }
   try{ wrapFn('openProject'); }catch(_){ }
   try{ wrapFn('closeProject'); }catch(_){ }
 

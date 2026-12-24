@@ -739,3 +739,51 @@ details.fsPickGroup[open] > summary.fsPickGroupHead { border-bottom: 1px solid v
 .fsPickRow { width: 100%; min-height: 40px; text-align: left; justify-content: flex-start; font-size: 12.5px; font-weight: 700; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
 .fsPickRow.active { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .fsPickNoResult.hidden { display: none !important; }
+
+/* ===== v2.6.0: PC 장문 문장 보관함 ([장문 보관함] | [문장 보관함]) ===== */
+.story-mode-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.story-mode-bar .tab-chip { min-height: 42px; justify-content: center; border-radius: 11px; font-weight: 800; font-size: 13px; padding: 9px 8px; }
+.sv-filter-bar { display: grid; gap: 8px; margin: 0 0 12px; }
+.sv-cat-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-cat-pills .tab-chip { border-radius: 999px; padding: 7px 12px; font-weight: 750; }
+.sv-export-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sv-export-actions .btn { justify-content: center; }
+.sv-empty-hint { font-size: 12px; color: var(--ink-muted); }
+.sv-story-pick-row { display: grid; gap: 6px; margin-top: 8px; }
+.sv-story-pick-row .hint { font-size: 11.5px; color: var(--ink-muted); line-height: 1.55; }
+.sv-editor-text textarea { min-height: 110px; }
+.svMemoInput { min-height: 84px; }
+/* 편집 피커: 접힌 details · 고정 박스 안쪽 스크롤 · sticky 검색 · 그룹 2차 접기 */
+details.svPickerField { display: block; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, var(--surface-2)); min-width: 0; overflow: hidden; }
+details.svPickerField > summary.svPickerSummary { list-style: none; cursor: pointer; min-height: 44px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); }
+details.svPickerField > summary.svPickerSummary::-webkit-details-marker { display: none; }
+details.svPickerField > summary.svPickerSummary:after { content: '⌄'; flex: 0 0 auto; color: var(--ink-muted); font-size: 15px; }
+details.svPickerField[open] > summary.svPickerSummary:after { content: '⌃'; }
+details.svPickerField[open] > summary.svPickerSummary { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.svPickerSummaryText { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
+.svPickerSummaryText b { font-size: 12.5px; font-weight: 820; color: var(--ink); }
+.svPickerCount { font-size: 11px; font-weight: 750; color: var(--ink-muted); white-space: nowrap; }
+.svPickerHint { font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
+details.svPickerField[open] .svPickerHint { display: none; }
+.svPickerBody { display: block; padding: 10px 11px 12px; min-width: 0; }
+.svPickerScroll { display: block; max-height: min(360px, 56vh); overflow-y: auto; overscroll-behavior: contain; min-width: 0; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
+.svPickerSticky { position: sticky; top: 0; z-index: 3; display: grid; gap: 6px; padding: 8px 9px; background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 6%, transparent); }
+.svPickerSearch { width: 100%; min-height: 38px; }
+.svPickerGroups { display: grid; gap: 8px; min-width: 0; padding: 8px; }
+details.svPickGroup { display: block; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; overflow: hidden; }
+details.svPickGroup > summary.svPickGroupHead { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 10px; min-width: 0; background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+details.svPickGroup > summary.svPickGroupHead::-webkit-details-marker { display: none; }
+details.svPickGroup > summary.svPickGroupHead:after { content: '+'; flex: 0 0 auto; width: 16px; text-align: center; font-size: 15px; font-weight: 750; line-height: 1; color: var(--ink-muted); }
+details.svPickGroup[open] > summary.svPickGroupHead:after { content: '^'; }
+details.svPickGroup[open] > summary.svPickGroupHead { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.svPickGroupName { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; }
+.svPickGroupName b { font-size: 12px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+.svPickGroupMeta { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.svPickGroupPick { display: none; font-size: 10.5px; font-weight: 800; color: color-mix(in srgb, var(--accent) 80%, var(--ink)); padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); line-height: 1.5; }
+.svPickGroupPick.has-pick { display: inline-flex; align-items: center; }
+.svPickGroupCount { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.svPickGroupRows { display: grid; gap: 5px; min-width: 0; padding: 6px; }
+.svPickRow { width: 100%; min-height: 40px; text-align: left; justify-content: flex-start; font-size: 12.5px; font-weight: 700; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.svPickRow.active { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.svPickNoResult.hidden { display: none !important; }
+.svPickClear { justify-self: start; min-height: 34px; padding: 5px 10px; font-size: 11.5px; border-radius: 999px; margin: 0 0 6px; }
