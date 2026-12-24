@@ -1,4 +1,10 @@
 
+// ===== v2.5.7: 연재본 떡밥 노트 편집 피커 — 고정 박스 + 그룹 2차 접기 + 안쪽 스크롤 =====
+// - 바깥 접기(1차)는 <details class="sfPickerBox"> 그대로, 펼치면 고정 높이 박스(max-height:min(340px,50vh)) 안에서만
+//   세로 스크롤(overscroll-behavior:contain)이 되고, 안내문·검색 입력칸은 박스 상단에 sticky로 붙는다.
+// - 박스 안의 화 폴더별(뿌린/회수한 화)·캐릭터 그룹별(관련 캐릭터) 그룹은 문서 링크 카테고리 행처럼 <details>로 2차 접기(기본 접힘)되고,
+//   헤더에 그룹 이름 · 선택 수 배지('N화 선택' / 'N명 선택') · 개수 · '+'/'^' 토글을 표시한다.
+// - 검색어가 있으면 일치 항목이 있는 그룹만 남기고 그 그룹들은 자동으로 펼쳐 보여 준다.
 // ===== v2.5.6: 연재본 떡밥 노트 편집 피커 접기·그룹 =====
 // - 떡밥 편집 창의 '뿌린 화'·'회수한 화'·'관련 캐릭터' 피커를 문서 링크처럼 접힌 <details>로 바꾼다.
 // - summary에는 제목 + 선택 현황('N개 선택 · 전체 M화', 'N명 선택 · 전체 M명')을 표시한다.
@@ -466,10 +472,28 @@
   /* ------------------------------------------------------------------ *
    *  추가 / 수정 / 삭제 / 상세 모달
    * ------------------------------------------------------------------ */
+  /* v2.5.7: 2차 그룹 접기·검색 자동 펼침 -------------------------------------------------- */
+  function sfCharPickerOpenSet(){
+    if(!(state.charPickerOpen instanceof Set)) state.charPickerOpen=new Set();
+    return state.charPickerOpen;
+  }
+  document.addEventListener('toggle',function(e){
+    const group=e.target;
+    if(!group||!group.matches||!group.matches('details.sfCharGroup')) return;
+    if(!group.closest||!group.closest('#sfCharResults')) return;
+    const search=document.getElementById('sfCharSearch');
+    if(search&&String(search.value||'').trim()) return; // 검색 중 자동 펼침은 기록하지 않는다
+    const key=group.getAttribute('data-sf-char-group-key')||'';
+    const openSet=sfCharPickerOpenSet();
+    if(group.open) openSet.add(key); else openSet.delete(key);
+  },true);
+
   function sfFilterPicker(searchId, listId){
     const input=document.getElementById(searchId), list=document.getElementById(listId);
     if(!input||!list) return;
     const q=String(input.value||'').trim().toLowerCase();
+    if(!(list.__autoOpened instanceof Set)) list.__autoOpened=new Set();
+    const autoOpened=list.__autoOpened;
     let visibleTotal=0;
     list.querySelectorAll('.sfPickRow').forEach(row=>{
       const hay=String(row.getAttribute('data-sf-pick-text')||'');
@@ -477,22 +501,43 @@
       row.style.display=show?'':'none';
       if(show) visibleTotal++;
     });
-    list.querySelectorAll('.sfPickGroup').forEach(group=>{
-      const any=[...group.querySelectorAll('.sfPickRow')].some(row=>row.style.display!=='none');
-      group.style.display=any?'':'none';
+    list.querySelectorAll('details.sfPickGroup').forEach(group=>{
+      const rows=[...group.querySelectorAll('.sfPickRow')];
+      const visible=rows.filter(row=>row.style.display!=='none').length;
+      group.style.display=visible?'':'none';
+      const key=group.getAttribute('data-sf-pick-group')||'';
+      if(q && visible>0){
+        // 검색 중에는 일치 항목이 있는 그룹을 자동으로 펼친다.
+        if(!group.hasAttribute('open')){ group.setAttribute('open',''); autoOpened.add(key); }
+      }else if(!q && autoOpened.has(key)){
+        group.removeAttribute('open'); autoOpened.delete(key);
+      }
     });
     const empty=list.querySelector('.sfPickNoResult');
     if(empty) empty.classList.toggle('hidden', !q||visibleTotal>0);
   }
   window.sfFilterPicker=sfFilterPicker;
 
+  function sfRefreshSerialGroupPicks(list, name){
+    if(!list) return;
+    list.querySelectorAll('details.sfPickGroup').forEach(group=>{
+      const boxes=[...group.querySelectorAll(`input[name="${name}"]`)].filter(b=>b.type==='checkbox');
+      const picked=boxes.filter(b=>b.checked).length;
+      const badge=group.querySelector('[data-sf-pick-group-pick]');
+      if(!badge) return;
+      badge.textContent=picked?`${picked}화 선택`:'';
+      badge.classList.toggle('has-pick', picked>0);
+    });
+  }
+
   window.sfUpdatePickerCounts=function(){
     const card=document.getElementById('modalCard');
     if(!card) return;
-    [['sfPlantedSerial','sfPlantedCount'],['sfResolvedSerial','sfResolvedCount']].forEach(([name,id])=>{
+    [['sfPlantedSerial','sfPlantedCount','sfPlantedList'],['sfResolvedSerial','sfResolvedCount','sfResolvedList']].forEach(([name,id,listId])=>{
       const boxes=[...card.querySelectorAll(`input[name="${name}"]`)];
       const el=document.getElementById(id);
       if(el) el.textContent=`${boxes.filter(b=>b.checked).length}개 선택 · 전체 ${boxes.length}화`;
+      sfRefreshSerialGroupPicks(document.getElementById(listId), name);
     });
     const charCount=document.getElementById('sfCharCount');
     const picker=card.querySelector('[data-sf-char-picker]');
@@ -519,7 +564,12 @@
         const text=sfSerialLabel(s.id)+' '+String(s.title||'')+' '+String(s.episode||'');
         return `<label class="checkRow sfPickRow" data-sf-pick-text="${esc(text.toLowerCase())}" data-sf-serial-group="${esc(g.key)}"><input type="checkbox" name="${name}" value="${esc(s.id)}" ${selected.has(s.id)?'checked':''} onchange="sfUpdatePickerCounts()"><span>${esc(sfSerialLabel(s.id))}</span></label>`;
       }).join('');
-      return `<div class="sfPickGroup" data-sf-pick-group="${esc(g.key)}"><div class="sfPickGroupHead"><b>${esc(g.label)}</b><span class="sfPickGroupCount">${g.items.length}화</span></div><div class="sfPickGroupRows">${rows}</div></div>`;
+      const picked=g.items.filter(s=>selected.has(s.id)).length;
+      return `<details class="sfPickGroup" data-sf-pick-group="${esc(g.key)}">`
+        +`<summary class="sfPickGroupHead"><span class="sfPickGroupName"><b>${esc(g.label)}</b></span>`
+        +`<span class="sfPickGroupMeta"><span class="sfPickGroupPick${picked?' has-pick':''}" data-sf-pick-group-pick>${picked?`${picked}화 선택`:''}</span><span class="sfPickGroupCount">${g.items.length}화</span></span></summary>`
+        +`<div class="sfPickGroupRows">${rows}</div>`
+        +`</details>`;
     }).join('');
     const listHtml=serials.length
       ? groupHtml+'<div class="sfPickerEmpty sfPickNoResult hidden">검색 결과가 없습니다.</div>'
@@ -527,9 +577,13 @@
     return `<details class="sfPickerBox sfCollapsePicker" id="${pickerId}" data-sf-picker="${kind}" data-sf-pick-total="${serials.length}">`
       +`<summary class="sfPickerSummary"><span class="sfPickerSummaryText"><b>${label}</b><span class="sfPickerCount" id="${countId}">${selectedCount}개 선택 · 전체 ${serials.length}화</span><span class="meta sfPickerHint">탭하여 열기</span></span></summary>`
       +`<div class="sfPickerBody">`
+      +`<div class="sfPickerScroll" data-sf-picker-scroll>`
+      +`<div class="sfPickerSticky">`
       +`<div class="meta">${kind==='planted'?'복선을 심거나 암시를 남긴 화를 고릅니다.':'떡밥을 회수하거나 설명한 화를 고릅니다.'}</div>`
       +`<input id="${searchId}" class="sfPickerSearch" placeholder="${label} 검색..." oninput="sfFilterPicker('${searchId}','${listId}')">`
+      +`</div>`
       +`<div id="${listId}" class="sfPickerList">${listHtml}</div>`
+      +`</div>`
       +`</div></details>`;
   }
 
@@ -537,15 +591,23 @@
     return `<span class="sfCharChip" data-sf-char-id="${esc(c.id)}">${esc(c.name||'이름 없음')}<button type="button" aria-label="관련 캐릭터 빼기" onclick="sfRemoveRelatedChar('${esc(c.id)}')">×</button></span>`;
   }
   function sfCharCandidateHtml(selectedIds, query){
+    const pickedIds=Array.isArray(selectedIds)?selectedIds:[];
     const q=String(query||'').trim().toLowerCase();
     const chars=(db.characters||[]).filter(c=>c&&c.project===currentProjectId);
     if(!chars.length) return '<div class="sfPickerEmpty">등록된 캐릭터가 없습니다.</div>';
     const list=chars.filter(c=>!q||[c.name,c.alias,c.role].map(x=>String(x||'')).join(' ').toLowerCase().includes(q));
     if(!list.length) return '<div class="sfPickerEmpty">검색 결과가 없습니다.</div>';
     const groups=sfCharGroups(list, currentProjectId);
+    const openSet=sfCharPickerOpenSet();
     return groups.map(g=>{
-      const rows=g.items.map(c=>`<button type="button" class="sfCharCandidate ${selectedIds.includes(c.id)?'active':''}" data-sf-char-candidate="${esc(c.id)}" data-sf-char-group="${esc(g.key)}" onclick="sfAddRelatedChar('${esc(c.id)}')"><span><b>${esc(c.name||'이름 없음')}</b>${c.role?` <span class="meta">${esc(c.role)}</span>`:''}</span><span class="sfCharAdd">+</span></button>`).join('');
-      return `<div class="sfCharGroup" data-sf-char-group-key="${esc(g.key)}"><div class="sfCharGroupHead"><b>${esc(g.label)}</b><span class="sfCharGroupCount">${g.items.length}명</span></div><div class="sfCharGroupRows">${rows}</div></div>`;
+      const picked=g.items.filter(c=>pickedIds.includes(c.id)).length;
+      const isOpen=!!q || openSet.has(g.key);
+      const rows=g.items.map(c=>`<button type="button" class="sfCharCandidate ${pickedIds.includes(c.id)?'active':''}" data-sf-char-candidate="${esc(c.id)}" data-sf-char-group="${esc(g.key)}" onclick="sfAddRelatedChar('${esc(c.id)}')"><span><b>${esc(c.name||'이름 없음')}</b>${c.role?` <span class="meta">${esc(c.role)}</span>`:''}</span><span class="sfCharAdd">+</span></button>`).join('');
+      return `<details class="sfCharGroup" data-sf-char-group-key="${esc(g.key)}"${isOpen?' open':''}>`
+        +`<summary class="sfCharGroupHead"><span class="sfCharGroupName"><b>${esc(g.label)}</b></span>`
+        +`<span class="sfCharGroupMeta"><span class="sfCharGroupPick${picked?' has-pick':''}" data-sf-char-group-pick>${picked?`${picked}명 선택`:''}</span><span class="sfCharGroupCount">${g.items.length}명</span></span></summary>`
+        +`<div class="sfCharGroupRows">${rows}</div>`
+        +`</details>`;
     }).join('');
   }
   function sfSelectedCharIds(){
@@ -582,15 +644,20 @@
     return `<details class="sfPickerBox sfCollapsePicker" id="sfCharPicker" data-sf-char-picker="1" data-sf-char-total="${allChars.length}">`
       +`<summary class="sfPickerSummary"><span class="sfPickerSummaryText"><b>관련 캐릭터</b><span class="sfPickerCount" id="sfCharCount">${chars.length}명 선택 · 전체 ${allChars.length}명</span><span class="meta sfPickerHint">탭하여 열기</span></span></summary>`
       +`<div class="sfPickerBody">`
-      +`<div class="meta">떡밥과 관련된 캐릭터를 골라 둡니다.</div>`
       +`<div id="sfSelectedChars" class="sfCharSelected">${chars.length?chars.map(sfCharChipHtml).join(''):'<span class="sfPickerEmpty">선택된 캐릭터가 없습니다.</span>'}</div>`
+      +`<div class="sfPickerScroll" data-sf-picker-scroll>`
+      +`<div class="sfPickerSticky">`
+      +`<div class="meta">떡밥과 관련된 캐릭터를 골라 둡니다.</div>`
       +`<input id="sfCharSearch" class="sfPickerSearch" placeholder="캐릭터 이름 검색..." oninput="sfFilterCharPicker(this.value)">`
+      +`</div>`
       +`<div id="sfCharResults" class="sfCharResults">${sfCharCandidateHtml(selectedIds||[],'')}</div>`
+      +`</div>`
       +`</div></details>`;
   }
 
   window.sfNewNote=function(id){
     const existing=id?getDoc(KIND,id):null;
+    state.charPickerOpen=new Set(); // v2.5.7: 편집 창을 열 때는 캐릭터 그룹을 기본 접힘으로 시작한다
     const x=existing||{id:uid(),project:currentProjectId,title:'',content:'',status:'open',importance:'normal',folder:'',plantedSerialIds:[],resolvedSerialIds:[],relatedCharacterIds:[],tags:''};
     const folders=sfSerialFolderNames(currentProjectId);
     const opts=['<option value="">미분류</option>'].concat(folders.map(n=>`<option value="${esc(n)}" ${x.folder===n?'selected':''}>${esc(n)}</option>`));

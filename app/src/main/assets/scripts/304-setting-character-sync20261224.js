@@ -1,4 +1,11 @@
 
+// ===== v2.5.7: 설정 ↔ 캐릭터 양방향 연동 (고정 박스 + 그룹 2차 접기 + 안쪽 스크롤) =====
+// - 바깥 접기(1차)는 <details class="linkedBox uiux1v05LinkedBox"> 그대로, 펼치면 고정 높이 박스(max-height:min(340px,50vh))
+//   안에서만 세로 스크롤(overscroll-behavior:contain)이 되고, 안내문·검색 입력칸은 박스 상단에 sticky로 붙는다.
+// - 펼친 박스 안의 캐릭터 group(교사·학생 등)은 문서 링크의 카테고리 행처럼 <details>로 2차 접기(기본 접힘)되고,
+//   헤더에 그룹 이름 · 선택 수 배지('N명 선택') · 인원 수 · '+'/'^' 토글을 표시한다.
+// - 검색어가 있으면 일치 항목이 있는 그룹만 남기고 그 그룹들은 자동으로 펼쳐 보여 준다.
+// - summary에는 제목과 현재 선택 현황('N명 선택 · 전체 M명')을 표시한다.
 // ===== v2.5.6: 설정 ↔ 캐릭터 양방향 연동 (접기·그룹 목록) =====
 // - 설정 작성·수정 창(앱)의 '연동 캐릭터' 선택 칸을 문서 링크처럼 접힌 <details>로 바꾸고,
 //   펼치면 검색 입력칸 아래 캐릭터 group(교사·학생 등)별로 묶어 자연스럽게 아래로 펼쳐지게 한다(안쪽 스크롤 제거).
@@ -147,16 +154,19 @@
       +(badges.length?`<span class="settingCharSyncMeta">${badges.map(b=>`<span class="settingCharSyncBadge ${b.cls}">${esc(b.text)}</span>`).join('')}</span>`:'')
       +`</span></label>`;
   }
+  function groupPickText(count){ return count>0?`${count}명 선택`:''; }
   function sectionHtml(doc, type, pid){
     const characters=sameProjectCharacters(pid);
     const selectedCount=characters.filter(c=>baselineChecked(c,doc,type)).length;
     const groups=characterGroupsFor(characters,pid);
     const groupsHtml=groups.map(g=>{
       const rows=g.items.map(c=>charRowHtml(c,doc,type,pid)).join('');
-      return `<div class="settingCharSyncGroup" data-setting-char-sync-group="${escAttr(g.key)}" data-setting-char-group-name="${escAttr(g.name)}">`
-        +`<div class="settingCharSyncGroupHead"><b>${esc(g.label)}</b><span class="settingCharSyncGroupCount">${g.items.length}명</span></div>`
+      const picked=g.items.filter(c=>baselineChecked(c,doc,type)).length;
+      return `<details class="settingCharSyncGroup" data-setting-char-sync-group="${escAttr(g.key)}" data-setting-char-group-name="${escAttr(g.name)}">`
+        +`<summary class="settingCharSyncGroupHead"><span class="settingCharSyncGroupName"><b>${esc(g.label)}</b></span>`
+        +`<span class="settingCharSyncGroupMeta"><span class="settingCharSyncGroupPick${picked?' has-pick':''}" data-setting-char-group-pick>${esc(groupPickText(picked))}</span><span class="settingCharSyncGroupCount">${g.items.length}명</span></span></summary>`
         +`<div class="settingCharSyncGroupRows">${rows}</div>`
-        +`</div>`;
+        +`</details>`;
     }).join('');
     const listHtml=characters.length
       ? groupsHtml+'<div class="meta settingCharSyncEmpty hidden" id="settingCharSyncEmpty">검색 결과가 없습니다.</div>'
@@ -165,9 +175,13 @@
     return `<details class="linkedBox uiux1v05LinkedBox settingCharSyncSection" id="settingCharSyncSection" data-setting-char-sync-section="${escAttr(doc.id||'')}" data-setting-char-sync-type="${escAttr(type)}">`
       +`<summary class="settingCharSyncSummary"><span class="settingCharSyncSummaryText"><b>연동 캐릭터</b><span class="meta settingCharSyncCount" id="settingCharSyncCount">${selectedCount}명 선택 · 전체 ${characters.length}명</span><span class="meta settingCharSyncHint">탭하여 열기</span></span></summary>`
       +`<div class="uiux1v05LinkedBody settingCharSyncBody">`
+      +`<div class="settingCharSyncScroll" data-setting-char-sync-scroll>`
+      +`<div class="settingCharSyncSticky">`
       +`<div class="meta settingCharSyncNote">${esc(typeNote(type))}</div>`
       +search
+      +`</div>`
       +`<div class="settingCharSyncList" id="settingCharSyncList">${listHtml}</div>`
+      +`</div>`
       +`</div></details>`;
   }
   function editorCard(){ return document.getElementById('modalCard'); }
@@ -208,6 +222,16 @@
     window.updateSettingCharSyncCount();
     return true;
   }
+  function refreshGroupPickBadges(sec){
+    sec.querySelectorAll('[data-setting-char-sync-group]').forEach(group=>{
+      const boxes=[...group.querySelectorAll('input[name="settingLinkedCharPick"]')];
+      const picked=boxes.filter(b=>b.checked).length;
+      const badge=group.querySelector('[data-setting-char-group-pick]');
+      if(!badge) return;
+      badge.textContent=groupPickText(picked);
+      badge.classList.toggle('has-pick', picked>0);
+    });
+  }
   window.updateSettingCharSyncCount=function(){
     const sec=document.getElementById('settingCharSyncSection');
     if(!sec) return;
@@ -215,11 +239,14 @@
     const selected=boxes.filter(b=>b.checked).length;
     const count=sec.querySelector('#settingCharSyncCount');
     if(count) count.textContent=`${selected}명 선택 · 전체 ${boxes.length}명`;
+    refreshGroupPickBadges(sec);
   };
   window.filterSettingCharSync=function(q){
     const sec=document.getElementById('settingCharSyncSection');
     if(!sec) return;
     const query=trim(q).toLowerCase();
+    if(!(sec.__syncAutoOpened instanceof Set)) sec.__syncAutoOpened=new Set();
+    const autoOpened=sec.__syncAutoOpened;
     let visibleTotal=0;
     sec.querySelectorAll('[data-setting-char-sync-group]').forEach(group=>{
       let visible=0;
@@ -230,6 +257,14 @@
       });
       group.classList.toggle('hidden', visible===0);
       visibleTotal+=visible;
+      const key=group.getAttribute('data-setting-char-sync-group')||'';
+      if(query && visible>0){
+        // 검색 중에는 일치 항목이 있는 그룹을 자동으로 펼쳐 결과를 바로 보여 준다.
+        if(!group.hasAttribute('open')){ group.setAttribute('open',''); autoOpened.add(key); }
+      }else if(!query && autoOpened.has(key)){
+        // 검색을 지우면 자동으로 펼쳤던 그룹만 다시 접는다(사용자가 직접 연 그룹은 유지).
+        group.removeAttribute('open'); autoOpened.delete(key);
+      }
     });
     const empty=sec.querySelector('#settingCharSyncEmpty');
     if(empty) empty.classList.toggle('hidden', !query || visibleTotal>0);

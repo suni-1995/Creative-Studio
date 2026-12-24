@@ -1789,3 +1789,26 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - tests/setting-character-sync.test.cjs: 접힌 기본 상태(<details> open 없음), summary 선택 수, 캐릭터 group별 헤더·순서·검색 필터, PC 그룹·검색·열림 상태 유지, 안쪽 스크롤 CSS 제거 검증 추가
   - tests/serial-foreshadow.test.cjs: 떡밥 피커 접힘·summary 카운트·화 폴더별/캐릭터 그룹별 헤더·검색 필터·카운트 즉시 갱신·안쪽 스크롤 제거(앱/PC), 버전 32/2.5.6·docs v=10 갱신
 - versionCode 32, versionName 2.5.6으로 업데이트
+
+[v2.5.7 편집창 피커 고정 박스 + 그룹 2차 접기 + 안쪽 스크롤]
+- 문제: v2.5.6에서 그룹 헤더만 접고 목록은 모두 펼쳐 둔 채 모달 전체가 길어졌고, 사용자가 원한 것은 '문서 링크'처럼 일정 크기 고정 박스 안에서 그룹이 2차로 접혀 있고, 그룹을 펼치면 그 박스 안에서만 스크롤되는 구조였음
+- 앱(설정 편집 창 '연동 캐릭터' · scripts/304-setting-character-sync20261224.js · styles/304-setting-character-sync20261224.css)
+  - 바깥 1차 접기(<details class="linkedBox uiux1v05LinkedBox">)와 summary 카운트('N명 선택 · 전체 M명', '탭하여 열기')는 그대로
+  - 펼치면 고정 높이 스크롤 박스(.settingCharSyncScroll, max-height:min(340px,50vh); overflow-y:auto; overscroll-behavior:contain) 안에서만 세로 스크롤
+  - 안내문 + 검색 입력칸은 박스 상단에 sticky(.settingCharSyncSticky)로 고정
+  - 그룹은 문서 링크 카테고리 행처럼 둥근 테두리 <details>(.settingCharSyncGroup) 2차 접기(기본 접힘) — 왼쪽 그룹 이름, 오른쪽 'N명 선택' 배지 · 인원 수 · '+'/'^' 토글
+  - 선택된 항목이 있는 그룹 헤더에 'N명 선택' 배지 표시(체크/해제 시 즉시 갱신)
+  - 검색어가 있으면 일치 항목이 있는 그룹만 남기고 자동으로 펼침, 검색을 지우면 자동으로 펼쳤던 그룹만 다시 접음(사용자가 직접 연 그룹은 유지)
+  - 기존 검색·체크·카운트·저장·양방향 동기화(종족·지역·분류·스킬·linkedIds)는 그대로
+- 앱(떡밥 노트 편집 창 '뿌린 화'·'회수한 화'·'관련 캐릭터' · scripts/299-serial-foreshadow-notes20261223.js · styles/298-serial-foreshadow-notes20261223.css)
+  - 같은 고정 높이 스크롤 박스(.sfPickerScroll, max-height:min(340px,50vh); overflow-y:auto; overscroll-behavior:contain) + sticky 머리(.sfPickerSticky: 안내문 + 검색)
+  - 화 폴더별(.sfPickGroup)·캐릭터 그룹별(.sfCharGroup) 그룹은 <details> 2차 접기(기본 접힘), 헤더에 'N화 선택'/'N명 선택' 배지 · 개수 · '+'/'^' 토글
+  - 관련 캐릭터는 선택된 칩 줄을 박스 위에 두고, 후보 그룹은 박스 안에서 2차 접기. 그룹을 열어 둔 상태·검색 자동 펼침은 후보를 다시 그려도 유지
+  - 검색 필터 시 일치하는 그룹 자동 펼침, 지우면 자동 펼친 그룹만 다시 접음
+- PC 웹(docs/app.js · docs/style.css · docs/index.html 캐시 버스터 v=11)
+  - 설정 편집 '연동 캐릭터'와 떡밥 편집 '뿌린 화'·'회수한 화'·'관련 캐릭터'에 같은 고정 박스(.settingCharSyncScroll/.fsPickerScroll, max-height:min(360px,56vh); overflow-y:auto; overscroll-behavior:contain) + sticky 검색 머리 + 그룹 2차 접기 적용
+  - 선택 수 배지, 검색 시 일치 그룹 자동 펼침·해제 시 복원, 그룹 펼침 상태 재렌더 후 유지(ui state에 openGroups 보관)
+- 테스트
+  - tests/setting-character-sync.test.cjs: 앱/PC 피커의 고정 박스 안쪽 스크롤·sticky 머리·그룹 2차 접기 기본 접힘·토글·검색 자동 펼침/해제 복원·그룹 선택 배지·PC 재렌더 후 그룹 펼침 유지 검증으로 교체
+  - tests/serial-foreshadow.test.cjs: 떡밥 피커 3개(앱)와 PC 피커의 고정 박스·sticky·그룹 2차 접기·자동 펼침·선택 배지·캐릭터 그룹 상태 유지 검증, 버전 33/2.5.7·docs v=11 갱신
+- versionCode 33, versionName 2.5.7로 업데이트

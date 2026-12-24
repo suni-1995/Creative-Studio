@@ -1,4 +1,4 @@
-/* v2.5.6: 설정 ↔ 캐릭터 양방향 연동 — 설정 작성·수정 창 '연동 캐릭터' 접기·그룹 목록 */
+/* v2.5.7: 설정 ↔ 캐릭터 양방향 연동 — 설정 작성·수정 창 '연동 캐릭터' 접기·그룹 2차 접기·고정 박스 안쪽 스크롤 */
 details.settingCharSyncSection{display:block;padding:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--theme) 5%,var(--card));color:var(--ink);overflow:hidden}
 details.settingCharSyncSection>summary{list-style:none;cursor:pointer;min-height:44px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 details.settingCharSyncSection>summary::-webkit-details-marker{display:none}
@@ -10,16 +10,29 @@ details.settingCharSyncSection[open]>summary{border-bottom:1px solid var(--line)
 .settingCharSyncCount{font-size:11px;font-weight:750;color:var(--muted);white-space:nowrap}
 .settingCharSyncHint{font-size:11px;color:var(--muted);white-space:nowrap}
 details.settingCharSyncSection[open] .settingCharSyncHint{display:none}
-.settingCharSyncBody{display:grid;gap:8px;padding:10px 12px 12px;min-width:0}
+.settingCharSyncBody{display:block;padding:10px 12px 12px;min-width:0}
+/* 고정 크기 박스: 이 안에서만 세로 스크롤(끝에서 바깥으로 튀지 않게 overscroll-behavior:contain) */
+.settingCharSyncScroll{display:block;max-height:min(340px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);scrollbar-width:thin}
+/* 안내문 + 검색 입력칸은 박스 상단에 sticky */
+.settingCharSyncSticky{position:sticky;top:0;z-index:3;display:grid;gap:6px;padding:8px 9px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 4px 10px color-mix(in srgb,var(--ink) 6%,transparent)}
 .settingCharSyncNote{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .settingCharSyncSearch{width:100%;min-height:42px}
-.settingCharSyncList{display:grid;gap:10px;min-width:0}
+.settingCharSyncList{display:grid;gap:8px;min-width:0;padding:8px}
 .settingCharSyncList .hidden{display:none!important}
-.settingCharSyncGroup{display:grid;gap:6px;min-width:0}
-.settingCharSyncGroupHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px;min-width:0}
-.settingCharSyncGroupHead b{font-size:12px;font-weight:820;color:var(--ink);overflow-wrap:anywhere}
-.settingCharSyncGroupCount{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
-.settingCharSyncGroupRows{display:grid;gap:6px;min-width:0}
+/* 그룹 2차 접기: 문서 링크의 카테고리 행처럼 둥근 테두리 행 + 오른쪽 +/^ 토글 */
+details.settingCharSyncGroup{display:block;border:1px solid var(--line);border-radius:11px;background:var(--card);min-width:0;overflow:hidden}
+details.settingCharSyncGroup>summary.settingCharSyncGroupHead{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px;min-width:0;background:color-mix(in srgb,var(--theme) 4%,var(--card))}
+details.settingCharSyncGroup>summary.settingCharSyncGroupHead::-webkit-details-marker{display:none}
+details.settingCharSyncGroup>summary.settingCharSyncGroupHead:after{content:'+';flex:0 0 auto;width:16px;text-align:center;font-size:15px;font-weight:750;line-height:1;color:var(--muted)}
+details.settingCharSyncGroup[open]>summary.settingCharSyncGroupHead:after{content:'^'}
+details.settingCharSyncGroup[open]>summary.settingCharSyncGroupHead{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+.settingCharSyncGroupName{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1 1 auto}
+.settingCharSyncGroupName b{font-size:12.5px;font-weight:820;color:var(--ink);overflow-wrap:anywhere}
+.settingCharSyncGroupMeta{flex:0 0 auto;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.settingCharSyncGroupPick{display:none;font-size:10.5px;font-weight:800;color:color-mix(in srgb,var(--theme) 80%,var(--ink));padding:1px 7px;border:1px solid color-mix(in srgb,var(--theme) 40%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--theme) 12%,var(--card));line-height:1.5}
+.settingCharSyncGroupPick.has-pick{display:inline-flex;align-items:center}
+.settingCharSyncGroupCount{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.settingCharSyncGroupRows{display:grid;gap:6px;min-width:0;padding:6px}
 .settingCharSyncRow{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
 .settingCharSyncRow.hidden{display:none!important}
 .settingCharSyncRow:has(.settingCharSyncCheck:checked){border-color:color-mix(in srgb,var(--theme) 55%,var(--line));background:color-mix(in srgb,var(--theme) 12%,var(--card))}
