@@ -659,13 +659,28 @@
 .settingProfileReturnBar { display: flex; margin: 0 0 12px; }
 .settingProfileReturnBtn { width: 100%; min-height: 42px; font-weight: 800; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--ink); }
 
-/* ===== v2.5.5: PC 설정 편집창 '연동 캐릭터' 선택 · 양방향 저장 ===== */
-.settingCharSyncField { display: grid; gap: 8px; margin-bottom: 12px; }
-.settingCharSyncHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.settingCharSyncHead label { margin: 0; }
+/* ===== v2.5.6: PC 설정 편집창 '연동 캐릭터' 선택 — 접기·그룹 목록 ===== */
+.settingCharSyncField { display: block; margin-bottom: 12px; }
+details.settingCharSyncDetails { padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+details.settingCharSyncDetails > summary { list-style: none; cursor: pointer; min-height: 44px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+details.settingCharSyncDetails > summary::-webkit-details-marker { display: none; }
+details.settingCharSyncDetails > summary:after { content: '⌄'; flex: 0 0 auto; color: var(--ink-muted); font-size: 15px; }
+details.settingCharSyncDetails[open] > summary:after { content: '⌃'; }
+details.settingCharSyncDetails[open] > summary { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.settingCharSyncSummaryText { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
+.settingCharSyncSummaryText b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
 .settingCharSyncCount { font-size: 11px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.settingCharSyncHint { margin: 0; font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
+details.settingCharSyncDetails[open] .settingCharSyncHint { display: none; }
+.settingCharSyncBody { display: grid; gap: 8px; padding: 10px 11px 12px; min-width: 0; }
+.settingCharSyncBody .hint { margin: 0; }
 .settingCharSyncSearch { width: 100%; min-height: 38px; }
-.settingCharSyncList { display: grid; gap: 6px; max-height: 264px; overflow-y: auto; padding-right: 2px; }
+.settingCharSyncList { display: grid; gap: 10px; min-width: 0; }
+.settingCharSyncGroup { display: grid; gap: 6px; min-width: 0; }
+.settingCharSyncGroupHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px; min-width: 0; }
+.settingCharSyncGroupHead b { font-size: 12px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+.settingCharSyncGroupCount { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.settingCharSyncGroupRows { display: grid; gap: 6px; min-width: 0; }
 .settingCharSyncRow { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin: 0; }
 .settingCharSyncRow:has(.settingCharSyncCheck:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .settingCharSyncCheck { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
@@ -674,3 +689,30 @@
 .settingCharSyncMeta { display: flex; flex-wrap: wrap; gap: 4px; }
 .settingCharSyncBadge { display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: 999px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--ink); font-size: 10.5px; font-weight: 700; white-space: nowrap; line-height: 1.5; }
 .settingCharSyncBadge.is-branch { border-style: dashed; }
+.settingCharSyncEmpty.hidden { display: none !important; }
+
+/* ===== v2.5.6: PC 떡밥 편집 화·캐릭터 피커 — 접기·그룹(폴더/그룹)별 묶음 ===== */
+.fsPickerField { display: block; }
+details.fsPickerField { padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+details.fsPickerField > summary { list-style: none; cursor: pointer; min-height: 44px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+details.fsPickerField > summary::-webkit-details-marker { display: none; }
+details.fsPickerField > summary:after { content: '⌄'; flex: 0 0 auto; color: var(--ink-muted); font-size: 15px; }
+details.fsPickerField[open] > summary:after { content: '⌃'; }
+details.fsPickerField[open] > summary { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.fsPickerSummaryText { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
+.fsPickerSummaryText b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.fsPickerSummaryText b code { font-family: var(--font-mono); font-weight: 500; font-size: 11px; color: var(--ink-muted); }
+.fsPickerCount { font-size: 11px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.fsPickerHint { margin: 0; font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
+details.fsPickerField[open] .fsPickerHint { display: none; }
+.fsPickerBody { display: grid; gap: 8px; padding: 10px 11px 12px; min-width: 0; }
+.fsPickerSearch { width: 100%; min-height: 38px; }
+.fsPickerGroups { display: grid; gap: 10px; min-width: 0; }
+.fsPickGroup { display: grid; gap: 4px; min-width: 0; }
+.fsPickGroupHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px; min-width: 0; }
+.fsPickGroupHead b { font-size: 12px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+.fsPickGroupCount { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.fsPickGroupRows { display: grid; gap: 5px; min-width: 0; }
+.fsPickRow { width: 100%; min-height: 40px; text-align: left; justify-content: flex-start; font-size: 12.5px; font-weight: 700; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.fsPickRow.active { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.fsPickNoResult.hidden { display: none !important; }

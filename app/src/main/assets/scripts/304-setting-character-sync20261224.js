@@ -1,4 +1,8 @@
 
+// ===== v2.5.6: 설정 ↔ 캐릭터 양방향 연동 (접기·그룹 목록) =====
+// - 설정 작성·수정 창(앱)의 '연동 캐릭터' 선택 칸을 문서 링크처럼 접힌 <details>로 바꾸고,
+//   펼치면 검색 입력칸 아래 캐릭터 group(교사·학생 등)별로 묶어 자연스럽게 아래로 펼쳐지게 한다(안쪽 스크롤 제거).
+// - summary에는 제목과 현재 선택 현황('N명 선택 · 전체 M명')을 표시한다.
 // ===== v2.5.5: 설정 ↔ 캐릭터 양방향 연동 =====
 // - 설정 작성·수정 창(앱)에 '연동 캐릭터' 선택 칸(같은 프로젝트 캐릭터 체크 목록 · 검색 · 스크롤)을 추가한다.
 // - 저장 시 설정 종류(type)에 따라 캐릭터 데이터에도 즉시 반영하고, 체크 해제 시 기존 연결만 비운다.
@@ -79,6 +83,38 @@
     return directLink(c, doc, type) || pairLinked(c, doc);
   }
 
+  /* ---------- 캐릭터 그룹(폴더)별 묶음 ---------- */
+  function characterGroupName(c){ return trim(c&&c.group); }
+  function managedCharacterGroupNames(pid){
+    return (Array.isArray(db.characterGroups)?db.characterGroups:[])
+      .filter(g=>g&&g.project===pid&&trim(g.name))
+      .slice()
+      .sort((a,b)=>(Number(a.created)||0)-(Number(b.created)||0)||trim(a.name).localeCompare(trim(b.name),'ko'))
+      .map(g=>trim(g.name));
+  }
+  function characterGroupsFor(characters, pid){
+    const map=new Map();
+    for(const c of characters){
+      const name=characterGroupName(c);
+      const key=name?'g:'+name:'__none__';
+      if(!map.has(key)) map.set(key,{key,name,label:name||'그룹 없음',items:[]});
+      map.get(key).items.push(c);
+    }
+    const managed=managedCharacterGroupNames(pid);
+    const order=new Map(managed.map((n,i)=>[n,i]));
+    const groups=[...map.values()];
+    groups.sort((a,b)=>{
+      if(a.key==='__none__'&&b.key!=='__none__') return 1;
+      if(b.key==='__none__'&&a.key!=='__none__') return -1;
+      if(a.key==='__none__'&&b.key==='__none__') return 0;
+      const ai=order.has(a.name)?order.get(a.name):99999;
+      const bi=order.has(b.name)?order.get(b.name):99999;
+      if(ai!==bi) return ai-bi;
+      return a.name.localeCompare(b.name,'ko');
+    });
+    return groups;
+  }
+
   /* ---------- 연동 캐릭터 선택 칸 HTML ---------- */
   function typeNote(type){
     if(type==='종족') return '체크한 캐릭터의 종족을 이 설정으로 지정합니다. 체크를 풀면 이 설정을 가리키던 종족만 비워요.';
@@ -102,24 +138,37 @@
     if(pairLinked(c, doc)) add('is-link','문서 연결');
     return out;
   }
+  function charRowHtml(c, doc, type, pid){
+    const checked=baselineChecked(c, doc, type);
+    const badges=badgesFor(c, doc, type, pid);
+    return `<label class="settingCharSyncRow" data-setting-char-sync-row="${escAttr(c.id)}" data-setting-char-sync-group-of="${escAttr(characterGroupName(c)||'__none__')}">`
+      +`<input type="checkbox" class="settingCharSyncCheck" name="settingLinkedCharPick" value="${escAttr(c.id)}" data-setting-char-pick="${escAttr(c.id)}" ${checked?'checked':''} onchange="updateSettingCharSyncCount()">`
+      +`<span class="settingCharSyncMain"><span class="settingCharSyncName">${esc(trim(c.name)||'이름 없음')}</span>`
+      +(badges.length?`<span class="settingCharSyncMeta">${badges.map(b=>`<span class="settingCharSyncBadge ${b.cls}">${esc(b.text)}</span>`).join('')}</span>`:'')
+      +`</span></label>`;
+  }
   function sectionHtml(doc, type, pid){
     const characters=sameProjectCharacters(pid);
-    const rows=characters.map(c=>{
-      const checked=baselineChecked(c, doc, type);
-      const badges=badgesFor(c, doc, type, pid);
-      return `<label class="settingCharSyncRow" data-setting-char-sync-row="${escAttr(c.id)}">`
-        +`<input type="checkbox" class="settingCharSyncCheck" name="settingLinkedCharPick" value="${escAttr(c.id)}" data-setting-char-pick="${escAttr(c.id)}" ${checked?'checked':''} onchange="updateSettingCharSyncCount()">`
-        +`<span class="settingCharSyncMain"><span class="settingCharSyncName">${esc(trim(c.name)||'이름 없음')}</span>`
-        +(badges.length?`<span class="settingCharSyncMeta">${badges.map(b=>`<span class="settingCharSyncBadge ${b.cls}">${esc(b.text)}</span>`).join('')}</span>`:'')
-        +`</span></label>`;
+    const selectedCount=characters.filter(c=>baselineChecked(c,doc,type)).length;
+    const groups=characterGroupsFor(characters,pid);
+    const groupsHtml=groups.map(g=>{
+      const rows=g.items.map(c=>charRowHtml(c,doc,type,pid)).join('');
+      return `<div class="settingCharSyncGroup" data-setting-char-sync-group="${escAttr(g.key)}" data-setting-char-group-name="${escAttr(g.name)}">`
+        +`<div class="settingCharSyncGroupHead"><b>${esc(g.label)}</b><span class="settingCharSyncGroupCount">${g.items.length}명</span></div>`
+        +`<div class="settingCharSyncGroupRows">${rows}</div>`
+        +`</div>`;
     }).join('');
+    const listHtml=characters.length
+      ? groupsHtml+'<div class="meta settingCharSyncEmpty hidden" id="settingCharSyncEmpty">검색 결과가 없습니다.</div>'
+      : '<div class="meta">이 프로젝트에 캐릭터가 없습니다. 캐릭터를 먼저 만들어 주세요.</div>';
     const search=characters.length>4?`<input id="settingCharSyncSearch" class="search settingCharSyncSearch" placeholder="캐릭터 이름 검색" oninput="filterSettingCharSync(this.value)">`:'';
-    return `<section class="linkedBox settingCharSyncSection" id="settingCharSyncSection" data-setting-char-sync-section="${escAttr(doc.id||'')}" data-setting-char-sync-type="${escAttr(type)}">`
-      +`<div class="settingCharSyncHead"><b>연동 캐릭터</b><span class="settingCharSyncCount" id="settingCharSyncCount"></span></div>`
+    return `<details class="linkedBox uiux1v05LinkedBox settingCharSyncSection" id="settingCharSyncSection" data-setting-char-sync-section="${escAttr(doc.id||'')}" data-setting-char-sync-type="${escAttr(type)}">`
+      +`<summary class="settingCharSyncSummary"><span class="settingCharSyncSummaryText"><b>연동 캐릭터</b><span class="meta settingCharSyncCount" id="settingCharSyncCount">${selectedCount}명 선택 · 전체 ${characters.length}명</span><span class="meta settingCharSyncHint">탭하여 열기</span></span></summary>`
+      +`<div class="uiux1v05LinkedBody settingCharSyncBody">`
       +`<div class="meta settingCharSyncNote">${esc(typeNote(type))}</div>`
       +search
-      +`<div class="settingCharSyncList" id="settingCharSyncList">${rows||'<div class="meta">이 프로젝트에 캐릭터가 없습니다. 캐릭터를 먼저 만들어 주세요.</div>'}</div>`
-      +`</section>`;
+      +`<div class="settingCharSyncList" id="settingCharSyncList">${listHtml}</div>`
+      +`</div></details>`;
   }
   function editorCard(){ return document.getElementById('modalCard'); }
   function isSettingEditor(card){
@@ -171,9 +220,19 @@
     const sec=document.getElementById('settingCharSyncSection');
     if(!sec) return;
     const query=trim(q).toLowerCase();
-    sec.querySelectorAll('[data-setting-char-sync-row]').forEach(row=>{
-      row.classList.toggle('hidden', !!query && !String(row.textContent||'').toLowerCase().includes(query));
+    let visibleTotal=0;
+    sec.querySelectorAll('[data-setting-char-sync-group]').forEach(group=>{
+      let visible=0;
+      group.querySelectorAll('[data-setting-char-sync-row]').forEach(row=>{
+        const show=!query || String(row.textContent||'').toLowerCase().includes(query);
+        row.classList.toggle('hidden', !show);
+        if(show) visible++;
+      });
+      group.classList.toggle('hidden', visible===0);
+      visibleTotal+=visible;
     });
+    const empty=sec.querySelector('#settingCharSyncEmpty');
+    if(empty) empty.classList.toggle('hidden', !query || visibleTotal>0);
   };
 
   /* ---------- 저장 시 캐릭터 양방향 반영 ---------- */
@@ -335,6 +394,7 @@
 
   window.csSettingCharacterSync={
     KIND, baselineChecked, directLink, pairLinked, branchLabels,
+    characterGroupsFor, managedCharacterGroupNames,
     applySettingCharSync, injectSettingCharSyncSection, injectCharacterLinkedSettings
   };
 })();

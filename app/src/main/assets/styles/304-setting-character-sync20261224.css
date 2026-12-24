@@ -1,12 +1,27 @@
-/* v2.5.5: 설정 ↔ 캐릭터 양방향 연동 — 설정 작성·수정 창 '연동 캐릭터' 선택 칸 */
-.settingCharSyncSection{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--theme) 5%,var(--card));color:var(--ink)}
-.settingCharSyncHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.settingCharSyncHead b{font-size:12.5px;font-weight:850;color:var(--ink)}
+/* v2.5.6: 설정 ↔ 캐릭터 양방향 연동 — 설정 작성·수정 창 '연동 캐릭터' 접기·그룹 목록 */
+details.settingCharSyncSection{display:block;padding:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--theme) 5%,var(--card));color:var(--ink);overflow:hidden}
+details.settingCharSyncSection>summary{list-style:none;cursor:pointer;min-height:44px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+details.settingCharSyncSection>summary::-webkit-details-marker{display:none}
+details.settingCharSyncSection>summary:after{content:'⌄';flex:0 0 auto;color:var(--muted);font-size:15px}
+details.settingCharSyncSection[open]>summary:after{content:'⌃'}
+details.settingCharSyncSection[open]>summary{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+.settingCharSyncSummaryText{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;min-width:0}
+.settingCharSyncSummaryText b{font-size:12.5px;font-weight:850;color:var(--ink)}
 .settingCharSyncCount{font-size:11px;font-weight:750;color:var(--muted);white-space:nowrap}
+.settingCharSyncHint{font-size:11px;color:var(--muted);white-space:nowrap}
+details.settingCharSyncSection[open] .settingCharSyncHint{display:none}
+.settingCharSyncBody{display:grid;gap:8px;padding:10px 12px 12px;min-width:0}
 .settingCharSyncNote{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .settingCharSyncSearch{width:100%;min-height:42px}
-.settingCharSyncList{display:grid;gap:6px;max-height:264px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-right:2px}
+.settingCharSyncList{display:grid;gap:10px;min-width:0}
+.settingCharSyncList .hidden{display:none!important}
+.settingCharSyncGroup{display:grid;gap:6px;min-width:0}
+.settingCharSyncGroupHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px;min-width:0}
+.settingCharSyncGroupHead b{font-size:12px;font-weight:820;color:var(--ink);overflow-wrap:anywhere}
+.settingCharSyncGroupCount{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.settingCharSyncGroupRows{display:grid;gap:6px;min-width:0}
 .settingCharSyncRow{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.settingCharSyncRow.hidden{display:none!important}
 .settingCharSyncRow:has(.settingCharSyncCheck:checked){border-color:color-mix(in srgb,var(--theme) 55%,var(--line));background:color-mix(in srgb,var(--theme) 12%,var(--card))}
 .settingCharSyncCheck{flex:0 0 auto;width:20px;height:20px;margin:0;accent-color:var(--theme)}
 .settingCharSyncMain{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
@@ -14,4 +29,5 @@
 .settingCharSyncMeta{display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px;font-weight:700;color:var(--muted)}
 .settingCharSyncBadge{display:inline-flex;align-items:center;padding:1px 6px;border:1px solid color-mix(in srgb,var(--theme) 40%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--theme) 10%,var(--card));color:var(--ink);white-space:nowrap;line-height:1.5}
 .settingCharSyncBadge.is-branch{border-style:dashed}
+.settingCharSyncEmpty{padding:2px 2px}
 .characterLinkedSettings .chips{display:flex;flex-wrap:wrap;gap:6px}

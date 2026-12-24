@@ -51,17 +51,40 @@
 
 /* 떡밥 편집/상세 모달 */
 .sfNoteEditor textarea#sfNoteContent{min-height:140px}
-.sfPickerBox{border:1px solid var(--line);border-radius:13px;padding:10px;display:grid;gap:7px;background:color-mix(in srgb,var(--card) 88%,var(--soft));min-width:0}
-.sfPickerBox>b{font-size:13px}
+/* v2.5.6: 피커는 문서 링크처럼 접힌 details · 그룹별 묶음 · 안쪽 max-height/overflow 스크롤 없음 */
+details.sfPickerBox{display:block;padding:0;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--card) 88%,var(--soft));min-width:0;overflow:hidden}
+details.sfPickerBox>summary{list-style:none;cursor:pointer;min-height:44px;padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink)}
+details.sfPickerBox>summary::-webkit-details-marker{display:none}
+details.sfPickerBox>summary:after{content:'⌄';flex:0 0 auto;color:var(--muted);font-size:15px}
+details.sfPickerBox[open]>summary:after{content:'⌃'}
+details.sfPickerBox[open]>summary{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+.sfPickerSummaryText{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;min-width:0}
+.sfPickerSummaryText b{font-size:13px;font-weight:820;color:var(--ink)}
+.sfPickerCount{font-size:11px;font-weight:750;color:var(--muted);white-space:nowrap}
+.sfPickerHint{font-size:11px;color:var(--muted);white-space:nowrap}
+details.sfPickerBox[open] .sfPickerHint{display:none}
+.sfPickerBody{display:grid;gap:8px;padding:10px 11px 12px;min-width:0}
+.sfPickerBody>.meta{font-size:11.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .sfPickerSearch{width:100%}
-.sfPickerList{display:grid;gap:2px;max-height:170px;overflow:auto;min-width:0;padding-right:2px}
+.sfPickerList{display:grid;gap:10px;min-width:0}
+.sfPickGroup{display:grid;gap:4px;min-width:0}
+.sfPickGroupHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px;min-width:0}
+.sfPickGroupHead b{font-size:12px;font-weight:820;color:var(--ink);overflow-wrap:anywhere}
+.sfPickGroupCount{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.sfPickGroupRows{display:grid;gap:2px;min-width:0}
 .sfPickerList .checkRow{padding:5px 3px;border-radius:8px;min-width:0}
 .sfPickerList .checkRow span{min-width:0;overflow-wrap:anywhere}
 .sfPickerEmpty{font-size:12px;color:var(--muted);padding:4px 2px}
+.sfPickNoResult.hidden{display:none!important}
 .sfCharSelected{display:flex;flex-wrap:wrap;gap:5px;min-height:24px;align-items:center}
 .sfCharChip{display:inline-flex;align-items:center;gap:5px;padding:5px 6px 5px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--theme) 30%,var(--line));background:color-mix(in srgb,var(--theme) 10%,var(--card));color:var(--ink);font-size:11.5px;font-weight:700}
 .sfCharChip button{padding:0 5px;min-height:0;border:0;background:transparent;color:var(--muted);font-size:14px;line-height:1;box-shadow:none}
-.sfCharResults{display:grid;gap:6px;max-height:170px;overflow:auto;min-width:0}
+.sfCharResults{display:grid;gap:10px;min-width:0}
+.sfCharGroup{display:grid;gap:5px;min-width:0}
+.sfCharGroupHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px;min-width:0}
+.sfCharGroupHead b{font-size:12px;font-weight:820;color:var(--ink);overflow-wrap:anywhere}
+.sfCharGroupCount{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.sfCharGroupRows{display:grid;gap:6px;min-width:0}
 .sfCharCandidate{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-size:13px;font-weight:720}
 .sfCharCandidate.active{border-color:color-mix(in srgb,var(--theme) 50%,var(--line));background:color-mix(in srgb,var(--theme) 10%,var(--card))}
 .sfCharCandidate .sfCharAdd{flex:0 0 auto;font-size:16px;line-height:1;color:var(--muted);font-weight:700}

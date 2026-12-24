@@ -1765,3 +1765,27 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - tests/serial-foreshadow.test.cjs: v2.5.5 로드 순서·버전확인(31/2.5.5 · docs v=9) 및 PC 0명 표시 확인 갱신
 - 새 파일: styles/304-setting-character-sync20261224.css, scripts/304-setting-character-sync20261224.js (index.html 로드 순서 끝 303 다음, SPLIT_INDEX.md에 304 기록)
 - versionCode 31, versionName 2.5.5로 업데이트
+
+[v2.5.6 편집창 접기·그룹 목록 (목록 내부 스크롤 제거)]
+- 문제: 설정 편집 창의 '연동 캐릭터'와 떡밥 노트 편집 창의 '뿌린 화'·'회수한 화'·'관련 캐릭터' 목록이 안쪽 max-height+overflow-y:auto 스크롤 박스라 모달을 내려가려 할 때 스크롤이 가로채지던 문제
+- 앱(설정 편집 창 '연동 캐릭터' · scripts/304-setting-character-sync20261224.js · styles/304-setting-character-sync20261224.css)
+  - 기존 '문서 링크'와 같은 접힌 <details class="linkedBox uiux1v05LinkedBox"> 구조로 변경(기본 접힘)
+  - summary에 제목 '연동 캐릭터' + 현재 선택 현황('N명 선택 · 전체 M명') + '탭하여 열기' 표시(접힌 상태에서도 선택 수 보임)
+  - 펼치면 검색 입력칸 아래 캐릭터 그룹(group: 교사·학생 등)별로 묶어 표시. 관리 그룹(db.characterGroups) 생성 순서 → 나머지 그룹 이름순 → '그룹 없음' 마지막. 각 그룹 헤더에 인원 수
+  - 검색 시 일치하는 행이 없는 그룹 헤더는 숨김, 결과가 없으면 안내 문구
+  - 안쪽 max-height:264px/overflow-y:auto 제거 → 모달/페이지 스크롤로 자연스럽게 내려감
+- 앱(떡밥 노트 편집 창 · scripts/299-serial-foreshadow-notes20261223.js · styles/298-serial-foreshadow-notes20261223.css)
+  - '뿌린 화'·'회수한 화'·'관련 캐릭터' 피커를 접힌 <details class="sfPickerBox">로 변경(기본 접힘, 기존 aria/검색·선택 id 유지)
+  - summary에 제목 + 선택 현황('N개 선택 · 전체 M화', 'N명 선택 · 전체 M명') + '탭하여 열기'
+  - 뿌린 화/회수한 화: 연재본 폴더 순서대로 폴더 헤더 아래 'N회 · 제목' 체크박스, 폴더 없는 화는 '폴더 없음' 마지막
+  - 관련 캐릭터: 캐릭터 그룹별 헤더 아래 이름+'+' 후보 버튼(선택된 칩은 본문 상단 유지), 검색 시 그룹 헤더도 함께 필터
+  - 선택/해제·'+' 추가/제거 시 summary 카운트 즉시 갱신, 저장 시 기존 양방향·링크 저장·스토스트 그대로
+  - 안쪽 max-height:170px/overflow:auto 제거 → 모달 스크롤로 이어짐
+- PC 웹(docs/app.js · docs/style.css · docs/index.html 캐시 버스터 v=10)
+  - 설정 편집 '연동 캐릭터'를 접힌 details + 캐릭터 그룹별 묶음 + 검색으로 변경(재렌더에도 열림/검색 상태 유지)
+  - 떡밥 편집 '뿌린 화'·'회수한 화'·'관련 캐릭터'를 접힌 details + 폴더/그룹별 묶음 + 검색으로 변경(기존 data-toggle-fs 버튼/키 로직 유지, 열림/검색 상태 유지)
+  - 안쪽 max-height/overflow-y:auto 스크롤 제거
+- 테스트
+  - tests/setting-character-sync.test.cjs: 접힌 기본 상태(<details> open 없음), summary 선택 수, 캐릭터 group별 헤더·순서·검색 필터, PC 그룹·검색·열림 상태 유지, 안쪽 스크롤 CSS 제거 검증 추가
+  - tests/serial-foreshadow.test.cjs: 떡밥 피커 접힘·summary 카운트·화 폴더별/캐릭터 그룹별 헤더·검색 필터·카운트 즉시 갱신·안쪽 스크롤 제거(앱/PC), 버전 32/2.5.6·docs v=10 갱신
+- versionCode 32, versionName 2.5.6으로 업데이트

@@ -312,11 +312,36 @@
     if (type === '스킬') return '체크하면 캐릭터의 공통 스킬(commonSkills)에 추가돼요. 분기별 프로필의 스킬은 그대로 보존해요.';
     return '체크하면 설정과 캐릭터의 문서 링크(linkedIds)에 양방향으로 연결돼요.';
   }
+  /* -------- v2.5.6: PC 편집 피커 접기·그룹 공통 도우미 -------- */
+  const pcSettingSyncUiState = new Map();
+  const pcFsPickerUiState = new Map();
+  function pcCharGroupName(cItem) { return pcLinkTrim(cItem && cItem.data && cItem.data.group); }
+  function pcCharGroupsFor(charItems) {
+    const map = new Map();
+    charItems.forEach(cItem => {
+      const name = pcCharGroupName(cItem);
+      const key = name ? 'g:' + name : '__none__';
+      if (!map.has(key)) map.set(key, { key, name, label: name || '그룹 없음', items: [] });
+      map.get(key).items.push(cItem);
+    });
+    const groups = [...map.values()];
+    return groups.filter(g => g.key !== '__none__').concat(groups.filter(g => g.key === '__none__'));
+  }
+  function pcSettingSyncState(uid) {
+    return pcSettingSyncUiState.get(uid) || { open: false, query: '' };
+  }
+  function pcFsUiKey(field) { return String(editingUid || 'new') + ':' + field; }
+  function pcFsUiState(field) {
+    return pcFsPickerUiState.get(pcFsUiKey(field)) || { open: false, query: '' };
+  }
+
   function settingCharSyncEditorHtml(settingItem) {
     const d = settingItem.data;
     const type = pcLinkTrim(d.type) || '세계관';
     const chars = items.filter(it => it && it.data && it.data.kind === 'characters');
-    const rows = chars.map(cItem => {
+    const ui = pcSettingSyncState(settingItem.uid);
+    const groups = pcCharGroupsFor(chars);
+    const rowHtml = (cItem) => {
       const c = cItem.data;
       const checked = settingCharSyncChecked(settingItem, cItem, type);
       const badges = [];
@@ -332,22 +357,31 @@
       }
       if (pcSettingCharPairLinked(settingItem, cItem)) addBadge('is-link', '문서 연결');
       const name = pcLinkTrim(c.name) || '이름 없음';
-      return `<label class="settingCharSyncRow" data-setting-char-sync-row="${escapeAttr(cItem.uid)}">
+      return `<label class="settingCharSyncRow" data-setting-char-sync-row="${escapeAttr(cItem.uid)}" data-setting-char-sync-group-of="${escapeAttr(pcCharGroupName(cItem) || '__none__')}">
         <input type="checkbox" class="settingCharSyncCheck" data-setting-char-sync-check="${escapeAttr(cItem.uid)}" ${checked ? 'checked' : ''}>
         <span class="settingCharSyncMain">
           <span class="settingCharSyncName">${escapeHtml(name)}</span>
           ${badges.length ? `<span class="settingCharSyncMeta">${badges.map(b => `<span class="settingCharSyncBadge ${b.cls}">${escapeHtml(b.text)}</span>`).join('')}</span>` : ''}
         </span>
       </label>`;
-    }).join('');
+    };
+    const groupsHtml = groups.map(g => `<div class="settingCharSyncGroup" data-setting-char-sync-group="${escapeAttr(g.key)}" data-setting-char-group-name="${escapeAttr(g.name)}">
+        <div class="settingCharSyncGroupHead"><b>${escapeHtml(g.label)}</b><span class="settingCharSyncGroupCount">${g.items.length}명</span></div>
+        <div class="settingCharSyncGroupRows">${g.items.map(rowHtml).join('')}</div>
+      </div>`).join('');
+    const listHtml = chars.length
+      ? `${groupsHtml}<div class="hint settingCharSyncEmpty${ui.query ? '' : ' hidden'}">검색 결과가 없습니다.</div>`
+      : '<div class="hint">캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 연결할 수 있어요.</div>';
     const selectedCount = chars.filter(cItem => settingCharSyncChecked(settingItem, cItem, type)).length;
-    const search = chars.length > 4 ? `<input type="search" class="settingCharSyncSearch" placeholder="캐릭터 이름 검색" aria-label="연동 캐릭터 검색">` : '';
-    return `<div class="field settingCharSyncField" data-setting-char-sync-field="${escapeAttr(settingItem.uid)}">
-      <div class="settingCharSyncHead"><label>연동 캐릭터</label><span class="settingCharSyncCount">${selectedCount}명 선택 · 전체 ${chars.length}명</span></div>
-      <div class="hint">${escapeHtml(settingCharSyncNote(type))}</div>
-      ${search}
-      <div class="settingCharSyncList">${rows || '<div class="hint">캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 연결할 수 있어요.</div>'}</div>
-    </div>`;
+    const search = chars.length > 4 ? `<input type="search" class="settingCharSyncSearch" placeholder="캐릭터 이름 검색" aria-label="연동 캐릭터 검색" value="${escapeAttr(ui.query || '')}">` : '';
+    return `<details class="field settingCharSyncField settingCharSyncDetails" data-setting-char-sync-field="${escapeAttr(settingItem.uid)}"${ui.open ? ' open' : ''}>
+      <summary class="settingCharSyncSummary"><span class="settingCharSyncSummaryText"><b>연동 캐릭터</b><span class="settingCharSyncCount">${selectedCount}명 선택 · 전체 ${chars.length}명</span><span class="hint settingCharSyncHint">탭하여 열기</span></span></summary>
+      <div class="settingCharSyncBody">
+        <div class="hint">${escapeHtml(settingCharSyncNote(type))}</div>
+        ${search}
+        <div class="settingCharSyncList">${listHtml}</div>
+      </div>
+    </details>`;
   }
   function pcRemoveSettingCharPair(settingItem, charItem, key) {
     const s = settingItem.data, c = charItem.data;
@@ -397,8 +431,33 @@
   function bindSettingCharSync(settingItem) {
     const field = document.querySelector('[data-setting-char-sync-field]');
     if (!field) return;
+    const uiKey = settingItem.uid;
+    const saveUi = (patch) => {
+      const cur = pcSettingSyncState(uiKey);
+      pcSettingSyncUiState.set(uiKey, Object.assign({}, cur, patch));
+    };
+    const search = field.querySelector('.settingCharSyncSearch');
+    const applyFilter = () => {
+      const q = pcLinkTrim(search ? search.value : '').toLowerCase();
+      let visibleTotal = 0;
+      field.querySelectorAll('[data-setting-char-sync-group]').forEach(group => {
+        let any = false;
+        group.querySelectorAll('[data-setting-char-sync-row]').forEach(row => {
+          const name = (row.querySelector('.settingCharSyncName')?.textContent || '').toLowerCase();
+          const show = !q || name.includes(q);
+          row.style.display = show ? '' : 'none';
+          if (show) any = true;
+        });
+        group.style.display = any ? '' : 'none';
+        if (any) visibleTotal++;
+      });
+      const empty = field.querySelector('.settingCharSyncEmpty');
+      if (empty) empty.classList.toggle('hidden', !q || visibleTotal > 0);
+    };
+    field.addEventListener('toggle', () => { saveUi({ open: field.open }); });
     field.querySelectorAll('[data-setting-char-sync-check]').forEach(cb => {
       cb.onchange = () => {
+        saveUi({ open: field.open, query: search ? search.value : '' });
         const charUid = cb.getAttribute('data-setting-char-sync-check');
         const charItem = items.find(it => it.uid === charUid && it.data.kind === 'characters');
         if (!charItem) return;
@@ -408,15 +467,13 @@
         renderAll();
       };
     });
-    const search = field.querySelector('.settingCharSyncSearch');
     if (search) {
       search.oninput = () => {
-        const q = pcLinkTrim(search.value).toLowerCase();
-        field.querySelectorAll('[data-setting-char-sync-row]').forEach(row => {
-          const name = (row.querySelector('.settingCharSyncName')?.textContent || '').toLowerCase();
-          row.style.display = (!q || name.includes(q)) ? '' : 'none';
-        });
+        const cur = pcSettingSyncState(uiKey);
+        pcSettingSyncUiState.set(uiKey, { open: cur.open, query: search.value });
+        applyFilter();
       };
+      if (search.value) applyFilter();
     }
   }
 
@@ -1471,12 +1528,54 @@
       const serialPool = items.filter(it => it.data.kind === 'serials');
       const fsCharPool = items.filter(it => it.data.kind === 'characters');
       const serialLabelOf = (s) => { const ep = String(s.data.episode || '').trim(); const t = String(s.data.title || '').trim(); return ep && t && !t.includes(ep) ? `${ep} · ${t}` : (t || ep || '(제목 없음)'); };
-      const fsChipRow = (kind, field, pool, labelOf) => {
-        if (!pool.length) return `<div class="hint">${kind === 'serial' ? '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.' : '캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 고를 수 있어요.'}</div>`;
-        return `<div class="quick-chips">${pool.map(it => {
-          const active = !!it.data.key && Array.isArray(d[field]) && d[field].includes(it.data.key);
-          return `<button type="button" class="tab-chip${active ? ' active' : ''}" data-toggle-fs="${kind}" data-fs-field="${field}" data-uid="${escapeAttr(it.uid)}" data-fs-rep="${escapeAttr(it.data.key || '')}">${active ? '✓ ' : '+ '}${escapeHtml(labelOf(it))}</button>`;
-        }).join('')}</div>`;
+      /* v2.5.6: 문서 링크처럼 접힌 details 피커 + 폴더/그룹별 묶음 · 안쪽 스크롤 없음 · 검색 필터 */
+      const fsPicker = (kind, field, pool, labelOf, titleHtml, emptyHint) => {
+        if (!pool.length) return `<div class="field fsPickerField"><div class="hint">${emptyHint}</div></div>`;
+        const ui = pcFsUiState(field);
+        const unit = kind === 'serial' ? '화' : '명';
+        const countUnit = kind === 'serial' ? '개' : '명';
+        const selectedCount = pool.filter(it => it.data.key && Array.isArray(d[field]) && d[field].includes(it.data.key)).length;
+        let groups;
+        if (kind === 'serial') {
+          const map = new Map();
+          const firstSeen = [];
+          pool.forEach(it => {
+            const fname = pcLinkTrim(it.data.folder);
+            if (fname && !firstSeen.includes(fname)) firstSeen.push(fname);
+            const key = fname ? 'f:' + fname : '__none__';
+            if (!map.has(key)) map.set(key, { key, name: fname, label: fname || '폴더 없음', items: [] });
+            map.get(key).items.push(it);
+          });
+          groups = [...map.values()];
+          const order = new Map(firstSeen.map((n, i) => [n, i]));
+          groups.sort((a, b) => {
+            if (a.key === '__none__' && b.key !== '__none__') return 1;
+            if (b.key === '__none__' && a.key !== '__none__') return -1;
+            if (a.key === '__none__') return 0;
+            const ai = order.has(a.name) ? order.get(a.name) : 99999;
+            const bi = order.has(b.name) ? order.get(b.name) : 99999;
+            if (ai !== bi) return ai - bi;
+            return a.name.localeCompare(b.name, 'ko');
+          });
+        } else {
+          groups = pcCharGroupsFor(pool);
+        }
+        const groupHtml = groups.map(g => {
+          const rows = g.items.map(it => {
+            const active = !!it.data.key && Array.isArray(d[field]) && d[field].includes(it.data.key);
+            const label = labelOf(it);
+            return `<button type="button" class="tab-chip fsPickRow${active ? ' active' : ''}" role="checkbox" aria-checked="${active ? 'true' : 'false'}" data-toggle-fs="${kind}" data-fs-field="${field}" data-uid="${escapeAttr(it.uid)}" data-fs-rep="${escapeAttr(it.data.key || '')}" data-fs-row-text="${escapeAttr(label.toLowerCase())}">${active ? '✓ ' : '+ '}${escapeHtml(label)}</button>`;
+          }).join('');
+          return `<div class="fsPickGroup" data-fs-group="${escapeAttr(g.key)}"><div class="fsPickGroupHead"><b>${escapeHtml(g.label)}</b><span class="fsPickGroupCount">${g.items.length}${unit}</span></div><div class="fsPickGroupRows">${rows}</div></div>`;
+        }).join('');
+        const searchLabel = kind === 'serial' ? '화 제목·회차 검색' : '캐릭터 이름 검색';
+        return `<details class="field fsPickerField" data-fs-picker="${field}"${ui.open ? ' open' : ''}>
+          <summary class="fsPickerSummary"><span class="fsPickerSummaryText"><b>${titleHtml}</b><span class="fsPickerCount">${selectedCount}${countUnit} 선택 · 전체 ${pool.length}${unit}</span><span class="hint fsPickerHint">탭하여 열기</span></span></summary>
+          <div class="fsPickerBody">
+            <input type="search" class="fsPickerSearch" placeholder="${searchLabel}" aria-label="${searchLabel}" value="${escapeAttr(ui.query || '')}">
+            <div class="fsPickerGroups">${groupHtml}<div class="hint fsPickNoResult hidden">검색 결과가 없습니다.</div></div>
+          </div>
+        </details>`;
       };
       html += `
         <div class="field-row">
@@ -1499,16 +1598,16 @@
         </div>
         <div class="field">
           <label>뿌린 화 <code>plantedSerialKeys[]</code></label>
-          ${fsChipRow('serial', 'plantedSerialKeys', serialPool, serialLabelOf)}
+          ${fsPicker('serial', 'plantedSerialKeys', serialPool, serialLabelOf, '뿌린 화 <code>plantedSerialKeys[]</code>', '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.')}
           <div class="hint">복선을 심은 회차를 연결하면 앱 가져오기에서 화 id로 이어집니다. (선택)</div>
         </div>
         <div class="field">
           <label>회수한 화 <code>resolvedSerialKeys[]</code></label>
-          ${fsChipRow('serial', 'resolvedSerialKeys', serialPool, serialLabelOf)}
+          ${fsPicker('serial', 'resolvedSerialKeys', serialPool, serialLabelOf, '회수한 화 <code>resolvedSerialKeys[]</code>', '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.')}
         </div>
         <div class="field">
           <label>관련 캐릭터 <code>relatedCharacterKeys[]</code></label>
-          ${fsChipRow('char', 'relatedCharacterKeys', fsCharPool, c => c.data.name || '(이름 없음)')}
+          ${fsPicker('char', 'relatedCharacterKeys', fsCharPool, c => c.data.name || '(이름 없음)', '관련 캐릭터 <code>relatedCharacterKeys[]</code>', '캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 고를 수 있어요.')}
         </div>
         <div class="field">
           <label>내용 <code>content</code></label>
@@ -1724,6 +1823,11 @@
       });
       document.querySelectorAll('[data-toggle-fs]').forEach(btn => {
         btn.onclick = () => {
+          const details = btn.closest('details[data-fs-picker]');
+          if (details) {
+            const f = btn.dataset.fsField;
+            pcFsPickerUiState.set(pcFsUiKey(f), { open: details.open, query: details.querySelector('.fsPickerSearch')?.value || '' });
+          }
           const target = items.find(it => it.uid === btn.dataset.uid);
           if (!target) return;
           const field = btn.dataset.fsField;
@@ -1736,6 +1840,38 @@
           saveItem(item);
           renderAll();
         };
+      });
+      document.querySelectorAll('details[data-fs-picker]').forEach(det => {
+        const fieldName = det.getAttribute('data-fs-picker');
+        det.addEventListener('toggle', () => {
+          const cur = pcFsUiState(fieldName);
+          pcFsPickerUiState.set(pcFsUiKey(fieldName), { open: det.open, query: cur.query || '' });
+        });
+        const search = det.querySelector('.fsPickerSearch');
+        if (search) {
+          const applyFilter = () => {
+            const q = pcLinkTrim(search.value).toLowerCase();
+            let visibleTotal = 0;
+            det.querySelectorAll('.fsPickGroup').forEach(g => {
+              let any = false;
+              g.querySelectorAll('.fsPickRow').forEach(row => {
+                const hay = String(row.getAttribute('data-fs-row-text') || '').toLowerCase();
+                const show = !q || hay.includes(q);
+                row.style.display = show ? '' : 'none';
+                if (show) any = true;
+              });
+              g.style.display = any ? '' : 'none';
+              if (any) visibleTotal++;
+            });
+            const empty = det.querySelector('.fsPickNoResult');
+            if (empty) empty.classList.toggle('hidden', !q || visibleTotal > 0);
+          };
+          search.oninput = () => {
+            pcFsPickerUiState.set(pcFsUiKey(fieldName), { open: det.open, query: search.value });
+            applyFilter();
+          };
+          if (search.value) applyFilter();
+        }
       });
     }
 
