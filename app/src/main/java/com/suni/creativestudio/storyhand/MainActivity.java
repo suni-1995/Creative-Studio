@@ -1983,6 +1983,60 @@ public class MainActivity extends Activity {
         }
 
 
+        // Save project image files directly to the gallery (MediaStore on Android 10+).
+        @JavascriptInterface
+        public boolean saveImageToGallery(String fileName, String dataUrl) {
+            if (dataUrl == null) return false;
+            int comma = dataUrl.indexOf(',');
+            if (comma < 0) return false;
+            String meta = dataUrl.substring(0, comma);
+            String payload = dataUrl.substring(comma + 1);
+            String mime = "image/png";
+            if (meta.startsWith("data:")) {
+                int semi = meta.indexOf(';');
+                String m = meta.substring(5, semi > 5 ? semi : meta.length()).toLowerCase(java.util.Locale.ROOT);
+                if (!m.isEmpty()) mime = m;
+            }
+            if (!mime.startsWith("image/")) return false;
+            String ext = mime.contains("jpeg") || mime.contains("jpg") ? ".jpg"
+                    : mime.contains("webp") ? ".webp"
+                    : mime.contains("gif") ? ".gif" : ".png";
+            String name = (fileName == null || fileName.trim().isEmpty() ? "image" : fileName.trim())
+                    .replaceAll("[\\\\/:*?\"<>|]", "_");
+            if (!name.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(png|jpe?g|webp|gif|bmp)$")) name += ext;
+            Uri uri = null;
+            try {
+                byte[] bytes = Base64.decode(payload, Base64.DEFAULT);
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues values = new android.content.ContentValues();
+                    values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                    values.put(MediaStore.Images.Media.MIME_TYPE, mime);
+                    values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/CreativeStudio");
+                    values.put(MediaStore.Images.Media.IS_PENDING, 1);
+                    uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return false;
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new java.io.IOException("Gallery output stream unavailable");
+                        out.write(bytes);
+                    }
+                    values.clear();
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                    getContentResolver().update(uri, values, null, null);
+                } else {
+                    File dir = new File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "CreativeStudio");
+                    if (!dir.exists() && !dir.mkdirs()) return false;
+                    File file = new File(dir, name);
+                    try (OutputStream out = new FileOutputStream(file)) { out.write(bytes); }
+                    android.media.MediaScannerConnection.scanFile(MainActivity.this, new String[]{file.getAbsolutePath()}, new String[]{mime}, null);
+                }
+                return true;
+            } catch (Exception e) {
+                if (uri != null) try { getContentResolver().delete(uri, null, null); } catch (Exception ignored) { }
+                android.util.Log.e("CreativeStudio", "Image gallery save failed", e);
+                return false;
+            }
+        }
+
         // Save chat capture PNGs directly to the gallery, without launching a file picker per page.
         @JavascriptInterface
         public boolean saveChatCapturePng(String fileName, String dataUrl) {

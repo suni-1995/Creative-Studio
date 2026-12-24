@@ -319,6 +319,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 304 `scripts/304-setting-character-sync20261224.js` (id: `settingCharacterSyncScript20261224`) — v2.5.5: 설정 ↔ 캐릭터 양방향 연동(종족·지역·분류·스킬 commonSkills·기타 linkedIds 양방향 · 체크 해제 시 기존 연결만 비움 · 분기 스킬 보존 · 캐릭터 상세 연결 설정 노출) / v2.5.6: '연동 캐릭터' 접기 피커·캐릭터 그룹(characterGroups 순서 → 이름순 → 그룹 없음) 묶음·summary 선택 현황 / v2.5.7: 고정 박스 안쪽 스크롤·그룹 2차 접기(기본 접힘)·검색 시 일치 그룹 자동 펼침/해제 복원·그룹 선택 수 배지
 - 305 `styles/305-long-sentence-vault20261224.css` (id: `longSentenceVaultStyles20261224`) — v2.6.0: 장문 [장문 보관함] | [문장 보관함] 전환 탭 · 분류 필터 pill · 검색/정렬 · 구분선 카드 · 상세 · 원본 장문/캐릭터 2차 접기 피커(고정 박스 max-height:min(340px,50vh) 안쪽 스크롤 + sticky 검색) · 본문 선택 플로팅 [문장 보관함에 담기]
 - 305 `scripts/305-long-sentence-vault20261224.js` (id: `longSentenceVaultScript20261224`) — v2.6.0: db.sentenceVault 데이터 규격/정규화 · 문장 보관함 CRUD(휴지통 경유) · 원본 장문(sourceStoryId) 이동/돌아가기 · 관련 캐릭터 [프로필] · 장문 상세/읽기 본문 선택 담기 · 목록/프로젝트/선택 항목 PDF·TXT · 302 복귀 보호 연동
+- 306 `styles/306-media-and-story-select-v261.css` (id: `mediaStorySelectV261Styles20261224`) — v2.6.1: 장문 보관함 선택모드(outline만, ✓ 배지·밀림 없음) · 이미지 확대 뷰어(전체 화면·핀치/더블탭/+·-·초기화·드래그·이전/다음·한 장 저장) · 이미지·동영상 상세 하단 3버튼 한 줄 · 동영상 초반 프레임 썸네일 · 자동재생 안내
+- 306 `scripts/306-media-and-story-select-v261.js` (id: `mediaStorySelectV261Script20261224`) — v2.6.1: 장문 보관함 길게 탭 선택모드(휴지통 삭제·뒤로가기/탭 전환 해제, 문장 보관함 비충돌) · 이미지 확대 뷰어/개별·전체 저장(Android MediaStore 브리지+폴백) · 동영상 3분·180MB 제한·상세 자동재생(거부 시 음소거 폴백+소리 켜기)·초반 프레임 썸네일 생성/기존 영상 목록 1회 보완 · 동영상 상세 3버튼 한 줄
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

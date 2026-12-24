@@ -1,0 +1,170 @@
+/* ===== v2.6.1: 장문 보관함 선택모드 · 이미지 확대/저장 · 동영상 3분·자동재생·썸네일 ===== */
+
+/* ---------- 1) 장문 보관함 선택모드: ✓ 배지 없이 outline만 ---------- */
+body.bulkSelecting #storiesList .item.bulkSelectable{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body.bulkSelecting #storiesList .item.bulkSelected{
+  outline:2px solid var(--theme)!important;
+  outline-offset:-2px!important;
+  border-color:var(--theme)!important;
+  background:color-mix(in srgb,var(--theme) 7%,var(--card))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 24%,transparent)!important;
+}
+body.bulkSelecting #storiesList .item.bulkSelectable.bulkSelected:after,
+body.bulkSelecting #storiesList .item.bulkSelected:after{
+  content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;
+  position:absolute!important;left:auto!important;top:auto!important;width:0!important;height:0!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:none!important;
+  color:transparent!important;font-size:0!important;line-height:0!important;box-shadow:none!important;
+  z-index:auto!important;pointer-events:none!important;
+}
+body.bulkSelecting #storiesList .item.bulkSelected > .itemTop .itemTitleLine,
+body.bulkSelecting #storiesList .item.bulkSelected > .itemTop .itemMeta,
+body.bulkSelecting #storiesList .item.bulkSelected > .itemBody,
+body.bulkSelecting #storiesList .item.bulkSelected > .itemTop{margin-left:0!important;padding-left:0!important}
+#bulkSelectBar.csStoryBulkBar .right{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bulkSelectBar.csStoryBulkBar #studioBulkStatusBtn{display:none!important}
+
+/* ---------- 2) 공통: 상세 하단 3버튼 한 줄 가득 ---------- */
+#modalCard .detailFooter.csMediaDetailFooter,
+#modalCard .detailFooter.csFullRow3{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+  width:100%!important;
+  margin:10px 0 0!important;
+  padding-top:12px!important;
+}
+#modalCard .detailFooter.csFullRow3 > span:empty{display:none!important}
+#modalCard .detailFooter.csMediaDetailFooter > button,
+#modalCard .detailFooter.csFullRow3 > button{
+  width:100%!important;min-width:0!important;min-height:46px!important;
+  margin:0!important;padding:9px 6px!important;
+  white-space:nowrap;font-size:13px;line-height:1.25;
+}
+@media(max-width:380px){
+  #modalCard .detailFooter.csMediaDetailFooter,
+  #modalCard .detailFooter.csFullRow3{gap:6px!important}
+  #modalCard .detailFooter.csMediaDetailFooter > button,
+  #modalCard .detailFooter.csFullRow3 > button{padding:8px 3px!important;font-size:12px!important}
+}
+
+/* ---------- 3) 이미지 상세 확대 진입 ---------- */
+img.csZoomableImage{
+  cursor:zoom-in;
+  -webkit-user-drag:none;
+  user-select:none;
+  transition:filter .16s ease,box-shadow .16s ease;
+}
+img.csZoomableImage:hover{filter:brightness(.97)}
+img.csZoomableImage:focus-visible{outline:2px solid var(--theme);outline-offset:2px}
+
+body.csViewerOpen{overflow:hidden!important}
+
+/* ---------- 이미지 확대 뷰어 ---------- */
+.csImageViewer{
+  position:fixed;inset:0;z-index:220;
+  display:flex;flex-direction:column;
+  background:color-mix(in srgb,var(--ink) 94%,transparent);
+  color:var(--bg);
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.csViewerTop{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px 8px;min-height:50px;
+  background:linear-gradient(180deg,rgba(0,0,0,.28),transparent);
+}
+.csViewerTitle{
+  min-width:0;font-size:14px;font-weight:780;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--bg);
+}
+.csViewerCount{
+  flex:0 0 auto;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;
+  padding:4px 9px;border-radius:999px;
+  background:rgba(255,255,255,.14);color:var(--bg);
+}
+.csViewerStage{
+  position:relative;flex:1 1 auto;min-height:0;min-width:0;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;touch-action:none;cursor:grab;
+  padding:8px 10px 58px;
+  overscroll-behavior:contain;
+}
+.csViewerStage:active{cursor:grabbing}
+.csViewerImg{
+  display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+  object-fit:contain;border-radius:4px;
+  transform-origin:center center;will-change:transform;
+  -webkit-user-drag:none;user-select:none;-webkit-user-select:none;
+  pointer-events:none;
+}
+.csViewerZoomBar{
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:7px;z-index:4;
+  padding:6px 8px;border-radius:999px;
+  background:rgba(0,0,0,.42);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.16);
+  color:var(--bg);
+}
+.csViewerZoomBar button{
+  min-width:40px;min-height:40px;padding:6px 10px;border-radius:999px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);
+  color:inherit;font-weight:800;font-size:15px;
+}
+.csViewerZoomBar button:active{background:rgba(255,255,255,.26)}
+.csViewerZoomLabel{
+  min-width:44px;text-align:center;font-size:11px;font-weight:800;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.csViewerNav{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:4;
+  width:44px;height:52px;padding:0;border-radius:14px;
+  display:grid;place-items:center;
+  background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.16);
+  color:var(--bg);font-size:30px;line-height:1;font-weight:500;
+}
+.csViewerPrev{left:8px}
+.csViewerNext{right:8px}
+.csImageViewerFooter{
+  flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  width:100%;padding:10px 12px 12px;
+  background:linear-gradient(0deg,rgba(0,0,0,.34),transparent);
+}
+.csImageViewerFooter > button{
+  width:100%;min-width:0;min-height:46px;padding:10px 8px;
+  border-radius:13px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);
+  color:var(--bg);font-weight:780;font-size:13px;
+}
+.csImageViewerFooter > button:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.28)}
+.csImageViewerFooter .csViewerSaveOne{background:var(--theme);border-color:var(--theme);color:var(--themeInk)}
+@media(max-width:380px){
+  .csImageViewerFooter{gap:6px;padding:8px 9px 10px}
+  .csImageViewerFooter > button{font-size:12px;padding:9px 4px}
+  .csViewerNav{width:40px;height:48px;font-size:26px}
+}
+
+/* ---------- 4) 동영상 썸네일 · 자동재생 안내 ---------- */
+.videoIcon.hasThumb{
+  overflow:hidden;padding:0;background:var(--soft);
+  border:1px solid var(--line);
+}
+.videoIcon.hasThumb .videoThumbImg{
+  width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;
+}
+.videoIcon .videoIconFallback{line-height:1}
+.csVideoAutoplayNote{
+  margin-top:8px;padding:9px 11px;border-radius:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;
+  background:color-mix(in srgb,var(--theme) 8%,var(--card));
+  border:1px solid color-mix(in srgb,var(--theme) 22%,var(--line));
+  color:var(--ink);font-size:12px;line-height:1.5;
+}
+.csVideoAutoplayNote > span{flex:1 1 180px;min-width:0}
+.csVideoAutoplayNote > button{
+  flex:0 0 auto;min-height:38px;padding:8px 12px;
+  background:var(--theme);border-color:var(--theme);color:var(--themeInk);
+  font-size:12px;font-weight:780;
+}
+.csVideoPlayerSection .videoPlayer{display:block}

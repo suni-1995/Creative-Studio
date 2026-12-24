@@ -1844,3 +1844,27 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - tests/serial-foreshadow.test.cjs: 버전 34/2.6.0 · docs v=12 갱신
 - 새 파일: styles/305-long-sentence-vault20261224.css, scripts/305-long-sentence-vault20261224.js (SPLIT_INDEX.md에 305 기록)
 - versionCode 34, versionName 2.6.0으로 업데이트
+
+[v2.6.1 장문 선택모드 · 이미지 확대/저장 · 동영상 3분·자동재생·썸네일]
+- 장문 보관함 선택모드(scripts/306-media-and-story-select-v261.js · styles/306-media-and-story-select-v261.css)
+  - 장문 카드를 길게 탭하면 공용 bulkSelection 선택모드 진입, 짧은 탭은 기존처럼 장문 상세 열기
+  - 선택 카드는 잘리는 ✓ 배지 없이 var(--theme) outline과 은은한 테마 배경만 표시(제목·메타·본문 밀림 없음)
+  - 하단 선택 바: 취소 / PDF 내보내기 / 선택 삭제(장문 전용으로 상태 변경 버튼 숨김)
+  - 선택 삭제는 db.trash에 kind:'stories'로 이동(휴지통에서 복원·영구삭제 기존 경로 유지)
+  - 네이티브 뒤로가기·작업공간 뒤로가기 버튼은 선택모드를 먼저 해제하고 장문 화면 유지
+  - 검색·태그·정렬·글 유형·폴더 필터 변경, 문장 보관함 탭 전환 시 선택모드 자동 해제(문장 보관함과 비충돌)
+- 이미지 상세 확대·저장
+  - 이미지 상세 하단 버튼을 창 가로 가득 한 줄 [닫기 | 이미지 전체 저장 | 수정]으로 정리
+  - 상세의 이미지(단일·묶음)를 탭하거나 키보드로 열면 전용 확대 뷰어 모달 표시
+    · 핀치 줌, 더블탭 확대/복귀, +/-/초기화 버튼, 확대 시 드래그 이동, 휠 줌, 키보드 +,-,←,→,Esc
+    · 여러 장이면 1 / N 표시와 이전/다음 버튼, 하단 [이미지 한장만 저장 | 닫기]
+    · 뒤로가기 시 확대 뷰어만 닫고 이미지 상세 창으로 복귀
+  - 개별 저장·이미지 전체 저장: Android는 MainActivity.saveImageToGallery(MediaStore Pictures/CreativeStudio, Android 10+ / 구버전 앱 Pictures+스캔) 사용, 브리지가 없거나 실패하면 기존 appSaveDataUrl/브라우저 다운로드 폴백
+- 동영상 개선
+  - 최대 길이 10초 → 3분(180초), 용량 30MB → 180MB, 안내 문구·검색 헤더 '짧은 동영상' → '동영상' 통일
+  - 동영상 상세를 열면 자동 재생 시도(autoplay·playsinline·play()). WebView가 소리 자동재생을 거부하면 음소거 재생으로 폴백하고 [소리 켜기] 안내 표시, 그것도 막히면 수동 재생 안내
+  - 신규/교체 영상은 저장 시 초반 프레임(0.1~0.5초, min(0.5, duration*0.1))을 canvas 240px 이하 JPEG dataURL로 캡처해 thumb 필드에 저장. 기존 thumb 없는 영상은 목록 렌더 시 1회 생성을 시도하고 실패하면 기존 🎬 아이콘 유지
+  - 동영상 상세 하단 버튼을 창 가로 가득 한 줄 [닫기 | 원본 저장 | 수정]으로 정리
+- 테스트: tests/media-and-story-select-v261.test.cjs 신규(장문 선택모드·휴지통·뒤로가기, 이미지 3버튼/확대뷰어/한장·전체 저장, 동영상 180초 허용·181초 거부/자동재생 폴백/thumb·폴백 렌더/3버튼)
+- 새 파일: styles/306-media-and-story-select-v261.css, scripts/306-media-and-story-select-v261.js (SPLIT_INDEX.md에 306 기록)
+- versionCode 35, versionName 2.6.1로 업데이트
