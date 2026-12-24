@@ -841,6 +841,43 @@
     });
   };
 
+  /* v2.6.2: 동영상 모달이 어떤 경로로 닫히든(닫기 버튼·배경 탭·뒤로가기·Esc·수정 진입·다른 모달/화면 전환)
+     재생과 오디오 세션을 완전히 정지한다. */
+  const trackedVideoEls=new Set();
+
+  function trackVideoEl(video){
+    if(video && typeof video==='object') trackedVideoEls.add(video);
+    return video;
+  }
+
+  api.stopVideoPlayback=function(video){
+    if(!video) return false;
+    try{ if(typeof video.pause==='function') video.pause(); }catch(_){ }
+    try{ video.muted=true; }catch(_){ }
+    try{ video.autoplay=false; }catch(_){ }
+    try{ video.removeAttribute && video.removeAttribute('autoplay'); }catch(_){ }
+    try{ video.currentTime=0; }catch(_){ }
+    try{ video.querySelectorAll && video.querySelectorAll('source').forEach(s=>s.remove()); }catch(_){ }
+    try{ video.removeAttribute && video.removeAttribute('src'); }catch(_){ }
+    try{ if(typeof video.load==='function') video.load(); }catch(_){ }
+    return true;
+  };
+
+  api.stopPlayingVideos=function(){
+    const seen=new Set();
+    let count=0;
+    const stop=video=>{
+      if(!video || seen.has(video)) return;
+      seen.add(video);
+      api.stopVideoPlayback(video);
+      count++;
+    };
+    // innerHTML 교체로 DOM에서 떨어져 나간 추적 참조까지 포함해 정지
+    try{ [...trackedVideoEls].forEach(stop); trackedVideoEls.clear(); }catch(_){ }
+    try{ document.querySelectorAll('video').forEach(stop); }catch(_){ }
+    return count;
+  };
+
   window.viewVideo=async function(id){
     const x=(db.videos||[]).find(z=>z&&z.id===id);
     if(!x) return alert('동영상을 찾을 수 없습니다.');
@@ -867,6 +904,7 @@
     if(editBtn) editBtn.onclick=()=>{ try{ closeModal(); }catch(_){ } try{ newVideo({...x}); }catch(_){ } };
     const video=card.querySelector('video.csVideoAutoplay');
     if(video){
+      trackVideoEl(video);
       video.addEventListener('volumechange',()=>{
         if(!video.muted){
           const note=docEl('csVideoAutoplayNote');
@@ -876,6 +914,48 @@
       api.tryVideoAutoplay(video);
     }
   };
+
+  /* ================================================================== *
+   *  3-b) 모달 닫기/전환 시 동영상 완전 정지 (v2.6.2)
+   * ================================================================== */
+  const prevOpenModalV262=window.openModal;
+  if(typeof prevOpenModalV262==='function'){
+    window.openModal=function(){
+      try{ api.stopPlayingVideos(); }catch(_){ }
+      return prevOpenModalV262.apply(this,arguments);
+    };
+  }
+  const prevCloseModalV262=window.closeModal;
+  if(typeof prevCloseModalV262==='function'){
+    window.closeModal=function(){
+      try{ api.stopPlayingVideos(); }catch(_){ }
+      return prevCloseModalV262.apply(this,arguments);
+    };
+  }
+  // closeModal을 거치지 않고 closing 클래스가 붙는 경우까지 안전망
+  try{
+    const modalEl=docEl('modal');
+    if(modalEl && typeof MutationObserver==='function'){
+      new MutationObserver(function(){
+        if(modalEl.classList.contains('closing') && trackedVideoEls.size){
+          try{ api.stopPlayingVideos(); }catch(_){ }
+        }
+      }).observe(modalEl,{attributes:true,attributeFilter:['class']});
+    }
+  }catch(_){ }
+  // openModal을 우회해 innerHTML이 교체돼 동영상이 DOM에서 떨어져 나가는 경우까지 안전망
+  try{
+    const cardEl=docEl('modalCard');
+    if(cardEl && typeof MutationObserver==='function'){
+      new MutationObserver(function(){
+        if(!trackedVideoEls.size) return;
+        for(const v of [...trackedVideoEls]){
+          if(v && v.isConnected === false){ try{ api.stopPlayingVideos(); }catch(_){ } break; }
+        }
+      }).observe(cardEl,{childList:true,subtree:true});
+    }
+  }catch(_){ }
+  window.addEventListener('pagehide',function(){ try{ api.stopPlayingVideos(); }catch(_){ } });
 
   /* ================================================================== *
    *  4) 뒤로가기 — 확대 뷰어 → 장문 선택모드 → 기존 체인

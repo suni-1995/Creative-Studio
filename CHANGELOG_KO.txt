@@ -1868,3 +1868,16 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 테스트: tests/media-and-story-select-v261.test.cjs 신규(장문 선택모드·휴지통·뒤로가기, 이미지 3버튼/확대뷰어/한장·전체 저장, 동영상 180초 허용·181초 거부/자동재생 폴백/thumb·폴백 렌더/3버튼)
 - 새 파일: styles/306-media-and-story-select-v261.css, scripts/306-media-and-story-select-v261.js (SPLIT_INDEX.md에 306 기록)
 - versionCode 35, versionName 2.6.1로 업데이트
+
+[v2.6.2 동영상 닫기 완전 정지 · 확대 뷰어 다크/라이트 테마]
+- 동영상 닫기 시 완전 정지(scripts/306-media-and-story-select-v261.js)
+  - 동영상 상세 모달이 어떤 경로로 닫히든(하단 닫기 버튼 · 모달 바깥 배경 탭 · Android 뒤로가기 · Esc · 수정 버튼으로 편집 전환 · 다른 모달/화면 전환) 재생 중인 <video>를 즉시 정지
+  - pause() · muted=true · autoplay 해제 · currentTime=0 · src 속성 제거 · load()로 오디오 세션/버퍼 완전 해제
+  - innerHTML 교체로 DOM에서 떨어져 나간 참조까지 추적해 정지하고, closeModal/openModal 래퍼와 closing 클래스 안전망으로 모든 닫기 경로를 보장
+- 이미지 확대 뷰어 다크/라이트 테마(styles/306-media-and-story-select-v261.css)
+  - 다크 모드: 어두운 배경(rgba(14,13,18,.96)) + 밝은 글자/아이콘(#f4f2f8), 상단바·하단바·이전/다음·줌 컨트롤 모두 어두운 톤
+  - 라이트 모드: 밝은 배경(rgba(240,238,246,.97)) + 어두운 글자/아이콘(#302d39)로 유지
+  - 하단 닫기 버튼 대비를 양쪽 모드에서 또렷하게
+  - 줌 컨트롤 pill의 '초기화' 버튼이 좁은 화면에서도 한 줄로 나오도록 white-space:nowrap · flex:0 0 auto · 너비 보정
+- 테스트: tests/media-and-story-select-v261.test.cjs에 확대 뷰어 테마/초기화 nowrap 검증과 동영상 닫기 경로별(pause·removeAttribute('src')·load·muted·currentTime=0) 검증 추가
+- versionCode 36, versionName 2.6.2로 업데이트

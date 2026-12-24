@@ -61,28 +61,54 @@ img.csZoomableImage:focus-visible{outline:2px solid var(--theme);outline-offset:
 body.csViewerOpen{overflow:hidden!important}
 
 /* ---------- 이미지 확대 뷰어 ---------- */
+/* 기본(다크 모드): 어두운 배경 + 밝은 글자/아이콘 */
 .csImageViewer{
+  --csViewerBg:rgba(14,13,18,.96);
+  --csViewerInk:#f4f2f8;
+  --csViewerChip:rgba(255,255,255,.14);
+  --csViewerChipHover:rgba(255,255,255,.24);
+  --csViewerChipActive:rgba(255,255,255,.3);
+  --csViewerBorder:rgba(255,255,255,.18);
+  --csViewerBar:rgba(0,0,0,.42);
+  --csViewerGradTop:rgba(0,0,0,.3);
+  --csViewerGradBottom:rgba(0,0,0,.36);
+  --csViewerCount:rgba(255,255,255,.14);
   position:fixed;inset:0;z-index:220;
   display:flex;flex-direction:column;
-  background:color-mix(in srgb,var(--ink) 94%,transparent);
-  color:var(--bg);
+  background:var(--csViewerBg);
+  color:var(--csViewerInk);
+  color-scheme:dark;
   padding-top:env(safe-area-inset-top);
   padding-bottom:env(safe-area-inset-bottom);
+}
+/* 라이트 모드: 밝은 배경 + 어두운 글자/아이콘 */
+:root:not([data-mode="dark"]) .csImageViewer{
+  --csViewerBg:rgba(240,238,246,.97);
+  --csViewerInk:#302d39;
+  --csViewerChip:rgba(48,45,57,.07);
+  --csViewerChipHover:rgba(48,45,57,.13);
+  --csViewerChipActive:rgba(48,45,57,.2);
+  --csViewerBorder:rgba(48,45,57,.16);
+  --csViewerBar:rgba(255,255,255,.82);
+  --csViewerGradTop:rgba(255,255,255,.72);
+  --csViewerGradBottom:rgba(255,255,255,.82);
+  --csViewerCount:rgba(48,45,57,.08);
+  color-scheme:light;
 }
 .csViewerTop{
   flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:12px 16px 8px;min-height:50px;
-  background:linear-gradient(180deg,rgba(0,0,0,.28),transparent);
+  background:linear-gradient(180deg,var(--csViewerGradTop),transparent);
 }
 .csViewerTitle{
   min-width:0;font-size:14px;font-weight:780;letter-spacing:-.01em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  color:var(--bg);
+  color:var(--csViewerInk);
 }
 .csViewerCount{
   flex:0 0 auto;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;
   padding:4px 9px;border-radius:999px;
-  background:rgba(255,255,255,.14);color:var(--bg);
+  background:var(--csViewerCount);color:var(--csViewerInk);
 }
 .csViewerStage{
   position:relative;flex:1 1 auto;min-height:0;min-width:0;
@@ -102,18 +128,23 @@ body.csViewerOpen{overflow:hidden!important}
 .csViewerZoomBar{
   position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
   display:flex;align-items:center;gap:7px;z-index:4;
+  width:max-content;max-width:calc(100% - 16px);
   padding:6px 8px;border-radius:999px;
-  background:rgba(0,0,0,.42);backdrop-filter:blur(8px);
-  border:1px solid rgba(255,255,255,.16);
-  color:var(--bg);
+  background:var(--csViewerBar);backdrop-filter:blur(8px);
+  border:1px solid var(--csViewerBorder);
+  color:var(--csViewerInk);
 }
 .csViewerZoomBar button{
-  min-width:40px;min-height:40px;padding:6px 10px;border-radius:999px;
-  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);
+  flex:0 0 auto;
+  min-width:40px;min-height:40px;padding:6px 12px;border-radius:999px;
+  background:var(--csViewerChip);border:1px solid var(--csViewerBorder);
   color:inherit;font-weight:800;font-size:15px;
+  white-space:nowrap;word-break:keep-all;
 }
-.csViewerZoomBar button:active{background:rgba(255,255,255,.26)}
+.csViewerZoomBar .csViewerZoomReset{padding:6px 14px}
+.csViewerZoomBar button:active{background:var(--csViewerChipActive)}
 .csViewerZoomLabel{
+  flex:0 0 auto;
   min-width:44px;text-align:center;font-size:11px;font-weight:800;
   font-variant-numeric:tabular-nums;white-space:nowrap;
 }
@@ -121,28 +152,32 @@ body.csViewerOpen{overflow:hidden!important}
   position:absolute;top:50%;transform:translateY(-50%);z-index:4;
   width:44px;height:52px;padding:0;border-radius:14px;
   display:grid;place-items:center;
-  background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.16);
-  color:var(--bg);font-size:30px;line-height:1;font-weight:500;
+  background:var(--csViewerBar);border:1px solid var(--csViewerBorder);
+  color:var(--csViewerInk);font-size:30px;line-height:1;font-weight:500;
 }
 .csViewerPrev{left:8px}
 .csViewerNext{right:8px}
 .csImageViewerFooter{
   flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
   width:100%;padding:10px 12px 12px;
-  background:linear-gradient(0deg,rgba(0,0,0,.34),transparent);
+  background:linear-gradient(0deg,var(--csViewerGradBottom),transparent);
 }
 .csImageViewerFooter > button{
   width:100%;min-width:0;min-height:46px;padding:10px 8px;
   border-radius:13px;
-  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);
-  color:var(--bg);font-weight:780;font-size:13px;
+  background:var(--csViewerChip);border:1px solid var(--csViewerBorder);
+  color:var(--csViewerInk);font-weight:780;font-size:13px;
+  white-space:nowrap;
 }
-.csImageViewerFooter > button:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.28)}
+.csImageViewerFooter > button:hover{background:var(--csViewerChipHover);border-color:var(--csViewerBorder)}
 .csImageViewerFooter .csViewerSaveOne{background:var(--theme);border-color:var(--theme);color:var(--themeInk)}
 @media(max-width:380px){
   .csImageViewerFooter{gap:6px;padding:8px 9px 10px}
   .csImageViewerFooter > button{font-size:12px;padding:9px 4px}
   .csViewerNav{width:40px;height:48px;font-size:26px}
+  .csViewerZoomBar{gap:5px;padding:6px 6px}
+  .csViewerZoomBar button{min-width:36px;padding:6px 9px}
+  .csViewerZoomBar .csViewerZoomReset{padding:6px 11px}
 }
 
 /* ---------- 4) 동영상 썸네일 · 자동재생 안내 ---------- */
