@@ -1,4 +1,6 @@
 
+/* v2.6.4: 인물관계 그래프를 중심 인물 중앙 카드 + 좌우 관계 카드 열(이름 | 관계라벨) + 직각(ㄱ자) 꺾임 연결선으로 개편하고,
+   관계별 선 스타일(lineStyle: 'solid' | 'dashed')을 반영한다. */
 (function(){
   if(window.csPersonRelationViz)return;
   const MODE_DOCS='docs',MODE_PERSON='person';
@@ -42,16 +44,17 @@
       const otherId=otherCharId(centerId,r),other=getDoc('characters',otherId);
       if(!other)continue;
       let g=map.get(otherId);
-      if(!g){g={id:otherId,name:String(other.name||'이름 없음'),labels:[],c2n:false,n2c:false,count:0};map.set(otherId,g)}
+      if(!g){g={id:otherId,name:String(other.name||'이름 없음'),labels:[],c2n:false,n2c:false,count:0,dashed:false};map.set(otherId,g)}
       const lab=String(r.label==null?'':r.label).trim()||'관계';
       if(!g.labels.includes(lab))g.labels.push(lab);
       if(r.direction==='both'){g.c2n=true;g.n2c=true}
       else if(r.a===centerId)g.c2n=true;
       else g.n2c=true;
+      if(r.lineStyle==='dashed')g.dashed=true;
       g.count++;
     }
     const list=[...map.values()];
-    for(const g of list)g.arrow=(g.c2n&&g.n2c)?'↔':(g.c2n?'→':'←');
+    for(const g of list){g.arrow=(g.c2n&&g.n2c)?'↔':(g.c2n?'→':'←');g.lineStyle=g.dashed?'dashed':'solid'}
     return list;
   }
   function prShort(text,max){
@@ -221,113 +224,133 @@
     const centerName=String(center.name||'').trim()||'이름 없음';
     const neighbors=groupedNeighbors(centerId);
     const n=neighbors.length;
-    const theme={
-      centerFont:compact?10.8:12,neighborFont:compact?10.4:11.4,
-      centerMinFont:compact?8.6:9.2,neighborMinFont:compact?8.5:9.2,
-      nameMax:compact?104:136,
-      padX:compact?9:11,minPillW:compact?46:52,
-      centerH:compact?28:34,neighborH:compact?26:30,
-      gap:compact?20:26,edgePad:compact?2.5:3,
-      marker:compact?7.5:8.5,vgapMul:1.5,pad:compact?10:13
+    const th=compact?{
+      nameFont:13,minNameFont:10.5,labelFont:10.2,minLabelFont:8.6,
+      centerFont:14,minCenterFont:10.5,centerSubFont:8.8,
+      nameMax:50,labelMax:30,centerNameMax:58,
+      padX:5,divGap:4,minCardW:84,maxCardW:99,
+      cardH:34,rowGap:7,centerMinW:64,centerH:44,
+      colGap:16,elbowMin:8,elbowKeep:4,portStepMax:6,edgePad:2,
+      marker:5.6,pad:6,rx:8
+    }:{
+      nameFont:14.5,minNameFont:11.5,labelFont:11.5,minLabelFont:9.6,
+      centerFont:15.5,minCenterFont:11.5,centerSubFont:9.6,
+      nameMax:58,labelMax:33,centerNameMax:66,
+      padX:6,divGap:5,minCardW:96,maxCardW:114,
+      cardH:44,rowGap:9,centerMinW:72,centerH:58,
+      colGap:24,elbowMin:11,elbowKeep:5,portStepMax:9,edgePad:2.5,
+      marker:7,pad:8,rx:10
     };
-    const cFit=prFitLabel(centerName,theme.centerFont,theme.centerMinFont,theme.nameMax,850);
-    const cW=Math.max(theme.minPillW,cFit.w+theme.padX*2),cH=theme.centerH;
-    const items=neighbors.map(g=>{
-      const fit=prFitLabel(g.name,theme.neighborFont,theme.neighborMinFont,theme.nameMax,800);
-      const w=Math.max(theme.minPillW,fit.w+theme.padX*2);
-      return {g,fit,w,h:theme.neighborH,hw:w/2,hh:theme.neighborH/2,arrow:g.arrow};
+    const fitted=neighbors.map(g=>{
+      const nameFit=prFitLabel(g.name,th.nameFont,th.minNameFont,th.nameMax,800);
+      const labelText=g.labels.join(' · ')||'관계';
+      const labelFit=prFitLabel(labelText,th.labelFont,th.minLabelFont,th.labelMax,650);
+      return {g,nameFit,labelFit,labelText};
     });
-    function anglesFor(count){
-      if(count<=0)return [];
-      if(count===1)return [90];
-      if(count===2)return [-90,90];
-      return Array.from({length:count},(_,i)=>-90+i*360/count);
+    /* 좌우 균등 분배: 홀수면 왼쪽이 한 장 더 (안정 규칙) */
+    const leftCount=Math.ceil(n/2);
+    const sides=[
+      {dir:-1,items:fitted.slice(0,leftCount)},
+      {dir:1,items:fitted.slice(leftCount)}
+    ];
+    function sideMetrics(side){
+      let nameW=0,labelW=0;
+      for(const it of side.items){nameW=Math.max(nameW,it.nameFit.w);labelW=Math.max(labelW,it.labelFit.w)}
+      const w=side.items.length?Math.max(th.minCardW,Math.min(th.maxCardW,th.padX*2+nameW+th.divGap*2+1+labelW)):0;
+      return {nameW,labelW,w};
     }
-    const angles=anglesFor(n);
-    const maxHW=items.reduce((m,it)=>Math.max(m,it.hw),0);
-    let rx=0,ry=0;
-    if(n>0){
-      if(n<=2){
-        rx=0;
-        ry=cH/2+theme.neighborH/2+theme.gap*theme.vgapMul;
-      }else if(n<=6){
-        rx=Math.max(cW/2+maxHW+theme.gap+6,compact?92:124);
-        ry=Math.max(cH/2+theme.neighborH/2+theme.gap+4,compact?56:76);
-      }else{
-        rx=Math.max(cW/2+maxHW+theme.gap+16,compact?112:144);
-        ry=Math.max(cH/2+theme.neighborH/2+theme.gap+6,compact?68:92);
-      }
-    }
-    const place=(rxv,ryv)=>items.map((it,i)=>{
-      const deg=angles[i],rad=deg*Math.PI/180;
-      return {...it,x:rxv*Math.cos(rad),y:ryv*Math.sin(rad),deg};
-    });
-    const rectsOverlap=(a,b,gx,gy)=>!(a.x+a.hw+gx<=b.x-b.hw||b.x+b.hw+gx<=a.x-a.hw||a.y+a.hh+gy<=b.y-b.hh||b.y+b.hh+gy<=a.y-a.hh);
-    let placed=[];
-    if(n>0){
-      let attempt=0;
-      while(attempt<24){
-        placed=place(rx,ry);
-        let bad=false;
-        const cRect={x:0,y:0,hw:cW/2,hh:cH/2};
-        for(const p of placed){if(rectsOverlap(p,cRect,theme.gap,theme.gap)){bad=true;break}}
-        if(!bad){
-          for(let i=0;i<placed.length&&!bad;i++){
-            for(let j=i+1;j<placed.length;j++){
-              if(rectsOverlap(placed[i],placed[j],theme.gap,theme.gap+2)){bad=true;break}
-            }
+    const leftM=sideMetrics(sides[0]),rightM=sideMetrics(sides[1]);
+    const sideW=Math.max(leftM.w,rightM.w,th.minCardW);
+    /* 중심 카드 */
+    const cFit=prFitLabel(centerName,th.centerFont,th.minCenterFont,th.centerNameMax,850);
+    const subText='중심 인물';
+    const subW=prMeasureText(subText,th.centerSubFont,650);
+    const cW=Math.min(compact?104:126,Math.max(th.centerMinW,Math.max(cFit.w,subW)+th.padX*2+8));
+    const cH=th.centerH;
+    const maxCount=Math.max(sides[0].items.length,sides[1].items.length);
+    const rowsH=maxCount>0?maxCount*th.cardH+(maxCount-1)*th.rowGap:0;
+    const H=Math.max(24,Math.ceil(Math.max(cH,rowsH)+th.pad*2));
+    const W=Math.max(24,Math.ceil(th.pad*2+sideW*2+th.colGap*2+cW));
+    const cx=W/2,cy=H/2;
+    const leftCardX=th.pad;
+    const rightCardX=W-th.pad-sideW;
+    const centerLeftEdge=cx-cW/2,centerRightEdge=cx+cW/2;
+    const marker=(suffix,reverse)=>`<marker id="${prefix}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${th.marker}" markerHeight="${th.marker}" orient="${reverse?'auto-start-reverse':'auto'}"><path class="prMarkerPath" d="M0,0 L10,5 L0,10 Z"/></marker>`;
+    const defs=`<defs>${marker('ArrowEnd',false)}${marker('ArrowStart',true)}</defs>`;
+    const edges=[];
+    const neighborNodes=[];
+    for(const side of sides){
+      const k=side.items.length;
+      if(!k)continue;
+      const dir=side.dir;
+      const m=sideMetrics(side);
+      const cardX=dir<0?leftCardX:rightCardX;
+      const columnH=k*th.cardH+(k-1)*th.rowGap;
+      const startY=cy-columnH/2;
+      /* 같은 |t| 값(중심에서 먼 정도)은 같은 꺾임 위치를 쓴다: 바깥 카드일수록 중심 가까이에서 꺾임 */
+      const absTs=[...new Set(side.items.map((_,i)=>Math.abs(i-(k-1)/2)))].sort((a,b)=>a-b);
+      const levels=absTs.length;
+      const gapSpan=Math.max(0,th.colGap-th.elbowMin-th.elbowKeep);
+      const portStep=k<=1?0:Math.min(th.portStepMax,Math.max(3,(cH-18)/(k-1)));
+      for(let i=0;i<k;i++){
+        const it=side.items[i];
+        const ny=startY+i*(th.cardH+th.rowGap)+th.cardH/2;
+        const cardTop=ny-th.cardH/2;
+        const t=i-(k-1)/2;
+        const portY=Math.max(cy-cH/2+8,Math.min(cy+cH/2-8,cy+t*portStep));
+        const rank=absTs.indexOf(Math.abs(t));
+        const gap=levels<=1?th.elbowMin:th.elbowMin+(levels-1-rank)*gapSpan/(levels-1);
+        const centerEdgeX=dir<0?centerLeftEdge:centerRightEdge;
+        const innerEdge=dir<0?cardX+sideW:cardX;
+        const neighborX=innerEdge-dir*th.edgePad;
+        const centerX=centerEdgeX+dir*th.edgePad;
+        const elbowX=centerEdgeX+dir*gap;
+        let d;
+        const dy=ny-portY,dx=elbowX-centerX;
+        if(Math.abs(dy)<0.6||Math.abs(dx)<1){
+          d=`M ${centerX.toFixed(1)} ${portY.toFixed(1)} L ${neighborX.toFixed(1)} ${ny.toFixed(1)}`;
+        }else{
+          const dirX=Math.sign(elbowX-centerX),dirY=Math.sign(dy);
+          const r=Math.max(0,Math.min(7,Math.abs(dx)/2,Math.abs(elbowX-neighborX)/2,Math.abs(dy)/2));
+          if(r<0.6){
+            d=`M ${centerX.toFixed(1)} ${portY.toFixed(1)} L ${elbowX.toFixed(1)} ${portY.toFixed(1)} L ${elbowX.toFixed(1)} ${ny.toFixed(1)} L ${neighborX.toFixed(1)} ${ny.toFixed(1)}`;
+          }else{
+            d=`M ${centerX.toFixed(1)} ${portY.toFixed(1)} L ${(elbowX-dirX*r).toFixed(1)} ${portY.toFixed(1)} Q ${elbowX.toFixed(1)} ${portY.toFixed(1)} ${elbowX.toFixed(1)} ${(portY+dirY*r).toFixed(1)} L ${elbowX.toFixed(1)} ${(ny-dirY*r).toFixed(1)} Q ${elbowX.toFixed(1)} ${ny.toFixed(1)} ${(elbowX+dirX*r).toFixed(1)} ${ny.toFixed(1)} L ${neighborX.toFixed(1)} ${ny.toFixed(1)}`;
           }
         }
-        if(!bad)break;
-        if(n<=2){ry*=1.14}
-        else{rx*=1.12;ry*=1.09}
-        attempt++;
+        const arrow=it.g.arrow,style=it.g.lineStyle==='dashed'?'dashed':'solid';
+        const startAttr=arrow==='→'?'':` marker-start="url(#${prefix}ArrowStart)"`;
+        const endAttr=arrow==='←'?'':` marker-end="url(#${prefix}ArrowEnd)"`;
+        const fullLabel=it.g.labels.join(' · ');
+        const a11y=`${centerName} ${arrow} ${it.g.name} · ${fullLabel}${style==='dashed'?' (점선)':''}`;
+        edges.push(`<g class="prEdge" data-pr-neighbor="${esc(it.g.id)}" data-pr-arrow="${arrow}" data-pr-label="${esc(fullLabel)}" data-pr-line-style="${style}">
+        <title>${esc(a11y)}</title>
+        <path class="prEdgeLine${arrow==='↔'?' isBoth':''}${style==='dashed'?' isDashed':''}" d="${d}"${startAttr}${endAttr}/>
+      </g>`);
+        /* 이름 | 관계라벨 카드 */
+        const dividerX=cardX+th.padX+m.nameW+th.divGap;
+        const nameX=cardX+th.padX;
+        const labelX=dividerX+th.divGap;
+        const textY=ny;
+        neighborNodes.push(`<g class="prNode prNeighborNode" data-pr-center="${esc(it.g.id)}" data-pr-arrow="${arrow}" data-pr-line-style="${style}" tabindex="0" role="button" aria-label="${esc(it.g.name)} 보기" ${prNodeActionAttr(it.g.id,action)}>
+        <title>${esc(it.g.name)}${fullLabel?' · '+esc(fullLabel):''}</title>
+        <rect class="prNodePill" x="${cardX.toFixed(1)}" y="${cardTop.toFixed(1)}" width="${sideW.toFixed(1)}" height="${th.cardH.toFixed(1)}" rx="${th.rx}" ry="${th.rx}"/>
+        <line class="prLineDivider" x1="${dividerX.toFixed(1)}" y1="${(cardTop+th.cardH*0.22).toFixed(1)}" x2="${dividerX.toFixed(1)}" y2="${(cardTop+th.cardH*0.78).toFixed(1)}"/>
+        <text class="prNodeName" x="${nameX.toFixed(1)}" y="${textY.toFixed(1)}" dy=".35em" text-anchor="start" font-size="${it.nameFit.font.toFixed(1)}">${esc(it.nameFit.text)}</text>
+        <text class="prLabelText" x="${labelX.toFixed(1)}" y="${textY.toFixed(1)}" dy=".35em" text-anchor="start" font-size="${it.labelFit.font.toFixed(1)}">${esc(it.labelFit.text)}</text>
+      </g>`);
       }
     }
-    let minX=-cW/2,maxX=cW/2,minY=-cH/2,maxY=cH/2;
-    for(const p of placed){
-      minX=Math.min(minX,p.x-p.hw);maxX=Math.max(maxX,p.x+p.hw);
-      minY=Math.min(minY,p.y-p.hh);maxY=Math.max(maxY,p.y+p.hh);
-    }
-    const pad=theme.pad;
-    const W=Math.max(24,Math.ceil(maxX-minX+pad*2));
-    const H=Math.max(24,Math.ceil(maxY-minY+pad*2));
-    const tx=pad-minX,ty=pad-minY;
-    const marker=(suffix,reverse)=>`<marker id="${prefix}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${theme.marker}" markerHeight="${theme.marker}" orient="${reverse?'auto-start-reverse':'auto'}"><path class="prMarkerPath" d="M0,0 L10,5 L0,10 Z"/></marker>`;
-    const defs=`<defs>${marker('ArrowEnd',false)}${marker('ArrowStart',true)}</defs>`;
-    const edges=placed.map(p=>{
-      const dx=p.x,dy=p.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
-      const cEdge=Math.min((cW/2)/Math.max(Math.abs(ux),1e-6),(cH/2)/Math.max(Math.abs(uy),1e-6));
-      const nEdge=Math.min(p.hw/Math.max(Math.abs(ux),1e-6),p.hh/Math.max(Math.abs(uy),1e-6));
-      const ep=theme.edgePad;
-      let t1=cEdge+ep,t2=len-nEdge-ep;
-      if(t2<t1+2){const mid=len/2;t1=Math.max(0,mid-1);t2=Math.min(len,mid+1)}
-      const x1=tx+ux*t1,y1=ty+uy*t1,x2=tx+ux*t2,y2=ty+uy*t2;
-      const arrow=p.arrow;
-      const startAttr=arrow==='→'?'':` marker-start="url(#${prefix}ArrowStart)"`;
-      const endAttr=arrow==='←'?'':` marker-end="url(#${prefix}ArrowEnd)"`;
-      const fullLabel=p.g.labels.join(' · ');
-      const a11y=`${centerName} ${arrow} ${p.g.name} · ${fullLabel}`;
-      return `<g class="prEdge" data-pr-neighbor="${esc(p.g.id)}" data-pr-arrow="${arrow}" data-pr-label="${esc(fullLabel)}">
-        <title>${esc(a11y)}</title>
-        <line class="prEdgeLine${arrow==='↔'?' isBoth':''}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"${startAttr}${endAttr}/>
-      </g>`;
-    }).join('');
-    const neighborNodes=placed.map(p=>{
-      const px=tx+p.x,py=ty+p.y;
-      return `<g class="prNode prNeighborNode" data-pr-center="${esc(p.g.id)}" tabindex="0" role="button" aria-label="${esc(p.g.name)} 보기" ${prNodeActionAttr(p.g.id,action)}>
-        <title>${esc(p.g.name)}</title>
-        <rect class="prNodePill" x="${(px-p.hw).toFixed(1)}" y="${(py-p.hh).toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" rx="${(p.h/2).toFixed(1)}" ry="${(p.h/2).toFixed(1)}"/>
-        <text class="prNodeName" x="${px.toFixed(1)}" y="${py.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${p.fit.font.toFixed(1)}">${esc(p.fit.text)}</text>
-      </g>`;
-    }).join('');
+    const centerNameY=cy-Math.round(cH*0.16);
+    const centerSubY=cy+Math.round(cH*0.22);
     const centerNode=`<g class="prNode prCenterNode" data-pr-center="${esc(centerId)}">
-      <title>${esc(centerName)}</title>
-      <rect class="prNodePill prCenterPill" x="${(tx-cW/2).toFixed(1)}" y="${(ty-cH/2).toFixed(1)}" width="${cW.toFixed(1)}" height="${cH.toFixed(1)}" rx="${(cH/2).toFixed(1)}" ry="${(cH/2).toFixed(1)}"/>
-      <text class="prNodeName prCenterName" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${cFit.font.toFixed(1)}">${esc(cFit.text)}</text>
+      <title>${esc(centerName)} · 중심 인물</title>
+      <rect class="prNodePill prCenterPill" x="${(cx-cW/2).toFixed(1)}" y="${(cy-cH/2).toFixed(1)}" width="${cW.toFixed(1)}" height="${cH.toFixed(1)}" rx="${th.rx}" ry="${th.rx}"/>
+      <text class="prNodeName prCenterName" x="${cx.toFixed(1)}" y="${centerNameY.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${cFit.font.toFixed(1)}">${esc(cFit.text)}</text>
+      <text class="prCenterSub" x="${cx.toFixed(1)}" y="${centerSubY.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${th.centerSubFont.toFixed(1)}">${esc(subText)}</text>
     </g>`;
     const aria=`${centerName} 기준 인물 관계 그래프`;
-    return `<svg class="prGraphSvg${compact?' compact':''}" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}" data-pr-graph-center="${esc(centerId)}" data-pr-graph-width="${W}" data-pr-graph-height="${H}" preserveAspectRatio="xMidYMid meet">${defs}${edges}${centerNode}${neighborNodes}</svg>`;
+    return `<svg class="prGraphSvg${compact?' compact':''}" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}" data-pr-graph-center="${esc(centerId)}" data-pr-graph-width="${W}" data-pr-graph-height="${H}" data-pr-graph-layout="side-columns" preserveAspectRatio="xMidYMid meet">${defs}${edges.join('')}${centerNode}${neighborNodes.join('')}</svg>`;
   }
   /* legacy: 관계 수 내림차순 정렬(새 폴더 목록에서는 캐릭터 탭 정렬 기준을 씀) */
   function sortedCharacters(chars){
@@ -404,12 +427,13 @@
       const rels=validRelationsOf(centerId);
       const rows=rels.map(r=>personRelationDisplay(centerId,r)).filter(Boolean).join('');
       const graph=prGraphSvg(centerId,{compact:false,idPrefix:'prPanel',action:'select'});
+      const graphWrapCls='prGraphWrap prGraphScroll';
       const relationBlock=rels.length
         ?`<div class="personRelationList prRelationRows">${rows}</div>`
         :`<div class="meta prNoCenterRel">${esc(centerName)}에게 등록된 인물 관계가 없습니다.</div>`;
       graphCardHtml=`<div class="prGraphCard" id="prGraphCard" data-pr-center-id="${esc(centerId)}">
         <div class="prGraphHead"><b class="prGraphTitle">${esc(centerName)} 기준 인물 관계 · ${rels.length}개</b></div>
-        <div class="prGraphWrap">${graph}</div>
+        <div class="${graphWrapCls}">${graph}</div>
         ${rels.length?'<div class="prGraphHint meta">노드를 누르면 그 인물을 기준으로 관계를 볼 수 있어요.</div>':''}
         ${relationBlock}
       </div>`;
@@ -620,7 +644,7 @@
     const block=document.createElement('div');
     block.className='prVizDetail';
     block.setAttribute('data-pr-detail-character',String(characterId));
-    block.innerHTML=`<div class="prGraphWrap">${prGraphSvg(characterId,{compact:true,idPrefix:'prDetail',action:'open'})}</div><div class="prVizDetailHint meta">노드를 누르면 해당 캐릭터 프로필로 이동합니다.</div>`;
+    block.innerHTML=`<div class="prGraphWrap prGraphScroll prGraphScrollCompact">${prGraphSvg(characterId,{compact:true,idPrefix:'prDetail',action:'open'})}</div><div class="prVizDetailHint meta">노드를 누르면 해당 캐릭터 프로필로 이동합니다.</div>`;
     label.insertAdjacentElement('afterend',block);
   }
   const prevViewDoc=window.viewDoc;

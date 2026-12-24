@@ -1,10 +1,5 @@
 
 /* 일반 타임라인 선택 시 제목과 시기/순서를 한 묶음처럼 함께 이동 */
-body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > .timelineTitleLine,
-body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > .timelineTitleLine + .meta,
-body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > b:first-of-type,
-body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > b:first-of-type + .status,
-body.bulkSelecting #timelineList .timelineItem.bulkSelected:not(.diaryTimelineItem) > .meta:first-of-type{margin-left:40px!important}
 
 .externalLinkBox{display:grid;gap:9px}
 .externalLinkRows{display:grid;gap:8px}

@@ -1900,3 +1900,24 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 테스트: tests/media-and-story-select-v261.test.cjs 스와이프 검증 + tests/sentence-vault.test.cjs 문장 보관함 선택모드 검증 추가
 - versionCode 37, versionName 2.6.3으로 업데이트
 
+
+[v2.6.4 인물 관계도 좌우 배치·실선/점선 · 창작소 전체 선택모드 통일]
+- 인물 관계도 재배치(scripts/282-person-relation-viz20261220.js · styles/281-person-relation-viz-style20261220.css)
+  - 중심 인물을 가운데 카드(이름 + '중심 인물')로 두고 관계 인물 카드를 좌우 두 열로 나눠 배치(홀수면 왼쪽이 한 장 더, 안정 규칙)
+  - 관계 카드 안에 `이름 | 관계라벨`을 세로 구분선과 함께 나란히 표시(긴 이름·라벨은 줄임표, 전체 내용은 title)
+  - 연결선을 카드 안쪽 가장자리에서 직각(ㄱ자·둥근 모서리) 꺾임 경로로 중심 카드 좌/우 측면의 서로 다른 높이에 합류
+  - 관계 방향 화살표 유지(→ 내가 상대에게 / ← 상대가 나에게 / ↔ 양방향) 및 필터 행·관계 목록·프로필 이동 등 기존 기능 유지
+  - 카드가 많으면 그래프 컨테이너 안쪽에서 세로 스크롤(페이지 가로 스크롤 없음), 상세 프로필 속 그래프는 더 낮은 높이로 스크롤
+- 관계별 실선/점선 선택
+  - 캐릭터 '인물 관계' 편집 창(관계 관리 및 캐릭터 생성·수정의 인물 관계 칸)의 각 관계 블록에 선 스타일 선택(— 실선 / ┄ 점선) 추가
+  - db.characterRelations 새 필드 `lineStyle: 'solid' | 'dashed'`(기본 solid, 기존 데이터는 필드가 없으면 실선으로 처리)
+  - 관계도 그래프에서 점선 관계는 stroke-dasharray로 점선 표시, 한 상대에게 점선 관계가 하나라도 있으면 해당 연결선을 점선으로 표시
+  - JSON 가져오기(extras/creative-import.js)·PC 웹(docs/app.js) 편집/내보내기·가져오기·ZIP 백업 왕복에서 lineStyle 보존(PC 웹 관계 편집에 '선 스타일' 선택 추가, 목록에 '점선' 표시)
+- 창작소 전체 선택모드 통일(styles/307-unified-select-mode20261225.css + 005/016/044/018/050/051/053/080/082/084/107/109/276/character-timeline.js 정리)
+  - 문장 보관함 선택모드 디자인을 공용 bulkSelection 전체에 일괄 적용: ✓ 체크 배지 없음, var(--theme) 2px outline + 테마 7% 옅은 배경 + 안쪽 1px 테두리
+  - 선택해도 글자·카드 내용이 이동하지 않도록 기존 40px margin-left / 52px·54px padding-left 밀림 규칙 제거(개별 타임라인·전체 타임라인·일기장·연재본·떡밥 노트·장문·문장 보관함·이미지·동영상·캐릭터·메모·창작물·가계부 등)
+  - 일기장 자체 선택모드(extras/diary-integration.js)도 같은 디자인으로 통일(✓ 배지 제거·테마 테두리+옅은 배경·내용 밀림 제거), 메모 카드(054)·가계부(extras/ledger-extension.js)의 선택 시 밀림 규칙 제거
+  - 기존 떡밥 노트·장문 보관함·문장 보관함 선택모드 스타일은 새 통일 디자인과 같은 값 유지
+- 테스트: tests/person-relation-v264.test.cjs 신규(관계도 좌우 배치·중심 카드·직각 꺾임 경로·실선/점선 렌더·저장·ZIP/PC 웹 왕복, 선택모드 통일: ✓ 배지·40px 밀림 규칙 없음·대표 카드 계산 스타일) / character-timeline·branch-profiles·serial-foreshadow 테스트의 옛 ✓ 배지 단언을 새 통일 디자인에 맞게 갱신
+- 새 파일: styles/307-unified-select-mode20261225.css (SPLIT_INDEX.md에 307 기록)
+- versionCode 38, versionName 2.6.4로 업데이트

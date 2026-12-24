@@ -1,8 +1,5 @@
 
 /* 선택 체크는 왼쪽에 두고 제목/날짜만 한 번 이동. 유형 배지는 제목 옆 위치 유지 */
-body.bulkSelecting #creativeWorksList .item.bulkSelected > b:first-of-type{margin-left:40px!important}
-body.bulkSelecting #creativeWorksList .item.bulkSelected > b:first-of-type + .creativeWorkTypeBadge{margin-left:7px!important}
-body.bulkSelecting #creativeWorksList .item.bulkSelected > .meta:first-of-type{margin-left:40px!important;margin-top:6px!important}
 #creativeWorksList .item > .creativeWorkTypeBadge{vertical-align:middle;margin-bottom:3px}
 #creativeWorksList .item > .meta:first-of-type{margin-top:5px}
 .fix27CwExportBar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}

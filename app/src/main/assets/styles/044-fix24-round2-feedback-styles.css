@@ -14,8 +14,7 @@ body.bulkSelecting #projectView{padding-bottom:190px!important}
 body.bulkSelecting #projectHome{padding-bottom:190px!important}
 body.bulkSelecting .subsec:not(.hidden){padding-bottom:170px!important}
 
-/* 선택 체크 표시와 제목이 겹치지 않게 선택된 카드 내용 전체를 자연스럽게 이동 */
-body.bulkSelecting .bulkSelectable.bulkSelected:after{content:'✓'!important;display:grid!important;visibility:visible!important;opacity:1!important;left:12px!important;top:12px!important;z-index:20!important}
+/* v2.6.4: 선택 표시는 ✓ 배지 없이 테마 테두리·옅은 배경만(공용 307 스타일로 통일). */
 @media(max-width:640px){
   body.bulkSelecting #projectView{padding-bottom:210px!important}
   body.bulkSelecting .subsec:not(.hidden){padding-bottom:190px!important}

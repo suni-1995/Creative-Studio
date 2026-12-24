@@ -67,7 +67,7 @@
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
-        return { kind, label: '', a: '', b: '', direction: '양방향', body: '' };
+        return { kind, label: '', a: '', b: '', direction: '양방향', lineStyle: 'solid', body: '' };
       case 'organization':
         return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], body: '', tags: [] };
       case 'timeline':
@@ -126,7 +126,7 @@
     if (d.kind === 'characterRelations') {
       const aName = findNameByKey(d.a) || d.a || '?';
       const bName = findNameByKey(d.b) || d.b || '?';
-      return `${aName} ${d.direction ? `(${d.direction}) ` : '↔ '}${bName}${d.body ? ' · ' + d.body : ''}`;
+      return `${aName} ${d.direction ? `(${d.direction}) ` : '↔ '}${bName}${d.lineStyle === 'dashed' ? ' · 점선' : ''}${d.body ? ' · ' + d.body : ''}`;
     }
     if (d.kind === 'sseol') {
       return (d.posts || []).filter(Boolean).join(' / ') || '타래 없음';
@@ -720,6 +720,7 @@
       } else {
         out.direction = direction || d.direction;
       }
+      out.lineStyle = d.lineStyle === 'dashed' ? 'dashed' : 'solid';
       out.body = d.body || '';
     } else if (d.kind === 'organization') {
       out.title = d.title || '';
@@ -970,6 +971,7 @@
         checkRef(it.a, 'characters', label);
         checkRef(it.b, 'characters', label);
         if (!['out', 'both'].includes(it.direction)) errors.push(`[${label}] 관계 방향을 확인해 주세요.`);
+        if (it.lineStyle != null && !['solid', 'dashed'].includes(it.lineStyle)) errors.push(`[${label}] 선 스타일(lineStyle)이 올바르지 않아요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 관계 설명(body)이 비어 있어요.`);
       } else if (it.kind === 'organization') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 조직명(title)이 비어 있어요.`);
@@ -1550,6 +1552,13 @@
               ${['양방향', 'A→B', 'B→A'].map(dir => `<button type="button" class="quick-chip" data-fill="f_direction" data-val="${dir}">${dir}</button>`).join('')}
             </div>
           </div>
+          <div class="field">
+            <label>선 스타일 <code>lineStyle</code></label>
+            <select id="f_lineStyle">
+              <option value="solid" ${(d.lineStyle || 'solid') !== 'dashed' ? 'selected' : ''}>― 실선</option>
+              <option value="dashed" ${d.lineStyle === 'dashed' ? 'selected' : ''}>┄ 점선</option>
+            </select>
+          </div>
         </div>
         <div class="field-row">
           <div class="field">
@@ -1924,6 +1933,16 @@
     }
 
     ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'importance', 'body', 'content', 'text', 'memo', 'sourceExcerpt', 'skillKindCustom', 'skillLevel', 'skillGrade'].forEach(f => sync(f));
+
+    if (d.kind === 'characterRelations') {
+      const lineSel = $('f_lineStyle');
+      if (lineSel) lineSel.onchange = () => {
+        d.lineStyle = lineSel.value === 'dashed' ? 'dashed' : 'solid';
+        saveItem(item);
+        renderList();
+        updateExportBar();
+      };
+    }
 
     if (d.kind === 'settings') {
       const kindSel = $('f_skillKind');

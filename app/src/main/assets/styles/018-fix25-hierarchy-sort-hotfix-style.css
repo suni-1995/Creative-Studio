@@ -1,6 +1,4 @@
 
-body.bulkSelecting .quickMemoCard.bulkSelected .quickMemoText,
-body.bulkSelecting .quickMemoCard.bulkSelected .quickMemoFoot{margin-left:40px!important;transition:margin-left .12s ease}
 .groupInnerSortBar{display:flex;justify-content:flex-end;margin:0 0 10px}
 .groupInnerSortBar button{min-width:108px}
 .groupInnerManualList{display:grid;gap:8px}

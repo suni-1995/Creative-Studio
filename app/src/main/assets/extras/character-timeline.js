@@ -353,7 +353,7 @@
 }
 /* ===== 개별 타임라인 선택모드 (전체 타임라인과 같은 표시, v2.4.1 선택 시 내용 고정 + 작은 체크) ===== */
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelectable{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected{outline:2px solid var(--theme)!important;outline-offset:-2px!important}
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected{outline:2px solid var(--theme)!important;outline-offset:-2px!important;border-color:var(--theme)!important;background-color:color-mix(in srgb,var(--theme) 7%,var(--card))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 24%,transparent)!important}
 /* 선택해도 카드 내용(제목·시기·본문)의 여백과 정렬은 조금도 바꾸지 않는다. */
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .timelineTitleLine,
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > b:first-of-type,
@@ -362,8 +362,8 @@ body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .itemTop .itemMeta,
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .meta:first-of-type,
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .chips,
 body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected > .snippet{margin-left:0!important;padding-left:0!important}
-/* ✓ 체크는 카드 내용을 밀지 않도록 왼쪽 위 모서리에 작게 겹쳐 둔다(별 아이콘과 겹치지 않음). */
-body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:'✓'!important;display:grid!important;visibility:visible!important;opacity:1!important;position:absolute!important;left:-9px!important;top:-9px!important;width:22px!important;height:22px!important;border-radius:50%!important;place-items:center!important;background:var(--theme)!important;color:var(--themeInk)!important;border:2px solid var(--card)!important;font-weight:800!important;font-size:12px!important;line-height:1!important;z-index:20!important;box-shadow:0 2px 7px rgba(0,0,0,.24)!important}
+/* v2.6.4: 공용 선택모드와 통일 — ✓ 배지 없이 테마 테두리·옅은 배경만. */
+body.bulkSelecting #ctEntryList .ctEntryItem.bulkSelected:after{content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;position:absolute!important;left:auto!important;top:auto!important;width:0!important;height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:transparent!important;font-size:0!important;line-height:0!important;box-shadow:none!important;z-index:auto!important;pointer-events:none!important}
 #ctEntryList .ctEntryItem.ctHighlight.bulkSelected{box-shadow:none!important}
     `;
     (document.body || document.head).appendChild(st);

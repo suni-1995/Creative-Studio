@@ -4,8 +4,6 @@
 #creativeWorksList .fix27CwTitleLine>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0!important}
 #creativeWorksList .fix27CwTitleLine>.creativeWorkTypeBadge{flex:0 0 auto;margin:0!important;vertical-align:middle}
 #creativeWorksList .item>.meta:first-of-type{margin-top:0!important}
-body.bulkSelecting #creativeWorksList .item.bulkSelected>.fix27CwTitleLine,
-body.bulkSelecting #creativeWorksList .item.bulkSelected>.meta:first-of-type{margin-left:40px!important}
 body.bulkSelecting #creativeWorksList .item.bulkSelected>.fix27CwTitleLine>b,
 body.bulkSelecting #creativeWorksList .item.bulkSelected>.fix27CwTitleLine>.creativeWorkTypeBadge{margin-left:0!important}
 body.bulkSelecting #creativeWorksList .item.bulkSelected .creativeWorkPreviewThumbs,

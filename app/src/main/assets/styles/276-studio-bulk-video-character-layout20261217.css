@@ -1,12 +1,4 @@
 
-body.bulkSelecting #videosList .videoCard.bulkSelected::after {
-  left:91px!important;top:14px!important;transform:none!important;
-}
-@media(max-width:640px){
-  body.bulkSelecting #videosList .videoCard.bulkSelected::after {
-    left:73px!important;top:12px!important;
-  }
-}
 body.bulkSelecting #charactersList .bulkSelected .characterCardTop.characterCardNoImage {
   padding-right:0;
 }

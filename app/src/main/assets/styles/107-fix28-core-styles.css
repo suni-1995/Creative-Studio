@@ -1,7 +1,5 @@
 
 #projectPinGateInput{-webkit-text-security:disc!important;text-security:disc!important}
-body.bulkSelecting #projectRecent .ledgerEntry.bulkSelectable,body.bulkSelecting #projectCalendar .ledgerEntry.bulkSelectable{padding-left:52px!important}
-body.bulkSelecting #projectRecent .ledgerEntry.bulkSelected:after,body.bulkSelecting #projectCalendar .ledgerEntry.bulkSelected:after{left:12px!important;top:50%!important;transform:translateY(-50%)!important}
 body.bulkSelecting #projectCalendar .ledgerEntry.bulkSelected>div:first-child{min-width:0}
 .fix28SerialBar{display:grid;gap:10px;align-items:center;margin:2px 0 20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
 .fix28SerialSortRow{width:100%;padding-bottom:10px;border-bottom:1px solid var(--line)}.fix28SerialSortRow select,.fix28SerialSortRow .appSelectButton{width:100%!important}.fix28SerialButtonRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fix28SerialButtonRow button{width:100%;min-height:48px}

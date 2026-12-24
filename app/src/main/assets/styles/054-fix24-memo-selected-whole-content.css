@@ -1,8 +1,5 @@
 
-/* FIX24 마지막 보정: 메모 프로젝트 일반 메모는 선택 시 제목뿐 아니라 내용/태그/링크/작성일까지 함께 이동 */
-body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected{
-  padding-left:54px!important;
-}
+/* v2.6.4: 선택모드 통일 — 메모 카드도 선택 시 내용이 이동하지 않는다(테두리·옅은 배경만). */
 body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > h4,
 body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoPreview,
 body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoTags,

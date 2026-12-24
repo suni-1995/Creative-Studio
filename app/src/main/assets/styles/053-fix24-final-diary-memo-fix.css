@@ -23,13 +23,5 @@
 }
 
 /* 가계부 간편메모: 선택 체크와 겹치는 제목 + 작성일만 같이 이동 */
-body.bulkSelecting #projectQuickMemos .ledgerMemoList .item.bulkSelected > b:first-of-type,
-body.bulkSelecting #projectQuickMemos .ledgerMemoList .item.bulkSelected > b:first-of-type + .meta{
-  margin-left:40px!important;
-}
 
 /* 메모 프로젝트 일반 메모: 선택 체크와 제목이 겹치지 않게 제목 줄만 이동 */
-body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > h4{
-  margin-left:40px!important;
-  max-width:calc(100% - 40px)!important;
-}

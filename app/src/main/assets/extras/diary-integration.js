@@ -307,10 +307,9 @@ const diarySelectionCss=document.createElement('style');
 diarySelectionCss.textContent=`
 .diaryDailySchedules{display:grid;gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line);min-width:0}.diaryDailySchedules .calendarEntry{overflow-wrap:anywhere}
 .diarySelectable{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.diarySelectable.diaryIsSelected{outline:2px solid var(--theme);outline-offset:-2px}
-.diarySelectable.diaryIsSelected:before{content:'✓';position:absolute;top:15px;left:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--theme);color:var(--themeInk);z-index:3;font-weight:bold}
-.diarySelectable.diaryIsSelected>.diaryTimelineHeader{padding-left:34px}
-.diarySelectable.diaryIsSelected.calendarEntry{padding-left:48px}
+.diarySelectable.diaryIsSelected{outline:2px solid var(--theme);outline-offset:-2px;border-color:var(--theme);background-color:color-mix(in srgb,var(--theme) 7%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 24%,transparent)}
+/* v2.6.4: 공용 선택모드와 통일 — ✓ 배지 없이 테마 테두리·옅은 배경만, 내용 위치 고정. */
+.diarySelectable.diaryIsSelected:before{content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;position:absolute!important;left:auto!important;top:auto!important;width:0!important;height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:transparent!important;font-size:0!important;line-height:0!important;box-shadow:none!important;z-index:auto!important;pointer-events:none!important}
 #diarySelectionBar{position:fixed;z-index:215;bottom:calc(100px + env(safe-area-inset-bottom));left:12px;right:12px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--card);display:none;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 30px #0005}
 #diarySelectionBar.show{display:flex}#diarySelectionBar>div{display:flex;gap:8px}
 `;document.head.appendChild(diarySelectionCss);

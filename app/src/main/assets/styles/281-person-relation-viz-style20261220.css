@@ -36,22 +36,32 @@
 .prGraphHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
 .prGraphTitle{font-size:14px;font-weight:850;color:var(--ink);letter-spacing:-.02em;overflow-wrap:anywhere;line-height:1.4}
 .prGraphWrap{width:100%;min-width:0;display:flex;justify-content:center}
+.prGraphWrap.prGraphScroll{max-width:100%;max-height:min(62vh,520px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 38%,transparent) transparent;padding:0 1px}
+.prGraphWrap.prGraphScroll::-webkit-scrollbar{width:6px}
+.prGraphWrap.prGraphScroll::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 36%,transparent);border-radius:999px}
+.prGraphWrap.prGraphScrollCompact{max-height:min(46vh,330px)}
+.prGraphWrap.prGraphScroll>.prGraphSvg{flex:0 0 auto}
 .prGraphSvg{display:block;width:100%;height:auto;max-width:100%;overflow:visible;font-family:inherit}
 .prGraphHint{font-size:11.5px;line-height:1.5}
 .prNoCenterRel{padding:2px 2px 0}
 .prGraphCard .personRelationList{margin-top:2px}
 .prEmptyCard{display:grid;gap:6px;padding:16px;border:1px dashed var(--line);border-radius:16px;background:var(--card);text-align:center;justify-items:center}
 .prEmptyState{padding:30px 16px}
-.prGraphSvg .prEdgeLine{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;opacity:.85}
-.prGraphSvg .prEdgeLine.isBoth{stroke:color-mix(in srgb,var(--theme) 70%,var(--muted))}
+/* v2.6.4: 중심 인물 중앙 카드 + 좌우 관계 카드 열 + 직각(ㄱ자) 꺾임 연결선 */
+.prGraphSvg .prEdgeLine{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.prGraphSvg .prEdgeLine.isBoth{stroke:color-mix(in srgb,var(--theme) 55%,var(--muted));opacity:.95}
+.prGraphSvg .prEdgeLine.isDashed{stroke-dasharray:7 5;stroke-linecap:butt}
 .prGraphSvg .prMarkerPath{fill:color-mix(in srgb,var(--theme) 72%,var(--ink))}
-.prGraphSvg .prNodePill{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .15s ease,fill .15s ease}
+.prGraphSvg .prNodePill{fill:var(--card);stroke:var(--line);stroke-width:1.5;transition:stroke .15s ease,fill .15s ease}
 .prGraphSvg .prCenterPill{fill:var(--theme);stroke:var(--theme)}
 .prGraphSvg .prNeighborNode{cursor:pointer}
 .prGraphSvg .prNeighborNode:hover .prNodePill,.prGraphSvg .prNeighborNode:focus-visible .prNodePill{stroke:var(--theme);fill:color-mix(in srgb,var(--theme) 12%,var(--card))}
 .prGraphSvg .prNeighborNode:focus{outline:none}
 .prGraphSvg .prNodeName{fill:var(--ink);font-weight:800;font-family:inherit;pointer-events:none}
+.prGraphSvg .prLabelText{fill:var(--muted);font-weight:650;font-family:inherit;pointer-events:none}
+.prGraphSvg .prLineDivider{stroke:var(--line);stroke-width:1;pointer-events:none}
 .prGraphSvg .prCenterName{fill:var(--themeInk);font-weight:850}
+.prGraphSvg .prCenterSub{fill:var(--themeInk);opacity:.78;font-weight:650;font-family:inherit;pointer-events:none}
 #modalCard .prVizDetail{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:6px;margin:8px 0 10px;min-width:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:8px 10px 10px}
 #modalCard .prVizDetail .prGraphWrap{display:flex;justify-content:center;align-items:center;width:100%;min-width:0}
 #modalCard .prVizDetail>svg{margin-left:auto;margin-right:auto}

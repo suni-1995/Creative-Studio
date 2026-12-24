@@ -1,11 +1,5 @@
 
 /* 창작물 선택 체크표시와 제목/메타가 겹치지 않도록 텍스트 두 줄만 이동 */
-body.bulkSelecting #creativeWorksList .item.bulkSelected > b:first-of-type,
-body.bulkSelecting #creativeWorksList .item.bulkSelected > b:first-of-type + .creativeWorkTypeBadge,
-body.bulkSelecting #creativeWorksList .item.bulkSelected > .meta:first-of-type{
-  margin-left:40px!important;
-  transition:margin-left .12s ease;
-}
 /* 이미지/본문 미리보기 영역은 기존 위치 유지 */
 body.bulkSelecting #creativeWorksList .item.bulkSelected .creativeWorkPreviewThumbs,
 body.bulkSelecting #creativeWorksList .item.bulkSelected .snippet{margin-left:0!important}
