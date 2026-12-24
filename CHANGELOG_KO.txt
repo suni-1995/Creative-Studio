@@ -1881,3 +1881,22 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - 줌 컨트롤 pill의 '초기화' 버튼이 좁은 화면에서도 한 줄로 나오도록 white-space:nowrap · flex:0 0 auto · 너비 보정
 - 테스트: tests/media-and-story-select-v261.test.cjs에 확대 뷰어 테마/초기화 nowrap 검증과 동영상 닫기 경로별(pause·removeAttribute('src')·load·muted·currentTime=0) 검증 추가
 - versionCode 36, versionName 2.6.2로 업데이트
+
+[v2.6.3 이미지 확대 뷰어 좌우 스와이프 전환]
+- 이미지 확대 뷰어 좌우 스와이프(scripts/306-media-and-story-select-v261.js · styles/306-media-and-story-select-v261.css)
+  - 이미지가 2장 이상이고 확대되지 않은 상태(scale <= 1.05)에서 한 손가락으로 가로 드래그하면 이미지가 손가락을 따라 translateX로 부드럽게 이동
+  - 가로 이동 48px 이상이거나 빠른 플릭(18px 이상 + 속도 0.4px/ms 이상)이고 가로 이동이 세로 이동의 1.2배 이상이면 왼쪽 스와이프 → 다음 이미지, 오른쪽 스와이프 → 이전 이미지로 전환
+  - 임계값 미달·세로 우세 제스처는 부드럽게 원래 위치로 스냅백(transform .16s ease)
+  - 첫 장에서 오른쪽 / 마지막 장에서 왼쪽 스와이프는 0.28배 저항만 주고 제자리로 복귀
+  - 확대 상태(scale > 1.05)에서는 기존 드래그 팬 이동 유지, 두 손가락 핀치가 시작되면 진행 중 스와이프 즉시 취소
+  - 이미지 1장짜리 뷰어는 스와이프 무시, `<` `>` 버튼·하단 바·키보드 ←/→·더블탭·초기화·한 장 저장/닫기·뒤로가기 동작은 그대로 유지
+- 문장 보관함 길게 탭 선택모드 추가(scripts/305-long-sentence-vault20261224.js · styles/305-long-sentence-vault20261224.css)
+  - 문장 보관함 카드를 길게 탭하면 공용 bulkSelection 선택모드 진입(짧은 탭은 기존처럼 상세 열기), 선택 카드는 잘리는 ✓ 배지 없이 var(--theme) outline과 은은한 테마 배경만 표시
+  - 하단 선택 바: 취소 / PDF 내보내기 / 선택 삭제(문장 보관함 전용으로 상태 변경 버튼 숨김, PDF는 공용 선택 항목 PDF에 문장 보관함 항목 포함)
+  - 선택 삭제는 db.trash에 kind:'sentenceVault'로 이동(휴지통 복원·영구삭제 기존 경로 유지)
+  - 네이티브 뒤로가기·작업공간 뒤로가기 버튼은 선택모드를 먼저 해제하고 문장 보관함 유지
+  - 분류 필터·검색·정렬 변경, [장문 보관함] 탭 전환, 프로젝트 전환 시 선택모드 자동 해제(장문 보관함 선택모드와 kind로 분리되어 충돌 없음)
+- 장문 보관함 선택모드(scripts/306-media-and-story-select-v261.js)는 기존 동작 유지(문장 보관함 카드가 sentenceVault 전용 kind로 등록되어 장문 선택과 겹치지 않음을 확인)
+- 테스트: tests/media-and-story-select-v261.test.cjs 스와이프 검증 + tests/sentence-vault.test.cjs 문장 보관함 선택모드 검증 추가
+- versionCode 37, versionName 2.6.3으로 업데이트
+

@@ -1,4 +1,5 @@
 // ===== v2.6.0: 장문 문장 보관함 ([장문 보관함] | [문장 보관함]) =====
+// - v2.6.3: 문장 보관함 카드 길게 탭 선택모드(공용 bulkSelection · ✓ 없이 var(--theme) outline · 취소/PDF 내보내기/선택 삭제 → db.trash kind:'sentenceVault' · 뒤로가기·필터·검색·정렬·탭 전환 시 해제)
 // - 장문 보관함 화면 상단에 [장문 보관함] | [문장 보관함] 전환 버튼(연재본 떡밥 노트 전환과 같은 디자인)
 // - 문장 보관함: 분류 필터(전체/대사/묘사/독백/삭제 원고) · 검색 · 정렬 · + 문장 추가 · 목록 PDF/TXT 내보내기
 // - 깔끔한 구분선 카드(분류 · 라벨/캐릭터, 문장, 태그, 원본 장문 pill)
@@ -361,6 +362,7 @@
 
   function svSetMode(mode){
     const next=mode==='vault'?'vault':'list';
+    try{ svCancelSelection(); }catch(_){ }
     state.mode=next;
     if(next!=='vault'){ window.__svReturnStory=null; }
     svApplyModeUi();
@@ -414,12 +416,14 @@
       }else{
         list.innerHTML=filtered.map(svCardHtml).join('');
       }
+      try{ svDecorateBulkCards(list); }catch(_){ }
+      try{ if(svHasSelection()) updateBulkUI(); }catch(_){ }
     }
     svApplyHeader();
   }
-  window.svSetCategory=function(c){ state.category=(CAT_KEYS.includes(c)||c==='all')?c:'all'; svRender(); };
-  window.svSetQuery=function(q){ state.query=String(q==null?'':q); svRender(); };
-  window.svSetSort=function(s){ state.sort=['latest','oldest','category','text'].includes(s)?s:'latest'; svRender(); };
+  window.svSetCategory=function(c){ try{ svCancelSelection(); }catch(_){ } state.category=(CAT_KEYS.includes(c)||c==='all')?c:'all'; svRender(); };
+  window.svSetQuery=function(q){ try{ svCancelSelection(); }catch(_){ } state.query=String(q==null?'':q); svRender(); };
+  window.svSetSort=function(s){ try{ svCancelSelection(); }catch(_){ } state.sort=['latest','oldest','category','text'].includes(s)?s:'latest'; svRender(); };
 
   /* ------------------------------------------------------------------ *
    *  피커(원본 장문 · 관련 캐릭터) — v2.5.7 패턴
@@ -1159,6 +1163,7 @@
   const prevSetupSections=window.setupSections;
   if(typeof prevSetupSections==='function'){
     window.setupSections=function(){
+      try{ svCancelSelection(); }catch(_){ }
       state.mode='list'; state.origHeaderTitle=''; state.origHeaderCount=null; state.backTextSaved=false;
       return prevSetupSections.apply(this,arguments);
     };
@@ -1166,6 +1171,7 @@
   const prevOpenProject=window.openProject;
   if(typeof prevOpenProject==='function'){
     window.openProject=function(id){
+      try{ svCancelSelection(); }catch(_){ }
       state.mode='list'; state.category='all'; state.query=''; state.sort='latest';
       state.origHeaderTitle=''; state.origHeaderCount=null; state.backTextSaved=false;
       state.returnScroll=0; state.captureReturn=null; window.__svReturnStory=null;
@@ -1177,18 +1183,20 @@
   const prevCloseProject=window.closeProject;
   if(typeof prevCloseProject==='function'){
     window.closeProject=function(){
+      try{ svCancelSelection(); }catch(_){ }
       state.mode='list'; state.origHeaderTitle=''; state.origHeaderCount=null; state.backTextSaved=false; window.__svReturnStory=null;
       return prevCloseProject.apply(this,arguments);
     };
   }
 
-  /* 뒤로가기: 문장 보관함 → 장문 보관함 → (기존 체인) 작업 공간 */
+  /* 뒤로가기: 문장 선택모드 → 문장 보관함 → 장문 보관함 → (기존 체인) 작업 공간 */
   const prevHandleNativeBack=window.handleNativeBack;
   window.handleNativeBack=function(){
     const modal=document.getElementById('modal');
     if(modal&&!modal.classList.contains('hidden')) return typeof prevHandleNativeBack==='function'?prevHandleNativeBack.apply(this,arguments):'handled';
     const breakroom=document.getElementById('studioBreakroom');
     if(breakroom&&!breakroom.classList.contains('hidden')) return typeof prevHandleNativeBack==='function'?prevHandleNativeBack.apply(this,arguments):'handled';
+    if(svCancelSelection()) return 'handled';
     if(state.mode==='vault'&&svCanUse()&&svStoriesVisible()){
       svSetMode('list');
       return 'handled';
@@ -1199,6 +1207,10 @@
     const target=e.target;
     const backBtn=target&&target.closest?target.closest('#studioWorkspaceBack'):null;
     if(!backBtn) return;
+    if(svCancelSelection()){
+      e.preventDefault(); e.stopImmediatePropagation();
+      return;
+    }
     if(state.mode==='vault'&&svCanUse()&&svStoriesVisible()){
       e.preventDefault(); e.stopImmediatePropagation();
       svSetMode('list');
@@ -1221,6 +1233,140 @@
     },40);
   },true);
 
+  /* ================================================================== *
+   *  v2.6.3: 문장 보관함 길게 탭 선택모드 (공용 bulkSelection 재사용)
+   *  - 길게 탭 진입 · 짧은 탭 토글 · ✓ 배지 없이 var(--theme) outline 강조
+   *  - 하단 바: 취소 / PDF 내보내기 / 선택 삭제(db.trash kind:'sentenceVault')
+   *  - 필터·검색·정렬·모드 전환·뒤로가기 시 자동 해제
+   * ================================================================== */
+  function svBulkActive(){ return typeof bulkSelection!=='undefined' && !!bulkSelection && !!bulkSelection.active; }
+  function svBulkKey(id){ return typeof bulkKey==='function'?bulkKey(KIND,id):(KIND+'::'+id); }
+  function svBulkItemList(){ return (typeof bulkSelection!=='undefined' && bulkSelection && bulkSelection.items)?[...bulkSelection.items.values()]:[]; }
+  function svSelectedBulkIds(){
+    const out=[];
+    for(const t of svBulkItemList()) if(t && t.kind===KIND && t.id) out.push(t.id);
+    return out;
+  }
+  function svHasSelection(){ return svSelectedBulkIds().length>0; }
+  function svOnlySelection(){
+    const arr=svBulkItemList();
+    return arr.length>0 && arr.every(t=>t && t.kind===KIND);
+  }
+  function svCancelSelection(){
+    if(!svHasSelection()) return false;
+    try{ cancelBulkSelection(); }catch(_){ }
+    return true;
+  }
+  window.svHasVaultSelection=svHasSelection;
+  window.svCancelVaultSelection=svCancelSelection;
+
+  function svDecorateBulkCards(root){
+    const scope=(root && typeof root.querySelectorAll==='function')?root:document;
+    const cards=[];
+    if(scope.nodeType===1 && scope.matches && scope.matches('#svList .svCard[data-sv-id]')) cards.push(scope);
+    scope.querySelectorAll?.('#svList .svCard[data-sv-id]').forEach(el=>{ if(!cards.includes(el)) cards.push(el); });
+    if(!cards.length) return;
+    const active=svBulkActive();
+    for(const el of cards){
+      const id=el.getAttribute('data-sv-id')||'';
+      if(!id) continue;
+      el.setAttribute('data-bulk-kind',KIND);
+      el.setAttribute('data-bulk-id',id);
+      el.classList.add('bulkSelectable');
+      const on=!!(active && bulkSelection.items.has(svBulkKey(id)));
+      el.classList.toggle('bulkSelected',on);
+    }
+  }
+
+  const prevParseBulkTargetSv=window.parseBulkTarget;
+  window.parseBulkTarget=function(el){
+    const card=el?.closest?.('#svList .svCard[data-sv-id]');
+    if(card){
+      const id=card.getAttribute('data-sv-id')||'';
+      if(id && (db.sentenceVault||[]).some(x=>x && x.id===id)) return {kind:KIND,id};
+    }
+    return typeof prevParseBulkTargetSv==='function'?prevParseBulkTargetSv.apply(this,arguments):null;
+  };
+  const prevDecorateBulkSelectableSv=window.decorateBulkSelectable;
+  if(typeof prevDecorateBulkSelectableSv==='function'){
+    window.decorateBulkSelectable=function(root){
+      const r=prevDecorateBulkSelectableSv.apply(this,arguments);
+      try{ svDecorateBulkCards(root||document); }catch(_){ }
+      return r;
+    };
+  }
+  const prevBulkLabelSv=window.bulkLabel;
+  if(typeof prevBulkLabelSv==='function'){
+    window.bulkLabel=function(kind){ return kind===KIND?'문장 보관함':prevBulkLabelSv.apply(this,arguments); };
+  }
+
+  // 하단 선택 바 — 문장 보관함 전용: 상태 변경 버튼 숨김, PDF 버튼 유지, 안내 문구
+  const prevUpdateBulkUISv=window.updateBulkUI;
+  if(typeof prevUpdateBulkUISv==='function'){
+    window.updateBulkUI=function(){
+      const r=prevUpdateBulkUISv.apply(this,arguments);
+      try{
+        const bar=document.getElementById('bulkSelectBar');
+        if(!bar) return r;
+        const svMode=svOnlySelection();
+        const statusBtn=bar.querySelector('#studioBulkStatusBtn');
+        if(svMode){
+          bar.classList.add('csSvBulkBar');
+          if(statusBtn){
+            statusBtn.hidden=true;
+            statusBtn.style.setProperty('display','none','important');
+            statusBtn.setAttribute('aria-hidden','true');
+            statusBtn.dataset.csSvHidden='1';
+          }
+          const meta=bar.querySelector('.meta');
+          if(meta) meta.textContent='문장을 눌러 추가 선택할 수 있습니다.';
+          const pdf=[...bar.querySelectorAll('.right button')].find(b=>(b.textContent||'').trim()==='PDF 내보내기');
+          if(pdf) pdf.style.removeProperty('display');
+          // 길게 누르기 직후의 click 억제는 bulkSuppressClickUntil이 담당하므로,
+          // 그 뒤 첫 짧은 탭이 길게 누르기 잔여 플래그 때문에 한 번 무시되지 않게 한다.
+          setTimeout(()=>{ try{ bulkLongTriggered=false; }catch(_){ } },0);
+        }else{
+          if(bar.classList.contains('csSvBulkBar')) bar.classList.remove('csSvBulkBar');
+          if(statusBtn && statusBtn.dataset.csSvHidden==='1'){
+            statusBtn.hidden=false;
+            statusBtn.style.removeProperty('display');
+            statusBtn.removeAttribute('aria-hidden');
+            delete statusBtn.dataset.csSvHidden;
+          }
+        }
+        if(svHasSelection()){
+          svDecorateBulkCards(document.getElementById('svList')||document);
+          document.querySelectorAll('#svList .svCard[data-bulk-kind="sentenceVault"]').forEach(el=>{
+            el.classList.toggle('bulkSelected', bulkSelection.items.has(svBulkKey(el.dataset.bulkId)));
+          });
+        }
+      }catch(_){ }
+      return r;
+    };
+  }
+
+  // 선택 삭제 — db.trash에 kind:'sentenceVault'로 이동(단일 삭제와 같은 휴지통 경유)
+  const prevDeleteBulkSelectionSv=window.deleteBulkSelection;
+  window.deleteBulkSelection=function(){
+    if(!svOnlySelection()) return typeof prevDeleteBulkSelectionSv==='function'?prevDeleteBulkSelectionSv.apply(this,arguments):undefined;
+    const ids=new Set(svSelectedBulkIds());
+    const arr=(db.sentenceVault||[]).filter(x=>ids.has(x.id));
+    if(!arr.length){ try{ cancelBulkSelection(); }catch(_){ } return; }
+    if(!confirm(`${arr.length}개 항목을 휴지통으로 이동하시겠습니까?`)) return;
+    if(!Array.isArray(db.trash)) db.trash=[];
+    for(const item of arr){
+      db.trash.unshift({id:uid(),kind:KIND,data:item,deletedAt:Date.now()});
+    }
+    db.sentenceVault=(db.sentenceVault||[]).filter(x=>!ids.has(x.id));
+    persist();
+    try{ cancelBulkSelection(); }catch(_){ }
+    try{ if(state.mode==='vault') svRender(); }catch(_){ }
+    try{ if(typeof renderTrash==='function') renderTrash(); }catch(_){ }
+    try{ if(typeof renderProjects==='function') renderProjects(); }catch(_){ }
+  };
+
+  try{ svDecorateBulkCards(document); }catch(_){ }
+
   /* ------------------------------------------------------------------ *
    *  초기화 / 공개 API
    * ------------------------------------------------------------------ */
@@ -1237,6 +1383,7 @@
     svStoryFolderOrder,svProjectStoriesSorted,svStoryGroups,svCharGroups,svManagedCharGroupNames,
     svGuessCategory,svExcerptFor,
     svPdfEntryHtml,svPdfProjectSectionHtml,svPdfSelectionGroupsHtml,svEntryTxt,svProjectTxtSection,
-    svListPdfHtml,svListTxtHtml,svListHeadingTxt,svExportList
+    svListPdfHtml,svListTxtHtml,svListHeadingTxt,svExportList,
+    svHasSelection,svCancelSelection,svDecorateBulkCards
   };
 })();

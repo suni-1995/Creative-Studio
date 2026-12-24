@@ -1,4 +1,5 @@
 /* ===== v2.6.0: 장문 문장 보관함 ([장문 보관함] | [문장 보관함]) ===== */
+/* v2.6.3: 문장 보관함 길게 탭 선택모드 — ✓ 배지 없이 var(--theme) outline · 하단 바 csSvBulkBar */
 #projectStories .svModeTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px;width:100%;min-width:0}
 #projectStories .svModeTabs .svModeTab{min-height:44px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);font-weight:800;font-size:13.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #projectStories .svModeTabs .svModeTab.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 4px 14px color-mix(in srgb,var(--theme) 22%,transparent)}
@@ -28,6 +29,30 @@
 .svCardFoot .linkChip{min-height:30px;padding:5px 9px;font-size:11.5px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:680;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .svCardFoot .linkChip.svCharPill{border-color:color-mix(in srgb,var(--theme) 26%,var(--line))}
 .svEmptyActions{display:flex;justify-content:center;margin-top:8px}
+
+/* ===== v2.6.3: 문장 보관함 길게 탭 선택모드 (✓ 배지 없이 outline만) ===== */
+body.bulkSelecting #svList .svCard.bulkSelectable{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body.bulkSelecting #svList .svCard.bulkSelected{
+  outline:2px solid var(--theme)!important;
+  outline-offset:-2px!important;
+  border-color:var(--theme)!important;
+  background:color-mix(in srgb,var(--theme) 7%,var(--card))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 24%,transparent)!important;
+}
+body.bulkSelecting #svList .svCard.bulkSelectable.bulkSelected:after,
+body.bulkSelecting #svList .svCard.bulkSelected:after{
+  content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;
+  position:absolute!important;left:auto!important;top:auto!important;width:0!important;height:0!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:none!important;
+  color:transparent!important;font-size:0!important;line-height:0!important;box-shadow:none!important;
+  z-index:auto!important;pointer-events:none!important;
+}
+body.bulkSelecting #svList .svCard.bulkSelected .svCardMeta,
+body.bulkSelecting #svList .svCard.bulkSelected .svCardText,
+body.bulkSelecting #svList .svCard.bulkSelected .svCardTags,
+body.bulkSelecting #svList .svCard.bulkSelected .svCardFoot{margin-left:0!important;padding-left:0!important}
+#bulkSelectBar.csSvBulkBar .right{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bulkSelectBar.csSvBulkBar #studioBulkStatusBtn{display:none!important}
 
 /* 편집/상세 모달 */
 .svEditor textarea#svText{min-height:120px}

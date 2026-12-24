@@ -1,6 +1,6 @@
 // ===== v2.6.1: 장문 보관함 선택모드 · 이미지 확대/저장 · 동영상 3분·자동재생·초반 프레임 썸네일 =====
 // - 장문 보관함 카드 길게 탭 → 공용 bulkSelection 선택모드(✓ 배지 없이 outline 강조, 뒤로가기/탭 전환 시 해제, 삭제는 휴지통 경유)
-// - 이미지 상세 하단 [닫기 | 이미지 전체 저장 | 수정] 한 줄 + 이미지 탭 확대 뷰어(핀치·더블탭·+/-/초기화·드래그·이전/다음·한장 저장/닫기)
+// - 이미지 상세 하단 [닫기 | 이미지 전체 저장 | 수정] 한 줄 + 이미지 탭 확대 뷰어(핀치·더블탭·+/-/초기화·드래그·좌우 스와이프 전환·이전/다음·한장 저장/닫기)
 // - 동영상 최대 3분(180초)·180MB, 상세 열 때 자동 재생(거부 시 음소거 폴백+소리 켜기 안내), 초반 프레임 썸네일(기존 영상은 목록에서 1회 시도)
 // - 동영상 상세 하단 [닫기 | 원본 저장 | 수정] 한 줄
 (function(){
@@ -15,6 +15,11 @@
   const MIN_ZOOM=1;
   const MAX_ZOOM=5;
   const ZOOM_STEP=0.25;
+  const SWIPE_MIN_DX=48;
+  const SWIPE_FLICK_MIN=18;
+  const SWIPE_FLICK_SPEED=0.4;
+  const SWIPE_EDGE_RESIST=0.28;
+  const SWIPE_FOLLOW=0.85;
   const THUMB_ATTEMPT_LIMIT=2500;
   const api={};
 
@@ -284,8 +289,9 @@
     if(!viewer) return;
     const img=docEl('csViewerImg');
     if(img){
+      const offX=(viewer.tx||0)+(viewer.swipeDx||0);
       img.style.transition=animate?'transform .16s ease':'none';
-      img.style.transform=`translate3d(${viewer.tx}px, ${viewer.ty}px, 0) scale(${viewer.scale})`;
+      img.style.transform=`translate3d(${offX}px, ${viewer.ty}px, 0) scale(${viewer.scale})`;
     }
     const label=docEl('csViewerZoomLabel');
     if(label) label.textContent=`${Math.round(viewer.scale*100)}%`;
@@ -294,6 +300,7 @@
       layer.dataset.scale=String(viewer.scale);
       layer.dataset.index=String(viewer.index);
       layer.dataset.zoom=viewer.scale.toFixed(2);
+      layer.dataset.swipe=viewer.swipeAxis||'';
     }
   }
 
@@ -320,6 +327,19 @@
     viewerApplyTransform(true);
   }
 
+  function canSwipeViewer(){
+    return !!viewer && viewer.entries.length>=2 && viewer.scale<=1.05;
+  }
+  function viewerAtSwipeEdge(rawDx){
+    if(!viewer) return false;
+    return (rawDx>0 && viewer.index<=0) || (rawDx<0 && viewer.index>=viewer.entries.length-1);
+  }
+  function resetViewerSwipe(){
+    if(!viewer) return;
+    viewer.swipeStart=null; viewer.swipeAxis=null;
+    viewer.swipeRawDx=0; viewer.swipeRawDy=0; viewer.swipeDx=0;
+  }
+
   function showViewerImage(index,animate){
     if(!viewer) return;
     const len=viewer.entries.length;
@@ -327,6 +347,7 @@
     viewer.index=((Number(index)||0)%len+len)%len;
     viewer.scale=1; viewer.tx=0; viewer.ty=0;
     viewer.pointers=new Map(); viewer.panStart=null; viewer.pinchStart=null; viewer.lastTap=0;
+    viewer.swipeStart=null; viewer.swipeAxis=null; viewer.swipeRawDx=0; viewer.swipeRawDy=0; viewer.swipeDx=0;
     const img=docEl('csViewerImg');
     const entry=viewer.entries[viewer.index];
     if(img){
@@ -379,10 +400,15 @@
       if(viewer.pointers.size===1){
         viewer.panStart={x:e.clientX,y:e.clientY,tx:viewer.tx,ty:viewer.ty};
         viewer.tapStart=Date.now(); viewer.moved=false;
+        viewer.swipeStart={x:e.clientX,y:e.clientY,t:Date.now()};
+        viewer.swipeAxis=null; viewer.swipeRawDx=0; viewer.swipeRawDy=0; viewer.swipeDx=0;
       }else if(viewer.pointers.size===2){
         const [a,b]=pair();
         viewer.pinchStart={dist:Math.max(1,distance(a,b)),scale:viewer.scale,tx:viewer.tx,ty:viewer.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};
         viewer.moved=true;
+        // 두 손가락 핀치가 시작되면 진행 중인 스와이프는 즉시 취소
+        resetViewerSwipe();
+        viewerApplyTransform(false);
       }
     });
     stage.addEventListener('pointermove',function(e){
@@ -409,6 +435,17 @@
         viewer.ty=viewer.panStart.ty+(e.clientY-viewer.panStart.y);
         clampViewerPan();
         viewerApplyTransform(false);
+      }else if(viewer.pointers.size===1 && viewer.swipeStart && canSwipeViewer()){
+        const rawDx=e.clientX-viewer.swipeStart.x;
+        const rawDy=e.clientY-viewer.swipeStart.y;
+        viewer.swipeRawDx=rawDx; viewer.swipeRawDy=rawDy;
+        if(!viewer.swipeAxis && (Math.abs(rawDx)>6 || Math.abs(rawDy)>6)){
+          viewer.swipeAxis=Math.abs(rawDx)>=Math.abs(rawDy)*1.2; viewer.swipeAxis=viewer.swipeAxis?'x':'y';
+        }
+        if(viewer.swipeAxis==='x'){
+          viewer.swipeDx=rawDx*(viewerAtSwipeEdge(rawDx)?SWIPE_EDGE_RESIST:SWIPE_FOLLOW);
+          viewerApplyTransform(false);
+        }
       }
     });
     const end=e=>{
@@ -419,10 +456,37 @@
         const rest=[...viewer.pointers.values()][0];
         viewer.panStart={x:rest.x,y:rest.y,tx:viewer.tx,ty:viewer.ty};
         viewer.pinchStart=null;
+        resetViewerSwipe();
+        viewerApplyTransform(false);
       }
       if(viewer.pointers.size===0){
         viewer.pinchStart=null; viewer.panStart=null;
-        if(wasSingle && !viewer.moved && Date.now()-viewer.tapStart<320){
+        let swiped=false;
+        if(wasSingle && viewer.swipeAxis==='x' && canSwipeViewer()){
+          const rawDx=viewer.swipeRawDx||0, rawDy=viewer.swipeRawDy||0;
+          const elapsed=Math.max(1,Date.now()-(viewer.swipeStart?.t||Date.now()));
+          const speed=Math.abs(rawDx)/elapsed;
+          const horizontal=Math.abs(rawDx)>=Math.abs(rawDy)*1.2;
+          const passed=horizontal && (Math.abs(rawDx)>=SWIPE_MIN_DX || (Math.abs(rawDx)>=SWIPE_FLICK_MIN && speed>=SWIPE_FLICK_SPEED));
+          if(passed){
+            const delta=rawDx<0?1:-1;
+            const edge=(delta<0 && viewer.index<=0)||(delta>0 && viewer.index>=viewer.entries.length-1);
+            if(!edge){
+              showViewerImage(viewer.index+delta,false);
+              swiped=true;
+            }
+          }
+        }
+        if(!swiped && viewer.swipeDx){
+          viewer.swipeDx=0;
+          viewerApplyTransform(true);
+        }
+        viewer.swipeStart=null; viewer.swipeAxis=null; viewer.swipeRawDx=0; viewer.swipeRawDy=0;
+        const swipeLayer=docEl('csImageViewer');
+        if(swipeLayer && swipeLayer.dataset) swipeLayer.dataset.swipe='';
+        if(swiped){
+          viewer.lastTap=0;
+        }else if(wasSingle && !viewer.moved && Date.now()-viewer.tapStart<320){
           const now=Date.now();
           if(now-viewer.lastTap<320){
             viewer.lastTap=0;
@@ -483,7 +547,8 @@
       entries,
       index:Math.min(entries.length-1,Math.max(0,Number(index)||0)),
       scale:1,tx:0,ty:0,
-      pointers:new Map(),panStart:null,pinchStart:null,tapStart:0,moved:false,lastTap:0
+      pointers:new Map(),panStart:null,pinchStart:null,tapStart:0,moved:false,lastTap:0,
+      swipeStart:null,swipeAxis:null,swipeRawDx:0,swipeRawDy:0,swipeDx:0
     };
     bindViewerGestures(layer);
     layer.querySelector('.csViewerZoomIn')?.addEventListener('click',()=>setViewerZoom(viewer.scale+ZOOM_STEP));
@@ -986,7 +1051,7 @@
   api.collectImageEntries=collectImageEntries;
   api.saveViewerCurrentImage=saveViewerCurrentImage;
   api.closeImageViewer=closeImageViewer;
-  api.viewerState=()=>viewer?{itemId:viewer.itemId,index:viewer.index,scale:viewer.scale,tx:viewer.tx,ty:viewer.ty,count:viewer.entries.length}:null;
+  api.viewerState=()=>viewer?{itemId:viewer.itemId,index:viewer.index,scale:viewer.scale,tx:viewer.tx,ty:viewer.ty,count:viewer.entries.length,swipeDx:viewer.swipeDx||0,swipeAxis:viewer.swipeAxis||null}:null;
   api.tryAutoplay=api.tryVideoAutoplay;
   api.MAX_VIDEO_SECONDS=MAX_VIDEO_SECONDS;
   api.MAX_VIDEO_BYTES=MAX_VIDEO_BYTES;
