@@ -169,10 +169,12 @@ public class MainActivity extends Activity {
         splash.setOrientation(LinearLayout.VERTICAL);
         splash.setGravity(android.view.Gravity.CENTER);
         splash.setPadding(dp(28), dp(28), dp(28), dp(28));
-        splash.setBackgroundColor(Color.parseColor(appDarkMode ? "#151519" : "#E8E5EC"));
+        // v2.9.3: 스플래시 배경을 로고 이미지 가장자리 색(#16141b / #f0eef4)과 정확히 맞춰 로고 네모 경계가 보이지 않게 한다.
+        splash.setBackgroundColor(Color.parseColor(appDarkMode ? "#16141b" : "#f0eef4"));
 
         ImageView splashIcon = new ImageView(this);
-        splashIcon.setImageResource(R.drawable.ic_studio_gold_star);
+        splashIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        splashIcon.setImageResource(appDarkMode ? R.drawable.splash_logo_dark : R.drawable.splash_logo_light);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(92), dp(92));
         iconLp.bottomMargin = dp(20);
         splash.addView(splashIcon, iconLp);
@@ -306,6 +308,13 @@ public class MainActivity extends Activity {
                             if (path.startsWith("/extras/") && path.endsWith(".wav")) {
                                 InputStream wav = getAssets().open(assetPath);
                                 return new WebResourceResponse("audio/wav", null, wav);
+                            }
+                            // v2.9.3: 앱 내부 브랜드 이미지(홈 상단 초승달 로고 등)를 assets/img/ 에서 서빙
+                            String lowerPath = path.toLowerCase(java.util.Locale.US);
+                            if (lowerPath.startsWith("/img/") && (lowerPath.endsWith(".png") || lowerPath.endsWith(".webp") || lowerPath.endsWith(".jpg") || lowerPath.endsWith(".jpeg"))) {
+                                InputStream img = getAssets().open(assetPath);
+                                String mime = lowerPath.endsWith(".png") ? "image/png" : (lowerPath.endsWith(".webp") ? "image/webp" : "image/jpeg");
+                                return new WebResourceResponse(mime, null, img);
                             }
                         }
                     }

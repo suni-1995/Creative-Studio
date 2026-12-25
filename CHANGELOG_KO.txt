@@ -2080,3 +2080,15 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 테스트: tests/backup-split-and-permissions-v290.test.cjs 갱신·확장 — ① 고정 파일명 `전체백업.zip`/`블로그백업.zip` ② 임시 파일 → 검증 통과 → 기존 파일 교체 → 이전 자동 백업 자동 삭제 순서/패턴(Java 소스 + 단위 로직) ③ 검증 실패 시 기존 파일 보존·임시 파일만 삭제 ④ 사용자 수동 ZIP(`내_중요백업.zip`) 제외 ⑤ `.tmp` 목록 제외 및 고정 파일 최신 우선 ⑥ versionCode 48/2.9.2·CHANGELOG 확인, 기존 버전 단언 갱신
 - versionCode 48, versionName 2.9.2로 업데이트
 
+[v2.9.3 유리 초승달 대표 이미지 — 앱 런처 아이콘 · 다크/라이트 스플래시 · 홈 상단 로고]
+- 승인된 창작소 대표 이미지(유리 초승달 & 별빛)를 앱 곳곳에 적용했다.
+  - **런처 아이콘** (`res/mipmap-*`) : `cs-icon-3-moonstar.png`(더스티 퍼플→딥 슬레이트 네이비 그라데이션 + 유리 초승달 & 별빛)를 모든 밀도(mdpi 48 · hdpi 72 · xhdpi 96 · xxhdpi 144 · xxxhdpi 192)에 리사이즈해 적용하고, `ic_launcher_round.png`는 4배 슈퍼샘플 원형 마스킹(안티앨리어싱)으로 만들었다.
+  - **Adaptive Icon** (`mipmap-anydpi-v26/ic_launcher.xml` · `ic_launcher_round.xml`) : 배경은 아이콘 가장자리 색과 이어지는 그라데이션(`drawable/ic_launcher_bg_gradient.xml` · #8C798F→#5A586E→#384556), 전경은 108dp 캔버스 중앙 72dp에 전체 아트를 축소 배치한 `drawable-*dpi/ic_launcher_foreground.png`(+`drawable/ic_launcher_foreground.png`)로 구성해 초승달·별이 safe zone(66dp) 안에 안전하게 들어온다.
+  - **옛 검은 네모 노란 별 아이콘 제거** : Manifest의 `android:icon`/`android:roundIcon`을 `@mipmap/ic_launcher`·`@mipmap/ic_launcher_round`로 바꾸고 `drawable/ic_studio_gold_star.xml`·`drawable/ic_launcher_gold_vector.xml`을 삭제했다(`values/ic_launcher_background` 색도 #5A586E로 교체). 옛 책·달 이미지가 들어 있던 `mipmap-*` PNG와 `drawable/ic_launcher_foreground.png`도 새 이미지로 덮어썼다.
+  - **네이티브 스플래시(다크/라이트 자동)** (`MainActivity.java`) : 옛 `ic_studio_gold_star` 대신 앱 저장 모드(`dark_mode`)에 따라 `drawable-nodpi/splash_logo_dark.png` / `splash_logo_light.png`를 표시하고, 스플래시 배경을 각 로고 이미지 가장자리 색과 같은 `#16141b`(다크) / `#f0eef4`(라이트)로 맞춰 로고 네모 경계가 보이지 않게 했다(HTML/CSS 스플래시는 없으며 네이티브 스플래시만 사용).
+  - **홈 상단 창작소 로고(다크/라이트 자동 전환)** (`scripts/119-studio-main-redesign2026-script.js` · `styles/311-branding-v293.css` · `assets/img/brand/logo-dark-home.png` · `logo-light-home.png`) : `renderHome()`의 검은 네모 노란 별 인라인 SVG를 제거하고, 바깥 여백을 정리해 크롭한 유리 초승달 타일 이미지(320×320 · 둥근 모서리 `border-radius:12px` · `object-fit:contain`)로 교체했다. `:root[data-mode="dark"]` 분기로 다크 모드에선 `logo-dark-home.png`, 라이트 모드에선 `logo-light-home.png`가 테마 전환 즉시 자동 교체된다.
+  - **WebView 자산 서빙** (`MainActivity.java`) : `https://creative.local/` 가상 오리진에서 `/img/*.png|webp|jpg|jpeg` 요청을 `assets/img/`에서 서빙하도록 `shouldInterceptRequest`에 분기를 추가했다.
+  - **PC 웹 파비콘** (`docs/favicon-64.png` · `docs/favicon-192.png` · `docs/index.html`) : `cs-icon-3-moonstar.png` 기반 파비콘을 추가하고 `<link rel="icon">`으로 연결했다(PC 웹 내부의 다른 별 모양 표시는 그대로 유지).
+- 테스트: tests/app-branding-v293.test.cjs 신규 — ① 런처 아이콘 모든 밀도·원형 마스킹·새 색상 분포(옛 검은 단색 사각형 아님) ② adaptive icon 전경/배경·safe zone ③ 네이티브 스플래시 다크/라이트 분기 및 배경색 일치 ④ 홈 상단 로고 다크/라이트 자동 전환 CSS/HTML 및 `/img/` 서빙 ⑤ versionCode 49/2.9.3 · CHANGELOG 확인, 기존 버전 단언 갱신
+- versionCode 49, versionName 2.9.3으로 업데이트
+
