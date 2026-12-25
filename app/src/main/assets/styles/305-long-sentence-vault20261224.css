@@ -137,6 +137,8 @@ details.svPickGroup[open]>summary.svPickGroupHead,details.svCharGroup[open]>summ
   -webkit-touch-callout:none!important;
 }
 .svFloatPick{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:230;min-height:44px;padding:10px 18px;border:1px solid var(--theme);border-radius:999px;background:var(--theme);color:var(--themeInk);font-weight:820;font-size:13px;letter-spacing:-.01em;box-shadow:0 10px 26px color-mix(in srgb,var(--ink) 22%,transparent);white-space:nowrap;max-width:calc(100vw - 28px)}
+/* v2.7.2: 장문 상세 2×2 스티키 푸터(PDF/수정/TXT/닫기) 위로 띄워 겹치지 않게 한다. 푸터 높이는 JS가 --sv-footer-h로 반영(미측정 시 132px) */
+.svFloatPick.svFloatAboveFooter{bottom:calc(env(safe-area-inset-bottom,0px) + var(--sv-footer-h,132px) + 14px)}
 .svFloatPick.hidden{display:none!important}
 
 @media(max-width:420px){

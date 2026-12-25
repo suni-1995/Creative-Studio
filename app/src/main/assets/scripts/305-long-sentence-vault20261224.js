@@ -5,6 +5,7 @@
 // - 깔끔한 구분선 카드(분류 · 라벨/캐릭터, 문장, 태그, 원본 장문 pill)
 // - 추가/수정 모달: 분류·문장·보조 라벨·태그·메모·출처 맥락 + 원본 장문 선택(2차 접기 피커) + 관련 캐릭터 선택(2차 접기 피커)
 //   v2.5.7 패턴: 접힌 <details> · 고정 높이 박스(max-height:min(340px,50vh); overscroll-behavior:contain) 안쪽 스크롤 · sticky 검색 · 그룹 2차 접기(기본 접힘) · 검색 시 일치 그룹 자동 펼침 · 선택 배지 · +/^ 토글
+// - v2.7.2: 담기 플로팅 버튼 수정 — touchstart preventDefault 제거(touchend에서 실행 · 합성 click 중복 가드) · 선택 해제/모달 닫기/화면 이탈 시 즉시 숨김(30초 유지 제거 · MutationObserver/closeModal/hashchange/visibilitychange) · 2×2 스티키 푸터 높이만큼 위로 띄우기
 // - 장문 상세/읽기 화면에서 본문을 선택하면 [문장 보관함에 담기] 버튼이 나타나 선택한 텍스트 + 원본 장문(sourceStoryId) + 출처 맥락이 채워진 채 등록 모달이 열린다.
 // - 카드 탭 → 상세(분류·본문·출처 맥락·원본 장문 이동·관련 캐릭터 [프로필]·복사·수정·삭제)
 // - 삭제는 기존 db.trash 휴지통 경유(kind: 'sentenceVault', 라벨 '문장 보관함')
@@ -795,22 +796,63 @@
    *  장문 상세/읽기 화면: 본문 선택 → 문장 보관함에 담기
    * ------------------------------------------------------------------ */
   let svLastSelection=null;
-  let svHideTimer=0;
+  let svActivating=false;
+  let svActivateUntil=0;
+  let svLastPickAt=0;
+  let svFloatGuardsReady=false;
+  function svFloatIsActivating(){ return svActivating||Date.now()<svActivateUntil; }
+  function svFloatActivateStart(){ svActivating=true; }
+  function svFloatActivateEnd(){ svActivating=false; svActivateUntil=Date.now()+700; }
+  function svApplyFloatPosition(btn){
+    if(!btn) return;
+    try{
+      const card=document.getElementById('modalCard');
+      const foot=card?card.querySelector(':scope > .detailFooter.longDetailQuadActions'):null;
+      if(foot){
+        // v2.7.2: 장문 상세의 2×2 스티키 푸터(PDF/수정/TXT/닫기) 높이만큼 띄워 겹치지 않게 한다.
+        let h=0;
+        try{ h=Math.round(foot.getBoundingClientRect().height||0); }catch(_){ }
+        if(h>0) btn.style.setProperty('--sv-footer-h',h+'px');
+        else btn.style.removeProperty('--sv-footer-h');
+        btn.classList.add('svFloatAboveFooter');
+      }else{
+        btn.classList.remove('svFloatAboveFooter');
+        btn.style.removeProperty('--sv-footer-h');
+      }
+    }catch(_){ }
+  }
+  function svRunFloatPick(ev){
+    if(ev){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(_){ } }
+    svFloatActivateEnd();
+    const now=Date.now();
+    // touchend 뒤 브라우저가 합성 click을 보내도 한 번만 실행한다.
+    if(now-svLastPickAt<500) return;
+    svLastPickAt=now;
+    try{ window.svPickFromFloat(); }
+    catch(err){
+      try{ console.error(err); }catch(_){ }
+      alert('문장을 저장 화면으로 옮기지 못했습니다.');
+    }
+  }
   function svEnsureFloat(){
     let btn=document.getElementById('svFloatPick');
     if(!btn){
       btn=document.createElement('button');
       btn.type='button'; btn.id='svFloatPick'; btn.className='svFloatPick hidden';
       btn.textContent='문장 보관함에 담기';
-      btn.addEventListener('mousedown',function(ev){ ev.preventDefault(); });
-      btn.addEventListener('touchstart',function(ev){ ev.preventDefault(); },{passive:false});
-      btn.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); window.svPickFromFloat(); });
+      // v2.7.2: touchstart에서 preventDefault하면 Android WebView가 합성 click을 취소해 버튼이 먹통이 되던 문제 수정.
+      // 터치 중에는 플래그만 세워 선택이 풀려도 버튼을 숨기지 않고, touchend에서 바로 담기 동작을 실행한다.
+      btn.addEventListener('touchstart',function(){ svFloatActivateStart(); },{passive:true});
+      btn.addEventListener('touchend',function(ev){ svRunFloatPick(ev); },{passive:false});
+      btn.addEventListener('touchcancel',function(){ svFloatActivateEnd(); },{passive:true});
+      btn.addEventListener('mousedown',function(ev){ svFloatActivateStart(); try{ ev.preventDefault(); }catch(_){ } });
+      btn.addEventListener('click',function(ev){ svRunFloatPick(ev); });
       document.body.appendChild(btn);
     }
+    svSetupFloatGuards();
     return btn;
   }
   function svHideFloat(){
-    clearTimeout(svHideTimer);
     const b=document.getElementById('svFloatPick'); if(b) b.classList.add('hidden');
     svLastSelection=null;
   }
@@ -825,7 +867,7 @@
     const root=el.closest('.svSelectableBody,.svSelectableArticle,.detailBody[data-sv-story-id],.fix26P2Article[data-sv-story-id]');
     if(!root||!root.getAttribute('data-sv-story-id')) return null;
     const modal=document.getElementById('modal');
-    if(!modal||modal.classList.contains('hidden')) return null;
+    if(!modal||modal.classList.contains('hidden')||modal.classList.contains('closing')) return null;
     const card=document.getElementById('modalCard');
     if(!card||!card.contains(root)) return null;
     const text=String(r.toString()||'').replace(/\u00a0/g,' ').trim();
@@ -842,15 +884,52 @@
       const btn=svEnsureFloat();
       if(info&&info.storyId){
         svLastSelection={text:info.text,storyId:info.storyId,context:info.context,at:Date.now()};
+        svApplyFloatPosition(btn);
         btn.classList.remove('hidden');
-        clearTimeout(svHideTimer);
-        svHideTimer=setTimeout(svHideFloat,30000);
-      }else if(svLastSelection&&(Date.now()-svLastSelection.at)<6000){
-        // 손가락으로 버튼을 누르는 순간 선택이 풀려도 잠깐은 버튼을 유지한다.
-        clearTimeout(svHideTimer);
-        svHideTimer=setTimeout(svHideFloat,6000);
+      }else if(!svFloatIsActivating()){
+        // v2.7.2: 선택이 풀리면 즉시 숨긴다(예전 30초 유지/6초 연장 제거).
+        svHideFloat();
       }
     }catch(_){ }
+  }
+  function svSetupFloatGuards(){
+    if(svFloatGuardsReady) return;
+    svFloatGuardsReady=true;
+    try{
+      const modal=document.getElementById('modal');
+      if(modal&&typeof MutationObserver!=='undefined'){
+        // #modal이 닫히기 시작(closing)하거나 hidden이 되면 즉시 숨긴다.
+        new MutationObserver(function(){
+          try{
+            if(modal.classList.contains('hidden')||modal.classList.contains('closing')) svHideFloat();
+            else if(svLastSelection&&!svFloatIsActivating()&&!svFindSelectionRoot()) svHideFloat();
+          }catch(_){ }
+        }).observe(modal,{attributes:true,attributeFilter:['class']});
+      }
+      const card=document.getElementById('modalCard');
+      if(card&&typeof MutationObserver!=='undefined'){
+        // 다른 화면(수정창·다른 상세 등)으로 내용이 바뀌면 장문 상세/읽기 본문이 사라지므로 즉시 숨긴다.
+        new MutationObserver(function(){
+          try{ if(!svFloatIsActivating()&&!svFindSelectionRoot()) svHideFloat(); }catch(_){ }
+        }).observe(card,{childList:true});
+      }
+    }catch(_){ }
+    try{
+      const prevCloseSv=window.closeModal;
+      if(typeof prevCloseSv==='function'&&!prevCloseSv.__svFloatWrapped){
+        const wrappedClose=function(){ svHideFloat(); return prevCloseSv.apply(this,arguments); };
+        wrappedClose.__svFloatWrapped=true;
+        window.closeModal=wrappedClose;
+        try{ if(typeof closeModal!=='undefined') closeModal=wrappedClose; }catch(_){ }
+      }
+    }catch(_){ }
+    window.addEventListener('hashchange',function(){ svHideFloat(); });
+    window.addEventListener('popstate',function(){ svHideFloat(); });
+    window.addEventListener('pagehide',function(){ svHideFloat(); });
+    document.addEventListener('visibilitychange',function(){ try{ if(document.hidden) svHideFloat(); }catch(_){ } });
+    // 버튼 밖에서 손을 떼거나 터치가 취소되면 활성 플래그를 내린다.
+    document.addEventListener('mouseup',function(){ if(svActivating) svFloatActivateEnd(); },true);
+    document.addEventListener('touchcancel',function(){ if(svActivating) svFloatActivateEnd(); },true);
   }
   function svCaptureText(text, storyId, context){
     const clean=String(text||'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
@@ -1373,6 +1452,7 @@
    *  초기화 / 공개 API
    * ------------------------------------------------------------------ */
   try{ svEnsureDBShape(db); svEnsureChrome(); svApplyModeUi(); }catch(_){ }
+  try{ svSetupFloatGuards(); }catch(_){ }
 
   window.csSentenceVault={
     KIND,CATS,CAT_KEYS,CAT_ORDER,state,

@@ -1968,3 +1968,14 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - PC 웹(docs/)은 브라우저 기본 텍스트 선택을 쓰며 별도 차단 CSS가 없어 변경 없음.
 - 테스트: tests/sentence-vault.test.cjs에 v2.7.1 검증 추가(상세·읽기 본문 및 하위 p/div/span user-select:text · 버튼/안내문/비대상 화면 user-select:none 유지 · 중첩 요소 선택 시 플로팅 버튼 노출과 원문·출처 자동 채움 · 버전 42/2.7.1) 및 기존 버전 단언 갱신
 - versionCode 42, versionName 2.7.1로 업데이트
+
+[v2.7.2 문장 보관함 담기 버튼 버그 수정]
+- 장문 상세·읽기 화면에서 본문을 선택하면 뜨는 `[문장 보관함에 담기]` 플로팅 버튼이 먹통이거나 사라지지 않던 문제를 고쳤다(scripts/305-long-sentence-vault20261224.js · styles/305-long-sentence-vault20261224.css)
+  - 버튼을 눌러도 아무 동작이 없던 원인: `touchstart`에서 `ev.preventDefault()`를 호출해 Android WebView가 합성 `click`을 취소하고 있었다. `touchstart`는 이제 플래그만 세우고(passive), `touchend`에서 바로 `svPickFromFloat()`를 실행하며, 뒤따르는 합성 `click`은 500ms 중복 실행 가드로 무시한다. 데스크톱은 `mousedown`(선택 유지) → `click` 경로를 쓴다.
+  - 담기 실행 시 `svCaptureText` → `svNewItem` 등록 모달(원문·원본 장문·출처 맥락·추정 분류 자동 입력) → 저장 시 `db.sentenceVault`에 실제 저장되고 문장 보관함 목록에 반영되는 흐름을 테스트로 검증했다. 실행 중 예외가 나면 안내 문구를 띄운다.
+  - 선택을 풀어도 버튼이 남던 원인: `svCheckSelection()`에 선택이 없을 때 숨기는 분기가 없고 30초 타이머·6초 연장만 있었다. 이제 유효 선택이 없으면(버튼을 누르는 중이거나 누른 직후 700ms 유예가 아닌 한) 즉시 `svHideFloat()`로 숨긴다.
+  - 모달이 닫히거나(`closeModal` 래핑 + `#modal` class의 `closing`/`hidden` MutationObserver), 다른 화면으로 내용이 바뀌거나(`#modalCard` childList 감시), `hashchange`·`popstate`·`visibilitychange`·`pagehide`로 화면을 떠나면 즉시 숨긴다.
+  - 버튼 위치: 장문 상세의 2×2 스티키 푸터(PDF/수정/TXT/닫기) 위에 겹치지 않도록 `.svFloatPick.svFloatAboveFooter`로 푸터 실제 높이(`--sv-footer-h`, 미측정 시 132px) + 14px + 안전영역만큼 띄운다. 읽기 창(2×2 푸터 없음)은 기존 104px 여백 유지.
+  - PC 웹(docs/)에는 이 플로팅 버튼이 없어 변경 없음(확인만).
+- 테스트: tests/sentence-vault.test.cjs에 v2.7.2 검증 추가(touchstart 미취소 · touchend + 합성 click 시 정확히 1회 실행 · 등록 모달 자동 입력 · 저장 후 db.sentenceVault 반영 · 선택 해제 즉시 숨김 · closeModal/#modal hidden/화면 전환/hashchange 즉시 숨김 · 2×2 푸터 위 위치 클래스와 CSS) 및 기존 버전 단언 갱신(43/2.7.2)
+- versionCode 43, versionName 2.7.2로 업데이트
