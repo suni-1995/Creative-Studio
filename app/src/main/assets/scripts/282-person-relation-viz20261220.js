@@ -1,6 +1,8 @@
 
-/* v2.6.6: 인물관계 그래프 카드 글씨를 한 단계 더 줄이고(11px·긴 이름 9.5px) 카드 높이·패딩을 맞춤,
-   화살표 끝 삼각형(6px)·선 두께(1.3)를 슬림하게 다듬는다. (v2.6.5 이름만 카드·간격·좌우 배치·실선/점선 유지) */
+/* v2.8.1: 인물관계 카드 박스 폭을 넓혀(1줄 한글 약 10자) 이름이 잘리지 않게 하고,
+   공백이 있는 긴 이름은 띄어쓰기 경계에서 2줄(<tspan>)로 줄바꿈하며(최대 약 20자), 글씨를 더 작게(일반 10px·컴팩트 9.5px),
+   2줄 카드만 높이를 키워 포트 y좌표를 카드 중심에 맞춘다.
+   (v2.6.6: 글씨 11px·긴 이름 9.5px, 카드·화살표(6px)·선(1.3) 슬림 / v2.6.5 이름만 카드·간격·좌우 배치·실선/점선 유지) */
 (function(){
   if(window.csPersonRelationViz)return;
   const MODE_DOCS='docs',MODE_PERSON='person';
@@ -195,25 +197,81 @@
     }
     return w;
   }
-  function prFitLabel(name,baseFont,minFont,maxWidth,weight){
-    const full=String(name==null?'':name).trim()||'이름 없음';
-    let font=baseFont;
-    let w=prMeasureText(full,font,weight);
-    if(w>maxWidth){
-      /* 반올림한 폰트가 폭을 살짝 넘지 않도록 내림(줄임표 없이 맞추기) */
-      font=Math.max(minFont,Math.floor(baseFont*(maxWidth/w)*10)/10);
-      w=prMeasureText(full,font,weight);
-    }
-    if(w<=maxWidth)return {text:full,font,w,full,truncated:false};
-    const chars=Array.from(full);
+  function prTruncateLine(text,font,maxWidth,weight){
+    const chars=Array.from(String(text==null?'':text));
+    if(prMeasureText(chars.join(''),font,weight)<=maxWidth+0.01)return chars.join('');
     let lo=1,hi=chars.length-1,best=0;
     while(lo<=hi){
       const mid=(lo+hi)>>1;
       const cand=chars.slice(0,mid).join('')+'…';
-      if(prMeasureText(cand,font,weight)<=maxWidth){best=mid;lo=mid+1}else hi=mid-1;
+      if(prMeasureText(cand,font,weight)<=maxWidth+0.01){best=mid;lo=mid+1}else hi=mid-1;
     }
-    const text=best>0?chars.slice(0,best).join('')+'…':'…';
-    return {text,font,w:prMeasureText(text,font,weight),full,truncated:true};
+    return best>0?chars.slice(0,best).join('')+'…':'…';
+  }
+  /* v2.8.1: 한 줄에 10자 정도 들어가는 폭(maxWidth) 기준으로
+     - 한 줄에 들어가면 그대로,
+     - 공백이 있고 한 줄을 넘으면 띄어쓰기 경계에서 2줄("lines" 배열, maxWidth 안에서 두 줄이 가장 고르게),
+     - 공백 없는 긴 이름은 한 줄 폰트를 minFont까지 줄이고 그래도 넘치면 말줄임. */
+  function prFitLabel(name,baseFont,minFont,maxWidth,weight){
+    const full=String(name==null?'':name).trim().replace(/\s+/g,' ')||'이름 없음';
+    const w0=prMeasureText(full,baseFont,weight);
+    if(w0<=maxWidth+0.01)return {lines:[full],text:full,font:baseFont,w:w0,full,truncated:false};
+    const words=full.split(' ');
+    if(words.length>1){
+      const bestSplit=font=>{
+        let best=null;
+        for(let i=1;i<words.length;i++){
+          const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');
+          const wa=prMeasureText(a,font,weight),wb=prMeasureText(b,font,weight);
+          const mw=Math.max(wa,wb);
+          if(mw<=maxWidth+0.01){
+            if(!best||mw<best.mw-0.01||(Math.abs(mw-best.mw)<=0.01&&Math.abs(wa-wb)<Math.abs(best.wa-best.wb)))best={a,b,wa,wb,mw};
+          }
+        }
+        return best;
+      };
+      let sp=bestSplit(baseFont),font=baseFont;
+      if(!sp){
+        for(let step=1;step<=20;step++){
+          const f=Math.round((baseFont-step*0.5)*10)/10;
+          if(f<minFont-1e-6)break;
+          sp=bestSplit(f);
+          if(sp){font=f;break;}
+        }
+      }
+      if(sp)return {lines:[sp.a,sp.b],text:sp.a+' '+sp.b,font,w:sp.mw,full,truncated:false,twoLine:true};
+      /* 2줄로도 안 들어가는 아주 긴 이름: 가장 고른 경계에서 각 줄을 말줄임 */
+      let fb=null;
+      for(let i=1;i<words.length;i++){
+        const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');
+        const mw=Math.max(prMeasureText(a,minFont,weight),prMeasureText(b,minFont,weight));
+        if(!fb||mw<fb.mw)fb={a,b,mw};
+      }
+      if(fb){
+        const a2=prTruncateLine(fb.a,minFont,maxWidth,weight),b2=prTruncateLine(fb.b,minFont,maxWidth,weight);
+        const w=Math.max(prMeasureText(a2,minFont,weight),prMeasureText(b2,minFont,weight));
+        return {lines:[a2,b2],text:a2+' '+b2,font:minFont,w,full,truncated:true,twoLine:true};
+      }
+    }
+    /* 공백 없는 긴 이름(또는 2줄 불가): 한 줄 폰트를 minFont까지 줄이고 넘치면 말줄임 */
+    let font=Math.max(minFont,Math.floor(baseFont*(maxWidth/w0)*10)/10);
+    let w=prMeasureText(full,font,weight);
+    if(w<=maxWidth+0.01)return {lines:[full],text:full,font,w,full,truncated:false};
+    font=minFont;
+    const text=prTruncateLine(full,font,maxWidth,weight);
+    return {lines:[text],text,font,w:prMeasureText(text,font,weight),full,truncated:true};
+  }
+  /* 이름 라벨 SVG: 1줄은 기존과 같은 <text>, 2줄은 카드 중심(ny) 기준으로 수직 중앙 정렬된 <tspan> 2줄 */
+  function prLabelSvg(fit,x,y,cls){
+    const lines=(fit&&Array.isArray(fit.lines)&&fit.lines.length)?fit.lines:[String((fit&&fit.text)||'')];
+    const fs=(fit&&fit.font?fit.font:10).toFixed(1);
+    if(lines.length<=1){
+      return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${fs}" data-pr-lines="1">${esc(lines[0]||'')}</text>`;
+    }
+    const lineH=Math.round(fit.font*1.15*10)/10;
+    const firstY=y-lineH*(lines.length-1)/2;
+    const spans=lines.map((ln,i)=>`<tspan x="${x.toFixed(1)}" dy="${i===0?'.35em':lineH.toFixed(1)}">${esc(ln)}</tspan>`).join('');
+    return `<text class="${cls} prTwoLine" x="${x.toFixed(1)}" y="${firstY.toFixed(1)}" text-anchor="middle" font-size="${fs}" data-pr-lines="${lines.length}">${spans}</text>`;
   }
   function prGraphSvg(centerId,opts){
     const o=opts||{};
@@ -225,23 +283,25 @@
     const centerName=String(center.name||'').trim()||'이름 없음';
     const neighbors=groupedNeighbors(centerId);
     const n=neighbors.length;
-    /* v2.6.6: 카드에는 이름만, 글씨는 더 작게(11px), 카드 높이·여백도 글씨에 맞게 슬림하게,
-       화살표 삼각형·선 두께는 가늘게 하고 카드와의 간격은 유지해 화살표가 카드에 가리지 않게 */
+    /* v2.8.1: 카드에는 이름만. 한 줄에 한글 10자 정도 들어가는 폭(일반 100px·컴팩트 95px)을 확보하고
+       글씨는 일반 10px·컴팩트 9.5px(긴 이름 자동 축소 최소 8.5px)로 아담하게.
+       공백이 있는 이름은 띄어쓰기 경계에서 2줄(tspan)로 나누고, 2줄 카드만 높이를 키운다(1줄 27/25, 2줄 37/35).
+       화살표 삼각형(6/5px)·선 두께·카드 간격(colGap)은 v2.6.6 균형 유지 */
     const th=compact?{
-      nameFont:10,minNameFont:9,
-      centerFont:11,minCenterFont:9,
-      nameMax:50,centerNameMax:45,
-      padX:4,minCardW:46,maxCardW:60,
-      cardH:24,rowGap:5,centerMinW:44,centerMaxW:60,centerH:28,
-      colGap:28,elbowMin:11,elbowKeep:11,portStepMax:6,edgePad:2.5,
+      nameFont:9.5,minNameFont:8.5,
+      centerFont:10.5,minCenterFont:9,
+      nameMax:95,centerNameMax:95,
+      padX:4,minCardW:46,maxCardW:103,
+      cardH:25,cardH2:35,rowGap:5,centerMinW:44,centerMaxW:100,centerH:28,centerH2:36,
+      colGap:24,elbowMin:10,elbowKeep:10,portStepMax:6,edgePad:2.5,
       marker:5,pad:4,rx:7
     }:{
-      nameFont:11,minNameFont:9.5,
-      centerFont:12.5,minCenterFont:10.5,
-      nameMax:70,centerNameMax:62,
-      padX:5,minCardW:52,maxCardW:80,
-      cardH:28,rowGap:6,centerMinW:50,centerMaxW:78,centerH:32,
-      colGap:34,elbowMin:13,elbowKeep:12,portStepMax:7,edgePad:3,
+      nameFont:10,minNameFont:8.5,
+      centerFont:11,minCenterFont:9,
+      nameMax:100,centerNameMax:110,
+      padX:5,minCardW:52,maxCardW:110,
+      cardH:27,cardH2:37,rowGap:6,centerMinW:50,centerMaxW:118,centerH:32,centerH2:40,
+      colGap:32,elbowMin:12,elbowKeep:11,portStepMax:7,edgePad:3,
       marker:6,pad:5,rx:8
     };
     const fitted=neighbors.map(g=>{
@@ -260,14 +320,19 @@
       const w=side.items.length?Math.max(th.minCardW,Math.min(th.maxCardW,th.padX*2+nameW)):0;
       return {nameW,w};
     }
+    function sideHeight(side){
+      if(!side.items.length)return 0;
+      let h=0;
+      for(const it of side.items)h+=it.nameFit.lines.length>1?th.cardH2:th.cardH;
+      return h+(side.items.length-1)*th.rowGap;
+    }
     const leftM=sideMetrics(sides[0]),rightM=sideMetrics(sides[1]);
     const sideW=Math.max(leftM.w,rightM.w,th.minCardW);
-    /* 중심 카드: 테마색 배경 + 이름만 (보조 라벨 없음) */
+    /* 중심 카드: 테마색 배경 + 이름만 (보조 라벨 없음) — 긴 이름·2줄 동일 지원 */
     const cFit=prFitLabel(centerName,th.centerFont,th.minCenterFont,th.centerNameMax,850);
     const cW=Math.min(th.centerMaxW,Math.max(th.centerMinW,Math.ceil(cFit.w)+th.padX*2+4));
-    const cH=th.centerH;
-    const maxCount=Math.max(sides[0].items.length,sides[1].items.length);
-    const rowsH=maxCount>0?maxCount*th.cardH+(maxCount-1)*th.rowGap:0;
+    const cH=cFit.lines.length>1?th.centerH2:th.centerH;
+    const rowsH=Math.max(sideHeight(sides[0]),sideHeight(sides[1]));
     const H=Math.max(24,Math.ceil(Math.max(cH,rowsH)+th.pad*2));
     const W=Math.max(24,Math.ceil(th.pad*2+sideW*2+th.colGap*2+cW));
     const cx=W/2,cy=H/2;
@@ -284,17 +349,21 @@
       const dir=side.dir;
       const m=sideMetrics(side);
       const cardX=dir<0?leftCardX:rightCardX;
-      const columnH=k*th.cardH+(k-1)*th.rowGap;
+      const heights=side.items.map(it=>it.nameFit.lines.length>1?th.cardH2:th.cardH);
+      const columnH=heights.reduce((a,b)=>a+b,0)+(k-1)*th.rowGap;
       const startY=cy-columnH/2;
       /* 같은 |t| 값(중심에서 먼 정도)은 같은 꺾임 위치를 쓴다: 바깥 카드일수록 중심 가까이에서 꺾임 */
       const absTs=[...new Set(side.items.map((_,i)=>Math.abs(i-(k-1)/2)))].sort((a,b)=>a-b);
       const levels=absTs.length;
       const gapSpan=Math.max(0,th.colGap-th.elbowMin-th.elbowKeep);
       const portStep=k<=1?0:Math.min(th.portStepMax,Math.max(3,(cH-18)/(k-1)));
+      let cursorY=startY;
       for(let i=0;i<k;i++){
         const it=side.items[i];
-        const ny=startY+i*(th.cardH+th.rowGap)+th.cardH/2;
-        const cardTop=ny-th.cardH/2;
+        const cardHHere=heights[i];
+        const cardTop=cursorY;
+        const ny=cardTop+cardHHere/2;
+        cursorY+=cardHHere+th.rowGap;
         const t=i-(k-1)/2;
         const portY=Math.max(cy-cH/2+8,Math.min(cy+cH/2-8,cy+t*portStep));
         const rank=absTs.indexOf(Math.abs(t));
@@ -328,18 +397,17 @@
       </g>`);
         /* 이름만 표시하는 카드 (관계 라벨은 그래프 아래 관계 목록에 표시) */
         const nameX=cardX+sideW/2;
-        const textY=ny;
-        neighborNodes.push(`<g class="prNode prNeighborNode" data-pr-center="${esc(it.g.id)}" data-pr-arrow="${arrow}" data-pr-line-style="${style}" tabindex="0" role="button" aria-label="${esc(it.g.name)} 보기" ${prNodeActionAttr(it.g.id,action)}>
+        neighborNodes.push(`<g class="prNode prNeighborNode" data-pr-center="${esc(it.g.id)}" data-pr-lines="${it.nameFit.lines.length}" data-pr-arrow="${arrow}" data-pr-line-style="${style}" tabindex="0" role="button" aria-label="${esc(it.g.name)} 보기" ${prNodeActionAttr(it.g.id,action)}>
         <title>${esc(it.g.name)}${fullLabel?' · '+esc(fullLabel):''}</title>
-        <rect class="prNodePill" x="${cardX.toFixed(1)}" y="${cardTop.toFixed(1)}" width="${sideW.toFixed(1)}" height="${th.cardH.toFixed(1)}" rx="${th.rx}" ry="${th.rx}"/>
-        <text class="prNodeName" x="${nameX.toFixed(1)}" y="${textY.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${it.nameFit.font.toFixed(1)}">${esc(it.nameFit.text)}</text>
+        <rect class="prNodePill" x="${cardX.toFixed(1)}" y="${cardTop.toFixed(1)}" width="${sideW.toFixed(1)}" height="${cardHHere.toFixed(1)}" rx="${th.rx}" ry="${th.rx}"/>
+        ${prLabelSvg(it.nameFit,nameX,ny,'prNodeName')}
       </g>`);
       }
     }
-    const centerNode=`<g class="prNode prCenterNode" data-pr-center="${esc(centerId)}">
+    const centerNode=`<g class="prNode prCenterNode" data-pr-center="${esc(centerId)}" data-pr-lines="${cFit.lines.length}">
       <title>${esc(centerName)} · 중심 인물</title>
       <rect class="prNodePill prCenterPill" x="${(cx-cW/2).toFixed(1)}" y="${(cy-cH/2).toFixed(1)}" width="${cW.toFixed(1)}" height="${cH.toFixed(1)}" rx="${th.rx}" ry="${th.rx}"/>
-      <text class="prNodeName prCenterName" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${cFit.font.toFixed(1)}">${esc(cFit.text)}</text>
+      ${prLabelSvg(cFit,cx,cy,'prNodeName prCenterName')}
     </g>`;
     const aria=`${centerName} 기준 인물 관계 그래프`;
     return `<svg class="prGraphSvg${compact?' compact':''}" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}" data-pr-graph-center="${esc(centerId)}" data-pr-graph-width="${W}" data-pr-graph-height="${H}" data-pr-graph-layout="side-columns" data-pr-graph-colgap="${th.colGap}" preserveAspectRatio="xMidYMid meet">${defs}${edges.join('')}${centerNode}${neighborNodes.join('')}</svg>`;
