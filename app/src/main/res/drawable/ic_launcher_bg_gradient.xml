@@ -1,9 +1,9 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <!-- v2.9.3: 유리 초승달 아이콘(cs-icon-3-moonstar) 가장자리 색과 이어지는 더스티 퍼플 → 딥 슬레이트 네이비 그라데이션 -->
+    <!-- v3.0.0: 다크 대표 이미지(cs-logo-dark, #16141b) 와 이어지는 미세한 다크 그라데이션 -->
     <gradient
         android:angle="315"
         android:type="linear"
-        android:startColor="#8C798F"
-        android:centerColor="#5A586E"
-        android:endColor="#384556" />
+        android:startColor="#1A1920"
+        android:centerColor="#17161C"
+        android:endColor="#14131A" />
 </shape>

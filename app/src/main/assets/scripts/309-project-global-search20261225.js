@@ -88,6 +88,7 @@
   function buildSettings(pid){
     return dbArr('settings').filter(x => inProject(x, pid)).map(x => ({
       kind: 'settings', id: x.id, title: cleanTitle(x.title, '제목 없는 설정'), updated: x.updated || x.created || 0,
+      typeBadge: str(x.type) || '기타',
       fields: [x.type, x.group, x.status, tagText(x.tags), x.body, stripHtml(x.bodyHtml), commentText(x.comments)]
     }));
   }
@@ -129,10 +130,14 @@
       }
       const race = findBy(dbArr('settings'), x.raceId);
       const region = findBy(dbArr('settings'), x.regionId);
+      const classDoc = findBy(dbArr('settings'), x.classificationId);
+      const jobTexts = (Array.isArray(x.jobIds) ? x.jobIds : []).map(id => findBy(dbArr('settings'), id)).filter(Boolean).map(d => d.title);
+      const specialTexts = (Array.isArray(x.specialIds) ? x.specialIds : []).map(id => findBy(dbArr('settings'), id)).filter(Boolean).map(d => d.title);
       return {
         kind: 'characters', id: x.id, title: cleanTitle(x.name, '이름 없음'), updated: x.updated || x.created || 0,
         fields: [x.alias, x.age, x.role, x.group, x.status, tagText(x.tags), x.body, stripHtml(x.bodyHtml),
-          race && race.title, region && region.title,
+          race && race.title, region && region.title, classDoc && classDoc.title,
+          ...jobTexts, ...specialTexts,
           ...relTexts, ...skillTexts, ...statTexts, ...branchTexts, commentText(x.comments)]
       };
     });
@@ -451,6 +456,7 @@
         ? '<div class="pgsGroupItems">' + g.items.map(it =>
             '<button type="button" class="pgsItem" data-pgs-kind="' + escHtml(it.kind) + '" data-pgs-id="' + escHtml(it.id) + '">'
             + '<span class="pgsItemMain">'
+            + (it.typeBadge ? '<span class="pgsTypeBadge">' + escHtml(it.typeBadge) + '</span>' : '')
             + '<span class="pgsItemTitle">' + it.titleHtml + '</span>'
             + (it.snippetHtml ? '<span class="pgsItemSnippet">' + it.snippetHtml + '</span>' : '')
             + '</span>'

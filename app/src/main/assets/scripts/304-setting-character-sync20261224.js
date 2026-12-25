@@ -84,6 +84,8 @@
     if(type==='지역') return trim(c.regionId)===doc.id;
     if(type==='분류') return trim(c.classificationId)===doc.id;
     if(type==='스킬') return skillListLinksDoc(c.commonSkills, doc, pid);
+    if(type==='직업') return Array.isArray(c.jobIds)&&c.jobIds.map(trim).includes(doc.id);
+    if(type==='특수') return Array.isArray(c.specialIds)&&c.specialIds.map(trim).includes(doc.id);
     return false;
   }
   function baselineChecked(c, doc, type){
@@ -128,6 +130,8 @@
     if(type==='지역') return '체크한 캐릭터의 지역을 이 설정으로 지정합니다. 체크를 풀면 이 설정을 가리키던 지역만 비워요.';
     if(type==='분류') return '체크한 캐릭터의 분류를 이 설정으로 지정합니다. 체크를 풀면 이 설정을 가리키던 분류만 비워요.';
     if(type==='스킬') return '체크하면 캐릭터의 공통 스킬에 추가됩니다. 분기별 프로필의 스킬은 건드리지 않고 그대로 보존해요.';
+    if(type==='직업') return '체크한 캐릭터의 직업(jobIds · 복수)에 추가됩니다. 체크를 풀면 이 설정을 가리키던 직업만 빠져요.';
+    if(type==='특수') return '체크한 캐릭터의 특수(specialIds · 가호·패시브·버프)에 추가됩니다. 스킬과 별도로 저장돼요.';
     return '체크하면 설정과 캐릭터의 문서 링크(linkedIds)에 양방향으로 연결됩니다.';
   }
   function badgesFor(c, doc, type, pid){
@@ -141,6 +145,8 @@
       if(type==='종족') add('is-direct','종족 지정됨');
       else if(type==='지역') add('is-direct','지역 지정됨');
       else if(type==='분류') add('is-direct','분류 지정됨');
+      else if(type==='직업') add('is-direct','직업 지정됨');
+      else if(type==='특수') add('is-direct','특수 지정됨');
     }
     if(pairLinked(c, doc)) add('is-link','문서 연결');
     return out;
@@ -319,6 +325,8 @@
         else if(type==='지역'){ if(trim(c.regionId)!==doc.id){ c.regionId=doc.id; touched=true; } }
         else if(type==='분류'){ if(trim(c.classificationId)!==doc.id){ c.classificationId=doc.id; touched=true; } }
         else if(type==='스킬'){ if(addSkillToCommon(c,doc)) touched=true; }
+        else if(type==='직업'){ if(!Array.isArray(c.jobIds)) c.jobIds=[]; if(!c.jobIds.map(trim).includes(doc.id)){ c.jobIds.push(doc.id); touched=true; } }
+        else if(type==='특수'){ if(!Array.isArray(c.specialIds)) c.specialIds=[]; if(!c.specialIds.map(trim).includes(doc.id)){ c.specialIds.push(doc.id); touched=true; } }
         else{
           const both=linkedIdsOf(c).includes('settings:'+doc.id)&&linkedIdsOf(doc).includes('characters:'+c.id);
           if(!both){ addPair(c,doc); touched=true; }
@@ -328,6 +336,8 @@
         else if(type==='지역'){ if(trim(c.regionId)===doc.id){ c.regionId=''; touched=true; } }
         else if(type==='분류'){ if(trim(c.classificationId)===doc.id){ c.classificationId=''; touched=true; } }
         else if(type==='스킬'){ if(removeSkillFromCommon(c,doc)) touched=true; }
+        else if(type==='직업'){ if(Array.isArray(c.jobIds)&&c.jobIds.map(trim).includes(doc.id)){ c.jobIds=c.jobIds.filter(v=>trim(v)!==doc.id); touched=true; } }
+        else if(type==='특수'){ if(Array.isArray(c.specialIds)&&c.specialIds.map(trim).includes(doc.id)){ c.specialIds=c.specialIds.filter(v=>trim(v)!==doc.id); touched=true; } }
         if(pairLinked(c,doc)){ removePair(c,doc); touched=true; }
       }
       if(touched){ try{ c.updated=Date.now(); }catch(_){ } changed=true; }

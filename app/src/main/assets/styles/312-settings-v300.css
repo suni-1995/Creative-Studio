@@ -1,0 +1,66 @@
+
+/* ===== v3.0.0: 설정 2탭 · 문화·법칙↔지역 · 직업·특수↔캐릭터 · 상세 연동 섹션 ===== */
+/* 설정 2탭 전환: 기존 [회차 목록]|[떡밥 노트] · [장문 보관함]|[문장 보관함] 2버튼 전환과 같은 디자인 */
+#projectSettings .settingsTabBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 8px;width:100%;min-width:0}
+#projectSettings .settingsTabBar button{min-height:44px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);font-weight:800;font-size:13.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#projectSettings .settingsTabBar button.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 4px 14px color-mix(in srgb,var(--theme) 22%,transparent)}
+#projectSettings .settingsCategoryBar{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;width:100%;max-width:100%;padding:2px 0 10px}
+#projectSettings .settingsCategoryBar::-webkit-scrollbar{display:none}
+#projectSettings .settingsCategoryBar button{flex:0 0 auto;width:auto;min-height:34px;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-weight:780;font-size:12.5px}
+#projectSettings .settingsCategoryBar button.active{background:color-mix(in srgb,var(--theme) 16%,var(--soft));color:var(--ink);border-color:color-mix(in srgb,var(--theme) 60%,var(--line))}
+
+/* 공용 접기 피커 (v2.5.7 패턴: 2차 접기 · 고정 박스 안쪽 스크롤 · sticky 머리) */
+.csRelSections{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.csRelPicker{margin:0}
+.csRelSummary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:9px 12px;cursor:pointer;list-style:none}
+.csRelSummary::-webkit-details-marker{display:none}
+.csRelSummaryText{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0}
+.csRelSummaryText b{font-size:13.5px;font-weight:820;color:var(--ink)}
+.csRelHint{margin-left:auto;white-space:nowrap}
+.csRelPicker[open] .csRelHint{display:none}
+.csRelBody{padding:0 10px 10px}
+.csRelScroll{max-height:min(340px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.csRelSticky{position:sticky;top:0;z-index:2;padding:8px 9px;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.csRelNote{line-height:1.45}
+.csRelSearch{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}
+.csRelList{padding:4px 6px 6px}
+.csRelGroup{border-bottom:1px solid var(--line)}
+.csRelGroup:last-child{border-bottom:0}
+.csRelGroupHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:6px 6px;cursor:pointer;list-style:none}
+.csRelGroupHead::-webkit-details-marker{display:none}
+.csRelGroupName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csRelGroupName b{font-size:13px;font-weight:780;color:var(--ink)}
+.csRelGroupMeta{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.csRelGroupPick{font-size:11.5px;font-weight:800;color:var(--muted)}
+.csRelGroupPick.has-pick{color:var(--theme);background:color-mix(in srgb,var(--theme) 12%,transparent);padding:2px 7px;border-radius:999px}
+.csRelGroupCount{font-size:11.5px;color:var(--muted)}
+details.csRelGroup>summary.csRelGroupHead:after{content:'+';font-weight:800;color:var(--muted);font-size:14px;width:16px;text-align:center}
+details.csRelGroup[open]>summary.csRelGroupHead:after{content:'^'}
+.csRelGroupRows{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}
+.csRelRow{display:flex;align-items:center;gap:9px;min-height:42px;padding:5px 7px;border-radius:10px;cursor:pointer}
+.csRelRow:active{background:color-mix(in srgb,var(--theme) 8%,transparent)}
+.csRelRow input[type="checkbox"]{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--theme)}
+.csRelRowMain{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
+.csRelRowName{font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.csRelRowBadge{flex:0 0 auto;font-size:11px;font-weight:760;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 6px}
+.csRelEmpty{padding:8px 6px}
+
+/* 설정 상세: 연동 지역 / 연동 문화 · 연동 법칙 */
+.csSettingRelSection{padding:14px 0;border-top:1px solid var(--line)}
+.csRelSectionHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.csRelSectionCount{font-size:11.5px;font-weight:760;color:var(--muted)}
+.csRelDetailList{display:flex;flex-direction:column;gap:6px}
+.csRelDetailRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.csRelDetailName{font-size:13.5px;font-weight:760;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.csRelOpenBtn{flex:0 0 auto;min-height:34px;padding:5px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-size:12px;font-weight:760}
+.csRelReturnBtn{width:100%!important}
+
+/* 캐릭터 상세: 직업 · 특수 섹션 */
+.csCharRelSection{padding:14px 0;border-top:1px solid var(--line)}
+.csCharRelCount{font-size:11.5px;font-weight:760;color:var(--muted)}
+.csCharRelList{display:flex;flex-direction:column;gap:6px}
+.csCharRelRow{width:100%}
+.csCharEditorPickers{margin-top:8px}
+
+/* 프로젝트 내 전체 검색: 설정 분류 배지 */
+.pgsTypeBadge{display:inline-block;justify-self:start;padding:0 6px;border:1px solid var(--line);border-radius:5px;font-size:10.5px;font-weight:800;color:var(--muted);line-height:1.5}

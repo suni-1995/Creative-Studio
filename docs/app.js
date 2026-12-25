@@ -18,8 +18,19 @@
 
   const KIND_MAP = Object.fromEntries(KINDS.map(k => [k.id, k.label]));
 
+  /* -------- v3.0.0: 설정 2탭([세계관 설정] | [기본 설정]) · 신규 4종(문화·법칙·직업·특수) -------- */
+  const SETTING_TABS = [
+    { key: 'world', label: '세계관 설정', types: ['세계관', '지역', '종족', '분류', '문화', '법칙'] },
+    { key: 'basic', label: '기본 설정', types: ['조직', '아이템', '스킬', '직업', '특수', '기타'] }
+  ];
+  const SETTING_TYPES = SETTING_TABS.reduce((acc, t) => acc.concat(t.types), []);
+  const settingTabOf = type => (SETTING_TABS[0].types.includes(String(type == null ? '' : type).trim()) ? 'world' : 'basic');
+  const settingTabLabelOf = type => (settingTabOf(type) === 'world' ? '세계관 설정' : '기본 설정');
+  const settingTypeList = type => (SETTING_TYPES.includes(String(type == null ? '' : type).trim()) ? String(type).trim() : '기타');
+
   let items = [];
   let activeTab = 'all';
+  let settingMode = 'world'; // v3.0.0: 설정 탭 안의 [세계관 설정] | [기본 설정]
   let searchQuery = '';
   let editingUid = null;
   let rightMode = 'edit';
@@ -61,9 +72,9 @@
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', linkedIds: [] };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedIds: [] };
       case 'characters':
-        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
@@ -200,6 +211,8 @@
       if (type === '종족' && pcLinkTrim(c.raceKey) === key) add('종족');
       if (type === '지역' && pcLinkTrim(c.regionKey) === key) add('지역');
       if (type === '분류' && (pcLinkTrim(c.classificationKey) === key || pcLinkTrim(c.classificationId) === key)) add('분류');
+      if (type === '직업' && (Array.isArray(c.jobKeys) ? c.jobKeys : []).map(pcLinkTrim).includes(key)) add('직업');
+      if (type === '특수' && (Array.isArray(c.specialKeys) ? c.specialKeys : []).map(pcLinkTrim).includes(key)) add('특수');
       if (type === '스킬') {
         const commons = Array.isArray(c.commonSkills) ? c.commonSkills : [];
         if (commons.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key)) add('공통 스킬');
@@ -299,6 +312,8 @@
     if (kind === '종족') return pcLinkTrim(c.raceKey) === key;
     if (kind === '지역') return pcLinkTrim(c.regionKey) === key;
     if (kind === '분류') return pcLinkTrim(c.classificationKey) === key || pcLinkTrim(c.classificationId) === key;
+    if (kind === '직업') return (Array.isArray(c.jobKeys) ? c.jobKeys : []).map(pcLinkTrim).includes(key);
+    if (kind === '특수') return (Array.isArray(c.specialKeys) ? c.specialKeys : []).map(pcLinkTrim).includes(key);
     if (kind === '스킬') {
       const commons = Array.isArray(c.commonSkills) ? c.commonSkills : [];
       return commons.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key);
@@ -341,6 +356,8 @@
     if (type === '지역') return '체크한 캐릭터의 지역(regionKey)을 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
     if (type === '분류') return '체크한 캐릭터의 분류(classificationKey)를 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
     if (type === '스킬') return '체크하면 캐릭터의 공통 스킬(commonSkills)에 추가돼요. 분기별 프로필의 스킬은 그대로 보존해요.';
+    if (type === '직업') return '체크한 캐릭터의 직업(jobKeys · 복수)에 추가돼요. 체크를 풀면 이 설정을 가리키던 직업만 빠져요.';
+    if (type === '특수') return '체크한 캐릭터의 특수(specialKeys · 가호·패시브·버프)에 추가돼요. 스킬과 별도로 저장돼요.';
     return '체크하면 설정과 캐릭터의 문서 링크(linkedIds)에 양방향으로 연결돼요.';
   }
   /* -------- v2.5.6: PC 편집 피커 접기·그룹 공통 도우미 / v2.5.7: 그룹 2차 접기·고정 박스 안쪽 스크롤 -------- */
@@ -398,6 +415,8 @@
         if (type === '종족') addBadge('is-direct', '종족 지정됨');
         else if (type === '지역') addBadge('is-direct', '지역 지정됨');
         else if (type === '분류') addBadge('is-direct', '분류 지정됨');
+        else if (type === '직업') addBadge('is-direct', '직업 지정됨');
+        else if (type === '특수') addBadge('is-direct', '특수 지정됨');
       }
       if (pcSettingCharPairLinked(settingItem, cItem)) addBadge('is-link', '문서 연결');
       const name = pcLinkTrim(c.name) || '이름 없음';
@@ -463,7 +482,13 @@
       if (type === '종족') c.raceKey = key;
       else if (type === '지역') c.regionKey = key;
       else if (type === '분류') c.classificationKey = key;
-      else if (type === '스킬') {
+      else if (type === '직업') {
+        if (!Array.isArray(c.jobKeys)) c.jobKeys = [];
+        if (!c.jobKeys.map(pcLinkTrim).includes(key)) c.jobKeys.push(key);
+      } else if (type === '특수') {
+        if (!Array.isArray(c.specialKeys)) c.specialKeys = [];
+        if (!c.specialKeys.map(pcLinkTrim).includes(key)) c.specialKeys.push(key);
+      } else if (type === '스킬') {
         if (!Array.isArray(c.commonSkills)) c.commonSkills = [];
         if (!c.commonSkills.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key)) c.commonSkills.push(key);
       } else {
@@ -475,6 +500,10 @@
       else if (type === '분류') {
         if (pcLinkTrim(c.classificationKey) === key) c.classificationKey = '';
         if (pcLinkTrim(c.classificationId) === key) c.classificationId = '';
+      } else if (type === '직업') {
+        if (Array.isArray(c.jobKeys)) c.jobKeys = c.jobKeys.filter(k => pcLinkTrim(k) !== key);
+      } else if (type === '특수') {
+        if (Array.isArray(c.specialKeys)) c.specialKeys = c.specialKeys.filter(k => pcLinkTrim(k) !== key);
       } else if (type === '스킬') {
         if (Array.isArray(c.commonSkills)) c.commonSkills = c.commonSkills.filter(sk => pcLinkTrim(pcSkillRefValue(sk)) !== key);
       }
@@ -542,6 +571,98 @@
       };
       if (search.value) applyFilter();
     }
+  }
+
+  /* -------- v3.0.0: 문화·법칙 ↔ 지역 양방향 연동 (PC 웹) -------- */
+  function pcSettingItemsOfType(type) {
+    return items.filter(it => it && it.data && it.data.kind === 'settings' && it.data.type === type);
+  }
+  function pcSettingLinkedRegions(settingItem) {
+    const s = settingItem && settingItem.data;
+    if (!s || (s.type !== '문화' && s.type !== '법칙')) return [];
+    const skey = pcLinkTrim(s.key);
+    const own = (Array.isArray(s.linkedRegionKeys) ? s.linkedRegionKeys : []).map(pcLinkTrim);
+    const revField = s.type === '문화' ? 'linkedCultureKeys' : 'linkedLawKeys';
+    return pcSettingItemsOfType('지역').filter(r => {
+      const rkey = pcLinkTrim(r.data.key);
+      if (rkey && own.includes(rkey)) return true;
+      return skey ? (Array.isArray(r.data[revField]) ? r.data[revField] : []).map(pcLinkTrim).includes(skey) : false;
+    });
+  }
+  function pcSettingLinkedCultureOrLaw(regionItem, type) {
+    const s = regionItem && regionItem.data;
+    if (!s || s.type !== '지역') return [];
+    const rkey = pcLinkTrim(s.key);
+    const field = type === '문화' ? 'linkedCultureKeys' : 'linkedLawKeys';
+    const own = (Array.isArray(s[field]) ? s[field] : []).map(pcLinkTrim);
+    return pcSettingItemsOfType(type).filter(d => {
+      const dkey = pcLinkTrim(d.data.key);
+      if (dkey && own.includes(dkey)) return true;
+      return rkey ? (Array.isArray(d.data.linkedRegionKeys) ? d.data.linkedRegionKeys : []).map(pcLinkTrim).includes(rkey) : false;
+    });
+  }
+  function pcSettingRelPickerHtml(settingItem, field, type, label, note) {
+    const s = settingItem.data;
+    const docs = pcSettingItemsOfType(type);
+    const linked = field === 'linkedRegionKeys' ? pcSettingLinkedRegions(settingItem)
+      : (field === 'linkedCultureKeys' ? pcSettingLinkedCultureOrLaw(settingItem, '문화') : pcSettingLinkedCultureOrLaw(settingItem, '법칙'));
+    const linkedUids = new Set(linked.map(it => it.uid));
+    const rows = docs.map(d => {
+      const key = pcLinkTrim(d.data.key);
+      const name = pcLinkTrim(d.data.title) || '(제목 없음)';
+      return `<label class="settingRelRow" data-setting-rel-row="${escapeAttr(d.uid)}"><input type="checkbox" data-setting-rel-check="${field}" data-setting-rel-target="${escapeAttr(d.uid)}" ${linkedUids.has(d.uid) ? 'checked' : ''}><span>${escapeHtml(name)}${key ? ` <code>${escapeHtml(key)}</code>` : ''}</span></label>`;
+    }).join('');
+    return `<details class="field settingRelField" data-setting-rel-picker="${field}" data-setting-rel-type="${escapeAttr(type)}">
+      <summary>${escapeHtml(label)} <span class="hint" data-setting-rel-count>${linked.length}개 연결 · 전체 ${docs.length}개</span></summary>
+      <div class="hint">${escapeHtml(note)}</div>
+      <div class="settingRelRows">${rows || `<div class="hint">설정의 '${escapeHtml(type)}' 문서를 만들면 여기서 연결할 수 있어요.</div>`}</div>
+    </details>`;
+  }
+  function settingRelationEditorHtml(settingItem) {
+    const s = settingItem && settingItem.data;
+    if (!s || s.kind !== 'settings') return '';
+    const type = pcLinkTrim(s.type);
+    let inner = '';
+    if (type === '문화' || type === '법칙') {
+      inner = pcSettingRelPickerHtml(settingItem, 'linkedRegionKeys', '지역', '연동 지역', `이 ${type}에 속한 지역을 체크하세요. 지역의 '연동 ${type}'에도 함께 반영돼요.`);
+    } else if (type === '지역') {
+      inner = pcSettingRelPickerHtml(settingItem, 'linkedCultureKeys', '문화', '연동 문화', '이 지역에 속한 문화를 체크하세요. 문화의 연동 지역에도 함께 반영돼요.')
+        + pcSettingRelPickerHtml(settingItem, 'linkedLawKeys', '법칙', '연동 법칙', '이 지역에 적용되는 법칙을 체크하세요. 법칙의 연동 지역에도 함께 반영돼요.');
+    }
+    return `<div data-setting-rel-host>${inner}</div>`;
+  }
+  function pcToggleSettingRelation(settingItem, targetItem, field, checked) {
+    const s = settingItem.data, t = targetItem.data;
+    const skey = ensureKey(settingItem, 'set');
+    const tkey = ensureKey(targetItem, 'set');
+    const toggle = (arr, key, on) => {
+      const cur = Array.isArray(arr) ? arr.slice() : [];
+      const idx = cur.findIndex(k => pcLinkTrim(k) === key);
+      if (on) { if (idx < 0) cur.push(key); }
+      else if (idx >= 0) cur.splice(idx, 1);
+      return cur;
+    };
+    if (field === 'linkedRegionKeys') {
+      s.linkedRegionKeys = toggle(s.linkedRegionKeys, tkey, checked);
+      const rev = s.type === '문화' ? 'linkedCultureKeys' : 'linkedLawKeys';
+      t[rev] = toggle(t[rev], skey, checked);
+    } else {
+      s[field] = toggle(s[field], tkey, checked);
+      t.linkedRegionKeys = toggle(t.linkedRegionKeys, skey, checked);
+    }
+    saveItem(settingItem);
+    saveItem(targetItem);
+    renderAll();
+  }
+  function bindSettingRelPickers(settingItem) {
+    document.querySelectorAll('[data-setting-rel-check]').forEach(cb => {
+      cb.onchange = () => {
+        const field = cb.getAttribute('data-setting-rel-check');
+        const target = items.find(it => it.uid === cb.getAttribute('data-setting-rel-target') && it.data.kind === 'settings');
+        if (!target) return;
+        pcToggleSettingRelation(settingItem, target, field, cb.checked);
+      };
+    });
   }
 
   function directionCode(value) {
@@ -693,6 +814,10 @@
       if (d.tags && d.tags.length) out.tags = d.tags;
       const settingLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
       if (settingLinkedIds.length) out.linkedIds = settingLinkedIds;
+      const relKeyList = (field) => (Array.isArray(d[field]) ? d[field] : []).map(v => String(v || '').trim()).filter(Boolean);
+      if (relKeyList('linkedRegionKeys').length) out.linkedRegionKeys = relKeyList('linkedRegionKeys');
+      if (relKeyList('linkedCultureKeys').length) out.linkedCultureKeys = relKeyList('linkedCultureKeys');
+      if (relKeyList('linkedLawKeys').length) out.linkedLawKeys = relKeyList('linkedLawKeys');
     } else if (d.kind === 'characters') {
       out.name = d.name || '';
       if (d.group && String(d.group).trim()) out.group = String(d.group).trim();
@@ -704,6 +829,10 @@
       if (d.classificationKey && String(d.classificationKey).trim()) out.classificationKey = String(d.classificationKey).trim();
       const charLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
       if (charLinkedIds.length) out.linkedIds = charLinkedIds;
+      const jobKeys = (Array.isArray(d.jobKeys) ? d.jobKeys : []).map(v => String(v || '').trim()).filter(Boolean);
+      if (jobKeys.length) out.jobKeys = jobKeys;
+      const specialKeys = (Array.isArray(d.specialKeys) ? d.specialKeys : []).map(v => String(v || '').trim()).filter(Boolean);
+      if (specialKeys.length) out.specialKeys = specialKeys;
       const stat = cleanStatItems(d.statGraph);
       if (stat.length) out.statGraph = { items: stat.map(it => ({ name: it.name, value: it.value })) };
       const commonSkills = cleanCommonSkills(d.commonSkills);
@@ -842,7 +971,7 @@
       return { ok: false, errors, summaryText: '선택된 항목 없음', jsonText };
     }
 
-    const SETTING_TYPES = ['세계관', '지역', '조직', '종족', '아이템', '분류', '스킬', '기타'];
+    const VALID_SETTING_TYPES = SETTING_TYPES;
     const keysInExport = new Map();
     const duplicateKeys = new Set();
     parsed.items.forEach(it => {
@@ -873,8 +1002,20 @@
       if (it.kind === 'settings') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 설정 제목(title)이 비어 있어요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 설정 본문(body)이 비어 있어요.`);
-        if (it.type && !SETTING_TYPES.includes(it.type)) {
-          errors.push(`[${label}] 설정 유형(${it.type})은 세계관·지역·조직·종족·아이템·분류·스킬·기타 중 하나여야 해요.`);
+        if (it.type && !VALID_SETTING_TYPES.includes(it.type)) {
+          errors.push(`[${label}] 설정 유형(${it.type})은 세계관·지역·종족·분류·문화·법칙·조직·아이템·스킬·직업·특수·기타 중 하나여야 해요.`);
+        }
+        if (it.linkedRegionKeys != null) {
+          if (!Array.isArray(it.linkedRegionKeys)) errors.push(`[${label}] 연동 지역(linkedRegionKeys)은 목록이어야 해요.`);
+          else it.linkedRegionKeys.forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '지역'); });
+        }
+        if (it.linkedCultureKeys != null) {
+          if (!Array.isArray(it.linkedCultureKeys)) errors.push(`[${label}] 연동 문화(linkedCultureKeys)은 목록이어야 해요.`);
+          else it.linkedCultureKeys.forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '문화'); });
+        }
+        if (it.linkedLawKeys != null) {
+          if (!Array.isArray(it.linkedLawKeys)) errors.push(`[${label}] 연동 법칙(linkedLawKeys)은 목록이어야 해요.`);
+          else it.linkedLawKeys.forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '법칙'); });
         }
         if (it.type === '스킬' && it.skillKind != null && String(it.skillKind).trim() && !SKILL_KINDS.includes(String(it.skillKind).trim())) {
           errors.push(`[${label}] 스킬 세부 분류(skillKind)는 버프·스킬·기타 중 하나여야 해요.`);
@@ -894,6 +1035,14 @@
         checkRef(it.raceKey, 'settings', label, '종족');
         checkRef(it.regionKey, 'settings', label, '지역');
         checkRef(it.classificationKey, 'settings', label, '분류');
+        if (it.jobKeys != null) {
+          if (!Array.isArray(it.jobKeys)) errors.push(`[${label}] 직업(jobKeys)은 목록이어야 해요.`);
+          else it.jobKeys.forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '직업'); });
+        }
+        if (it.specialKeys != null) {
+          if (!Array.isArray(it.specialKeys)) errors.push(`[${label}] 특수(specialKeys)은 목록이어야 해요.`);
+          else it.specialKeys.forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '특수'); });
+        }
         if (it.statGraph != null) {
           const statItems = it.statGraph && Array.isArray(it.statGraph.items) ? it.statGraph.items : null;
           if (!statItems || statItems.length < 1) errors.push(`[${label}] 능력치 그래프(statGraph)는 1개 이상의 항목이 필요해요.`);
@@ -1099,9 +1248,15 @@
 
     selected.forEach(it => {
       const d = it.data;
-      if (d.kind === 'characters') {
+      if (d.kind === 'settings') {
+        (d.linkedRegionKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+        (d.linkedCultureKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+        (d.linkedLawKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+      } else if (d.kind === 'characters') {
         if (d.raceKey) neededKeys.add(d.raceKey);
         if (d.regionKey) neededKeys.add(d.regionKey);
+        (d.jobKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+        (d.specialKeys || []).forEach(k => { if (k) neededKeys.add(k); });
         (d.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); });
         (d.branchProfiles || []).forEach(bp => { (bp && bp.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); }); });
       } else if (d.kind === 'relations') {
@@ -1143,6 +1298,7 @@
     const effectiveKind = vaultMode ? 'sentenceVault' : activeTab;
     return items.filter(it => {
       if (effectiveKind !== 'all' && it.data.kind !== effectiveKind) return false;
+      if (activeTab === 'settings' && settingTabOf(it.data.type) !== settingMode) return false;
       if (vaultMode && svCategoryFilter !== 'all' && it.data.category !== svCategoryFilter) return false;
       if (activeTab === 'foreshadows') {
         if (fsStatusFilter !== 'all' && it.data.status !== fsStatusFilter) return false;
@@ -1179,10 +1335,28 @@
   }
 
   /* v2.6.0: PC 장문 [장문 보관함] | [문장 보관함] 전환 · 분류 필터 */
+  /* v3.0.0: PC 설정 [세계관 설정] | [기본 설정] 전환 */
+  function renderSettingModeUi() {
+    const bar = $('settingModeBar');
+    const isSettings = activeTab === 'settings';
+    if (bar) bar.hidden = !isSettings;
+    if (bar && isSettings) {
+      const worldBtn = $('settingModeWorld'), basicBtn = $('settingModeBasic');
+      if (worldBtn) { worldBtn.classList.toggle('active', settingMode === 'world'); worldBtn.setAttribute('aria-selected', settingMode === 'world' ? 'true' : 'false'); }
+      if (basicBtn) { basicBtn.classList.toggle('active', settingMode === 'basic'); basicBtn.setAttribute('aria-selected', settingMode === 'basic' ? 'true' : 'false'); }
+      const wc = items.filter(it => it.data.kind === 'settings' && settingTabOf(it.data.type) === 'world').length;
+      const bc = items.filter(it => it.data.kind === 'settings' && settingTabOf(it.data.type) === 'basic').length;
+      if (worldBtn) worldBtn.innerHTML = `세계관 설정 <span class="tab-count">${wc}</span>`;
+      if (basicBtn) basicBtn.innerHTML = `기본 설정 <span class="tab-count">${bc}</span>`;
+    }
+    const sInput = $('searchInput');
+    if (sInput && isSettings) sInput.placeholder = '제목, 이름, 태그, 본문 검색...';
+  }
   function renderStoryModeUi() {
     const bar = $('storyModeBar');
     const isStories = activeTab === 'stories';
     if (bar) bar.hidden = !isStories;
+    renderSettingModeUi();
     if (bar && isStories) {
       const listBtn = $('storyModeList'), vaultBtn = $('storyModeVault');
       if (listBtn) { listBtn.classList.toggle('active', storyMode === 'list'); listBtn.setAttribute('aria-selected', storyMode === 'list' ? 'true' : 'false'); }
@@ -1467,10 +1641,8 @@
           <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 아르테 제국 / 엘프 / 마나"></div>
           <div class="field">
             <label>설정 유형 <code>type</code></label>
-            <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 조직, 종족, 아이템, 분류, 스킬, 기타">
-            <div class="quick-chips">
-              ${['세계관', '지역', '조직', '종족', '아이템', '분류', '스킬', '기타'].map(t => `<button type="button" class="quick-chip" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}
-            </div>
+            <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 종족, 분류, 문화, 법칙 / 조직, 아이템, 스킬, 직업, 특수, 기타">
+            ${SETTING_TABS.map(tab => `<div class="quick-chips settingTypeGroup" data-setting-type-tab="${tab.key}"><span class="hint settingTypeGroupLabel">${tab.label}</span>${tab.types.map(t => `<button type="button" class="quick-chip${settingTypeList(d.type) === t ? ' active' : ''}" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}</div>`).join('')}
           </div>
         </div>
         <div class="field">
@@ -1479,6 +1651,7 @@
           ${renderExistingChips('f_group', existingGroups)}
           <div class="hint">같은 그룹명을 쓰면 같은 그룹에 들어가요. 다른 설정 유형에서는 같은 그룹명을 피해주세요.</div>
         </div>
+        ${settingRelationEditorHtml(item)}
         <div class="field-row" id="skillEditorFields" style="${d.type === '스킬' ? '' : 'display:none'}">
           <div class="field">
             <label>스킬 세부 분류 <code>skillKind</code></label>
@@ -1539,6 +1712,18 @@
           <label>개별 스킬 <code>individualSkills[]</code></label>
           <div class="array-box" id="individualSkillsArea"></div>
           <button type="button" class="btn btn-sm" id="addIndividualSkillBtn">+ 개별 스킬 추가</button>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>직업 (복수 선택) <code>jobKeys[]</code></label>
+            <div id="jobKeysArea"></div>
+            <div class="hint">설정의 '직업' 문서를 여러 개 연결할 수 있어요. 직업 설정의 '연동 캐릭터'에도 함께 반영됩니다.</div>
+          </div>
+          <div class="field">
+            <label>특수 (가호·패시브·버프) <code>specialKeys[]</code></label>
+            <div id="specialKeysArea"></div>
+            <div class="hint">스킬과 별도로 저장되는 특수 능력입니다. 특수 설정의 '연동 캐릭터'에도 함께 반영됩니다.</div>
+          </div>
         </div>
         <div class="field">
           <label>분기별 프로필 <code>branchProfiles[]</code></label>
@@ -1988,6 +2173,7 @@
       if ($('f_type')) $('f_type').addEventListener('input', toggleSkillFields);
       toggleSkillFields();
       bindSettingCharSync(item);
+      bindSettingRelPickers(item);
       if ($('f_type')) $('f_type').addEventListener('input', () => {
         const old = document.querySelector('[data-setting-char-sync-field]');
         if (!old) return;
@@ -1998,6 +2184,13 @@
           old.replaceWith(next);
           bindSettingCharSync(item);
         }
+      });
+      if ($('f_type')) $('f_type').addEventListener('input', () => {
+        const host = document.querySelector('[data-setting-rel-host]');
+        if (!host) return;
+        host.innerHTML = settingRelationEditorHtml(item).trim();
+        bindSettingRelPickers(item);
+        document.querySelectorAll('.quick-chip[data-fill="f_type"]').forEach(c => c.classList.toggle('active', c.dataset.val === settingTypeList(item.data.type)));
       });
     }
 
@@ -2389,6 +2582,48 @@
         });
       };
       drawCommonSkills();
+    }
+
+    /* v3.0.0: 캐릭터 직업(jobKeys · 복수) · 특수(specialKeys) — 스킬과 별도 */
+    if (d.kind === 'characters' && ($('jobKeysArea') || $('specialKeysArea'))) {
+      d.jobKeys = Array.isArray(d.jobKeys) ? d.jobKeys : [];
+      d.specialKeys = Array.isArray(d.specialKeys) ? d.specialKeys : [];
+      const drawSettingMultiPick = (areaId, type, fieldName) => {
+        const area = $(areaId);
+        if (!area) return;
+        const docs = items.filter(it => it.data.kind === 'settings' && it.data.type === type);
+        area.innerHTML = '';
+        if (!docs.length) {
+          area.innerHTML = `<div class="hint">설정의 '${escapeHtml(type)}' 문서를 만들면 여기서 연결할 수 있어요.</div>`;
+          return;
+        }
+        docs.forEach(s => {
+          const row = document.createElement('label');
+          row.className = 'commonSkillPickRow settingMultiPickRow';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'settingMultiCheck';
+          cb.setAttribute('data-setting-multi-check', fieldName);
+          cb.checked = !!(s.data.key && d[fieldName].map(pcLinkTrim).includes(pcLinkTrim(s.data.key)));
+          const label = document.createElement('span');
+          label.className = 'commonSkillLabel';
+          label.innerHTML = `<b>${escapeHtml(s.data.title || '(제목 없음)')}</b>`;
+          cb.onchange = () => {
+            const k = ensureKey(s, 'set');
+            d[fieldName] = Array.isArray(d[fieldName]) ? d[fieldName] : [];
+            if (cb.checked) { if (!d[fieldName].map(pcLinkTrim).includes(k)) d[fieldName].push(k); }
+            else d[fieldName] = d[fieldName].filter(x => pcLinkTrim(x) !== k);
+            saveItem(item);
+            renderDepBanner();
+            renderList();
+            updateExportBar();
+          };
+          row.append(cb, label);
+          area.appendChild(row);
+        });
+      };
+      drawSettingMultiPick('jobKeysArea', '직업', 'jobKeys');
+      drawSettingMultiPick('specialKeysArea', '특수', 'specialKeys');
     }
 
     /* 캐릭터 개별 스킬: 이름·세부 분류·레벨·등급·설명 */
@@ -3135,6 +3370,8 @@
   $('modeJsonBtn').onclick = () => { rightMode = 'json'; renderPane(); };
   if ($('storyModeList')) $('storyModeList').onclick = () => { storyMode = 'list'; renderAll(); };
   if ($('storyModeVault')) $('storyModeVault').onclick = () => { storyMode = 'vault'; svCategoryFilter = 'all'; renderAll(); };
+  if ($('settingModeWorld')) $('settingModeWorld').onclick = () => { settingMode = 'world'; renderAll(); };
+  if ($('settingModeBasic')) $('settingModeBasic').onclick = () => { settingMode = 'basic'; renderAll(); };
   if ($('svCatFilters')) $('svCatFilters').onclick = (e) => {
     const btn = e.target && e.target.closest ? e.target.closest('[data-sv-cat]') : null;
     if (!btn) return;

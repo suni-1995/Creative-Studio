@@ -796,3 +796,21 @@ details.svPickGroup[open] > summary.svPickGroupHead { border-bottom: 1px solid v
 .orgRankCharPickNames { font-size: 11.5px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
 .orgRankCharChips { margin-top: 5px; }
 .orgRankCharToggle { padding: 5px 10px; font-size: 12px; }
+
+/* ===== v3.0.0: PC 설정 2탭([세계관 설정] | [기본 설정]) · 신규 4종 · 양방향 연동 ===== */
+.settingTypeGroup { align-items: center; }
+.settingTypeGroupLabel { flex: 0 0 100%; font-size: 11px; font-weight: 800; color: var(--ink-muted); margin: 2px 0 -2px; }
+.quick-chip.active { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+details.settingRelField { display: block; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, var(--surface-2)); min-width: 0; overflow: hidden; }
+details.settingRelField > summary { list-style: none; cursor: pointer; min-height: 44px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 820; color: var(--ink); }
+details.settingRelField > summary::-webkit-details-marker { display: none; }
+details.settingRelField > summary:after { content: '⌄'; flex: 0 0 auto; color: var(--ink-muted); font-size: 15px; }
+details.settingRelField[open] > summary:after { content: '⌃'; }
+details.settingRelField[open] > summary { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+details.settingRelField > .hint { padding: 8px 12px 0; font-size: 11.5px; color: var(--ink-muted); line-height: 1.5; }
+.settingRelRows { display: grid; gap: 4px; padding: 8px 10px 10px; }
+.settingRelRow { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 7px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.settingRelRow:active { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.settingRelRow code { font-size: 10.5px; color: var(--ink-muted); }
+.settingMultiPickRow { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 7px; border-radius: 9px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.settingMultiPickRow input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }

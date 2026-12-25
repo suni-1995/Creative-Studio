@@ -1,14 +1,73 @@
 
 (function(){
- const TYPES=['All','세계관','지역','조직','종족','아이템','분류','스킬','기타'];
- let active='All';
+ // ===== v3.0.0: 설정 2탭 분리 ([세계관 설정] | [기본 설정]) =====
+ // - 세계관 설정: 세계관 · 지역 · 종족 · 분류 · 문화 · 법칙
+ // - 기본 설정: 조직 · 아이템 · 스킬 · 직업 · 특수 · 기타
+ // - 탭 전환 시 목록 필터링, 탭 안의 분류 칩(전체 + 6종)으로 세부 필터, '+ 새 항목'은 현재 탭/분류에 맞는 종류가 기본 선택된다.
+ // - 기존 설정 데이터(category/type)는 100% 보존하고, 알 수 없는 구 카테고리는 '기타'(기본 설정)로 안전하게 처리한다.
+ const TABS=[
+  {key:'world',label:'세계관 설정',types:['세계관','지역','종족','분류','문화','법칙']},
+  {key:'basic',label:'기본 설정',types:['조직','아이템','스킬','직업','특수','기타']}
+ ];
+ const ALL_TYPES=TABS.flatMap(t=>t.types);
+ let activeTab='world';
+ let activeCat='All';
+ let stateProject=null;
  const baseSetup=setupSections,baseRender=renderSettings,baseList=listData,baseNew=newSetting,baseSave=saveSetting;
  const baseManager=openManagedGroupManager,baseOptions=managedGroupOptions;
  function creative(){return !!currentProjectId && ['advanced','general','short','fanwork'].includes(currentProjectType())}
- function cat(x){return TYPES.includes(x?.type)?x.type:'기타'}
+ function tabDef(key){return TABS.find(t=>t.key===key)||TABS[0]}
+ function tabTypes(key){return tabDef(key).types}
+ function tabOfType(type){return TABS[0].types.includes(type)?'world':'basic'}
+ function tabLabelOf(type){return tabDef(tabOfType(cat({type}))).label}
+ function cat(x){return ALL_TYPES.includes(x?.type)?x.type:'기타'}
  function groups(){return (db.settingGroups||[]).filter(g=>g.project===currentProjectId)}
+ function allowedTypes(){return activeCat!=='All'?[activeCat]:tabTypes(activeTab)}
+ function groupInView(g,allowed){
+  if(g.category)return allowed.includes(g.category);
+  return (db.settings||[]).some(x=>x.project===currentProjectId&&x.group===g.name&&allowed.includes(cat(x)));
+ }
+ function ensureState(){
+  if(stateProject!==currentProjectId){stateProject=currentProjectId;activeTab='world';activeCat='All'}
+  if(!TABS.some(t=>t.key===activeTab))activeTab='world';
+  if(activeCat!=='All'&&!tabTypes(activeTab).includes(activeCat))activeCat='All';
+ }
+ function rebuildCategoryBar(host){
+  const bar=host.querySelector('.settingsTabBar');if(!bar)return;
+  let cats=host.querySelector('.settingsCategoryBar');
+  if(!cats){cats=document.createElement('div');cats.className='settingsCategoryBar';cats.setAttribute('role','tablist');cats.setAttribute('aria-label','설정 분류');bar.after(cats)}
+  const chips=['All',...tabTypes(activeTab)];
+  const want=chips.join('|');
+  // 탭이 바뀌면 칩 목록을 탭 카테고리 6종(+전체)으로 다시 구성한다.
+  if(cats.dataset.tab!==activeTab||cats.dataset.chips!==want){
+   cats.innerHTML='';
+   cats.dataset.tab=activeTab;cats.dataset.chips=want;
+   for(const type of chips){
+    const btn=document.createElement('button');btn.type='button';btn.dataset.category=type;btn.setAttribute('role','tab');
+    btn.textContent=type==='All'?'전체':type;
+    btn.onclick=()=>{activeCat=type;try{resetLimit('settings')}catch(_){ }refreshBars();renderSettings()};
+    cats.append(btn);
+   }
+  }
+ }
+ function refreshBars(){
+  const host=document.getElementById('projectSettings');if(!host)return;
+  rebuildCategoryBar(host);
+  const bar=host.querySelector('.settingsTabBar');
+  if(bar){[...bar.children].forEach(b=>{const on=b.dataset.settingsTab===activeTab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')})}
+  const cats=host.querySelector('.settingsCategoryBar');
+  if(cats){[...cats.children].forEach(b=>{const on=b.dataset.category===activeCat;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')})}
+ }
+ function rebuildTypeSelect(sel,selectedType){
+  if(!sel)return;
+  const fallback=selectedType&&!ALL_TYPES.includes(selectedType);
+  sel.innerHTML=TABS.map(tab=>'<optgroup label="'+tab.label+'">'+tab.types.map(t=>'<option value="'+t+'">'+t+'</option>').join('')+'</optgroup>').join('')
+   +(fallback?'<optgroup label="기존 분류"><option value="'+esc(selectedType)+'">'+esc(selectedType)+' (기존)</option></optgroup>':'');
+  if(selectedType&&[...sel.options].some(o=>o.value===selectedType))sel.value=selectedType;
+ }
  function decorate(){
   if(!creative())return;
+  ensureState();
   const host=document.getElementById('projectSettings'),head=host?.querySelector('.toolbar');if(!head)return;
   head.classList.add('settingsMainHeader');
   const add=[...host.querySelectorAll('button')].find(b=>(b.textContent||'').trim()==='+ 새 항목');
@@ -36,42 +95,62 @@
    if(search.parentElement!==line)line.append(search);
    for(const toolbar of [...host.querySelectorAll('.toolbar')])if(toolbar!==head&&!toolbar.contains(tag)&&!toolbar.contains(sort)&&!toolbar.contains(search))toolbar.classList.add('settingsOldFilterToolbar');
   }
-  let strip=host.querySelector('.settingsCategoryStrip');
-  if(!strip){strip=document.createElement('div');strip.className='settingsCategoryStrip';(host.querySelector('.settingsFilterLine')||head).after(strip)}
-  for(const type of TYPES){
-   let btn=[...strip.children].find(b=>b.dataset.category===type);
-   if(!btn){btn=document.createElement('button');btn.type='button';btn.dataset.category=type;btn.textContent=type;strip.append(btn)}
-   btn.classList.toggle('active',type===active);
-   btn.onclick=()=>{active=type;resetLimit('settings');renderSettings()};
+  // v3.0.0: 기존 9버튼 분류 strip → 2탭 전환 ([세계관 설정] | [기본 설정]) + 탭별 분류 칩
+  const legacy=host.querySelector('.settingsCategoryStrip');
+  if(legacy)legacy.remove();
+  let bar=host.querySelector('.settingsTabBar');
+  if(!bar){
+   bar=document.createElement('div');bar.className='settingsTabBar';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','설정 탭');
+   (host.querySelector('.settingsFilterLine')||head).after(bar);
   }
+  for(const tab of TABS){
+   let btn=[...bar.children].find(b=>b.dataset.settingsTab===tab.key);
+   if(!btn){btn=document.createElement('button');btn.type='button';btn.setAttribute('role','tab');btn.dataset.settingsTab=tab.key;btn.textContent=tab.label;bar.append(btn)}
+   btn.classList.toggle('active',tab.key===activeTab);
+   btn.setAttribute('aria-selected',tab.key===activeTab?'true':'false');
+   btn.onclick=()=>{
+    if(activeTab!==tab.key){activeTab=tab.key;activeCat='All'}
+    try{resetLimit('settings')}catch(_){ }
+    refreshBars();renderSettings();
+   };
+  }
+  refreshBars();
  }
- setupSections=function(){const r=baseSetup();active='All';decorate();return r};
+ setupSections=function(){const r=baseSetup();ensureState();decorate();return r};
  // Reapply after project navigation recreates the settings markup.
  const baseOpenProject=typeof openProject==='function'?openProject:null;
  if(baseOpenProject)openProject=function(){const result=baseOpenProject.apply(this,arguments);queueMicrotask(()=>{if(creative()){decorate();renderSettings()}});return result};
- document.addEventListener('click',function(e){if(e.target.closest('[data-setting-category]'))return;const host=document.getElementById('projectSettings');if(host&&!host.classList.contains('hidden')&&creative()&&!host.querySelector('.settingsCategoryStrip'))queueMicrotask(()=>{decorate();renderSettings()})},true);
- listData=function(kind,fields){const result=baseList(kind,fields);return kind==='settings'&&creative()&&active!=='All'?result.filter(x=>cat(x)===active):result};
+ document.addEventListener('click',function(e){if(e.target.closest('[data-setting-category]')||e.target.closest('.settingsTabBar')||e.target.closest('.settingsCategoryBar'))return;const host=document.getElementById('projectSettings');if(host&&!host.classList.contains('hidden')&&creative()&&!host.querySelector('.settingsTabBar'))queueMicrotask(()=>{decorate();renderSettings()})},true);
+ listData=function(kind,fields){
+  const result=baseList(kind,fields);
+  if(kind!=='settings'||!creative())return result;
+  ensureState();
+  const allowed=allowedTypes();
+  return result.filter(x=>allowed.includes(cat(x)));
+ };
  function item(x){return '<div class="item '+(x.favorite?'favorite':'')+'" onclick="viewDoc(\'settings\',\''+x.id+'\')">'+itemTop(x.title,creativeStatusValue(x.status),esc(x.type)+' · '+fmt(x.updated),'settings',x)+'<div class="itemBody">'+tags(x.tags)+'<div class="chips">'+linkedChips(x.linkedIds)+'</div><div class="snippet">'+esc(x.body||'내용 없음')+'</div></div></div>'}
  renderSettings=function(){
   if(!creative())return baseRender();
+  ensureState();
   // Keep the existing input node stable while typing; rebuilding the toolbar blurs Android keyboards.
   // Keep the existing direct-sort interface intact.
   if(document.getElementById('fix25Sort_settings')?.textContent?.trim()==='정렬 완료')return baseRender();
   const arr=listData('settings',['title','type','tags','body','status','group']);
   const host=document.getElementById('settingsList');if(!host)return;
+  const allowed=allowedTypes();
   const byGroup=new Map(),plain=[];
   for(const x of arr){const name=String(x.group||'').trim();if(!name){plain.push(x);continue}if(!byGroup.has(name))byGroup.set(name,[]);byGroup.get(name).push(x)}
   const rendered=plain.map(item).join('');
-  // Show all saved groups in All, and only matching groups in a category.
-  const visibleGroups=groups().filter(g=>active==='All'||g.category===active||(!g.category&&(db.settings||[]).some(x=>x.project===currentProjectId&&x.group===g.name&&cat(x)===active)));
+  // Show all saved groups in this tab(category), and only matching groups.
+  const visibleGroups=groups().filter(g=>groupInView(g,allowed));
   const panels=visibleGroups.map(g=>{
-   const docs=(byGroup.get(g.name)||[]).filter(x=>active==='All'||cat(x)===active);
+   const docs=(byGroup.get(g.name)||[]).filter(x=>allowed.includes(cat(x)));
    byGroup.delete(g.name);
    return window.settingsGroupPanelHtml('settings',g.id,esc(g.name),docs.length+'개',docs.map(item).join(''),g.linkedIds||[],'',g.externalLinks||[]);
   }).join('')+[...byGroup].map(([name,docs])=>window.settingsGroupPanelHtml('settings',name,esc(name),docs.length+'개',docs.map(item).join(''),[])).join('');
-  host.innerHTML=rendered+panels||'<div class="empty">등록된 설정 문서가 없습니다.</div>';
+  host.innerHTML=rendered+panels||'<div class="empty">'+(activeCat==='All'?esc(tabDef(activeTab).label):esc(activeCat))+'에 등록된 설정 문서가 없습니다.</div>';
  };
- function chosen(){return document.getElementById('stype')?.value|| (active==='All'?'세계관':active)}
+ function chosen(){return document.getElementById('stype')?.value|| (activeCat==='All'?tabTypes(activeTab)[0]:activeCat)}
  managedGroupOptions=function(kind,selected=''){
   if(kind!=='settings'||!creative())return baseOptions(kind,selected);
   const type=chosen();
@@ -90,11 +169,14 @@
  }
  newSetting=async function(x){
   const obj=typeof x==='string'?decodeObj(x):x;
+  ensureState();
   const r=await baseNew(x);if(!creative())return r;
   const type=document.getElementById('stype');
   if(type){
-   for(const o of [...type.options])if(o.value==='연표'||o.textContent==='연표')o.remove();
-   if(!obj&&active!=='All')type.value=active;
+   const wanted=obj&&obj.type?String(obj.type):null;
+   rebuildTypeSelect(type,wanted);
+   if(obj&&obj.type){activeTab=tabOfType(cat({type:obj.type}));if(activeCat!=='All'&&activeCat!==cat({type:obj.type}))activeCat='All';refreshBars()}
+   else type.value=activeCat!=='All'?activeCat:tabTypes(activeTab)[0];
    type.addEventListener('change',updateEditorGroups);
    try{syncAppSelect(type)}catch(_){}
   }
@@ -111,8 +193,10 @@
  };
  openManagedGroupManager=function(kind){
   if(kind!=='settings'||!creative())return baseManager(kind);
-  const current=active==='All'?'세계관':active;
-  openModal('<div class="stack"><h2>그룹 관리</h2><select id="settingGroupCategory" onchange="settingsGroupRefresh()">'+TYPES.slice(1).map(t=>'<option value="'+t+'" '+(t===current?'selected':'')+'>'+t+'</option>').join('')+'</select><div class="row"><input id="settingGroupNewName" placeholder="그룹 이름"><button class="primary" onclick="settingsGroupAdd()">+ 그룹 추가</button></div><div id="settingsGroupRows"></div><div class="right"><button onclick="closeModal()">닫기</button></div></div>');
+  ensureState();
+  const current=chosen();
+  const opts=TABS.map(tab=>'<optgroup label="'+tab.label+'">'+tab.types.map(t=>'<option value="'+t+'" '+(t===current?'selected':'')+'>'+t+'</option>').join('')+'</optgroup>').join('');
+  openModal('<div class="stack"><h2>그룹 관리</h2><select id="settingGroupCategory" onchange="settingsGroupRefresh()">'+opts+'</select><div class="row"><input id="settingGroupNewName" placeholder="그룹 이름"><button class="primary" onclick="settingsGroupAdd()">+ 그룹 추가</button></div><div id="settingsGroupRows"></div><div class="right"><button onclick="closeModal()">닫기</button></div></div>');
   try{syncAppSelect(document.getElementById('settingGroupCategory'))}catch(_){}
   settingsGroupRefresh();
  };
@@ -136,11 +220,25 @@
  };
  const originalGroupSave=window.saveGroupLinksModal;
  if(typeof originalGroupSave==='function')window.saveGroupLinksModal=function(kind,id){
-  const category=kind==='settings'?(groups().find(g=>g.id===id)?.category||document.getElementById('settingGroupCategory')?.value||active):'';
+  const category=kind==='settings'?(groups().find(g=>g.id===id)?.category||document.getElementById('settingGroupCategory')?.value||chosen()):'';
   const result=originalGroupSave.apply(this,arguments);
   if(kind==='settings'&&category&&category!=='All'){
    const g=groups().find(g=>g.id===id);if(g&&!g.category){g.category=category;persist()}
   }
   return result;
+ };
+ window.csSettingsV300={
+  TABS,ALL_TYPES,tabOfType,tabLabelOf,cat,tabDef,tabTypes,
+  getActiveTab(){ensureState();return activeTab},
+  getActiveCat(){ensureState();return activeCat},
+  setTab(key){activeTab=TABS.some(t=>t.key===key)?key:'world';if(activeCat!=='All'&&!tabTypes(activeTab).includes(activeCat))activeCat='All';refreshBars()},
+  setCategory(type){if(type==='All'||tabTypes(activeTab).includes(type))activeCat=type;refreshBars()},
+  focusTabForType(type){
+   const t=cat({type});
+   activeTab=tabOfType(t);
+   if(activeCat!=='All'&&activeCat!==t)activeCat='All';
+   refreshBars();
+  },
+  refreshBars,decorate,rebuildTypeSelect
  };
 })();

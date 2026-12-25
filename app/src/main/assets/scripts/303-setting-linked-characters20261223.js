@@ -61,6 +61,8 @@
     if(trim(c.raceId)&&trim(c.raceId)===doc.id) add('종족');
     if(trim(c.regionId)&&trim(c.regionId)===doc.id) add('지역');
     if(trim(c.classificationId)&&trim(c.classificationId)===doc.id) add('분류');
+    if(doc.type==='직업'&&Array.isArray(c.jobIds)&&c.jobIds.map(trim).includes(doc.id)) add('직업');
+    if(doc.type==='특수'&&Array.isArray(c.specialIds)&&c.specialIds.map(trim).includes(doc.id)) add('특수');
     if(doc.type==='스킬'){
       if(skillListLinksDoc(c.commonSkills, doc, projectId)) add('공통 스킬');
       const branches=Array.isArray(c.branchProfiles)?c.branchProfiles:[];
