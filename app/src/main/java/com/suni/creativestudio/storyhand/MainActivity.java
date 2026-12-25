@@ -1674,7 +1674,8 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    // ===== v2.9.2: 관리 백업은 고정 파일명 1개만 유지한다. (전체백업.zip / 블로그백업.zip) =====    private static final String MANAGED_GENERAL_BACKUP_NAME = "전체백업.zip";
+    // ===== v2.9.2: 관리 백업은 고정 파일명 1개만 유지한다. (전체백업.zip / 블로그백업.zip) =====
+    private static final String MANAGED_GENERAL_BACKUP_NAME = "전체백업.zip";
     private static final String MANAGED_BLOG_BACKUP_NAME = "블로그백업.zip";
     // 이전 버전(v2.9.0/v2.9.1)이 매번 새 이름으로 남긴 앱 자동 백업 파일만 자동 정리 대상이다.
     // 예) 전체백업_20261225.zip · 전체백업_20261225_101010.zip · 전체백업_20261225_101010_2.zip (블로그백업_… 동일)
