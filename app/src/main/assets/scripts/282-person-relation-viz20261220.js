@@ -544,6 +544,18 @@
         if(newBtn.style.display!==disp)newBtn.style.display=disp;
       }
     }
+    // v3.0.2: 인물관계 탭에서는 관계도 전용 「직접 정렬」 버튼을 숨기고, 남아 있는 정렬 편집 상태를 정리한다.
+    if(person){
+      const sortBtn=document.getElementById('fix25Sort_relations');
+      if(sortBtn&&(sortBtn.textContent||'').trim()==='정렬 완료'){try{window.fix25ResetTopSort&&window.fix25ResetTopSort()}catch(_){}}
+      const sb=document.getElementById('fix25Sort_relations');
+      if(sb&&sb.style.display!=='none')sb.style.display='none';
+      const rl=document.getElementById('relationsList');
+      if(rl&&rl.querySelector('.categorySortNotice'))rl.innerHTML='';
+    }else{
+      const sb=document.getElementById('fix25Sort_relations');
+      if(sb&&sb.style.display==='none')sb.style.display='';
+    }
     const countEl=document.getElementById('relationsCount');
     if(person&&countEl){
       const t=personCountText();
@@ -647,6 +659,8 @@
     if(search)search.value='';
     try{resetLimit('relations')}catch(_){}
     if(next===MODE_PERSON){
+      // 인물관계 탭으로 전환하면 관계도 직접 정렬 편집 상태를 정리한다.
+      try{const sb=document.getElementById('fix25Sort_relations');if(sb&&(sb.textContent||'').trim()==='정렬 완료'&&typeof window.fix25ResetTopSort==='function')window.fix25ResetTopSort()}catch(_){}
       renderPersonPanelSafe();
       const c=document.getElementById('relationsCount');
       if(c)c.textContent=personCountText();

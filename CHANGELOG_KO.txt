@@ -2136,3 +2136,32 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - `.csRelGroup` 뒤에 숨김 안내 div가 있어 `:last-child`가 맞지 않던 문제 → 숨김 안내를 그룹 앞으로 이동 + `:last-of-type` 규칙 추가(styles/312-settings-v300.css 외 304/305/298/308)
 - 테스트: tests/settings-v301.test.cjs 신규 — ① 분류 select 탭별 6종(신규·수정·커스텀 시트) ② 4종 전용 필드 저장·상세·PDF/TXT·검색·JSON 가져오기·PC/ZIP 왕복 ③ 복귀 검은 화면 방지(모달·전역 화면·권한 설정·백업 화면·visibilitychange/pageshow/onResume 강제) ④ 피커 마지막 가로선 CSS ⑤ versionCode 51/3.0.1 표기
 - versionCode 51, versionName 3.0.1으로 업데이트
+
+
+[v3.0.2 첫 실행 권한 설정 화면 「알림」 항목 보강 · 직업 기본 스탯 레이더 색 · 특수↔캐릭터 등급 선택 · 접기 헤더 정리 · 설정 그룹 필터]
+- 첫 실행 권한 설정 화면(`#permissionOnboarding`)의 「알림」 항목이 실제 알림 권한을 제대로 안내·요청하도록 보강(scripts/310-backup-and-permissions20261225.js · styles/310-backup-and-permissions20261225.css · MainActivity.java)
+  - 알림 카드 안에 `알림 권한 · 허용됨/미허용`(Android 13+ `POST_NOTIFICATIONS` + 모든 버전 앱 알림 사용 여부 `NotificationManager.areNotificationsEnabled()`)과 `정확한 알람 · 허용됨/필요`(Android 12+ `AlarmManager.canScheduleExactAlarms()`) 상태를 함께 표시
+  - `허용` 버튼: `requestPermissions(POST_NOTIFICATIONS)`로 시스템 알림 허용 팝업 요청. 이미 한 번 거부해 다시 물어볼 수 없으면(영구 거부) 앱 알림 설정 화면(`ACTION_APP_NOTIFICATION_SETTINGS`, 실패 시 앱 상세 설정)으로 이동
+  - `알람 설정` 버튼: `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`(앱 상세 설정 대체) 열기 — 프로젝트 알람이 정확한 시각에 울리도록 안내
+  - Android 12 이하에서도 앱 알림이 시스템에서 꺼져 있으면 `미허용`으로 표시하고 앱 알림 설정으로 안내(기존에는 하위 버전을 무조건 허용으로 표시)
+  - 시스템 알림·정확한 알람 설정에서 돌아오면 `studioResumeRepair` · `visibilitychange` · `focus` · 권한 결과 콜백(`onNotificationPermissionResult`)으로 배지 즉시 갱신
+  - 알림 항목이 보강된 화면을 업데이트 후 한 번 보여 주도록 온보딩 키를 `creative_studio_permissions_onboarding_done_v2`로 올림(모두 허용이면 자동 생략)
+- 기존 `음악 / 오디오 접근` · `백업 저장 폴더` 항목과 `시작하기` / `나중에 하기` UX, 권한 설정 다시 열기 버튼 없음 유지
+- 직업 「기본 스탯」 육각형 레이더 차트 내부 채우기·꼭짓점이 검정색으로 보이던 문제 수정(scripts/280-character-stat-graph20261220.js · styles/312-settings-v300.css)
+  - 원인: `--statStroke`/`--statFill` 색 토큰이 `.characterStatSection`에만 정의되어 설정 상세(`.csSettingBaseStatsSection`)·분기 프로필(`.branchStatSection`)의 `.characterStatCard` 안에서는 변수가 비어 SVG 기본값(검정)으로 채워졌다.
+  - 수정: `.characterStatCard`와 `.csSettingBaseStatsSection`에 같은 테마 색 토큰을 정의 — 캐릭터 그래프와 동일한 테마 반투명 채우기·테두리·꼭짓점 점이 다크/라이트 모두 표시된다.
+- 특수 ↔ 캐릭터 등급(`specialGradeMap`) 선택·표시 추가(scripts/312-settings-v300.js · 304-setting-character-sync20261224.js · 303-setting-linked-characters20261223.js · styles/312-settings-v300.css · 304-setting-character-sync20261224.css · docs/app.js · docs/style.css · extras/creative-import.js)
+  - 캐릭터 데이터: `specialGradeMap: { [특수 설정 id]: 등급 }` (선택 사항 · 없으면 기존과 동일하게 동작하는 100% 하위 호환).
+  - 캐릭터 편집 `특수` 피커: 체크된 특수 아래에 그 특수의 `specialGrades[]` 드롭다운(`등급 미지정` 허용, `특상 · 능력` 형태).
+  - 특수 설정 편집 `연동 캐릭터` 피커: 체크된 캐릭터 아래 같은 등급 드롭다운(미지정 시 매핑 삭제 · 체크 해제 시 연결·등급 모두 정리).
+  - 캐릭터 상세 `특수` 행: 선택 등급을 부제로 표시(예: `특상 · 능력`). 특수 설정 상세 `연동 캐릭터` 행: `특수 · 특상`처럼 표시.
+  - PDF/TXT·PC 웹(`docs/`) 편집·상세·내보내기·가져오기 검증·ZIP/JSON 보존까지 같은 규칙으로 연결.
+- 캐릭터 편집 창 `직업 (복수 선택)` / `특수 (가호 · 패시브 · 버프)` 접기 헤더 정리(styles/312-settings-v300.css)
+  - 기존 `linkedBox` 요약 패딩(14px 16px)을 덮어쓰는 컴팩트 규칙(`details.csRelPicker>summary.csRelSummary` · min-height 44px · padding 11px 12px)으로 통일 — 「연동 캐릭터」 접기 헤더와 같은 높이·좌우 정렬·말줄임 없는 배치.
+  - 설정 유형을 바꿔 저장할 때(예: 특수 → 직업) 캐릭터의 이전 유형 필드(`specialIds`/`jobIds`)·등급 매핑에 남은 참조를 정리(`cleanupStaleTypeLinks`) — 편집 창과 상세의 직업/특수 개수가 어긋나 보이던 문제 수정.
+- 설정 `그룹 관리` 분류 선택 드롭다운: 현재 탭(`세계관 설정` / `기본 설정`)의 6종만(기타 포함) 표시(scripts/238-settings-category-ui-corrected-logic.js) — 11종 전체 나열 수정.
+- 설정 문서 `직접 정렬`(정렬 완료) 모드: 현재 탭 + 선택된 분류 칩에 해당하는 그룹만 표시(scripts/059-fix25-creative-manual-sort.js · 238-settings-category-ui-corrected-logic.js)
+  - 순서 변경 시 전체 그룹 순서 배열에서 보이는 그룹끼리만 자리를 교환해 숨김 그룹(다른 탭·분류)의 위치와 상대 순서를 그대로 보존한다.
+- 작업 공간 › 관계도: `인물관계` 탭에서는 관계도 전용 「직접 정렬」 버튼을 숨기고(`관계/조직도` 탭에만 표시), 인물관계 탭으로 전환할 때 남아 있던 정렬 편집 상태·안내 목록을 정리(scripts/282-person-relation-viz20261220.js · 059-fix25-creative-manual-sort.js)
+- 테스트: tests/notification-permission-v302.test.cjs · tests/special-grade-layout-v302.test.cjs · tests/settings-group-filter-v302.test.cjs · tests/relations-sort-tab-v302.test.cjs 신규 + tests/backup-split-and-permissions-v290.test.cjs 갱신 — ① 알림 항목·알림 권한/정확한 알람 상태 ② 허용 버튼 요청·영구 거부 설정 이동 ③ 알람 설정 버튼 ④ 콜백·복귀 시 배지 갱신 ⑤ versionCode 52/versionName 3.0.2 표기
+- versionCode 52, versionName 3.0.2으로 업데이트

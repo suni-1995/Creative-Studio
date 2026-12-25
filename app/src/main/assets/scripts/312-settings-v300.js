@@ -107,6 +107,41 @@
   function lawArticlesOf(doc){ return doc&&doc.type==='법칙'?normalizeLawArticles(doc.lawArticles):[]; }
   function specialGradesOf(doc){ return doc&&doc.type==='특수'?normalizeSpecialGrades(doc.specialGrades):[]; }
   function baseStatsOf(doc){ return doc&&doc.type==='직업'?normalizeBaseStats(doc.baseStats):null; }
+  /* v3.0.2: 특수 ↔ 캐릭터 등급 선택 매핑 — character.specialGradeMap[특수 설정 id] = 등급 문자열 */
+  function specialGradeMapOf(character){
+    const raw=character&&character.specialGradeMap;
+    if(!raw||typeof raw!=='object'||Array.isArray(raw)) return {};
+    const out={};
+    for(const k of Object.keys(raw)){
+      const key=trim(k), val=trim(raw[k]);
+      if(key&&val) out[key]=val;
+    }
+    return out;
+  }
+  function specialGradeOfCharacter(character, specialId){
+    return specialGradeMapOf(character)[trim(specialId)]||'';
+  }
+  function specialGradeValueOf(g){ return trim(g&&g.grade)||trim(g&&g.label); }
+  function specialGradeDisplayText(character, doc){
+    const grade=specialGradeOfCharacter(character, doc&&doc.id);
+    if(!grade) return '';
+    const entry=specialGradesOf(doc).find(g=>specialGradeValueOf(g)===grade||trim(g.grade)===grade);
+    const label=entry?trim(entry.label):'';
+    return label?`${grade} · ${label}`:grade;
+  }
+  function specialGradeSelectHtml(doc, current){
+    const list=specialGradesOf(doc).filter(g=>specialGradeValueOf(g));
+    if(!list.length) return '';
+    const cur=trim(current);
+    let found=false;
+    let opts= list.map(g=>{
+      const val=specialGradeValueOf(g);
+      if(val===cur) found=true;
+      return `<option value="${escAttr(val)}" ${val===cur?'selected':''}>${esc(val)}${g.label?` · ${esc(g.label)}`:''}</option>`;
+    }).join('');
+    if(cur&&!found) opts+=`<option value="${escAttr(cur)}" selected>${esc(cur)}</option>`;
+    return `<select class="csRelGradeSelect" data-cs-special-grade-select="${escAttr(doc.id)}" aria-label="${escAttr(docTitle(doc))} 등급 선택" onclick="event.preventDefault();event.stopPropagation()" onchange="event.stopPropagation()"><option value="">등급 미지정</option>${opts}</select>`;
+  }
   function statTotalSafe(items){
     try{ const g=window.csCharacterStatGraph; if(g&&typeof g.statTotalOf==='function') return g.statTotalOf(items); }catch(_){ }
     return (items||[]).reduce((s,it)=>s+statNum(it&&it.value),0);
@@ -187,12 +222,15 @@
     });
     return groups;
   }
-  function pickerRowHtml(doc, checked, badgeText){
-    return `<label class="csRelRow" data-cs-rel-row="${escAttr(doc.id)}">`
+  function pickerRowHtml(doc, checked, badgeText, extraHtml){
+    const extra=extraHtml?`<div class="csRelRowExtra${checked?'':' hidden'}" data-cs-rel-extra="${escAttr(doc.id)}">${extraHtml}</div>`:'';
+    const inner=`<label class="csRelRow" data-cs-rel-row="${escAttr(doc.id)}">`
       +`<input type="checkbox" class="csRelCheck" data-cs-rel-check="${escAttr(doc.id)}" value="${escAttr(doc.id)}" ${checked?'checked':''} onchange="updateCsRelPickerCount(this)">`
       +`<span class="csRelRowMain"><span class="csRelRowName">${esc(docTitle(doc))}</span>`
       +(badgeText?`<span class="csRelRowBadge">${esc(badgeText)}</span>`:'')
       +`</span></label>`;
+    if(!extra) return inner;
+    return `<div class="csRelRowWrap" data-cs-rel-rowwrap="${escAttr(doc.id)}">${inner}${extra}</div>`;
   }
   function pickerHtml(opts){
     // opts: { id, field, type, label, note, docs, selectedIds, multiBadge }
@@ -201,7 +239,7 @@
     const selectedCount=docs.filter(d=>selected.has(d.id)).length;
     const groups=groupOfDocs(docs);
     const groupsHtml=groups.map(g=>{
-      const rows=g.items.map(d=>pickerRowHtml(d,selected.has(d.id),opts.badgeOf?opts.badgeOf(d):'')).join('');
+      const rows=g.items.map(d=>pickerRowHtml(d,selected.has(d.id),opts.badgeOf?opts.badgeOf(d):'',opts.extraOf?opts.extraOf(d):'')).join('');
       const picked=g.items.filter(d=>selected.has(d.id)).length;
       return `<details class="csRelGroup" data-cs-rel-group="${escAttr(g.key)}" data-cs-rel-group-name="${escAttr(g.name)}">`
         +`<summary class="csRelGroupHead"><span class="csRelGroupName"><b>${esc(g.label)}</b></span>`
@@ -220,6 +258,14 @@
       +`<div class="csRelList">${listHtml}</div>`
       +`</div></div></details>`;
   }
+  function refreshPickerExtras(picker){
+    if(!picker) return;
+    picker.querySelectorAll('.csRelRowWrap').forEach(wrap=>{
+      const cb=wrap.querySelector('input[data-cs-rel-check]');
+      const extra=wrap.querySelector('.csRelRowExtra');
+      if(extra) extra.classList.toggle('hidden', !(cb&&cb.checked));
+    });
+  }
   function refreshPickerCount(picker){
     if(!picker) return;
     const boxes=[...picker.querySelectorAll('input[data-cs-rel-check]')];
@@ -232,6 +278,7 @@
       badge.textContent=picked?picked+'개 선택':'';
       badge.classList.toggle('has-pick',picked>0);
     });
+    refreshPickerExtras(picker);
   }
   window.updateCsRelPickerCount=function(el){
     const picker=el&&el.closest?el.closest('[data-cs-rel-picker]'):null;
@@ -247,8 +294,12 @@
     picker.querySelectorAll('[data-cs-rel-group]').forEach(group=>{
       let visible=0;
       group.querySelectorAll('[data-cs-rel-row]').forEach(row=>{
-        const show=!q||String(row.textContent||'').toLowerCase().includes(q);
+        const name=String(row.querySelector('.csRelRowName')?.textContent||row.textContent||'').toLowerCase();
+        const show=!q||name.includes(q);
         row.classList.toggle('hidden',!show);
+        const wrap=row.closest('.csRelRowWrap');
+        const extra=wrap&&wrap.querySelector('.csRelRowExtra');
+        if(extra) extra.classList.toggle('hidden', !show || !row.querySelector('input[data-cs-rel-check]')?.checked);
         if(show) visible++;
       });
       group.classList.toggle('hidden',visible===0);
@@ -645,10 +696,40 @@
     }
     return changed;
   }
+  /* v3.0.2: 설정 유형이 바뀌면(예: 특수 → 직업) 캐릭터의 이전 유형 필드(jobIds/specialIds)에 남은 참조를 정리한다.
+     유형을 바꿔 저장했는데 캐릭터 편집·상세의 직업/특수 개수가 서로 다르게 보이던 문제 방지 */
+  function cleanupStaleTypeLinks(doc, beforeType){
+    if(!doc||!beforeType||beforeType===doc.type) return false;
+    const pid=pidOf(doc);
+    let changed=false;
+    for(const c of (db.characters||[])){
+      if(!c||typeof c!=='object'||(c.project||'')!==pid) continue;
+      let touched=false;
+      if(Array.isArray(c.jobIds)&&beforeType==='직업'&&doc.type!=='직업'&&c.jobIds.map(trim).includes(doc.id)){
+        c.jobIds=c.jobIds.filter(v=>trim(v)!==doc.id); touched=true;
+      }
+      if(Array.isArray(c.specialIds)&&beforeType==='특수'&&doc.type!=='특수'&&c.specialIds.map(trim).includes(doc.id)){
+        c.specialIds=c.specialIds.filter(v=>trim(v)!==doc.id); touched=true;
+      }
+      if(beforeType==='특수'&&doc.type!=='특수'&&c.specialGradeMap&&typeof c.specialGradeMap==='object'&&!Array.isArray(c.specialGradeMap)&&Object.prototype.hasOwnProperty.call(c.specialGradeMap,doc.id)){
+        delete c.specialGradeMap[doc.id];
+        if(!Object.keys(c.specialGradeMap).length) delete c.specialGradeMap;
+        touched=true;
+      }
+      if(touched){ try{ c.updated=Date.now(); }catch(_){ } changed=true; }
+    }
+    if(changed){
+      try{ persist(); }catch(_){ }
+      try{ renderCharacters(); }catch(_){ }
+    }
+    return changed;
+  }
   const prevSaveSettingV300=saveSetting;
   saveSetting=function(id){
-    let captured=null, typeCaptured=null;
+    let captured=null, typeCaptured=null, beforeType='';
     try{
+      const prevDoc=getDoc(KIND,id);
+      beforeType=prevDoc?trim(prevDoc.type):'';
       const info=settingEditorDoc();
       const card=info&&info.card;
       const section=card&&card.querySelector('#csRelSections');
@@ -671,6 +752,7 @@
       const closed=!modal||modal.classList.contains('hidden')||modal.classList.contains('closing');
       const doc=typeCaptured&&closed?getDoc(KIND,id):null;
       if(doc&&typeCaptured) applyTypeFields(doc,typeCaptured);
+      if(doc&&closed) cleanupStaleTypeLinks(doc,beforeType);
     }catch(_){ }
     try{
       if(captured){
@@ -899,10 +981,13 @@
   function charRelRowsHtml(character, docs, kindLabel){
     return docs.map(doc=>{
       const snip=snippetOf(doc);
+      // v3.0.2: 특수 행은 선택한 등급(예: 특상 · 능력)을 부제로 보여 준다.
+      const gradeText=kindLabel==='특수'?specialGradeDisplayText(character,doc):'';
+      const meta=gradeText||snip||'—';
       return `<button type="button" class="characterSkillRow csCharRelRow" data-cs-char-rel="${kindLabel}" data-setting-id="${escAttr(doc.id)}" onclick="openSettingFromCharacter('${escAttr(character.id)}','${escAttr(doc.id)}')">`
         +`<span class="characterSkillBadge">${esc(kindLabel)}</span>`
         +`<span class="characterSkillName">${esc(docTitle(doc))}</span>`
-        +`<span class="characterSkillMeta">${esc(snip||'—')}</span></button>`;
+        +`<span class="characterSkillMeta${gradeText?' csCharRelGrade':''}">${esc(meta)}</span></button>`;
     }).join('');
   }
   function characterJobSectionsHtml(character){
@@ -954,7 +1039,8 @@
     })+pickerHtml({
       id:'csCharSpecialPicker', field:'specialIds', type:'특수', label:'특수 (가호 · 패시브 · 버프)',
       note:'가호·패시브·버프 같은 특수 능력을 선택합니다. 스킬(공통·개별 스킬)과는 별도로 저장됩니다.',
-      docs:specials, selectedIds:idsOf(character,'specialIds')
+      docs:specials, selectedIds:idsOf(character,'specialIds'),
+      extraOf:d=>specialGradeSelectHtml(d, specialGradeOfCharacter(character,d.id))
     });
   }
   function injectCharacterEditorPickers(obj){
@@ -998,6 +1084,20 @@
     let changed=false;
     if(JSON.stringify(idsOf(c,'jobIds'))!==JSON.stringify(jobs)){ c.jobIds=jobs; changed=true; } else c.jobIds=jobs;
     if(JSON.stringify(idsOf(c,'specialIds'))!==JSON.stringify(specials)){ c.specialIds=specials; changed=true; } else c.specialIds=specials;
+    // v3.0.2: 특수별 등급 매핑 보존 — 체크된 특수만 유지, 드롭다운이 없는 특수는 기존 값을 그대로 보존
+    const before=specialGradeMapOf(c);
+    const selMap=captured.gradeSelects||{};
+    const next={};
+    for(const sid of specials){
+      if(Object.prototype.hasOwnProperty.call(selMap,sid)){
+        const g=trim(selMap[sid]);
+        if(g) next[sid]=g;
+      }else if(before[sid]) next[sid]=before[sid];
+    }
+    if(JSON.stringify(before)!==JSON.stringify(next)){
+      if(Object.keys(next).length) c.specialGradeMap=next; else delete c.specialGradeMap;
+      changed=true;
+    }
     if(changed){
       try{ c.updated=Date.now(); }catch(_){ }
       try{ persist(); }catch(_){ }
@@ -1014,7 +1114,12 @@
       if(holder){
         const jobs=[...holder.querySelectorAll('#csCharJobPicker input[data-cs-rel-check]:checked')].map(cb=>cb.value);
         const specials=[...holder.querySelectorAll('#csCharSpecialPicker input[data-cs-rel-check]:checked')].map(cb=>cb.value);
-        captured={jobs,specials};
+        const gradeSelects={};
+        holder.querySelectorAll('#csCharSpecialPicker [data-cs-special-grade-select]').forEach(sel=>{
+          const sid=sel.getAttribute('data-cs-special-grade-select');
+          if(sid) gradeSelects[sid]=trim(sel.value);
+        });
+        captured={jobs,specials,gradeSelects};
       }
     }catch(_){ }
     const result=prevSaveCharacterV300.apply(this,arguments);
@@ -1148,7 +1253,11 @@
     if(!jobs.length&&!specials.length) return '';
     const group=(label,key,docs)=>{
       if(!docs.length) return '';
-      const rows=docs.map(d=>`<tr data-pdf-char-rel-target="${escAttr(d.id)}"><th><span class="pdfSkillName">${esc(docTitle(d))}</span></th><td>${esc(snippetOf(d)||'설명 없음')}</td></tr>`).join('');
+      const rows=docs.map(d=>{
+        const grade=key==='special'?specialGradeDisplayText(character,d):'';
+        const name=grade?`${docTitle(d)} (${grade})`:docTitle(d);
+        return `<tr data-pdf-char-rel-target="${escAttr(d.id)}"><th><span class="pdfSkillName">${esc(name)}</span></th><td>${esc(snippetOf(d)||'설명 없음')}</td></tr>`;
+      }).join('');
       return `<div class="pdfCharRelGroup" data-pdf-char-rel-group="${key}"><div class="pdfSkillGroupTitle">${label}</div><table class="metaTable pdfCharRelTable"><tbody>${rows}</tbody></table></div>`;
     };
     return `<section class="pdfCharacterJobBlock" data-pdf-character-jobs="1"><h4>직업 · 특수</h4>${group('직업','job',jobs)}${group('특수','special',specials)}</section>`;
@@ -1242,7 +1351,7 @@
         const jobs=characterJobDocs(x), specials=characterSpecialDocs(x);
         const lines=[];
         if(jobs.length) lines.push(`직업: ${jobs.map(docTitle).join(', ')}`);
-        if(specials.length) lines.push(`특수: ${specials.map(docTitle).join(', ')}`);
+        if(specials.length) lines.push(`특수: ${specials.map(d=>{ const g=specialGradeDisplayText(x,d); return g?`${docTitle(d)} (${g})`:docTitle(d); }).join(', ')}`);
         if(lines.length) out+=`\n\n${lines.join('\n')}`;
       }
     }catch(_){ }
@@ -1279,6 +1388,7 @@
     injectCharacterEditorPickers,applyCharacterJobSpecial,
     settingPdfMetaRows,settingRelPdfBlockHtml,pdfJobBlockHtml,
     normalizeLawArticles,normalizeSpecialGrades,normalizeBaseStats,settingEraOf,lawArticlesOf,specialGradesOf,baseStatsOf,
+    specialGradeMapOf,specialGradeOfCharacter,specialGradeDisplayText,specialGradeSelectHtml,cleanupStaleTypeLinks,
     injectSettingTypeFields,typeEditorHtml,injectSettingTypeDetail,settingTypeDetailHtml,captureTypeFieldsFromCard,applyTypeFields,
     settingTypePdfBlockHtml,
     openSettingFromSettingRelation,openSettingFromCharacter,

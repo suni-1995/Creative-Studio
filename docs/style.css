@@ -823,3 +823,11 @@ details.settingRelField > .hint { padding: 8px 12px 0; font-size: 11.5px; color:
 .settingLawRow textarea,.settingGradeRow textarea{min-height:54px}
 .settingBaseStatRow .settingBaseStatName{flex:1 1 auto;min-width:0}
 .settingBaseStatRow .settingBaseStatValue{flex:0 0 92px;width:92px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* v3.0.2: 특수 ↔ 캐릭터 등급 선택 매핑 */
+.settingCharSyncRowWrap{display:flex;flex-direction:column;min-width:0}
+.settingCharSyncGrade{padding:0 10px 8px 40px;min-width:0}
+.settingCharSyncGrade.hidden{display:none!important}
+.settingCharSyncGradeSelect{width:100%;min-height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}
+.settingMultiGradeWrap{padding:0 0 6px 28px;min-width:0}
+.settingMultiGradeSelect{width:100%;max-width:260px;min-height:36px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}

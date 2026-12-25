@@ -202,8 +202,11 @@
  openManagedGroupManager=function(kind){
   if(kind!=='settings'||!creative())return baseManager(kind);
   ensureState();
+  // v3.0.2: 그룹 관리 분류 선택도 현재 탭(세계관 설정 / 기본 설정)의 6종만 보여 준다(기타 포함).
   const current=chosen();
-  const opts=TABS.map(tab=>'<optgroup label="'+tab.label+'">'+tab.types.map(t=>'<option value="'+t+'" '+(t===current?'selected':'')+'>'+t+'</option>').join('')+'</optgroup>').join('');
+  const types=tabTypes(activeTab);
+  const selType=types.includes(current)?current:types[0];
+  const opts=types.map(t=>'<option value="'+t+'" '+(t===selType?'selected':'')+'>'+t+'</option>').join('');
   openModal('<div class="stack"><h2>그룹 관리</h2><select id="settingGroupCategory" onchange="settingsGroupRefresh()">'+opts+'</select><div class="row"><input id="settingGroupNewName" placeholder="그룹 이름"><button class="primary" onclick="settingsGroupAdd()">+ 그룹 추가</button></div><div id="settingsGroupRows"></div><div class="right"><button onclick="closeModal()">닫기</button></div></div>');
   try{syncAppSelect(document.getElementById('settingGroupCategory'))}catch(_){}
   settingsGroupRefresh();
@@ -234,6 +237,14 @@
    const g=groups().find(g=>g.id===id);if(g&&!g.category){g.category=category;persist()}
   }
   return result;
+ };
+ // v3.0.2: 직접 정렬(정렬 완료) 화면에서도 현재 탭·분류 칩에 해당하는 그룹만 보이게 하는 필터 — 순서 배열은 건드리지 않는다.
+ window.csSettingsGroupFilter=function(g){
+  if(!creative())return true;
+  try{ensureState();}catch(_){ }
+  const allowed=allowedTypes();
+  if(g)return groupInView(g,allowed);
+  return (db.settings||[]).some(x=>x.project===currentProjectId&&!String(x.group||'').trim()&&allowed.includes(cat(x)));
  };
  window.csSettingsV300={
   TABS,ALL_TYPES,tabOfType,tabLabelOf,cat,tabDef,tabTypes,

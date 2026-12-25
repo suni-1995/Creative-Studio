@@ -48,3 +48,9 @@ details.settingCharSyncGroup[open]>summary.settingCharSyncGroupHead{border-botto
 /* v3.0.1: 같은 그룹 접기 피커 마지막 행 아래 불필요한 가로선 제거 */
 details.settingCharSyncGroup:last-of-type{border-bottom:0}
 .settingCharSyncGroupRows>.settingCharSyncRow:last-child{border-bottom:0!important}
+
+/* v3.0.2: 특수 등급 선택 — 체크된 캐릭터 행 아래 드롭다운 */
+.settingCharSyncRowWrap{display:flex;flex-direction:column;min-width:0}
+.settingCharSyncRowWrap>.settingCharSyncRow.hidden{display:none!important}
+.settingCharSyncGrade{padding:0 10px 8px 40px;min-width:0}
+.settingCharSyncGrade.hidden{display:none!important}

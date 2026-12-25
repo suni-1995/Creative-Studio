@@ -154,12 +154,46 @@
   function charRowHtml(c, doc, type, pid){
     const checked=baselineChecked(c, doc, type);
     const badges=badgesFor(c, doc, type, pid);
-    return `<label class="settingCharSyncRow" data-setting-char-sync-row="${escAttr(c.id)}" data-setting-char-sync-group-of="${escAttr(characterGroupName(c)||'__none__')}">`
+    const gradeSel=type==='특수'?charGradeSelectHtml(c, doc):'';
+    const rowLabel=`<label class="settingCharSyncRow" data-setting-char-sync-row="${escAttr(c.id)}" data-setting-char-sync-group-of="${escAttr(characterGroupName(c)||'__none__')}">`
       +`<input type="checkbox" class="settingCharSyncCheck" name="settingLinkedCharPick" value="${escAttr(c.id)}" data-setting-char-pick="${escAttr(c.id)}" ${checked?'checked':''} onchange="updateSettingCharSyncCount()">`
       +`<span class="settingCharSyncMain"><span class="settingCharSyncName">${esc(trim(c.name)||'이름 없음')}</span>`
       +(badges.length?`<span class="settingCharSyncMeta">${badges.map(b=>`<span class="settingCharSyncBadge ${b.cls}">${esc(b.text)}</span>`).join('')}</span>`:'')
       +`</span></label>`;
+    if(!gradeSel) return rowLabel;
+    // v3.0.2: 특수 등급 선택 — 체크된 캐릭터에만 보이고, 아래 드롭다운에서 등급을 고른다
+    return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escAttr(c.id)}">${rowLabel}`
+      +`<div class="settingCharSyncGrade${checked?'':' hidden'}" data-setting-char-grade-wrap="${escAttr(c.id)}">${gradeSel}</div></div>`;
   }
+  function specialGradeListOf(doc){
+    if(!doc||!Array.isArray(doc.specialGrades)) return [];
+    const out=[];
+    for(const g of doc.specialGrades){
+      if(!g||typeof g!=='object') continue;
+      const grade=trim(g.grade), label=trim(g.label);
+      if(!grade&&!label) continue;
+      out.push({ value:grade||label, grade, label });
+    }
+    return out;
+  }
+  function charGradeValue(c, doc){
+    const map=c&&c.specialGradeMap;
+    if(!map||typeof map!=='object'||Array.isArray(map)) return '';
+    return trim(map[doc.id]);
+  }
+  function charGradeSelectHtml(c, doc){
+    const list=specialGradeListOf(doc);
+    if(!list.length) return '';
+    const cur=charGradeValue(c, doc);
+    let found=false;
+    let opts=list.map(g=>{
+      if(g.value===cur) found=true;
+      return `<option value="${escAttr(g.value)}" ${g.value===cur?'selected':''}>${esc(g.value)}${g.label?` · ${esc(g.label)}`:''}</option>`;
+    }).join('');
+    if(cur&&!found) opts+=`<option value="${escAttr(cur)}" selected>${esc(cur)}</option>`;
+    return `<select class="settingCharSyncGradeSelect" data-setting-char-grade="${escAttr(doc.id)}" data-setting-char-grade-char="${escAttr(c.id)}" aria-label="${escAttr(trim(c.name)||'캐릭터')} ${escAttr(docTitleForGrade(doc))} 등급 선택"><option value="">등급 미지정</option>${opts}</select>`;
+  }
+  function docTitleForGrade(doc){ return trim(doc&&doc.title)||'특수'; }
   function groupPickText(count){ return count>0?`${count}명 선택`:''; }
   function sectionHtml(doc, type, pid){
     const characters=sameProjectCharacters(pid);
@@ -246,6 +280,11 @@
     const count=sec.querySelector('#settingCharSyncCount');
     if(count) count.textContent=`${selected}명 선택 · 전체 ${boxes.length}명`;
     refreshGroupPickBadges(sec);
+    sec.querySelectorAll('[data-setting-char-grade-wrap]').forEach(wrap=>{
+      const cid=wrap.getAttribute('data-setting-char-grade-wrap');
+      const cb=sec.querySelector(`input[name="settingLinkedCharPick"][value="${cid}"]`);
+      wrap.classList.toggle('hidden', !(cb&&cb.checked));
+    });
   };
   window.filterSettingCharSync=function(q){
     const sec=document.getElementById('settingCharSyncSection');
@@ -257,8 +296,13 @@
     sec.querySelectorAll('[data-setting-char-sync-group]').forEach(group=>{
       let visible=0;
       group.querySelectorAll('[data-setting-char-sync-row]').forEach(row=>{
-        const show=!query || String(row.textContent||'').toLowerCase().includes(query);
+        const nameEl=row.querySelector('.settingCharSyncName');
+        const name=String((nameEl?nameEl.textContent:row.textContent)||'').toLowerCase();
+        const show=!query || name.includes(query);
         row.classList.toggle('hidden', !show);
+        const wrap=row.closest('.settingCharSyncRowWrap');
+        const gradeWrap=wrap&&wrap.querySelector('[data-setting-char-grade-wrap]');
+        if(gradeWrap){ const cb=row.querySelector('input[name="settingLinkedCharPick"]'); gradeWrap.classList.toggle('hidden', !show || !(cb&&cb.checked)); }
         if(show) visible++;
       });
       group.classList.toggle('hidden', visible===0);
@@ -310,7 +354,7 @@
     });
     return c.commonSkills.length!==beforeLen;
   }
-  function applySettingCharSync(doc, beforeDoc, selected, type){
+  function applySettingCharSync(doc, beforeDoc, selected, type, gradeMap){
     if(!doc||!doc.id) return;
     const pid=doc.project||currentProjectId;
     const before=beforeDoc&&beforeDoc.id===doc.id?beforeDoc:{ id:doc.id, type, linkedIds:[], project:pid };
@@ -339,6 +383,19 @@
         else if(type==='직업'){ if(Array.isArray(c.jobIds)&&c.jobIds.map(trim).includes(doc.id)){ c.jobIds=c.jobIds.filter(v=>trim(v)!==doc.id); touched=true; } }
         else if(type==='특수'){ if(Array.isArray(c.specialIds)&&c.specialIds.map(trim).includes(doc.id)){ c.specialIds=c.specialIds.filter(v=>trim(v)!==doc.id); touched=true; } }
         if(pairLinked(c,doc)){ removePair(c,doc); touched=true; }
+      }
+      // v3.0.2: 특수 등급 매핑 — 체크된 캐릭터에만 유지, 체크를 풀면 해당 특수의 등급도 제거
+      if(type==='특수'){
+        const map=(c.specialGradeMap&&typeof c.specialGradeMap==='object'&&!Array.isArray(c.specialGradeMap))?Object.assign({},c.specialGradeMap):{};
+        const hasKey=Object.prototype.hasOwnProperty.call(map,doc.id);
+        if(isSelected){
+          const hasGrade=gradeMap&&Object.prototype.hasOwnProperty.call(gradeMap,c.id);
+          const want=hasGrade?trim(gradeMap[c.id]):(hasKey?trim(map[doc.id]):'');
+          if(want){ if(map[doc.id]!==want){ map[doc.id]=want; touched=true; } }
+          else if(hasKey){ delete map[doc.id]; touched=true; }
+        }else if(hasKey){ delete map[doc.id]; touched=true; }
+        if(Object.keys(map).length){ c.specialGradeMap=map; }
+        else if(c.specialGradeMap){ try{ delete c.specialGradeMap; }catch(_){ } }
       }
       if(touched){ try{ c.updated=Date.now(); }catch(_){ } changed=true; }
     }
@@ -375,6 +432,13 @@
     const card=editorCard();
     const sec=card?card.querySelector('#settingCharSyncSection'):null;
     const selected=sec?new Set([...sec.querySelectorAll('input[name="settingLinkedCharPick"]:checked')].map(b=>b.value)):null;
+    const gradeMap={};
+    try{
+      if(sec) sec.querySelectorAll('[data-setting-char-grade]').forEach(sel=>{
+        const cid=sel.getAttribute('data-setting-char-grade-char');
+        if(cid) gradeMap[cid]=trim(sel.value);
+      });
+    }catch(_){ }
     const stype=card?card.querySelector('#stype'):null;
     const wantTitle=trim(card&&card.querySelector('#stitle')?card.querySelector('#stitle').value:(typeof v==='function'?v('stitle'):''));
     const wantType=stype?trim(stype.value):'';
@@ -385,7 +449,7 @@
       const closed=!modal||modal.classList.contains('hidden')||modal.classList.contains('closing');
       const doc=getDoc(KIND,id);
       if(closed && doc && trim(doc.title)===wantTitle && selected){
-        applySettingCharSync(doc, before, selected, trim(doc.type)||wantType);
+        applySettingCharSync(doc, before, selected, trim(doc.type)||wantType, gradeMap);
       }
     }catch(_){ }
     return result;

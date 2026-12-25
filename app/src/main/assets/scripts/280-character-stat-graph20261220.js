@@ -215,7 +215,7 @@
     .characterStatAddBtn{width:100%;min-height:46px;border:1px dashed color-mix(in srgb,var(--theme) 55%,var(--line));border-radius:13px;background:color-mix(in srgb,var(--theme) 7%,var(--card));color:var(--ink);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px}
     .characterStatAddBtn:before{content:'＋';font-size:17px;color:var(--theme);font-weight:900}
     .characterStatAddBtn:active{background:color-mix(in srgb,var(--theme) 14%,var(--card))}
-    .characterStatCard{border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:12px 12px 14px;display:grid;gap:10px;min-width:0}
+    .characterStatCard{--statStroke:color-mix(in srgb,var(--theme) 68%,var(--ink));--statFill:color-mix(in srgb,var(--theme) 26%,transparent);border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 88%,var(--soft));padding:12px 12px 14px;display:grid;gap:10px;min-width:0}
     .characterStatTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .characterStatTotal{display:flex;align-items:baseline;gap:6px;color:var(--muted);font-size:12px;font-weight:750}
     .characterStatTotal b{color:var(--ink);font-size:20px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}

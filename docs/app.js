@@ -74,7 +74,7 @@
       case 'settings':
         return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedIds: [] };
       case 'characters':
-        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], specialGradeMap: {}, statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
       case 'characterRelations':
@@ -206,6 +206,35 @@
 
   /* -------- v2.5.4: 설정 ↔ 캐릭터 연동 (PC 웹) — 앱 303과 같은 매칭 규칙 -------- */
   function pcLinkTrim(v) { return String(v == null ? '' : v).trim(); }
+  /* v3.0.2: 특수 ↔ 캐릭터 등급 선택 매핑 — character.specialGradeMap[특수 설정 key] = 등급 문자열 */
+  function pcSpecialGradeList(doc) {
+    if (!doc || !Array.isArray(doc.specialGrades)) return [];
+    const out = [];
+    for (const g of doc.specialGrades) {
+      if (!g || typeof g !== 'object') continue;
+      const grade = pcLinkTrim(g.grade), label = pcLinkTrim(g.label);
+      if (!grade && !label) continue;
+      out.push({ value: grade || label, grade, label });
+    }
+    return out;
+  }
+  function pcSpecialGradeMapOf(c) {
+    const raw = c && c.specialGradeMap;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out = {};
+    Object.keys(raw).forEach(k => { const kk = pcLinkTrim(k), vv = pcLinkTrim(raw[k]); if (kk && vv) out[kk] = vv; });
+    return out;
+  }
+  function pcSpecialGradeOfChar(c, key) { return pcSpecialGradeMapOf(c)[pcLinkTrim(key)] || ''; }
+  function pcSpecialGradeLabel(settingItem, charItem) {
+    const s = settingItem && settingItem.data, c = charItem && charItem.data;
+    if (!s || !c) return '';
+    const key = pcLinkTrim(s.key); if (!key) return '';
+    const grade = pcSpecialGradeOfChar(c, key);
+    if (!grade) return '';
+    const entry = pcSpecialGradeList(s).find(g => g.value === grade);
+    return entry && entry.label ? `${grade} · ${entry.label}` : grade;
+  }
   function pcSkillRefValue(sk) {
     if (typeof sk === 'string') return sk;
     if (sk && typeof sk === 'object') return sk.key || sk.id || sk.settingId || '';
@@ -224,7 +253,10 @@
       if (type === '지역' && pcLinkTrim(c.regionKey) === key) add('지역');
       if (type === '분류' && (pcLinkTrim(c.classificationKey) === key || pcLinkTrim(c.classificationId) === key)) add('분류');
       if (type === '직업' && (Array.isArray(c.jobKeys) ? c.jobKeys : []).map(pcLinkTrim).includes(key)) add('직업');
-      if (type === '특수' && (Array.isArray(c.specialKeys) ? c.specialKeys : []).map(pcLinkTrim).includes(key)) add('특수');
+      if (type === '특수' && (Array.isArray(c.specialKeys) ? c.specialKeys : []).map(pcLinkTrim).includes(key)) {
+        const grade = pcSpecialGradeOfChar(c, key);
+        add(grade ? `특수 · ${grade}` : '특수');
+      }
       if (type === '스킬') {
         const commons = Array.isArray(c.commonSkills) ? c.commonSkills : [];
         if (commons.some(sk => pcLinkTrim(pcSkillRefValue(sk)) === key)) add('공통 스킬');
@@ -432,13 +464,23 @@
       }
       if (pcSettingCharPairLinked(settingItem, cItem)) addBadge('is-link', '문서 연결');
       const name = pcLinkTrim(c.name) || '이름 없음';
-      return `<label class="settingCharSyncRow" data-setting-char-sync-row="${escapeAttr(cItem.uid)}" data-setting-char-sync-group-of="${escapeAttr(pcCharGroupName(cItem) || '__none__')}">
+      const rowLabel = `<label class="settingCharSyncRow" data-setting-char-sync-row="${escapeAttr(cItem.uid)}" data-setting-char-sync-group-of="${escapeAttr(pcCharGroupName(cItem) || '__none__')}">
         <input type="checkbox" class="settingCharSyncCheck" data-setting-char-sync-check="${escapeAttr(cItem.uid)}" ${checked ? 'checked' : ''}>
         <span class="settingCharSyncMain">
           <span class="settingCharSyncName">${escapeHtml(name)}</span>
           ${badges.length ? `<span class="settingCharSyncMeta">${badges.map(b => `<span class="settingCharSyncBadge ${b.cls}">${escapeHtml(b.text)}</span>`).join('')}</span>` : ''}
         </span>
       </label>`;
+      if (type !== '특수') return rowLabel;
+      const gradeList = pcSpecialGradeList(d);
+      if (!gradeList.length) return rowLabel;
+      const skey = pcLinkTrim(d.key);
+      const curGrade = skey ? pcSpecialGradeOfChar(c, skey) : '';
+      let gradeOpts = gradeList.map(g => `<option value="${escapeAttr(g.value)}" ${g.value === curGrade ? 'selected' : ''}>${escapeHtml(g.value)}${g.label ? ' · ' + escapeHtml(g.label) : ''}</option>`).join('');
+      if (curGrade && !gradeList.some(g => g.value === curGrade)) gradeOpts += `<option value="${escapeAttr(curGrade)}" selected>${escapeHtml(curGrade)}</option>`;
+      return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escapeAttr(cItem.uid)}">${rowLabel}
+        <div class="settingCharSyncGrade${checked ? '' : ' hidden'}" data-setting-char-grade-wrap="${escapeAttr(cItem.uid)}"><select class="settingCharSyncGradeSelect" data-setting-char-grade="${escapeAttr(cItem.uid)}" aria-label="${escapeAttr(name)} 특수 등급 선택"><option value="">등급 미지정</option>${gradeOpts}</select></div>
+      </div>`;
     };
     const groupsHtml = groups.map(g => {
       const picked = g.items.filter(cItem => settingCharSyncChecked(settingItem, cItem, type)).length;
@@ -485,6 +527,26 @@
     s.linkedIds = s.linkedIds.filter(v => !charRefs.includes(pcLinkTrim(v)));
     s.linkedIds.push('characters:' + ckey);
   }
+  function pcSetSpecialGrade(charItem, settingItem, grade) {
+    const c = charItem && charItem.data, s = settingItem && settingItem.data;
+    if (!c || !s) return;
+    const key = ensureKey(settingItem, 'set');
+    const map = pcSpecialGradeMapOf(c);
+    const val = pcLinkTrim(grade);
+    if (val) map[key] = val; else delete map[key];
+    if (Object.keys(map).length) c.specialGradeMap = map; else delete c.specialGradeMap;
+  }
+  function pcClearSpecialGrade(charItem, settingItem) {
+    const c = charItem && charItem.data, s = settingItem && settingItem.data;
+    if (!c || !s) return;
+    const key = pcLinkTrim(s.key) || pcLinkTrim(settingItem.uid);
+    if (!key) return;
+    const map = pcSpecialGradeMapOf(c);
+    if (Object.prototype.hasOwnProperty.call(map, key)) {
+      delete map[key];
+      if (Object.keys(map).length) c.specialGradeMap = map; else delete c.specialGradeMap;
+    }
+  }
   function applySettingCharSyncToggle(settingItem, charItem, checked) {
     const s = settingItem.data, c = charItem.data;
     const type = pcLinkTrim(s.type) || '세계관';
@@ -516,6 +578,7 @@
         if (Array.isArray(c.jobKeys)) c.jobKeys = c.jobKeys.filter(k => pcLinkTrim(k) !== key);
       } else if (type === '특수') {
         if (Array.isArray(c.specialKeys)) c.specialKeys = c.specialKeys.filter(k => pcLinkTrim(k) !== key);
+        pcClearSpecialGrade(charItem, settingItem);
       } else if (type === '스킬') {
         if (Array.isArray(c.commonSkills)) c.commonSkills = c.commonSkills.filter(sk => pcLinkTrim(pcSkillRefValue(sk)) !== key);
       }
@@ -571,7 +634,19 @@
         const charItem = items.find(it => it.uid === charUid && it.data.kind === 'characters');
         if (!charItem) return;
         applySettingCharSyncToggle(settingItem, charItem, cb.checked);
+        if (!cb.checked) pcClearSpecialGrade(charItem, settingItem);
         saveItem(settingItem);
+        saveItem(charItem);
+        renderAll();
+      };
+    });
+    field.querySelectorAll('[data-setting-char-grade]').forEach(sel => {
+      sel.onchange = () => {
+        saveUi({ open: field.open, query: search ? search.value : '' });
+        const charUid = sel.getAttribute('data-setting-char-grade');
+        const charItem = items.find(it => it.uid === charUid && it.data.kind === 'characters');
+        if (!charItem) return;
+        pcSetSpecialGrade(charItem, settingItem, sel.value);
         saveItem(charItem);
         renderAll();
       };
@@ -884,6 +959,8 @@
       if (jobKeys.length) out.jobKeys = jobKeys;
       const specialKeys = (Array.isArray(d.specialKeys) ? d.specialKeys : []).map(v => String(v || '').trim()).filter(Boolean);
       if (specialKeys.length) out.specialKeys = specialKeys;
+      const gradeMap = pcSpecialGradeMapOf(d);
+      if (Object.keys(gradeMap).length) out.specialGradeMap = gradeMap;
       const stat = cleanStatItems(d.statGraph);
       if (stat.length) out.statGraph = { items: stat.map(it => ({ name: it.name, value: it.value })) };
       const commonSkills = cleanCommonSkills(d.commonSkills);
@@ -1093,6 +1170,10 @@
         if (it.specialKeys != null) {
           if (!Array.isArray(it.specialKeys)) errors.push(`[${label}] 특수(specialKeys)은 목록이어야 해요.`);
           else it.specialKeys.forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '특수'); });
+        }
+        if (it.specialGradeMap != null) {
+          if (typeof it.specialGradeMap !== 'object' || Array.isArray(it.specialGradeMap)) errors.push(`[${label}] 특수 등급 매핑(specialGradeMap)은 객체여야 해요.`);
+          else Object.keys(it.specialGradeMap).forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '특수'); });
         }
         if (it.statGraph != null) {
           const statItems = it.statGraph && Array.isArray(it.statGraph.items) ? it.statGraph.items : null;
@@ -1308,6 +1389,7 @@
         if (d.regionKey) neededKeys.add(d.regionKey);
         (d.jobKeys || []).forEach(k => { if (k) neededKeys.add(k); });
         (d.specialKeys || []).forEach(k => { if (k) neededKeys.add(k); });
+        Object.keys(pcSpecialGradeMapOf(d)).forEach(k => { if (k) neededKeys.add(k); });
         (d.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); });
         (d.branchProfiles || []).forEach(bp => { (bp && bp.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); }); });
       } else if (d.kind === 'relations') {
@@ -2775,6 +2857,39 @@
           };
           row.append(cb, label);
           area.appendChild(row);
+          if (type === '특수') {
+            // v3.0.2: 특수별 선택 등급(캐릭터.specialGradeMap[특수 key]) — 체크된 항목 아래 드롭다운
+            if (!d.specialGradeMap || typeof d.specialGradeMap !== 'object' || Array.isArray(d.specialGradeMap)) d.specialGradeMap = {};
+            const gradeList = pcSpecialGradeList(s.data);
+            const skey = pcLinkTrim(s.data.key);
+            if (gradeList.length && skey) {
+              const cur = pcSpecialGradeOfChar(d, skey);
+              const gradeWrap = document.createElement('div');
+              gradeWrap.className = 'settingMultiGradeWrap';
+              const sel = document.createElement('select');
+              sel.className = 'settingMultiGradeSelect';
+              sel.setAttribute('data-setting-multi-grade', skey);
+              let opts = '<option value="">등급 미지정</option>' + gradeList.map(g => `<option value="${escapeAttr(g.value)}" ${g.value === cur ? 'selected' : ''}>${escapeHtml(g.value)}${g.label ? ' · ' + escapeHtml(g.label) : ''}</option>`).join('');
+              if (cur && !gradeList.some(g => g.value === cur)) opts += `<option value="${escapeAttr(cur)}" selected>${escapeHtml(cur)}</option>`;
+              sel.innerHTML = opts;
+              sel.value = cur;
+              sel.style.display = cb.checked ? '' : 'none';
+              sel.onchange = () => {
+                const map = pcSpecialGradeMapOf(d);
+                if (pcLinkTrim(sel.value)) map[skey] = pcLinkTrim(sel.value); else delete map[skey];
+                if (Object.keys(map).length) d.specialGradeMap = map; else d.specialGradeMap = {};
+                saveItem(item); renderList(); updateExportBar();
+              };
+              const prevOnChange = cb.onchange;
+              cb.onchange = () => {
+                if (prevOnChange) prevOnChange();
+                sel.style.display = cb.checked ? '' : 'none';
+                if (!cb.checked) { const map = pcSpecialGradeMapOf(d); if (Object.prototype.hasOwnProperty.call(map, skey)) { delete map[skey]; d.specialGradeMap = map; saveItem(item); } }
+              };
+              gradeWrap.appendChild(sel);
+              area.appendChild(gradeWrap);
+            }
+          }
         });
       };
       drawSettingMultiPick('jobKeysArea', '직업', 'jobKeys');
@@ -3569,7 +3684,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'lawArticles', 'baseStats', 'specialGrades']);
+    const STRUCTURED = new Set(['statGraph', 'specialGradeMap', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'lawArticles', 'baseStats', 'specialGrades']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -3610,6 +3725,20 @@
             return { name, value: Math.round(n) };
           })
         };
+      }
+    }
+    if ('specialGradeMap' in data) {
+      if (raw.specialGradeMap == null) data.specialGradeMap = {};
+      else {
+        if (typeof raw.specialGradeMap !== 'object' || Array.isArray(raw.specialGradeMap)) throw new Error('특수 등급 매핑(specialGradeMap)은 객체여야 해요.');
+        const out = {};
+        Object.keys(raw.specialGradeMap).forEach(k => {
+          const v = raw.specialGradeMap[k];
+          if (v != null && typeof v !== 'string') throw new Error('특수 등급 매핑(specialGradeMap) 값은 문자열이어야 해요.');
+          const kk = String(k).trim(), vv = String(v == null ? '' : v).trim();
+          if (kk && vv) out[kk] = vv.slice(0, 60);
+        });
+        data.specialGradeMap = out;
       }
     }
     if ('commonSkills' in data) {

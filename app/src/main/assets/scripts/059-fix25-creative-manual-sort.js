@@ -104,12 +104,19 @@
   }
   function installAll(){if(!isCreative())return;allKinds.forEach(installButton)}
 
+  function groupVisible(kind,d){
+    if(kind!=='settings')return true;
+    const f=window.csSettingsGroupFilter;
+    if(typeof f!=='function')return true;
+    try{return !!f(d&&d.group?d.group:null);}catch(_){return true;}
+  }
   function renderTop(kind){
     const list=document.getElementById(kind+'List');if(!list)return;
     if(kind==='relations'){
       const arr=orderedFlat(kind);list.innerHTML=`<div class="categorySortNotice">↑ ↓ 버튼으로 관계도 순서를 바꿉니다.</div><div class="fix25OrderList">${arr.map((x,i)=>orderRow(kind,x.id,itemTitle(kind,x),i,arr.length,'')).join('')}</div>`;return;
     }
-    const ds=orderedDefs(kind);list.innerHTML=`<div class="categorySortNotice">↑ ↓ 버튼으로 ${labels[kind]} 순서를 바꿉니다. 그룹/폴더 안의 항목은 펼친 뒤 따로 정렬합니다.</div><div class="fix25OrderList">${ds.map((d,i)=>`<div class="fix25OrderRow"><div><b>${esc(d.label)}</b><div class="meta">${i+1} / ${ds.length}</div></div><div class="fix25OrderBtns"><button ${i===0?'disabled':''} onclick="fix25MoveGroupStable('${kind}','${encodeURIComponent(d.key)}',-1)">↑</button><button ${i===ds.length-1?'disabled':''} onclick="fix25MoveGroupStable('${kind}','${encodeURIComponent(d.key)}',1)">↓</button></div></div>`).join('')}</div>`;
+    // v3.0.2: 설정 직접 정렬 화면도 현재 탭·분류 칩에 보이는 그룹만 나열한다(순서 배열 자체는 그대로 유지).
+    const ds=orderedDefs(kind).filter(d=>groupVisible(kind,d));list.innerHTML=`<div class="categorySortNotice">↑ ↓ 버튼으로 ${labels[kind]} 순서를 바꿉니다. 그룹/폴더 안의 항목은 펼친 뒤 따로 정렬합니다.</div><div class="fix25OrderList">${ds.map((d,i)=>`<div class="fix25OrderRow"><div><b>${esc(d.label)}</b><div class="meta">${i+1} / ${ds.length}</div></div><div class="fix25OrderBtns"><button ${i===0?'disabled':''} onclick="fix25MoveGroupStable('${kind}','${encodeURIComponent(d.key)}',-1)">↑</button><button ${i===ds.length-1?'disabled':''} onclick="fix25MoveGroupStable('${kind}','${encodeURIComponent(d.key)}',1)">↓</button></div></div>`).join('')}</div>`;
   }
   function orderRow(kind,id,title,i,total,key){return `<div class="fix25OrderRow"><div><b>${esc(title)}</b><div class="meta">${i+1} / ${total}</div></div><div class="fix25OrderBtns"><button ${i===0?'disabled':''} onclick="fix25MoveItemStable('${kind}','${id}',-1,'${encodeURIComponent(key||'')}')">↑</button><button ${i===total-1?'disabled':''} onclick="fix25MoveItemStable('${kind}','${id}',1,'${encodeURIComponent(key||'')}')">↓</button></div></div>`}
   function toggleTop(kind){
@@ -121,9 +128,22 @@
     installAll();
   }
   window.fix25ToggleTopStable=toggleTop;
+  // v3.0.2: 탭 전환 등으로 직접 정렬 편집 상태를 빠져나갈 때 사용
+  window.fix25ResetTopSort=function(){if(!state.top)return false;state.top='';state.innerKind='';state.innerKey='';try{installAll()}catch(_){ }return true;};
   window.fix25MoveGroupStable=function(kind,keyEnc,dir){
-    const p=project();if(!p)return;const key=decodeURIComponent(keyEnc),order=groupOrder(kind),i=order.indexOf(key),j=i+Number(dir);if(i<0||j<0||j>=order.length)return;
-    [order[i],order[j]]=[order[j],order[i]];p.categoryGroupOrder[kind]=order;flattenGrouped(kind);renderTop(kind);
+    const p=project();if(!p)return;const key=decodeURIComponent(keyEnc),order=groupOrder(kind),i=order.indexOf(key);if(i<0)return;
+    if(kind==='settings'){
+      // v3.0.2: 보이는 그룹끼리만 한 칸씩 교환 — 숨김 그룹(다른 탭·분류)의 위치와 상대 순서는 그대로 보존한다.
+      const vis=orderedDefs(kind).filter(d=>groupVisible(kind,d));
+      const vi=vis.findIndex(d=>d.key===key),vj=vi+Number(dir);
+      if(vi<0||vj<0||vj>=vis.length)return;
+      const other=vis[vj].key,oi=order.indexOf(other);if(oi<0)return;
+      const tmp=order[i];order[i]=order[oi];order[oi]=tmp;
+    }else{
+      const j=i+Number(dir);if(j<0||j>=order.length)return;
+      [order[i],order[j]]=[order[j],order[i]];
+    }
+    p.categoryGroupOrder[kind]=order;flattenGrouped(kind);renderTop(kind);
   };
   window.fix25MoveItemStable=function(kind,id,dir,keyEnc){
     let arr,key=decodeURIComponent(keyEnc||'');

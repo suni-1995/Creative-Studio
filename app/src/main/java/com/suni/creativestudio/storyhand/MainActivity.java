@@ -2,9 +2,11 @@ package com.suni.creativestudio.storyhand;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.print.PrintManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Bitmap;
@@ -554,7 +556,8 @@ public class MainActivity extends Activity {
             evalJs("window.onMusicPermissionResult&&window.onMusicPermissionResult(" + (granted ? "true" : "false") + ")");
         } else if (requestCode == REQ_NOTIFICATION_PERMISSION) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            evalJs("window.onMusicNotificationPermissionResult&&window.onMusicNotificationPermissionResult(" + (granted ? "true" : "false") + ")");
+            // v3.0.2: 첫 실행 권한 설정 화면(새 이름)과 음악 알림(기존 이름) 콜백 모두 갱신
+            evalJs("window.onNotificationPermissionResult&&window.onNotificationPermissionResult(" + (granted ? "true" : "false") + ");window.onMusicNotificationPermissionResult&&window.onMusicNotificationPermissionResult(" + (granted ? "true" : "false") + ")");
         }
     }
 
@@ -1922,6 +1925,61 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void requestProjectAlarmNotificationPermission() { if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQ_PROJECT_ALARM_NOTIFICATION)); }
+
+        // v3.0.2: 첫 실행 권한 설정 화면의 「알림」 항목 — 알림 권한(POST_NOTIFICATIONS·앱 알림 사용) + 정확한 알람(SCHEDULE_EXACT_ALARM)
+        private boolean appNotificationsEnabled() {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                return nm == null || nm.areNotificationsEnabled();
+            } catch (Exception ignored) { return true; }
+        }
+
+        @JavascriptInterface
+        public boolean hasNotificationPermission() {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
+            return appNotificationsEnabled();
+        }
+
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            runOnUiThread(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    SharedPreferences prefs = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE);
+                    boolean askedBefore = prefs.getBoolean("notification_permission_asked", false);
+                    // 한 번도 물어본 적 없거나 다시 물어볼 수 있으면 시스템 팝업, 이미 영구 거부됐으면 앱 알림 설정 화면으로 안내
+                    boolean canAskAgain = !askedBefore || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
+                    if (canAskAgain) {
+                        prefs.edit().putBoolean("notification_permission_asked", true).apply();
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATION_PERMISSION);
+                    } else {
+                        openNotificationSettings();
+                    }
+                    return;
+                }
+                // 권한은 있으나 앱 알림이 꺼져 있거나 Android 12 이하에서 알림이 차단된 경우 → 앱 알림 설정 화면으로 안내
+                if (!appNotificationsEnabled()) openNotificationSettings();
+            });
+        }
+
+        @JavascriptInterface
+        public void openNotificationSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    startActivity(i);
+                } catch (Exception ignored) {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                    catch (Exception ignoredAgain) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean hasExactAlarmPermission() { return isProjectAlarmExact(); }
+
+        @JavascriptInterface
+        public void openExactAlarmSettings() { openProjectAlarmExactSettings(); }
         @JavascriptInterface
         public void openDocumentLibrary() {
             runOnUiThread(() -> webView.evaluateJavascript("(function(){var f=getComputedStyle(document.documentElement).getPropertyValue('--app-font');if(/Kkubulim/i.test(f))return 'mono';if(/PrettyNight|Fix21Pretty|Fix23Pretty/i.test(f))return 'light';if(/Nuri/i.test(f))return 'condensed';return localStorage.getItem('creativeStudioStoryHandFont')||'system';})()", value -> {
@@ -1953,7 +2011,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean hasMusicNotificationPermission() {
-            return android.os.Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            // v3.0.2: Android 13+ 권한뿐 아니라 앱 알림이 꺼져 있는 경우도 미허용으로 본다.
+            if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
+            return appNotificationsEnabled();
         }
 
         @JavascriptInterface

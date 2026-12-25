@@ -4,11 +4,14 @@
 // ③ 더보기 › 백업 및 복원 화면은 [백업 저장 위치 + 전체 백업]만, 블로그 백업은 블로그 내부 모달에서 같은 디자인으로
 // ④ 백업하기 진행/결과는 버튼 바로 아래, 복원하기 진행/결과는 복원 창 목록 자리에 표시
 // ⑤ 첫 실행 권한 설정 화면 (음악/오디오 · 알림 · 백업 저장 폴더) — 첫 설치 1회만 표시, 다시 열기 버튼 없음
+// v3.0.2: 알림 항목에 알림 권한(POST_NOTIFICATIONS·앱 알림 사용) + 정확한 알람(Android 12+, canScheduleExactAlarms) 상태 표시·요청·설정 이동 추가.
+//         거부/영구 거부·앱 알림 꺼짐은 앱 알림 설정 화면으로 안내, 복귀(onResume/visibilitychange) 시 배지 즉시 갱신.
 (function(){
   'use strict';
   if(window.csBackupV290) return;
 
-  const ONBOARD_KEY='creative_studio_permissions_onboarding_done_v1';
+  // v3.0.2: 알림 항목이 보강된 권한 설정 화면을 업데이트 후 한 번 더 보여 주기 위해 키를 v2로 올린다.
+  const ONBOARD_KEY='creative_studio_permissions_onboarding_done_v2';
   const LAST_GENERAL_KEY='creative_studio_storyhand_last_zip_backup_v2';
   const LAST_BLOG_KEY='creative_studio_storyhand_last_blog_backup_v290';
   const GENERAL_FOLDER='전체 백업';
@@ -685,17 +688,35 @@
    *  첫 실행 권한 설정 화면 (Onboarding)
    * ------------------------------------------------------------------ */
   function permissionStatus(){
-    let audio=false,notif=false,backup=false;
+    let audio=false,notif=false,exact=true,backup=false;
     try{ if(hasAndroid()&&typeof Android.hasMusicPermission==='function') audio=!!Android.hasMusicPermission(); }catch(_){}
-    try{ if(hasAndroid()&&typeof Android.hasMusicNotificationPermission==='function') notif=!!Android.hasMusicNotificationPermission(); }catch(_){}
+    try{
+      if(hasAndroid()&&typeof Android.hasNotificationPermission==='function') notif=!!Android.hasNotificationPermission();
+      else if(hasAndroid()&&typeof Android.hasMusicNotificationPermission==='function') notif=!!Android.hasMusicNotificationPermission();
+    }catch(_){}
+    // 정확한 알람(Android 12+, SCHEDULE_EXACT_ALARM): 브리지가 없으면 제한 없음으로 본다.
+    try{
+      if(hasAndroid()&&typeof Android.hasExactAlarmPermission==='function') exact=!!Android.hasExactAlarmPermission();
+      else if(hasAndroid()&&typeof Android.isProjectAlarmExact==='function') exact=!!Android.isProjectAlarmExact();
+    }catch(_){ exact=true; }
     backup=hasBackupFolder();
-    return {audio,notif,backup};
+    return {audio,notif,exact,backup};
+  }
+
+  function notificationItemHtml(s){
+    const allOk=!!(s.notif&&s.exact);
+    const badge=allOk?'허용됨 ✓':(s.notif?'알람 필요':'미허용');
+    const actions=[];
+    if(!s.notif) actions.push(`<button type="button" class="poAction" data-po-action="notification">허용</button>`);
+    if(!s.exact) actions.push(`<button type="button" class="poAction poActionSub" data-po-action="exactAlarm">알람 설정</button>`);
+    const actionHtml=actions.length?actions.join(''):`<button type="button" class="poAction poDone" data-po-action="notification" aria-pressed="true">✓</button>`;
+    return `<div class="poItem poItemNotification" data-po-item="notification"><span class="poIcon" aria-hidden="true">🔔</span><div class="poText"><b>알림</b><div class="poDesc">프로젝트 알림과 음악 재생 알림을 표시합니다.</div><div class="poSubStatus" data-po-sub="notifPerm"><span class="poSubDot ${s.notif?'ok':''}"></span>알림 권한 · ${s.notif?'허용됨':'미허용'}</div><div class="poSubStatus" data-po-sub="exactAlarm"><span class="poSubDot ${s.exact?'ok':''}"></span>정확한 알람 · ${s.exact?'허용됨':'필요'}</div></div><div class="poRight"><span class="poBadge ${allOk?'ok':''}" data-po-badge="notification">${badge}</span>${actionHtml}</div></div>`;
   }
 
   function onboardingHtml(){
     const s=permissionStatus();
     const item=(key,icon,title,desc,ok,okText,btnText)=>`<div class="poItem" data-po-item="${key}"><span class="poIcon" aria-hidden="true">${icon}</span><div class="poText"><b>${title}</b><div class="poDesc">${desc}</div></div><div class="poRight"><span class="poBadge ${ok?'ok':''}" data-po-badge="${key}">${ok?okText:'미허용'}</span><button type="button" class="poAction ${ok?'poDone':''}" data-po-action="${key}" ${ok?'aria-pressed="true"':''}>${ok?'✓':btnText}</button></div></div>`;
-    return `<div class="poSheet" role="dialog" aria-modal="true" aria-label="권한 설정"><div class="poHead"><div class="poLogo" aria-hidden="true">✦</div><h2>창작소를 시작하기 전에</h2><p>앱을 편하게 사용하려면 아래 항목을 허용해 주세요.<br>이 안내는 처음 한 번만 표시됩니다.</p></div><div class="poList">${item('audio','🎵','음악 / 오디오 접근','기기의 음악을 불러와 재생합니다.',s.audio,'허용됨 ✓','허용')}${item('notification','🔔','알림','프로젝트 알림과 음악 재생 알림을 표시합니다.',s.notif,'허용됨 ✓','허용')}${item('backup','🗂️','백업 저장 폴더','창작소 폴더에 전체 백업과 블로그 백업을 저장합니다.',s.backup,'연결됨 ✓','연결')}</div><div class="poNote">백업 저장 폴더를 연결하면 <b>전체 백업</b> · <b>블로그 백업</b> 폴더가 자동으로 만들어집니다.<br>Download·Documents 안의 하위 폴더(예: 창작소)를 선택해 주세요.</div><div class="poActions"><button type="button" class="primary" data-po-start>시작하기</button><button type="button" data-po-later>나중에 하기</button></div></div>`;
+    return `<div class="poSheet" role="dialog" aria-modal="true" aria-label="권한 설정"><div class="poHead"><div class="poLogo" aria-hidden="true">✦</div><h2>창작소를 시작하기 전에</h2><p>앱을 편하게 사용하려면 아래 항목을 허용해 주세요.<br>이 안내는 처음 한 번만 표시됩니다.</p></div><div class="poList">${item('audio','🎵','음악 / 오디오 접근','기기의 음악을 불러와 재생합니다.',s.audio,'허용됨 ✓','허용')}${notificationItemHtml(s)}${item('backup','🗂️','백업 저장 폴더','창작소 폴더에 전체 백업과 블로그 백업을 저장합니다.',s.backup,'연결됨 ✓','연결')}</div><div class="poNote">백업 저장 폴더를 연결하면 <b>전체 백업</b> · <b>블로그 백업</b> 폴더가 자동으로 만들어집니다.<br>Download·Documents 안의 하위 폴더(예: 창작소)를 선택해 주세요.</div><div class="poActions"><button type="button" class="primary" data-po-start>시작하기</button><button type="button" data-po-later>나중에 하기</button></div></div>`;
   }
 
   function refreshPermissionSetup(){
@@ -727,7 +748,18 @@
       const key=actionBtn.getAttribute('data-po-action');
       const s=permissionStatus();
       if(key==='audio'&&!s.audio){ try{ Android.requestMusicPermission(); }catch(_){} }
-      else if(key==='notification'&&!s.notif){ try{ Android.requestMusicNotificationPermission(); }catch(_){} }
+      else if(key==='notification'&&!s.notif){
+        try{
+          if(typeof Android.requestNotificationPermission==='function') Android.requestNotificationPermission();
+          else if(typeof Android.requestMusicNotificationPermission==='function') Android.requestMusicNotificationPermission();
+        }catch(_){}
+      }
+      else if(key==='exactAlarm'&&!s.exact){
+        try{
+          if(typeof Android.openExactAlarmSettings==='function') Android.openExactAlarmSettings();
+          else if(typeof Android.openProjectAlarmExactSettings==='function') Android.openProjectAlarmExactSettings();
+        }catch(_){}
+      }
       else if(key==='backup'&&!s.backup){ try{ Android.chooseBackupFolder(); }catch(_){} }
       return;
     }
@@ -738,12 +770,13 @@
   function shouldAutoOpenOnboarding(){
     if(!hasAndroid()) return false;
     // 실제 앱 브리지(권한·폴더 API)가 있을 때만 첫 실행 안내를 띄운다.
-    if(typeof Android.hasMusicPermission!=='function'||typeof Android.hasBackupFolder!=='function'||typeof Android.hasMusicNotificationPermission!=='function') return false;
+    if(typeof Android.hasMusicPermission!=='function'||typeof Android.hasBackupFolder!=='function') return false;
+    if(typeof Android.hasMusicNotificationPermission!=='function'&&typeof Android.hasNotificationPermission!=='function') return false;
     let done=false;
     try{ done=localStorage.getItem(ONBOARD_KEY)==='1'; }catch(_){}
     if(done) return false;
     const s=permissionStatus();
-    if(s.audio&&s.notif&&s.backup){
+    if(s.audio&&s.notif&&s.exact&&s.backup){
       try{ localStorage.setItem(ONBOARD_KEY,'1'); }catch(_){}
       return false;
     }
@@ -765,6 +798,11 @@
 
   wrapCallback('onMusicPermissionResult',()=>refreshPermissionSetup());
   wrapCallback('onMusicNotificationPermissionResult',()=>refreshPermissionSetup());
+  wrapCallback('onNotificationPermissionResult',()=>refreshPermissionSetup());
+  // v3.0.2: 시스템 알림·정확한 알람 설정 화면에서 돌아오면(onResume → studioResumeRepair / visibilitychange / focus) 배지 즉시 갱신
+  wrapCallback('studioResumeRepair',()=>refreshPermissionSetup());
+  try{ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshPermissionSetup(); }); }catch(_){}
+  try{ window.addEventListener('focus',()=>refreshPermissionSetup()); }catch(_){}
 
   const prevFolderChanged=window.backupFolderChanged;
   window.backupFolderChanged=function(){

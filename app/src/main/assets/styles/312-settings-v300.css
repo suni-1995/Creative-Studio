@@ -11,12 +11,19 @@
 
 /* 공용 접기 피커 (v2.5.7 패턴: 2차 접기 · 고정 박스 안쪽 스크롤 · sticky 머리) */
 .csRelSections{display:flex;flex-direction:column;gap:8px;margin:8px 0}
-.csRelPicker{margin:0}
-.csRelSummary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:9px 12px;cursor:pointer;list-style:none}
+details.csRelPicker{display:block;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--theme) 5%,var(--card));color:var(--ink);overflow:hidden;min-width:0}
+/* v3.0.2: 접기 헤더를 「연동 캐릭터」 접기 헤더(304)와 같은 컴팩트 높이·좌우 정렬로 통일 — 기존 linkedBox 요약 패딩(14px 16px) 덮어쓰기 */
+details.csRelPicker>summary.csRelSummary{list-style:none;cursor:pointer;min-height:44px;padding:11px 12px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.35}
+details.csRelPicker>summary.csRelSummary::-webkit-details-marker{display:none}
+details.csRelPicker>summary.csRelSummary:after{content:'⌄';flex:0 0 auto;color:var(--muted);font-size:15px;line-height:1}
+details.csRelPicker[open]>summary.csRelSummary:after{content:'⌃'}
+details.csRelPicker[open]>summary.csRelSummary{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+.csRelSummary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:11px 12px;cursor:pointer;list-style:none}
 .csRelSummary::-webkit-details-marker{display:none}
-.csRelSummaryText{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0}
-.csRelSummaryText b{font-size:13.5px;font-weight:820;color:var(--ink)}
-.csRelHint{margin-left:auto;white-space:nowrap}
+.csRelSummaryText{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;min-width:0}
+.csRelSummaryText b{font-size:12.5px;font-weight:850;color:var(--ink)}
+.csRelCount{font-size:11px;font-weight:750;color:var(--muted);white-space:nowrap}
+.csRelHint{font-size:11px;color:var(--muted);white-space:nowrap}
 .csRelPicker[open] .csRelHint{display:none}
 .csRelBody{padding:0 10px 10px}
 .csRelScroll{max-height:min(340px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -46,6 +53,13 @@ details.csRelGroup[open]>summary.csRelGroupHead:after{content:'^'}
 .csRelRowName{font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .csRelRowBadge{flex:0 0 auto;font-size:11px;font-weight:760;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 6px}
 .csRelEmpty{padding:8px 6px}
+/* v3.0.2: 특수 등급 선택 드롭다운(체크된 항목 아래) */
+.csRelRowWrap{display:flex;flex-direction:column;min-width:0}
+.csRelRowWrap>.csRelRow.hidden{display:none!important}
+.csRelRowExtra{padding:0 7px 7px 34px;min-width:0}
+.csRelRowExtra.hidden{display:none!important}
+.csRelGradeSelect,.settingCharSyncGradeSelect{width:100%;min-height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}
+.csCharRelGrade{color:color-mix(in srgb,var(--theme) 76%,var(--ink));font-weight:760}
 
 /* 설정 상세: 연동 지역 / 연동 문화 · 연동 법칙 */
 .csSettingRelSection{padding:14px 0;border-top:1px solid var(--line)}
@@ -94,5 +108,7 @@ details.csRelGroup[open]>summary.csRelGroupHead:after{content:'^'}
 .csLawDetailText{margin-top:5px;font-size:13.5px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 .csGradeMain{font-size:14px;font-weight:820;color:var(--ink);overflow-wrap:anywhere}
 .csGradeDetailText{margin-top:5px;font-size:13.5px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+/* v3.0.2: 직업 「기본 스탯」 상세 레이더 — 캐릭터 그래프와 같은 테마 색 토큰 적용(변수 미정의로 검정색으로 채워지던 문제 수정) */
+.csSettingBaseStatsSection{--statStroke:color-mix(in srgb,var(--theme) 68%,var(--ink));--statFill:color-mix(in srgb,var(--theme) 26%,transparent)}
 .csSettingBaseStatsSection .characterStatHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .csSettingBaseStatsSection .characterStatHead .detailLabel{margin-right:auto}
