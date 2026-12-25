@@ -111,6 +111,7 @@ public class MainActivity extends Activity {
     private File restoreProjectMusicTempDir;
     private String pendingProjectMusicExportId = "";
     private boolean backupFolderChangeOnly = false;
+    private boolean nestedStudioBackupMigrationDone = false;
 
     // MP3 experiment branch: playback is owned by a foreground service so it can continue in background.
     private MediaPlayer musicPlayer; // legacy field kept unused for source compatibility with older helper methods.
@@ -978,6 +979,7 @@ public class MainActivity extends Activity {
                 new Thread(() -> prepareZipRestore(uri, blog)).start();
             } else if (topLevelBlog) evalJs("window.studioBlogRestoreCancel&&window.studioBlogRestoreCancel()");
             else if (blog) evalJs("window.blogZipRestoreCancel&&window.blogZipRestoreCancel()");
+            else evalJs("window.zipRestoreCancel&&window.zipRestoreCancel()");
         }
     }
 
@@ -1157,50 +1159,185 @@ public class MainActivity extends Activity {
 
     // "primary:Documents/창작소" -> "내장 저장공간 / Documents / 창작소"
     private String friendlyFolderPath(String docId) {
-        String volume = "", rel = docId == null ? "" : docId;
+        String volume = "", rel = docId == null ? "" : decodeFolderDocId(docId);
         int colon = rel.indexOf(':');
         if (colon >= 0) { volume = rel.substring(0, colon); rel = rel.substring(colon + 1); }
         String base = "primary".equalsIgnoreCase(volume) ? "내장 저장공간" : (volume.isEmpty() ? "저장공간" : "외장 저장공간");
         StringBuilder sb = new StringBuilder(base);
-        for (String part : rel.split("/")) if (part != null && !part.trim().isEmpty()) sb.append(" / ").append(part);
+        for (String part : rel.split("/")) if (part != null && !part.trim().isEmpty()) sb.append(" / ").append(part.trim());
         return sb.toString();
     }
 
-    private String selectedTreeDisplayName(Uri treeUri) {
-        try {
-            String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
-            String name = queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId));
-            if (name != null && !name.isEmpty()) return name;
-            int cut = Math.max(treeDocId.lastIndexOf('/'), treeDocId.lastIndexOf(':'));
-            return cut >= 0 ? treeDocId.substring(cut + 1) : treeDocId;
-        } catch (Exception e) { return ""; }
+    // 일부 OEM 파일 선택기는 tree/document ID를 퍼센트 인코딩한 채로 돌려준다. (예: primary%3ADownload%2F창작소)
+    private String decodeFolderDocId(String docId) {
+        if (docId == null) return "";
+        String out = docId;
+        for (int i = 0; i < 2 && out.indexOf('%') >= 0; i++) {
+            try { out = Uri.decode(out); } catch (Exception ignored) { break; }
+        }
+        return out;
     }
 
-    // 사용자가 고른 폴더가 창작소면 그 자체를, 아니면 그 안의 창작소 하위 폴더를 백업 루트로 삼는다.
+    // SAF document ID에서 마지막 폴더명만 안전하게 뽑는다. (트레일링 슬래시·인코딩·NFC/NFD 모두 정리)
+    private String lastPathNameOfDocId(String docId) {
+        String decoded = decodeFolderDocId(docId).replace('\\', '/').trim();
+        while (decoded.endsWith("/")) decoded = decoded.substring(0, decoded.length() - 1);
+        int cut = Math.max(decoded.lastIndexOf('/'), decoded.lastIndexOf(':'));
+        String tail = cut >= 0 ? decoded.substring(cut + 1) : decoded;
+        try { tail = java.text.Normalizer.normalize(tail, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+        return tail == null ? "" : tail.trim();
+    }
+
+    private boolean isStudioBackupFolderName(String name) {
+        if (name == null) return false;
+        String n = decodeFolderDocId(name).replace('\\', '/').trim();
+        while (n.endsWith("/")) n = n.substring(0, n.length() - 1);
+        int cut = Math.max(n.lastIndexOf('/'), n.lastIndexOf(':'));
+        String tail = cut >= 0 ? n.substring(cut + 1) : n;
+        try { tail = java.text.Normalizer.normalize(tail.trim(), java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+        return "창작소".equals(tail);
+    }
+
+    // 선택한 폴더의 실제 이름을 여러 경로로 확인한다.
+    // ① DocumentsContract COLUMN_DISPLAY_NAME (원본/디코딩 document ID 둘 다)
+    // ② getDocumentId 마지막 경로 조각(URL 디코딩 포함)  — 기기·파일 선택기마다 ①이 비어 오는 경우가 있어서다.
+    private String selectedTreeDisplayName(Uri treeUri) {
+        if (treeUri == null) return "";
+        String rawTreeDocId = "";
+        try { rawTreeDocId = DocumentsContract.getTreeDocumentId(treeUri); } catch (Exception ignored) { }
+        String decodedTreeDocId = decodeFolderDocId(rawTreeDocId);
+        try {
+            String name = queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(treeUri, rawTreeDocId));
+            if (name != null && !name.trim().isEmpty()) return name.trim();
+            if (!decodedTreeDocId.equals(rawTreeDocId)) {
+                name = queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(treeUri, decodedTreeDocId));
+                if (name != null && !name.trim().isEmpty()) return name.trim();
+            }
+        } catch (Exception ignored) { }
+        return lastPathNameOfDocId(rawTreeDocId);
+    }
+
+    private boolean isSelectedStudioFolder(Uri treeUri) {
+        try {
+            if (isStudioBackupFolderName(selectedTreeDisplayName(treeUri))) return true;
+            return isStudioBackupFolderName(lastPathNameOfDocId(DocumentsContract.getTreeDocumentId(treeUri)));
+        } catch (Exception e) { return false; }
+    }
+
+    // 사용자가 고른 폴더가 창작소면 그 자체를, 아니면 그 안의 창작소 하위 폴더를 실제 doc ID로 찾아(필요하면 만들어) 백업 루트로 삼는다.
+    // 문자열로 ".../창작소"를 덧붙이지 않으므로 창작소/창작소 중복이 생기지 않는다.
+    private String ensureBackupRootDocId(Uri treeUri, boolean createIfMissing) throws Exception {
+        String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
+        if (isSelectedStudioFolder(treeUri)) return treeDocId;
+        String existing = findChildDocId(treeUri, treeDocId, "창작소");
+        if (existing != null) return existing;
+        if (!createIfMissing) return null;
+        String created = createChildFolderDocId(treeUri, treeDocId, "창작소");
+        if (created == null) throw new Exception("창작소 폴더를 만들 수 없습니다.");
+        return created;
+    }
+
+    // 표시용(이름·경로): 실제로 존재하는 루트 폴더 doc ID를 우선 사용한다.
     private String backupRootDocId(Uri treeUri) {
         try {
-            String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
-            return "창작소".equals(selectedTreeDisplayName(treeUri)) ? treeDocId : treeDocId + "/창작소";
+            String resolved = ensureBackupRootDocId(treeUri, false);
+            if (resolved != null) return resolved;
+            // 아직 창작소 하위 폴더가 없으면 선택한 폴더 기준으로 표시만 한다. (생성은 폴더 선택/백업 시점에 실제 doc ID로)
+            return DocumentsContract.getTreeDocumentId(treeUri);
         } catch (Exception e) { return null; }
     }
 
     private String ensureBackupSubfolderDocId(Uri treeUri, String subfolder) throws Exception {
-        String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
-        String rootId;
-        if ("창작소".equals(selectedTreeDisplayName(treeUri))) {
-            rootId = treeDocId;
-        } else {
-            rootId = findChildDocId(treeUri, treeDocId, "창작소");
-            if (rootId == null) {
-                rootId = createChildFolderDocId(treeUri, treeDocId, "창작소");
-            }
-            if (rootId == null) throw new Exception("창작소 폴더를 만들 수 없습니다.");
-        }
+        String rootId = ensureBackupRootDocId(treeUri, true);
+        migrateLegacyNestedStudioFolders(treeUri, rootId);
         String existing = findChildDocId(treeUri, rootId, subfolder);
         if (existing != null) return existing;
         String created = createChildFolderDocId(treeUri, rootId, subfolder);
         if (created == null) throw new Exception(subfolder + " 폴더를 만들 수 없습니다.");
         return created;
+    }
+
+    // v2.9.0 버그로 root/창작소/전체 백업 · root/창작소/블로그 백업 안에 저장된 앱 백업 ZIP을
+    // 올바른 root/전체 백업 · root/블로그 백업으로 옮기고, 비어 버린 중첩 창작소 폴더를 정리한다.
+    private void migrateLegacyNestedStudioFolders(Uri treeUri, String rootDocId) {
+        if (nestedStudioBackupMigrationDone || treeUri == null || rootDocId == null) return;
+        nestedStudioBackupMigrationDone = true;
+        try {
+            String nestedRoot = findChildDocId(treeUri, rootDocId, "창작소");
+            if (nestedRoot == null || nestedRoot.equals(rootDocId)) return;
+            for (String sub : new String[]{"전체 백업", "블로그 백업"}) {
+                String nestedSub = findChildDocId(treeUri, nestedRoot, sub);
+                if (nestedSub == null) continue;
+                List<String> srcIds = new ArrayList<>();
+                List<String> srcNames = new ArrayList<>();
+                try {
+                    Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, nestedSub);
+                    try (Cursor c = getContentResolver().query(children,
+                            new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                            null, null, null)) {
+                        if (c != null) while (c.moveToNext()) {
+                            String id = c.getString(0), n = c.getString(1);
+                            if (id == null || n == null) continue;
+                            String lower = n.toLowerCase(java.util.Locale.ROOT);
+                            if (lower.endsWith(".zip") && (n.startsWith("전체백업") || n.startsWith("블로그백업"))) {
+                                srcIds.add(id); srcNames.add(n);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) { continue; }
+                if (srcIds.isEmpty()) continue;
+                String properSub = findChildDocId(treeUri, rootDocId, sub);
+                if (properSub == null) properSub = createChildFolderDocId(treeUri, rootDocId, sub);
+                if (properSub == null) continue;
+                Uri properParent = DocumentsContract.buildDocumentUriUsingTree(treeUri, properSub);
+                Uri nestedParent = DocumentsContract.buildDocumentUriUsingTree(treeUri, nestedSub);
+                for (int i = 0; i < srcIds.size(); i++) {
+                    String name = srcNames.get(i);
+                    String targetName = findChildDocId(treeUri, properSub, name) == null ? name : uniqueBackupName(treeUri, properSub, name);
+                    Uri src = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcIds.get(i));
+                    boolean moved = false;
+                    try {
+                        Uri movedUri = DocumentsContract.moveDocument(getContentResolver(), src, nestedParent, properParent);
+                        if (movedUri != null) {
+                            if (!name.equals(targetName)) { try { DocumentsContract.renameDocument(getContentResolver(), movedUri, targetName); } catch (Exception ignored) { } }
+                            moved = true;
+                        }
+                    } catch (Exception ignored) { }
+                    if (!moved) {
+                        try (InputStream in = getContentResolver().openInputStream(src)) {
+                            if (in != null) {
+                                Uri dst = DocumentsContract.createDocument(getContentResolver(), properParent, "application/zip", targetName);
+                                if (dst != null) {
+                                    boolean copied = false;
+                                    try (OutputStream out = getContentResolver().openOutputStream(dst, "wt")) {
+                                        if (out != null) {
+                                            byte[] buf = new byte[256 * 1024]; int n;
+                                            while ((n = in.read(buf)) >= 0) out.write(buf, 0, n);
+                                            out.flush(); copied = true;
+                                        }
+                                    }
+                                    if (copied) { try { DocumentsContract.deleteDocument(getContentResolver(), src); } catch (Exception ignored) { } }
+                                    else { try { DocumentsContract.deleteDocument(getContentResolver(), dst); } catch (Exception ignored) { } }
+                                }
+                            }
+                        } catch (Exception ignored) { }
+                    }
+                }
+                deleteFolderIfEmpty(treeUri, nestedSub);
+            }
+            deleteFolderIfEmpty(treeUri, nestedRoot);
+        } catch (Exception ignored) { }
+    }
+
+    private void deleteFolderIfEmpty(Uri treeUri, String dirDocId) {
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId);
+            try (Cursor c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+                if (c != null && c.moveToFirst()) return;
+            }
+            DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(treeUri, dirDocId));
+        } catch (Exception ignored) { }
     }
 
     private String uniqueBackupName(Uri treeUri, String dirId, String requested) {
@@ -2041,7 +2178,8 @@ public class MainActivity extends Activity {
             try {
                 String rootId = backupRootDocId(uri);
                 String name = queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(uri, rootId));
-                return (name == null || name.isEmpty()) ? "창작소" : name;
+                if (name == null || name.trim().isEmpty()) name = lastPathNameOfDocId(rootId);
+                return (name == null || name.trim().isEmpty()) ? "창작소" : name.trim();
             } catch (Exception e) { return "창작소"; }
         }
 
@@ -2064,16 +2202,21 @@ public class MainActivity extends Activity {
                         new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                                 DocumentsContract.Document.COLUMN_LAST_MODIFIED, DocumentsContract.Document.COLUMN_SIZE},
                         null, null, null)) {
-                    if (c != null) while (c.moveToNext()) {
-                        String name = c.getString(1);
-                        if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) continue;
-                        try {
-                            JSONObject o = new JSONObject();
-                            o.put("name", name);
-                            o.put("modified", c.isNull(2) ? 0 : c.getLong(2));
-                            o.put("size", c.isNull(3) ? 0 : c.getLong(3));
-                            out.put(o);
-                        } catch (Exception ignored) { }
+                    if (c != null) {
+                        int nameIdx = c.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME);
+                        int modIdx = c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                        int sizeIdx = c.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE);
+                        while (c.moveToNext()) {
+                            String name = nameIdx >= 0 && !c.isNull(nameIdx) ? c.getString(nameIdx) : null;
+                            if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) continue;
+                            try {
+                                JSONObject o = new JSONObject();
+                                o.put("name", name);
+                                o.put("modified", modIdx >= 0 && !c.isNull(modIdx) ? c.getLong(modIdx) : 0);
+                                o.put("size", sizeIdx >= 0 && !c.isNull(sizeIdx) ? c.getLong(sizeIdx) : 0);
+                                out.put(o);
+                            } catch (Exception ignored) { }
+                        }
                     }
                 }
             } catch (Exception ignored) { }

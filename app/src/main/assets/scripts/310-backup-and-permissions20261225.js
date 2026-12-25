@@ -1,7 +1,9 @@
-// ===== v2.9.0: 백업 및 복원 개편 · 전체↔블로그 완전 분리 · 첫 실행 권한 설정 =====
+// ===== v2.9.1: 백업 및 복원 개편 · 전체↔블로그 화면 분리 · 블로그 백업 모달 통일 · 인라인 진행 표시 =====
 // ① Documents/창작소/전체 백업 · 블로그 백업 (표준 SAF, MANAGE_EXTERNAL_STORAGE 없음)
 // ② 전체 백업 ⇄ 블로그 백업 완전 분리 (데이터·미디어 서로 침범 금지)
-// ③ 첫 실행 권한 설정 화면 (음악/오디오 · 알림 · 백업 저장 폴더)
+// ③ 더보기 › 백업 및 복원 화면은 [백업 저장 위치 + 전체 백업]만, 블로그 백업은 블로그 내부 모달에서 같은 디자인으로
+// ④ 백업하기 진행/결과는 버튼 바로 아래, 복원하기 진행/결과는 복원 창 목록 자리에 표시
+// ⑤ 첫 실행 권한 설정 화면 (음악/오디오 · 알림 · 백업 저장 폴더) — 첫 설치 1회만 표시, 다시 열기 버튼 없음
 (function(){
   'use strict';
   if(window.csBackupV290) return;
@@ -11,6 +13,9 @@
   const LAST_BLOG_KEY='creative_studio_storyhand_last_blog_backup_v290';
   const GENERAL_FOLDER='전체 백업';
   const BLOG_FOLDER='블로그 백업';
+
+  const FOLDER_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  const CHECK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.6 2.6L16 9.6"/></svg>';
 
   const hasAndroid=()=>typeof window.Android!=='undefined' && window.Android!==null;
   const clone=o=>JSON.parse(JSON.stringify(o));
@@ -23,6 +28,80 @@
     const el=document.getElementById('zipBackupStatus');
     if(el) el.textContent=msg||'';
   }
+
+  /* ------------------------------------------------------------------ *
+   *  인라인 진행/결과 표시 (버튼 아래 · 복원 창 목록 자리 · 블로그 모달)
+   * ------------------------------------------------------------------ */
+  const boxes=Object.create(null);
+  const state={
+    lists:{general:[],blog:[]},
+    selected:{general:'',blog:''},
+    openPanel:'',
+    pendingAfterFolder:null,
+    panelPhase:{general:'list',blog:'list'},
+    statusElId:'',
+    surface:'' // 'main' | 'blog'
+  };
+
+  function paintBox(id){
+    const el=id?document.getElementById(id):null;
+    if(!el) return;
+    const b=boxes[id];
+    if(!b||!b.msg){
+      el.classList.add('hidden');
+      el.classList.remove('active','done','error','indeterminate');
+      el.innerHTML='';
+      return;
+    }
+    el.classList.remove('hidden','active','done','error','indeterminate');
+    el.classList.add(b.kind);
+    const p=b.percent==null?null:Math.max(0,Math.min(100,Math.round(Number(b.percent)||0)));
+    if(b.kind==='active'&&p==null) el.classList.add('indeterminate');
+    el.innerHTML=`<div class="sbInlineText">${esc(b.msg)}</div>${b.kind==='active'?`<div class="sbInlineBar" aria-hidden="true"><span class="sbInlineFill" style="width:${p==null?38:p}%"></span></div>`:''}`;
+  }
+  function setBox(id,msg,percent,kind){
+    if(!id) return;
+    boxes[id]=msg?{msg:String(msg),percent:percent==null?null:percent,kind:kind||'active'}:null;
+    paintBox(id);
+  }
+  function clearBox(id){ setBox(id,'',null,'active'); }
+
+  function routeInlineStatus(msg,percent,stateName){
+    const kind=stateName==='done'?'done':(stateName==='error'?'error':'active');
+    const id=state.statusElId;
+    if(!id) return;
+    setBox(id,msg,percent,kind);
+    if(id==='sbRestoreStatus-general') handleRestoreStatus('general',msg,kind);
+    else if(id==='bbRestoreStatus') handleRestoreStatus('blog',msg,kind);
+  }
+
+  function handleRestoreStatus(type,msg,kind){
+    if(state.openPanel!==type) return;
+    if(kind==='active'){
+      if(state.panelPhase[type]!=='working'){
+        state.panelPhase[type]='working';
+        renderPanel(type);
+        paintBox(boxIdFor(type));
+      }
+      return;
+    }
+    // done / error → 복원 창에 결과를 남기고 목록을 새로 읽어 다시 고를 수 있게 한다.
+    state.panelPhase[type]='list';
+    refreshList(type);
+    renderPanel(type);
+    paintBox(boxIdFor(type));
+  }
+
+  function boxIdFor(type){ return type==='blog'?'bbRestoreStatus':'sbRestoreStatus-general'; }
+
+  // 모든 zipStatus 호출(전체 백업·전체 복원·블로그 복원·네이티브 콜백)을 인라인 표시로도 흘려보낸다.
+  const prevZipStatus=window.zipStatus;
+  window.zipStatus=function(msg,percent,stateName){
+    let result;
+    try{ result=typeof prevZipStatus==='function'?prevZipStatus.apply(this,arguments):undefined; }catch(e){ console.error(e); }
+    try{ routeInlineStatus(msg||'',percent==null?null:percent,stateName||'active'); }catch(e){ console.error(e); }
+    return result;
+  };
 
   /* ------------------------------------------------------------------ *
    *  전체 ↔ 블로그 완전 분리 — 데이터 스냅샷
@@ -113,6 +192,7 @@
       alert(e?.message||'블로그 백업 중 오류가 발생했습니다.');
     }finally{ backupBusy=false; }
   }
+  window.exportStudioBlogBackup=exportStudioBlogBackup;
 
   /* ------------------------------------------------------------------ *
    *  블로그 백업 복원 (현재 앱의 다른 창작소 데이터는 절대 건드리지 않음)
@@ -252,14 +332,32 @@
 
   window.studioBlogRestoreCancel=function(){
     __sbBlogRestore=null;
-    sbStatus('');
+    try{
+      if(state.openPanel==='blog'){
+        state.panelPhase.blog='list';
+        clearBox('bbRestoreStatus');
+        refreshList('blog');
+        renderPanel('blog');
+      }else{
+        sbStatus('');
+      }
+    }catch(_){ sbStatus(''); }
+  };
+
+  window.zipRestoreCancel=function(){
+    try{
+      if(state.openPanel==='general'){
+        state.panelPhase.general='list';
+        clearBox('sbRestoreStatus-general');
+        refreshList('general');
+        renderPanel('general');
+      }
+    }catch(_){ }
   };
 
   /* ------------------------------------------------------------------ *
-   *  백업 및 복원 화면 (3단 카드)
+   *  백업 저장 위치 · 목록 공통
    * ------------------------------------------------------------------ */
-  const state={lists:{general:[],blog:[]},selected:{general:'',blog:''},openPanel:'',pendingAfterFolder:null};
-
   function hasBackupFolder(){
     try{ return !!(hasAndroid()&&typeof Android.hasBackupFolder==='function'&&Android.hasBackupFolder()); }catch(_){ return false; }
   }
@@ -290,51 +388,88 @@
       return arr.filter(f=>f&&f.name).sort((a,b)=>(Number(b.modified)||0)-(Number(a.modified)||0)||String(b.name).localeCompare(String(a.name)));
     }catch(_){ return []; }
   }
-  function lastBackupText(){
-    let g=0,b=0;
-    try{ g=Number(localStorage.getItem(LAST_GENERAL_KEY)||0)||0; }catch(_){}
-    try{ b=Number(localStorage.getItem(LAST_BLOG_KEY)||0)||0; }catch(_){}
-    const f=t=>t?new Date(t).toLocaleString('ko-KR'):'없음';
-    return `마지막 전체 백업: ${f(g)} · 블로그 백업: ${f(b)}`;
+  function refreshList(type){
+    state.lists[type]=fetchBackupList(type);
+    const list=state.lists[type]||[];
+    if(!list.some(f=>f.name===state.selected[type])) state.selected[type]=(list[0]&&list[0].name)||'';
   }
-  function updateFolderCard(){
+  function lastGeneralBackupText(){
+    let g=0;
+    try{ g=Number(localStorage.getItem(LAST_GENERAL_KEY)||0)||0; }catch(_){}
+    return `마지막 전체 백업: ${g?new Date(g).toLocaleString('ko-KR'):'없음'}`;
+  }
+  function lastBlogBackupText(){
+    let b=0;
+    try{ b=Number(localStorage.getItem(LAST_BLOG_KEY)||0)||0; }catch(_){}
+    return `마지막 블로그 백업: ${b?new Date(b).toLocaleString('ko-KR'):'없음'}`;
+  }
+  function updateFolderCard(prefix){
     const connected=hasBackupFolder();
-    const nameEl=document.getElementById('sbFolderName');
-    const pathEl=document.getElementById('sbFolderPath');
-    const checkEl=document.getElementById('sbFolderCheck');
-    const btn=document.getElementById('sbChangeFolderBtn');
+    const nameEl=document.getElementById(prefix+'FolderName');
+    const pathEl=document.getElementById(prefix+'FolderPath');
+    const checkEl=document.getElementById(prefix+'FolderCheck');
+    const btn=document.getElementById(prefix+'ChangeFolderBtn');
+    const card=document.getElementById(prefix+'FolderCard');
     if(nameEl) nameEl.textContent=connected?(backupFolderName()||'창작소'):'연결되지 않음';
     if(pathEl) pathEl.textContent=connected?(backupFolderPath()||'내장 저장공간 / Documents / 창작소'):'백업 폴더를 선택해 주세요.';
     if(checkEl) checkEl.classList.toggle('connected',connected);
     if(btn) btn.textContent=connected?'저장 폴더 변경':'저장 폴더 선택';
-    const card=document.getElementById('sbFolderCard');
     if(card) card.classList.toggle('connected',connected);
   }
-  function renderRestorePanel(type){
-    const host=document.getElementById('sbRestorePanel-'+type);
+
+  /* ------------------------------------------------------------------ *
+   *  복원 창 (전체 백업 · 블로그 백업 공용 렌더러)
+   * ------------------------------------------------------------------ */
+  function panelHostId(type){ return type==='blog'?'bbRestorePanel':'sbRestorePanel-general'; }
+  function renderPanel(type){
+    const host=document.getElementById(panelHostId(type));
     if(!host) return;
-    if(state.openPanel!==type){host.classList.add('hidden');host.innerHTML='';return}
+    if(state.openPanel!==type){ host.classList.add('hidden'); host.innerHTML=''; return; }
     host.classList.remove('hidden');
-    const list=state.lists[type]||[];
-    const label=type==='blog'?'블로그 백업':'전체 백업';
-    if(!list.length){
-      host.innerHTML=`<div class="sbRestoreHead"><b>${label} 복원</b><button type="button" class="sbPanelClose" data-sb-close-panel="${type}" aria-label="닫기">×</button></div><div class="sbRestoreEmpty">${label} 폴더에 복원할 백업 파일이 없습니다.</div><button type="button" class="sbDirectBtn" data-sb-direct-restore="${type}">파일에서 직접 선택</button>`;
-      return;
+    const isBlog=type==='blog';
+    const label=isBlog?'블로그 백업':'전체 백업';
+    const statusId=boxIdFor(type);
+    const phase=state.panelPhase[type]||'list';
+    let body='';
+    if(phase==='loading'||phase==='working'){
+      body=`<div class="sbInlineStatus hidden" id="${statusId}" role="status" aria-live="polite"></div>`;
+    }else{
+      const list=state.lists[type]||[];
+      body=`<div class="sbInlineStatus hidden" id="${statusId}" role="status" aria-live="polite"></div>`;
+      if(!list.length){
+        body+=`<div class="sbRestoreEmpty">${label} 폴더에 복원할 백업 파일이 없습니다.</div><button type="button" class="sbDirectBtn" data-sb-direct-restore="${type}">파일에서 직접 선택</button>`;
+      }else{
+        body+=`<div class="sbRestoreHint">복원할 백업을 선택해 주세요. 가장 최근 백업이 기본 선택됩니다.</div><div class="sbRestoreList" role="radiogroup" aria-label="${label} 백업 목록">${list.map((f,i)=>`<label class="sbRestoreItem ${i===0?'latest':''} ${state.selected[type]===f.name?'selected':''}"><input type="radio" name="sbRestore-${type}" value="${esc(f.name)}" ${state.selected[type]===f.name?'checked':''}><span class="sbRestoreFileMain"><span class="sbRestoreFileName">${esc(f.name)}</span>${i===0?'<span class="sbLatestBadge">최신</span>':''}<span class="sbRestoreMeta">${esc(fileMeta(f))}</span></span></label>`).join('')}</div><div class="sbRestoreActions"><button type="button" class="primary" data-sb-do-restore="${type}">선택한 백업 복원</button><button type="button" class="sbDirectBtn" data-sb-direct-restore="${type}">파일에서 직접 선택</button></div>`;
+      }
     }
-    host.innerHTML=`<div class="sbRestoreHead"><b>${label} 복원</b><button type="button" class="sbPanelClose" data-sb-close-panel="${type}" aria-label="닫기">×</button></div><div class="sbRestoreHint">복원할 백업을 선택해 주세요. 가장 최근 백업이 기본 선택됩니다.</div><div class="sbRestoreList" role="radiogroup" aria-label="${label} 백업 목록">${list.map((f,i)=>`<label class="sbRestoreItem ${i===0?'latest':''} ${state.selected[type]===f.name?'selected':''}"><input type="radio" name="sbRestore-${type}" value="${esc(f.name)}" ${state.selected[type]===f.name?'checked':''}><span class="sbRestoreFileMain"><span class="sbRestoreFileName">${esc(f.name)}</span>${i===0?'<span class="sbLatestBadge">최신</span>':''}<span class="sbRestoreMeta">${esc(fileMeta(f))}</span></span></label>`).join('')}</div><div class="sbRestoreActions"><button type="button" class="primary" data-sb-do-restore="${type}">선택한 백업 복원</button><button type="button" class="sbDirectBtn" data-sb-direct-restore="${type}">파일에서 직접 선택</button></div>`;
+    host.innerHTML=`<div class="sbRestoreHead"><b>${label} 복원</b><button type="button" class="sbPanelClose" data-sb-close-panel="${type}" aria-label="닫기">×</button></div>${body}`;
+    paintBox(statusId);
   }
+
   function renderBackupScreen(){
-    updateFolderCard();
+    updateFolderCard('sb');
     const last=document.getElementById('lastBackupInfo');
-    if(last) last.textContent=lastBackupText();
-    renderRestorePanel('general');
-    renderRestorePanel('blog');
+    if(last) last.textContent=lastGeneralBackupText();
+    renderPanel('general');
     try{ if(typeof window.renderBackupFolderInfo==='function') window.renderBackupFolderInfo(); }catch(_){}
+    renderBlogBackupModal();
   }
   window.studioBackupRender=renderBackupScreen;
+  function renderBlogBackupModal(){
+    if(!document.getElementById('blogBackupCard')) return;
+    updateFolderCard('bb');
+    const last=document.getElementById('bbLastBackupInfo');
+    if(last) last.textContent=lastBlogBackupText();
+    renderPanel('blog');
+  }
 
   function studioBackupBack(){
     state.openPanel='';
+    state.statusElId='';
+    state.surface='';
+    state.panelPhase.general='list';
+    clearBox('sbGeneralStatus');
+    clearBox('sbRestoreStatus-general');
     try{
       if(typeof window.studioSwitchPage==='function'){ window.studioSwitchPage('more'); return; }
     }catch(_){}
@@ -344,12 +479,17 @@
   function studioBackupChangeFolder(){
     if(!hasAndroid()||typeof Android.chooseBackupFolder!=='function'){alert('백업 폴더 변경은 Android 앱에서 사용할 수 있습니다.');return}
     state.pendingAfterFolder=null;
-    sbStatus('백업 저장 폴더를 선택해 주세요. (Documents 또는 Documents/창작소)',90);
+    state.statusElId=document.getElementById('blogBackupCard')?'bbStatus':'sbGeneralStatus';
+    sbStatus('백업 저장 폴더를 선택해 주세요. (Download·Documents 안의 하위 폴더 예: 창작소)',null,'active');
     try{ Android.chooseBackupFolder(); }catch(e){ sbStatus('폴더 선택을 열지 못했습니다.',0,'error'); }
   }
 
   function runBackup(type){
-    if(type==='blog') return exportStudioBlogBackup();
+    if(type==='blog'){
+      state.statusElId='bbStatus';
+      return exportStudioBlogBackup();
+    }
+    state.statusElId='sbGeneralStatus';
     try{ if(typeof window.exportZipBackup==='function') return window.exportZipBackup(); }catch(e){ console.error(e); }
     alert('전체 백업을 시작하지 못했습니다.');
   }
@@ -357,9 +497,11 @@
   function studioBackupDo(type){
     type=type==='blog'?'blog':'general';
     if(!hasAndroid()||typeof Android.beginZipBackup!=='function'){alert('백업은 Android 앱에서 사용할 수 있습니다.');return}
+    state.statusElId=type==='blog'?'bbStatus':'sbGeneralStatus';
+    clearBox(state.statusElId);
     if(!hasBackupFolder()){
       state.pendingAfterFolder={action:'backup',type};
-      sbStatus('백업 저장 폴더가 연결되어 있지 않습니다. 저장 폴더를 선택하면 백업을 시작합니다.',90);
+      sbStatus('백업 저장 폴더가 연결되어 있지 않습니다. 저장 폴더를 선택하면 백업을 시작합니다.',null,'active');
       try{ Android.chooseBackupFolder?.(); }catch(_){}
       return;
     }
@@ -369,14 +511,27 @@
   function openRestorePanel(type){
     if(!hasBackupFolder()){
       state.pendingAfterFolder={action:'restorePanel',type};
-      sbStatus('백업 저장 폴더가 연결되어 있지 않습니다. 저장 폴더를 선택해 주세요.',90);
+      state.statusElId=type==='blog'?'bbStatus':'sbGeneralStatus';
+      sbStatus('백업 저장 폴더가 연결되어 있지 않습니다. 저장 폴더를 선택해 주세요.',null,'active');
       try{ Android.chooseBackupFolder?.(); }catch(_){}
       return;
     }
-    state.lists[type]=fetchBackupList(type);
-    state.selected[type]=(state.lists[type][0]&&state.lists[type][0].name)||'';
     state.openPanel=type;
-    renderBackupScreen();
+    state.panelPhase[type]='loading';
+    state.lists[type]=[];
+    state.selected[type]='';
+    state.statusElId=boxIdFor(type);
+    setBox(state.statusElId,`${type==='blog'?'블로그':'전체'} 백업 목록을 불러오는 중…`,null,'active');
+    renderPanel(type);
+    if(type==='blog') renderBlogBackupModal(); else renderBackupScreen();
+    paintBox(state.statusElId);
+    setTimeout(()=>{
+      if(state.openPanel!==type) return;
+      refreshList(type);
+      state.panelPhase[type]='list';
+      clearBox(boxIdFor(type));
+      renderPanel(type);
+    },30);
   }
   window.studioBackupRestore=function(type){
     type=type==='blog'?'blog':'general';
@@ -386,7 +541,10 @@
 
   function directPickRestore(type){
     if(!hasAndroid()){alert('백업 복원은 Android 앱에서 사용할 수 있습니다.');return}
-    sbStatus('복원할 ZIP 백업 파일을 선택해 주세요.',90);
+    state.panelPhase[type]='working';
+    state.statusElId=boxIdFor(type);
+    renderPanel(type);
+    sbStatus('복원할 ZIP 백업 파일을 선택해 주세요.',null,'active');
     try{
       if(type==='blog'){
         if(typeof Android.chooseStudioBlogZipBackup==='function') Android.chooseStudioBlogZipBackup();
@@ -398,7 +556,7 @@
   }
 
   function doRestoreFromList(type){
-    const host=document.getElementById('sbRestorePanel-'+type);
+    const host=document.getElementById(panelHostId(type));
     const checked=host?.querySelector('input[name="sbRestore-'+type+'"]:checked');
     const name=checked?checked.value:state.selected[type];
     if(!name){ sbStatus('복원할 백업 파일을 선택해 주세요.',0,'error'); return; }
@@ -406,15 +564,103 @@
       ? '블로그 백업을 복원하시겠습니까?\n\n현재 블로그 데이터와 미디어가 백업 내용으로 바뀝니다. 다른 창작소 데이터(프로젝트·설정·캐릭터 등)는 그대로 유지됩니다.'
       : '전체 백업을 복원하시겠습니까?\n\n현재 창작소 데이터(프로젝트·설정·캐릭터 등)가 백업 내용으로 바뀝니다. 블로그 데이터와 미디어는 그대로 유지됩니다.';
     if(!confirm(msg)) return;
+    state.panelPhase[type]='working';
+    state.statusElId=boxIdFor(type);
+    renderPanel(type);
     sbStatus(`${type==='blog'?'블로그':'전체'} 백업 복원 준비 중… ${name}`,5);
     try{ Android.restoreBackupFile(type,name); }
     catch(e){ sbStatus('백업 파일을 열지 못했습니다.',0,'error'); alert(e?.message||'백업 파일을 열지 못했습니다.'); }
   }
 
+  /* ------------------------------------------------------------------ *
+   *  블로그 내부 「블로그 백업 & 복원」 모달 — 더보기 백업 화면과 같은 카드 디자인
+   * ------------------------------------------------------------------ */
+  function blogModalHtml(){
+    const connected=hasBackupFolder();
+    const name=connected?(backupFolderName()||'창작소'):'연결되지 않음';
+    const path=connected?(backupFolderPath()||'내장 저장공간 / Documents / 창작소'):'백업 폴더를 선택해 주세요.';
+    return `<div class="backupMainCard blogBackupCard" id="blogBackupCard">
+      <div class="sbHeader"><button type="button" class="sbBackBtn" data-bb-close aria-label="뒤로">←</button><h2>블로그 백업 &amp; 복원</h2></div>
+      <section class="sbCard ${connected?'connected':''}" id="bbFolderCard" aria-labelledby="bbFolderCardTitle">
+        <div class="sbCardTitle" id="bbFolderCardTitle">백업 저장 위치</div>
+        <div class="sbFolderRow"><span class="sbFolderIcon" aria-hidden="true">${FOLDER_SVG}</span><div class="sbFolderText"><b id="bbFolderName">${esc(name)}</b><div class="sbFolderPath" id="bbFolderPath">${esc(path)}</div></div><span class="sbFolderCheck ${connected?'connected':''}" id="bbFolderCheck" aria-hidden="true">${CHECK_SVG}</span></div>
+        <button type="button" class="sbChangeFolderBtn" id="bbChangeFolderBtn">${connected?'저장 폴더 변경':'저장 폴더 선택'}</button>
+        <div class="sbNote">앱을 삭제해도 백업 파일은 유지됩니다.<br>Download·Documents 안의 하위 폴더(예: 창작소)를 선택해 주세요.</div>
+      </section>
+      <section class="sbCard" id="bbBackupCard" data-backup-card="blog" aria-labelledby="bbBackupTitle">
+        <div class="sbCardTitle" id="bbBackupTitle">블로그 백업</div>
+        <div class="sbBtnRow"><button type="button" class="primary sbActionBtn" id="bbBackupBtn">백업하기</button><button type="button" class="sbActionBtn sbRestoreBtn" id="bbRestoreBtn">복원하기</button></div>
+        <div class="sbInlineStatus hidden" id="bbStatus" role="status" aria-live="polite"></div>
+        <div class="sbRestorePanel hidden" id="bbRestorePanel"></div>
+      </section>
+      <div class="sbSplitNote">블로그 대문, 이름, 소개, 테마, 잠금 설정, 게시글, 분류 및 첨부 이미지·음악·영상을 전용 ZIP에 저장합니다. 전체 백업에는 블로그가 포함되지 않습니다.</div>
+      <div class="backupSummaryBox sbSummary"><div id="bbLastBackupInfo" class="backupSummaryMain"></div></div>
+      <details class="legacyBackupBox"><summary>기존 JSON 백업 · 복원</summary><div class="stack legacyBackupBody"><div class="note">이전 버전의 블로그 JSON 백업 파일을 복원할 때만 사용합니다. 일반 ZIP 백업·복원은 위의 [블로그 백업]을 사용해 주세요.</div><label class="btn" style="text-align:center">기존 JSON 복원<input type="file" accept=".json,application/json" id="bbLegacyFile" hidden></label></div></details>
+      <button type="button" class="sbCloseModalBtn" id="bbCloseBtn">닫기</button>
+    </div>`;
+  }
+
+  function openBlogBackupModal(){
+    if(typeof window.openModal!=='function'){ alert('블로그 백업 창을 열 수 없습니다.'); return; }
+    state.surface='blog';
+    state.openPanel='';
+    state.panelPhase.blog='list';
+    state.lists.blog=[];
+    state.selected.blog='';
+    state.statusElId='';
+    state.pendingAfterFolder=null;
+    boxes.bbStatus=null; boxes.bbRestoreStatus=null; boxes['sbRestoreStatus-general']=null;
+    window.openModal(blogModalHtml());
+    const legacy=document.getElementById('bbLegacyFile');
+    if(legacy) legacy.onchange=()=>{
+      const file=legacy.files&&legacy.files[0];
+      if(!file) return;
+      try{ window.closeModal?.(); }catch(_){}
+      if(typeof window.csBlogLegacyRestore==='function') window.csBlogLegacyRestore(file);
+      else alert('기존 JSON 복원을 시작할 수 없습니다.');
+    };
+    renderBlogBackupModal();
+  }
+  window.openBlogBackupModal=openBlogBackupModal;
+
+  const prevCloseModal=window.closeModal;
+  window.closeModal=function(){
+    try{
+      if(state.surface==='blog'||document.getElementById('blogBackupCard')){
+        if(state.openPanel==='blog') state.openPanel='';
+        if(state.statusElId==='bbStatus'||state.statusElId==='bbRestoreStatus') state.statusElId='';
+        state.panelPhase.blog='list';
+      }
+    }catch(_){}
+    return typeof prevCloseModal==='function'?prevCloseModal.apply(this,arguments):undefined;
+  };
+
+  /* ------------------------------------------------------------------ *
+   *  클릭/변경 공통 처리 (메인 백업 화면 + 블로그 모달)
+   * ------------------------------------------------------------------ */
   function onBackupUiClick(e){
-    const t=e.target.closest?.('[data-sb-close-panel],[data-sb-direct-restore],[data-sb-do-restore]');
+    const target=e.target;
+    if(!target||typeof target.closest!=='function') return;
+    if(target.closest('[data-bb-close]')||target.closest('#bbCloseBtn')){
+      try{ window.closeModal?.(); }catch(_){}
+      return;
+    }
+    if(target.closest('#bbChangeFolderBtn')){ studioBackupChangeFolder(); return; }
+    if(target.closest('#bbBackupBtn')){ studioBackupDo('blog'); return; }
+    if(target.closest('#bbRestoreBtn')){
+      if(!hasAndroid()){alert('백업 복원은 Android 앱에서 사용할 수 있습니다.');return}
+      openRestorePanel('blog'); return;
+    }
+    const t=target.closest('[data-sb-close-panel],[data-sb-direct-restore],[data-sb-do-restore]');
     if(!t) return;
-    if(t.hasAttribute('data-sb-close-panel')){ state.openPanel=''; renderBackupScreen(); return; }
+    if(t.hasAttribute('data-sb-close-panel')){
+      const type=t.getAttribute('data-sb-close-panel')==='blog'?'blog':'general';
+      state.openPanel='';
+      state.panelPhase[type]='list';
+      clearBox(boxIdFor(type));
+      renderPanel(type);
+      return;
+    }
     if(t.hasAttribute('data-sb-direct-restore')){ directPickRestore(t.getAttribute('data-sb-direct-restore')); return; }
     if(t.hasAttribute('data-sb-do-restore')){ doRestoreFromList(t.getAttribute('data-sb-do-restore')); return; }
   }
@@ -442,7 +688,7 @@
   function onboardingHtml(){
     const s=permissionStatus();
     const item=(key,icon,title,desc,ok,okText,btnText)=>`<div class="poItem" data-po-item="${key}"><span class="poIcon" aria-hidden="true">${icon}</span><div class="poText"><b>${title}</b><div class="poDesc">${desc}</div></div><div class="poRight"><span class="poBadge ${ok?'ok':''}" data-po-badge="${key}">${ok?okText:'미허용'}</span><button type="button" class="poAction ${ok?'poDone':''}" data-po-action="${key}" ${ok?'aria-pressed="true"':''}>${ok?'✓':btnText}</button></div></div>`;
-    return `<div class="poSheet" role="dialog" aria-modal="true" aria-label="권한 설정"><div class="poHead"><div class="poLogo" aria-hidden="true">✦</div><h2>창작소를 시작하기 전에</h2><p>앱을 편하게 사용하려면 아래 항목을 허용해 주세요.<br>나중에 <b>더보기 › 권한 설정 다시 열기</b>에서 언제든 바꿀 수 있어요.</p></div><div class="poList">${item('audio','🎵','음악 / 오디오 접근','기기의 음악을 불러와 재생합니다.',s.audio,'허용됨 ✓','허용')}${item('notification','🔔','알림','프로젝트 알림과 음악 재생 알림을 표시합니다.',s.notif,'허용됨 ✓','허용')}${item('backup','🗂️','백업 저장 폴더','Documents / 창작소 폴더에 전체 백업과 블로그 백업을 저장합니다.',s.backup,'연결됨 ✓','연결')}</div><div class="poNote">백업 저장 폴더를 연결하면 <b>전체 백업</b> · <b>블로그 백업</b> 폴더가 자동으로 만들어집니다.</div><div class="poActions"><button type="button" class="primary" data-po-start>시작하기</button><button type="button" data-po-later>나중에 하기</button></div></div>`;
+    return `<div class="poSheet" role="dialog" aria-modal="true" aria-label="권한 설정"><div class="poHead"><div class="poLogo" aria-hidden="true">✦</div><h2>창작소를 시작하기 전에</h2><p>앱을 편하게 사용하려면 아래 항목을 허용해 주세요.<br>이 안내는 처음 한 번만 표시됩니다.</p></div><div class="poList">${item('audio','🎵','음악 / 오디오 접근','기기의 음악을 불러와 재생합니다.',s.audio,'허용됨 ✓','허용')}${item('notification','🔔','알림','프로젝트 알림과 음악 재생 알림을 표시합니다.',s.notif,'허용됨 ✓','허용')}${item('backup','🗂️','백업 저장 폴더','창작소 폴더에 전체 백업과 블로그 백업을 저장합니다.',s.backup,'연결됨 ✓','연결')}</div><div class="poNote">백업 저장 폴더를 연결하면 <b>전체 백업</b> · <b>블로그 백업</b> 폴더가 자동으로 만들어집니다.<br>Download·Documents 안의 하위 폴더(예: 창작소)를 선택해 주세요.</div><div class="poActions"><button type="button" class="primary" data-po-start>시작하기</button><button type="button" data-po-later>나중에 하기</button></div></div>`;
   }
 
   function refreshPermissionSetup(){
@@ -518,6 +764,8 @@
     let result;
     try{ result=typeof prevFolderChanged==='function'?prevFolderChanged.apply(this,arguments):undefined; }catch(e){ console.error(e); }
     refreshPermissionSetup();
+    updateFolderCard('sb');
+    updateFolderCard('bb');
     renderBackupScreen();
     if(state.pendingAfterFolder){
       const pending=state.pendingAfterFolder;
@@ -539,11 +787,13 @@
       if(n.startsWith('전체백업')){
         try{ localStorage.setItem(LAST_GENERAL_KEY,String(Date.now())); }catch(_){}
         try{ if(typeof window.zipBackupSaved==='function'){ window.zipBackupSaved(); } }catch(_){}
-        sbStatus('전체 백업이 저장되었습니다 · '+n,100,'done');
+        if(state.statusElId==='sbGeneralStatus'||state.statusElId==='sbRestoreStatus-general') sbStatus('전체 백업이 저장되었습니다 · '+n,100,'done');
+        if(state.openPanel==='general'&&state.panelPhase.general==='list') refreshList('general');
         renderBackupScreen();
       }else if(n.startsWith('블로그백업')){
         try{ localStorage.setItem(LAST_BLOG_KEY,String(Date.now())); }catch(_){}
-        sbStatus('블로그 백업이 저장되었습니다 · '+n,100,'done');
+        if(state.statusElId==='bbStatus'||state.statusElId==='bbRestoreStatus') sbStatus('블로그 백업이 저장되었습니다 · '+n,100,'done');
+        if(state.openPanel==='blog'&&state.panelPhase.blog==='list') refreshList('blog');
         renderBackupScreen();
       }
     }catch(e){ console.error(e); }
@@ -568,43 +818,31 @@
         nav.classList.toggle('studioGlobalHidden',global);
       }
     }catch(_){}
-    try{ if(which!=='trash') renderBackupScreen(); }catch(_){}
+    try{
+      if(which!=='trash'){
+        const entering=state.surface!=='main';
+        state.surface='main';
+        if(entering){
+          state.openPanel='';
+          state.panelPhase.general='list';
+          state.statusElId='';
+          clearBox('sbGeneralStatus');
+          clearBox('sbRestoreStatus-general');
+        }
+        renderBackupScreen();
+      }
+    }catch(_){}
     return result;
   };
-
-  function injectMorePermissionEntry(){
-    const host=document.getElementById('studioMore');
-    if(!host||host.querySelector('[data-studio-backup-permissions]')) return;
-    const groups=[...host.querySelectorAll('.studioMoreGroup')];
-    const dataGroup=groups.find(g=>(g.querySelector('h3')?.textContent||'').includes('데이터 관리'))||groups[groups.length-1]||host;
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.setAttribute('data-studio-backup-permissions','1');
-    btn.textContent='권한 설정 다시 열기';
-    btn.addEventListener('click',()=>openPermissionSetup());
-    dataGroup.appendChild(btn);
-  }
-  const prevSwitchPage=window.studioSwitchPage;
-  if(typeof prevSwitchPage==='function'){
-    window.studioSwitchPage=function(){
-      const result=prevSwitchPage.apply(this,arguments);
-      try{ if(arguments[0]==='more') injectMorePermissionEntry(); }catch(_){}
-      return result;
-    };
-  }
-  try{
-    const moreHost=document.getElementById('studioMore');
-    if(moreHost&&typeof MutationObserver==='function') new MutationObserver(()=>injectMorePermissionEntry()).observe(moreHost,{childList:true,subtree:true});
-    injectMorePermissionEntry();
-  }catch(_){}
 
   // 가져오기·복원 완료 뒤 화면 갱신
   window.csBackupV290={
     ONBOARD_KEY,LAST_GENERAL_KEY,LAST_BLOG_KEY,GENERAL_FOLDER,BLOG_FOLDER,
     studioBlogBackupData,studioBlogBackupSnapshot,sbBlogFileIds,sbApplyBlogRestore,
-    exportStudioBlogBackup,renderBackupScreen,openPermissionSetup,closePermissionSetup,
-    permissionStatus,shouldAutoOpenOnboarding,state
+    exportStudioBlogBackup,renderBackupScreen,renderBlogBackupModal,openPermissionSetup,closePermissionSetup,
+    permissionStatus,shouldAutoOpenOnboarding,state,fetchBackupList,openBlogBackupModal
   };
+  window.csBackupV291=window.csBackupV290;
 
   // public global functions for inline handlers / tests
   window.studioBlogBackupData=studioBlogBackupData;

@@ -1,63 +1,83 @@
-/* ===== v2.9.0: 백업 및 복원 개편(3단 카드) · 첫 실행 권한 설정 화면 ===== */
-/* 색상은 테마 토큰을 사용해 다크/라이트에 자동 대응한다. */
-#studioBackupCard.backupMainCard{--sbOk:#2fa36b;display:grid;gap:14px;min-width:0;padding:16px 14px 18px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink)}
-:root[data-mode="dark"] #studioBackupCard.backupMainCard{--sbOk:#52c98f}
+/* ===== v2.9.1: 백업 및 복원 개편(백업 저장 위치 + 전체/블로그 백업 카드 공용) · 인라인 진행 표시 · 첫 실행 권한 설정 화면 ===== */
+/* 색상은 테마 토큰을 사용해 다크/라이트에 자동 대응한다.
+   더보기 백업 화면(#studioBackupCard)과 블로그 내부 모달(#blogBackupCard) 모두 .backupMainCard 스타일을 공유한다. */
+.backupMainCard{--sbOk:#2fa36b;display:grid;gap:14px;min-width:0;padding:16px 14px 18px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink)}
+:root[data-mode="dark"] .backupMainCard{--sbOk:#52c98f}
 
-#studioBackupCard .sbHeader{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 2px 4px}
-#studioBackupCard .sbHeader h2{margin:0;font-size:20px;font-weight:820;letter-spacing:-.02em;color:var(--ink)}
-#studioBackupCard .sbBackBtn{flex:0 0 auto;width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0!important;border-radius:12px;background:transparent!important;box-shadow:none!important;color:var(--ink);font-size:22px;font-weight:600;line-height:1}
-#studioBackupCard .sbBackBtn:hover{background:color-mix(in srgb,var(--theme) 9%,var(--soft))!important}
+.backupMainCard .sbHeader{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 2px 4px}
+.backupMainCard .sbHeader h2{margin:0;font-size:20px;font-weight:820;letter-spacing:-.02em;color:var(--ink)}
+.backupMainCard .sbBackBtn{flex:0 0 auto;width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0!important;border-radius:12px;background:transparent!important;box-shadow:none!important;color:var(--ink);font-size:22px;font-weight:600;line-height:1}
+.backupMainCard .sbBackBtn:hover{background:color-mix(in srgb,var(--theme) 9%,var(--soft))!important}
 
-#studioBackupCard .sbCard{display:grid;gap:12px;min-width:0;padding:14px 14px 15px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 82%,var(--bg))}
-#studioBackupCard .sbCardTitle{font-size:15px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.backupMainCard .sbCard{display:grid;gap:12px;min-width:0;padding:14px 14px 15px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 82%,var(--bg))}
+.backupMainCard .sbCardTitle{font-size:15px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
 
-#studioBackupCard .sbCard.connected{}
-#studioBackupCard .sbFolderRow{display:flex;align-items:center;gap:11px;min-width:0}
-#studioBackupCard .sbFolderIcon{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;color:var(--studio-gold,var(--theme))}
-#studioBackupCard .sbFolderIcon svg{display:block;width:25px;height:25px}
-#studioBackupCard .sbFolderText{flex:1 1 auto;min-width:0;display:grid;gap:2px}
-#studioBackupCard .sbFolderText b{font-size:16px;font-weight:800;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#studioBackupCard .sbFolderPath{font-size:12.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
-#studioBackupCard .sbFolderCheck{flex:0 0 auto;width:26px;height:26px;display:none;place-items:center;color:var(--sbOk)}
-#studioBackupCard .sbFolderCheck.connected{display:grid}
-#studioBackupCard .sbFolderCheck svg{display:block;width:24px;height:24px}
+.backupMainCard .sbFolderRow{display:flex;align-items:center;gap:11px;min-width:0}
+.backupMainCard .sbFolderIcon{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;color:var(--studio-gold,var(--theme))}
+.backupMainCard .sbFolderIcon svg{display:block;width:25px;height:25px}
+.backupMainCard .sbFolderText{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.backupMainCard .sbFolderText b{font-size:16px;font-weight:800;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.backupMainCard .sbFolderPath{font-size:12.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.backupMainCard .sbFolderCheck{flex:0 0 auto;width:26px;height:26px;display:none;place-items:center;color:var(--sbOk)}
+.backupMainCard .sbFolderCheck.connected{display:grid}
+.backupMainCard .sbFolderCheck svg{display:block;width:24px;height:24px}
 
-#studioBackupCard .sbChangeFolderBtn{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--theme) 14%,var(--soft));color:var(--ink);font-size:15px;font-weight:780;letter-spacing:-.01em;box-shadow:none}
-#studioBackupCard .sbChangeFolderBtn:hover{background:color-mix(in srgb,var(--theme) 22%,var(--soft))}
-#studioBackupCard .sbNote{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.backupMainCard .sbChangeFolderBtn{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--theme) 14%,var(--soft));color:var(--ink);font-size:15px;font-weight:780;letter-spacing:-.01em;box-shadow:none}
+.backupMainCard .sbChangeFolderBtn:hover{background:color-mix(in srgb,var(--theme) 22%,var(--soft))}
+.backupMainCard .sbNote{font-size:12.5px;line-height:1.45;color:var(--muted)}
 
-#studioBackupCard .sbBtnRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
-#studioBackupCard .sbActionBtn{width:100%;min-height:50px;padding:10px 8px;border-radius:13px;font-size:15px;font-weight:780;letter-spacing:-.01em}
-#studioBackupCard .sbActionBtn.primary{background:color-mix(in srgb,var(--theme) 68%,var(--line));color:var(--themeInk);border:1px solid transparent}
-#studioBackupCard .sbRestoreBtn{background:color-mix(in srgb,var(--theme) 10%,var(--soft));color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.backupMainCard .sbBtnRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.backupMainCard .sbActionBtn{width:100%;min-height:50px;padding:10px 8px;border-radius:13px;font-size:15px;font-weight:780;letter-spacing:-.01em}
+.backupMainCard .sbActionBtn.primary{background:color-mix(in srgb,var(--theme) 68%,var(--line));color:var(--themeInk);border:1px solid transparent}
+.backupMainCard .sbRestoreBtn{background:color-mix(in srgb,var(--theme) 10%,var(--soft));color:var(--ink);border:1px solid var(--line);box-shadow:none}
 
-#studioBackupCard .sbRestorePanel{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid color-mix(in srgb,var(--theme) 28%,var(--line));border-radius:14px;background:var(--card)}
-#studioBackupCard .sbRestorePanel.hidden{display:none!important}
-#studioBackupCard .sbRestoreHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#studioBackupCard .sbRestoreHead b{font-size:14px;font-weight:800;color:var(--ink)}
-#studioBackupCard .sbPanelClose{width:34px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;border:0!important;border-radius:10px;background:transparent!important;box-shadow:none!important;color:var(--muted);font-size:20px;line-height:1}
-#studioBackupCard .sbRestoreHint{font-size:12.5px;line-height:1.45;color:var(--muted)}
-#studioBackupCard .sbRestoreEmpty{padding:10px 4px;font-size:13px;color:var(--muted);text-align:center}
-#studioBackupCard .sbRestoreList{display:grid;gap:6px;min-width:0;max-height:min(38vh,280px);overflow:auto;overscroll-behavior:contain}
-#studioBackupCard .sbRestoreItem{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
-#studioBackupCard .sbRestoreItem.selected{border-color:color-mix(in srgb,var(--theme) 58%,var(--line));background:color-mix(in srgb,var(--theme) 10%,var(--card))}
-#studioBackupCard .sbRestoreItem input[type="radio"]{flex:0 0 auto;width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--theme)}
-#studioBackupCard .sbRestoreFileMain{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px}
-#studioBackupCard .sbRestoreFileName{font-size:13.5px;font-weight:760;color:var(--ink);overflow-wrap:anywhere}
-#studioBackupCard .sbLatestBadge{padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--theme) 24%,var(--soft));color:var(--ink);font-size:11px;font-weight:800}
-#studioBackupCard .sbRestoreMeta{flex:1 0 100%;font-size:12px;color:var(--muted)}
-#studioBackupCard .sbRestoreActions{display:grid;gap:8px}
-#studioBackupCard .sbRestoreActions .primary{min-height:46px;border-radius:12px;font-weight:780}
-#studioBackupCard .sbDirectBtn{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--muted);font-size:13px;font-weight:700;box-shadow:none}
+/* ---------- 인라인 진행/결과 표시 (버튼 바로 아래 · 복원 창 목록 자리 · 블로그 모달) ---------- */
+.backupMainCard .sbInlineStatus{display:grid;gap:8px;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--theme) 6%,var(--card));color:var(--ink)}
+.backupMainCard .sbInlineStatus.hidden{display:none!important}
+.backupMainCard .sbInlineText{font-size:13px;font-weight:720;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.backupMainCard .sbInlineBar{position:relative;display:block;height:10px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--theme) 16%,var(--soft))}
+.backupMainCard .sbInlineFill{display:block;height:100%;min-width:6%;border-radius:999px;background:var(--theme);transition:width .22s ease}
+.backupMainCard .sbInlineStatus.indeterminate .sbInlineFill{animation:sbInlinePulse 1.1s ease-in-out infinite}
+.backupMainCard .sbInlineStatus.done{border-color:color-mix(in srgb,var(--sbOk) 46%,var(--line));background:color-mix(in srgb,var(--sbOk) 10%,var(--card))}
+.backupMainCard .sbInlineStatus.done .sbInlineText{color:var(--ink)}
+.backupMainCard .sbInlineStatus.error{border-color:#e08d97;background:color-mix(in srgb,#d9534f 12%,var(--card))}
+.backupMainCard .sbInlineStatus.error .sbInlineText{color:#c94a55}
+:root[data-mode="dark"] .backupMainCard .sbInlineStatus.error .sbInlineText{color:#ff9aa4}
+@keyframes sbInlinePulse{0%,100%{opacity:.55}50%{opacity:1}}
 
-#studioBackupCard .sbSplitNote{font-size:12px;line-height:1.45;color:var(--muted);padding:0 2px}
-#studioBackupCard .sbSummary{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--theme) 4%,var(--card))}
-#studioBackupCard .sbSummary .backupSummaryMain{font-size:12.5px;font-weight:700;color:var(--muted)}
-#studioBackupCard .sbStatus{min-height:18px;font-size:13px;color:var(--muted);padding:0 2px}
-#studioBackupCard .sbPermissionsLink{justify-self:start;min-height:40px;padding:7px 12px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--ink);font-size:13px;font-weight:720;box-shadow:none}
-#studioBackupCard .sbPermissionsLink:hover{background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
-#studioBackupCard .legacyBackupBox{background:var(--card)}
-#studioBackupCard .legacyBackupBox>summary{color:var(--muted)}
+.backupMainCard .sbRestorePanel{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid color-mix(in srgb,var(--theme) 28%,var(--line));border-radius:14px;background:var(--card)}
+.backupMainCard .sbRestorePanel.hidden{display:none!important}
+.backupMainCard .sbRestoreHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.backupMainCard .sbRestoreHead b{font-size:14px;font-weight:800;color:var(--ink)}
+.backupMainCard .sbPanelClose{width:34px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;border:0!important;border-radius:10px;background:transparent!important;box-shadow:none!important;color:var(--muted);font-size:20px;line-height:1}
+.backupMainCard .sbRestoreHint{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.backupMainCard .sbRestoreEmpty{padding:10px 4px;font-size:13px;color:var(--muted);text-align:center}
+.backupMainCard .sbRestoreList{display:grid;gap:6px;min-width:0;max-height:min(38vh,280px);overflow:auto;overscroll-behavior:contain}
+.backupMainCard .sbRestoreItem{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.backupMainCard .sbRestoreItem.selected{border-color:color-mix(in srgb,var(--theme) 58%,var(--line));background:color-mix(in srgb,var(--theme) 10%,var(--card))}
+.backupMainCard .sbRestoreItem input[type="radio"]{flex:0 0 auto;width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--theme)}
+.backupMainCard .sbRestoreFileMain{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px}
+.backupMainCard .sbRestoreFileName{font-size:13.5px;font-weight:760;color:var(--ink);overflow-wrap:anywhere}
+.backupMainCard .sbLatestBadge{padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--theme) 24%,var(--soft));color:var(--ink);font-size:11px;font-weight:800}
+.backupMainCard .sbRestoreMeta{flex:1 0 100%;font-size:12px;color:var(--muted)}
+.backupMainCard .sbRestoreActions{display:grid;gap:8px}
+.backupMainCard .sbRestoreActions .primary{min-height:46px;border-radius:12px;font-weight:780}
+.backupMainCard .sbDirectBtn{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--muted);font-size:13px;font-weight:700;box-shadow:none}
+
+.backupMainCard .sbSplitNote{font-size:12px;line-height:1.45;color:var(--muted);padding:0 2px}
+.backupMainCard .sbSummary{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--theme) 4%,var(--card))}
+.backupMainCard .sbSummary .backupSummaryMain{font-size:12.5px;font-weight:700;color:var(--muted)}
+.backupMainCard .sbStatus{min-height:18px;font-size:13px;color:var(--muted);padding:0 2px}
+.backupMainCard .sbCloseModalBtn{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--card);color:var(--ink);font-size:15px;font-weight:760;box-shadow:none}
+.backupMainCard .sbCloseModalBtn:hover{background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+.backupMainCard .legacyBackupBox{background:var(--card)}
+.backupMainCard .legacyBackupBox>summary{color:var(--muted)}
+.backupMainCard .legacyBackupBody label.btn{display:block;cursor:pointer}
+
+/* 블로그 내부 모달: 모달 카드 안에서도 같은 여백·배경·제목 크기로 보이게 */
+#modalCard:has(#blogBackupCard){padding:14px 12px}
+.blogBackupCard{margin:0}
+#modalCard .blogBackupCard .sbHeader h2{margin:0;font-size:20px;font-weight:820;letter-spacing:-.02em}
 
 /* ---------- 첫 실행 권한 설정 화면 ---------- */
 .permOnboarding{--sbOk:#2fa36b;position:fixed;inset:0;z-index:9500;display:flex;align-items:flex-start;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}
@@ -91,13 +111,17 @@
 #backupTrash.studioGlobalDataPane .backupTrashNav.creativeThreadNav,
 #backupTrash .backupTrashNav.studioGlobalHidden,
 #backupTrash .backupTrashNav.creativeThreadNav.studioGlobalHidden{display:none!important}
-#trash .trashHeader{margin-bottom:2px}
+/* v2.9.1: 휴지통 · 프로젝트 휴지통 제목 아래 여백을 넉넉하게 (바로 아래 안내 박스와 붙지 않도록) */
+#trash .trashHeader{margin-bottom:13px}
+#trash .trashHeader+.trashScopeNote{margin-top:0}
 #trash .trashEmptyBottomBtn{display:block;width:100%;min-height:50px;margin:14px 0 calc(96px + env(safe-area-inset-bottom,0px));padding:12px 16px;border-radius:14px;font-size:15px;font-weight:780;letter-spacing:-.01em;box-sizing:border-box}
 
 @media(max-width:390px){
-  #studioBackupCard.backupMainCard{padding:14px 10px 16px}
-  #studioBackupCard .sbCard{padding:12px 11px 13px}
-  #studioBackupCard .sbHeader h2{font-size:18.5px}
+  .backupMainCard{padding:14px 10px 16px}
+  .backupMainCard .sbCard{padding:12px 11px 13px}
+  .backupMainCard .sbHeader h2{font-size:18.5px}
+  #modalCard:has(#blogBackupCard){padding:10px 8px}
+  #modalCard .blogBackupCard .sbHeader h2{font-size:18.5px}
   .permOnboarding{padding-left:12px;padding-right:12px}
   .permOnboarding .poItem{padding:12px 10px;gap:9px}
   .permOnboarding .poIcon{width:34px;height:34px;font-size:17px}
