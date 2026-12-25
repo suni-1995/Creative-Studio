@@ -118,6 +118,24 @@ details.svPickGroup[open]>summary.svPickGroupHead,details.svCharGroup[open]>summ
 /* 장문 상세·읽기에서 선택한 문장 담기 */
 .svReturnBtn{width:100%;margin:0 0 10px;padding:11px 13px;border-color:color-mix(in srgb,var(--theme) 25%,var(--line));background:color-mix(in srgb,var(--theme) 7%,var(--card));color:var(--theme);font-weight:780}
 .svSelectHint{font-size:11px;line-height:1.55;color:var(--muted);padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--card)}
+/* v2.7.1: 장문 상세·읽기 본문에서만 텍스트 선택 허용 (009의 전역 선택 금지는 다른 화면에서 그대로 유지) */
+.svSelectableBody,.svSelectableBody *,
+.svSelectableArticle,.svSelectableArticle *,
+.detailBody[data-sv-story-id],.detailBody[data-sv-story-id] *,
+.fix26P2Article[data-sv-story-id],.fix26P2Article[data-sv-story-id] *{
+  -webkit-user-select:text!important;
+  user-select:text!important;
+  -webkit-touch-callout:default!important;
+}
+/* 본문 안에 섞인 버튼·안내문 등 UI는 다시 선택 금지 */
+.svSelectableBody button,.svSelectableBody .btn,.svSelectableBody .svSelectHint,
+.svSelectableArticle button,.svSelectableArticle .btn,.svSelectableArticle .svSelectHint,
+.detailBody[data-sv-story-id] button,.detailBody[data-sv-story-id] .btn,
+.fix26P2Article[data-sv-story-id] button,.fix26P2Article[data-sv-story-id] .btn{
+  -webkit-user-select:none!important;
+  user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
 .svFloatPick{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:230;min-height:44px;padding:10px 18px;border:1px solid var(--theme);border-radius:999px;background:var(--theme);color:var(--themeInk);font-weight:820;font-size:13px;letter-spacing:-.01em;box-shadow:0 10px 26px color-mix(in srgb,var(--ink) 22%,transparent);white-space:nowrap;max-width:calc(100vw - 28px)}
 .svFloatPick.hidden{display:none!important}
 

@@ -821,8 +821,9 @@
     const node=r.commonAncestorContainer;
     const el=node&&node.nodeType===1?node:(node&&node.parentElement);
     if(!el||!el.closest) return null;
-    const root=el.closest('[data-sv-story-id]');
-    if(!root) return null;
+    // v2.7.1: 선택을 허용한 장문 상세 본문/읽기 본문 안에서만 담기 버튼을 띄운다.
+    const root=el.closest('.svSelectableBody,.svSelectableArticle,.detailBody[data-sv-story-id],.fix26P2Article[data-sv-story-id]');
+    if(!root||!root.getAttribute('data-sv-story-id')) return null;
     const modal=document.getElementById('modal');
     if(!modal||modal.classList.contains('hidden')) return null;
     const card=document.getElementById('modalCard');
@@ -877,6 +878,7 @@
     const body=stack.querySelector('.detailBody'); if(!body) return;
     if(!svTrim(getDoc('stories',storyId)?.body)) return;
     body.setAttribute('data-sv-story-id',storyId);
+    body.classList.add('svSelectableBody');
     const hint=document.createElement('div');
     hint.className='svSelectHint svDetailSelectHint';
     hint.textContent='본문에서 문장을 선택하면 [문장 보관함에 담기] 버튼이 나타납니다.';

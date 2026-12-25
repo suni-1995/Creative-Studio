@@ -1958,3 +1958,13 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 테스트: tests/org-rank-characters-v270.test.cjs 신규(계급별 characterIds 저장·하위 호환 · 새 계급 추가 시 기존 선택 유지 · 상세 이름+[프로필]·0명 숨김·없는 ID 무시 · [프로필]→'← 조직도로 돌아가기' 스크롤 복귀 · 그룹 2차 접기·고정 박스 스크롤·검색 자동 펼침 · PDF/TXT·ZIP/JSON 왕복 보존 · 버전 41/2.7.0)
 - 새 파일: styles/308-org-rank-characters20261225.css · scripts/308-org-rank-characters20261225.js (SPLIT_INDEX.md에 308 기록)
 - versionCode 41, versionName 2.7.0으로 업데이트
+
+[v2.7.1 장문 본문에서만 글 선택 허용]
+- 장문 상세 본문과 읽기 전용 화면 본문에서만 텍스트 선택(길게 눌러 드래그 선택)을 허용한다(styles/305-long-sentence-vault20261224.css · scripts/305-long-sentence-vault20261224.js)
+  - 장문 상세 창의 `.detailBody`에 전용 클래스 `svSelectableBody`를 붙이고, 읽기 창의 `.fix26P2Article`(`svSelectableArticle`)과 함께 `data-sv-story-id`가 붙은 해당 본문 컨테이너와 그 하위 `p/div/span` 등에 `-webkit-user-select:text!important; user-select:text!important; -webkit-touch-callout:default!important`를 적용했다.
+  - 선택 허용 범위는 `.svSelectableBody` · `.svSelectableArticle` · `.detailBody[data-sv-story-id]` · `.fix26P2Article[data-sv-story-id]`로만 한정해 캐릭터/설정/조직도/떡밥/메모/타임라인/문장 카드/목록·버튼·길게 탭 선택모드 등 다른 화면은 기존대로 텍스트 선택이 막혀 있다.
+  - 본문 안에 섞인 `button`/`.btn`/안내문(`.svSelectHint`)은 다시 `user-select:none`으로 유지하고, 장문 카드의 원본 장문 pill(`button[data-sv-story-id]`)에는 전역 `[data-sv-story-id]` 선택자가 걸리지 않게 했다.
+  - 문장 선택 감지(`svFindSelectionRoot`)도 선택 허용한 장문 상세/읽기 본문 안에서만 동작하도록 범위를 좁혔다. 선택 후 `[문장 보관함에 담기]` → 원문·출처 자동 채움 동작은 그대로 유지된다.
+  - PC 웹(docs/)은 브라우저 기본 텍스트 선택을 쓰며 별도 차단 CSS가 없어 변경 없음.
+- 테스트: tests/sentence-vault.test.cjs에 v2.7.1 검증 추가(상세·읽기 본문 및 하위 p/div/span user-select:text · 버튼/안내문/비대상 화면 user-select:none 유지 · 중첩 요소 선택 시 플로팅 버튼 노출과 원문·출처 자동 채움 · 버전 42/2.7.1) 및 기존 버전 단언 갱신
+- versionCode 42, versionName 2.7.1로 업데이트
