@@ -2200,3 +2200,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - 실제 저장 완료 전 완료 표시 금지 · 실패 후 불필요한 임시 파일만 정리(안전 백업은 보관)
 - 테스트: tests/backup-safety-v303.test.cjs 신규 · 기존 버전 단언 테스트 53/3.0.3 갱신
 - versionCode 53, versionName 3.0.3으로 업데이트
+
+
+[v3.0.4 백업 핫픽스 (복원 전 안전 백업 문구·성공 후 자동 정리 · 블로그 백업 버튼 경로 · musicTracks ID 구분)]
+- 복원 전 안전 백업(PreRestore) 오해 제거 (scripts/313-backup-safety-v303.js · 310-backup-and-permissions20261225.js)
+  - 복원 직전 안전 백업 진행 문구를 `전체 백업 생성 중…`이 아니라 `복원 전 안전 백업(전체/블로그) 준비 중… · 생성 중… · 검증 및 저장 중…`으로 표시(블로그 복원 중 일반 데이터를 지키려 만드는 안전 백업도 동일)
+  - 복원 성공 + `ensurePersisted()` 내부 저장 검증까지 끝난 뒤에는 `pruneSafetyBackups(type, 0)`으로 그 복원의 `복원전_안전백업_*.zip`을 자동 삭제 — 평소 `전체백업.zip` · `블로그백업.zip` 1개씩만 유지(442MB 안전 백업 누적 방지)
+  - 복원 실패·오류·중단 경로에서는 정리를 호출하지 않아 복원 전 안전 백업을 그대로 보존
+  - MainActivity.java `pruneSafetyBackupsInternal`: `maxKeep` 하한을 1 → 0 으로 수정해 keep=0 자동 정리가 실제로 동작
+- 블로그 백업 버튼 경로 수정 (scripts/310-backup-and-permissions20261225.js)
+  - `runBackup('blog')`가 지역 함수가 아니라 `window.exportStudioBlogBackup()`(313의 v3.0.3 안전 경로)을 호출하도록 수정 — 락·매니페스트·첨부 누락 검사·블로그 전용 문구 적용
+- musicTracks 트랙 메타 ID와 실제 파일 ID 구분 (scripts/313-backup-safety-v303.js)
+  - 레거시 IndexedDB 음악 트랙은 저장 키 형식(`music_…` / `smusic_…`)이거나 첨부 저장 이력(ledger)에 있을 때만 파일 참조로 수집 — 트랙 메타 ID를 첨부 파일로 오인하지 않음
+  - 기기 보관본 트랙(`internalMusicId`)은 기존대로 `checkNativeMedia()`가 기기 파일(`project_music/<sha256>.bin`)과 대조해 진짜 누락만 백업을 막고, 누락 시 안내에 다시 선택 안내를 덧붙임
+- 테스트: tests/backup-safety-v303.test.cjs 갱신 — musicTracks ID 구분(메타 ID 오탐 없음 · 기기 보관본/레거시 IDB 진짜 누락 실패 유지) · 블로그 백업 버튼 경로·문구 · 복원 전 안전 백업 문구 · 성공 후 안전 백업 0개 자동 정리 · 실패 시 보존 · 버전 54/3.0.4
+- versionCode 54, versionName 3.0.4으로 업데이트

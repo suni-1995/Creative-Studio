@@ -1968,7 +1968,8 @@ public class MainActivity extends Activity {
                 if (c != 0) return c;
                 return b.name.compareTo(a.name);
             });
-            int keep = Math.max(1, maxKeep);
+            // v3.0.4: maxKeep=0 이면 복원 성공 뒤 안전 백업을 모두 지운다(고정 백업 파일은 대상 아님).
+            int keep = Math.max(0, maxKeep);
             int deleted = 0;
             for (int i = keep; i < safety.size(); i++) {
                 try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(tree, safety.get(i).id)); deleted++; } catch (Exception ignored) { }

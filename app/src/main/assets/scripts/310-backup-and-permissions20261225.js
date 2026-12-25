@@ -325,8 +325,9 @@
       applyTheme();
       renderAll();
       __sbBlogRestore=null;
-      // v3.0.3: 복원 성공 + 저장 확인이 끝난 뒤에만 오래된 안전 백업 정리
-      try{ if(typeof Android.pruneSafetyBackups==='function'){ Android.pruneSafetyBackups('general',2); Android.pruneSafetyBackups('blog',2); } }catch(_){}
+      // v3.0.4: 복원 성공 + 내부 저장 확인이 끝난 뒤에만 복원 전 안전 백업을 자동 삭제(keep=0)한다.
+      //         실패 시에는 catch로 빠져 여기까지 오지 않으므로 안전 백업이 그대로 보존된다.
+      try{ if(typeof Android.pruneSafetyBackups==='function'){ Android.pruneSafetyBackups('general',0); Android.pruneSafetyBackups('blog',0); } }catch(_){}
       sbStatus('블로그 백업 복원이 완료되었습니다.',100,'done');
       alert('블로그 백업 복원이 완료되었습니다.');
       renderBackupScreen();
@@ -524,6 +525,9 @@
   function runBackup(type){
     if(type==='blog'){
       state.statusElId='bbStatus';
+      // v3.0.4: 313(v3.0.3 안전성 보강)이 덮어쓴 window.exportStudioBlogBackup 을 반드시 거친다.
+      //         (지역 함수를 바로 부르면 락·매니페스트·첨부 누락 검사·블로그 전용 문구가 모두 우회된다)
+      try{ if(typeof window.exportStudioBlogBackup==='function') return window.exportStudioBlogBackup(); }catch(e){ console.error(e); }
       return exportStudioBlogBackup();
     }
     state.statusElId='sbGeneralStatus';

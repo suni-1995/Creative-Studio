@@ -14,9 +14,13 @@
   const MANAGED_GENERAL_FILE='전체백업.zip';
   const MANAGED_BLOG_FILE='블로그백업.zip';
   const SAFETY_PREFIX='복원전_안전백업_';
-  const SAFETY_KEEP=2;
+  // v3.0.4: 복원 성공 + 내부 저장 확인 뒤에는 복원 전 안전 백업을 남기지 않는다(실패·오류·중단 시에만 보존).
+  const SAFETY_KEEP=0;
   const SAFETY_RE=/^복원전_안전백업_(전체|블로그)_\d{8}_\d{6}(?:_\d+)?\.zip$/;
   const LEDGER_KEY='creative_studio_attachment_ledger_v1';
+  // v3.0.4: 레거시 음악 트랙(IndexedDB 파일)의 저장 키는 addCharacterMusic/addSettingMusic 이 만드는
+  // 'music_…' / 'smusic_…' 뿐이다. 그 밖의 m.id(음악 라이브러리·트랙 메타 ID)는 파일 참조가 아니다.
+  const LEGACY_MUSIC_ID_RE=/^(?:music|smusic)_[A-Za-z0-9_-]+$/;
 
   const hasAndroid=()=>typeof window.Android!=='undefined' && window.Android!==null;
   const clone=o=>JSON.parse(JSON.stringify(o));
@@ -196,7 +200,16 @@
         }
         if(k==='musicTracks'&&Array.isArray(v)){
           for(const m of v){
-            if(m&&typeof m==='object'&&typeof m.id==='string'&&m.id.trim()) add(m.id,trashPrefix+'음악',owner,path+'.musicTracks');
+            if(!m||typeof m!=='object') continue;
+            // v3.0.4: 트랙 메타 ID(m.id)와 실제 저장 파일 ID를 구분한다.
+            //  · 기기 보관본 트랙(internalMusicId 64hex)의 파일은 checkNativeMedia()가 기기에서 확인한다.
+            //  · 레거시 IDB 트랙만 m.id 가 IndexedDB 파일 키다. 이력(ledger)에 저장 기록이 있거나
+            //    레거시 키 형식(music_/smusic_)일 때만 파일 참조로 수집해 잘못된 ID 수집 오탐을 막는다.
+            const mid=typeof m.id==='string'?m.id.trim():'';
+            if(!mid) continue;
+            if(LEGACY_MUSIC_ID_RE.test(mid)||ledger.created[mid]||ledger.deleted[mid]){
+              add(mid,trashPrefix+'음악',owner,path+'.musicTracks');
+            }
           }
           continue;
         }
@@ -315,6 +328,9 @@
       const ow=g.owners.length?` (${g.owners.slice(0,3).map(o=>'「'+o+'」').join(', ')}${g.owners.length>3?' 등':''})`:'';
       lines.push(`- ${g.kind} · ${g.count}개${ow}`);
     }
+    if(missingRequired.some(r=>r&&r.native)){
+      lines.push('기기에 저장된(앱 보관본) 음악·영상 파일이 사라진 항목은 해당 캐릭터·설정에서 음악을 다시 선택하면 다시 보관됩니다.');
+    }
     lines.push('', '기존 정상 백업은 그대로 유지했습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요.');
     if(stale&&stale.length){
       lines.push('', `참조만 남은 항목 ${stale.length}개(이미 삭제되었거나 잘못된 참조)는 백업 대상에서 제외했습니다. 해당 데이터는 임의로 삭제하지 않았습니다.`);
@@ -398,8 +414,12 @@
       (async()=>{
         try{
           const list=snapshot.present||[];
+          // v3.0.4: 복원 전 안전 백업은 '전체 백업'과 다른 문구로 표시해 사용자가 오해하지 않게 한다.
+          const preRestore=!!(snapshot.meta&&snapshot.meta._backupPurpose==='pre-restore');
+          const scopeWord=snapshot.scope==='blog'?'블로그':'전체';
+          const labelPrefix=preRestore?`복원 전 안전 백업(${scopeWord})`:`${scopeWord} 백업`;
           let done=0;
-          zipStatus(`${snapshot.scope==='blog'?'블로그':'전체'} 백업 준비 중… 첨부 파일 ${list.length}개`,0);
+          zipStatus(`${labelPrefix} 준비 중… 첨부 파일 ${list.length}개`,0);
           for(const ref of list){
             let data='';
             try{ data=await getFile(ref.id); }catch(_){ data=''; }
@@ -416,10 +436,10 @@
               throw new Error(`첨부 파일을 ZIP에 저장하지 못했습니다: ${kind}${ow}`);
             }
             done++;
-            zipStatus(`${snapshot.scope==='blog'?'블로그':'전체'} 백업 생성 중… ${done}/${list.length}`,list.length?Math.min(90,Math.round(done/list.length*88)):88);
+            zipStatus(`${labelPrefix} 생성 중… ${done}/${list.length}`,list.length?Math.min(90,Math.round(done/list.length*88)):88);
             await tick();
           }
-          zipStatus('백업 파일 검증 및 저장 중…',95);
+          zipStatus(preRestore?'복원 전 안전 백업 검증 및 저장 중…':'백업 파일 검증 및 저장 중…',95);
           let fin=false;
           try{ fin=Android.finishZipBackup(fileName); }catch(_){ fin=false; }
           if(!fin){
@@ -580,6 +600,9 @@
     return {ok:true, files};
   }
 
+  // v3.0.4: 복원이 완료되고 ensurePersisted() 내부 저장 검증까지 끝난 뒤에만 호출한다.
+  //        복원 성공 뒤에는 전체백업.zip · 블로그백업.zip 만 남기도록 안전 백업을 자동 삭제(keep=0)한다.
+  //        복원 실패·오류·중단 경로에서는 절대 호출하지 않아 되돌림용 안전 백업을 보존한다.
   function pruneSafetyBackupsAfterSuccess(){
     try{
       if(hasAndroid()&&typeof Android.pruneSafetyBackups==='function'){
@@ -1010,6 +1033,7 @@
     restoreFailureMessage
   };
   window.csBackupV303.isValidAttachmentId=isValidAttachmentId;
+  window.csBackupV303.isLegacyMusicId=id=>LEGACY_MUSIC_ID_RE.test(String(id||'').trim());
   window.csBackupV303.generalHasData=generalHasData;
   window.csBackupV303.blogHasData=blogHasData;
 
