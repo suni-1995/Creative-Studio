@@ -167,7 +167,7 @@
   function updateTrashScopeUi(){
     const tab=document.getElementById('backupTrashTrashBtn');
     const sec=document.getElementById('trash');
-    const h=sec?.querySelector('.toolbar h2'),empty=sec?.querySelector('.toolbar button.danger');
+    const h=sec?.querySelector('.toolbar h2'),empty=sec?.querySelector('#trashEmptyBtn, button.danger.trashEmptyBottomBtn, .toolbar button.danger');
     const old=sec?.querySelector('.trashScopeNote');old?.remove();
     if(currentProjectId){
       if(tab)tab.textContent='휴지통';if(h)h.textContent='프로젝트 휴지통';if(empty)empty.textContent='이 프로젝트 휴지통 비우기';

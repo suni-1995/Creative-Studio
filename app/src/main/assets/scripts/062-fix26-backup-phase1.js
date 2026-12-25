@@ -53,7 +53,8 @@
         await new Promise(r=>setTimeout(r,0));
       }
       zipStatus('백업 파일 검증 및 저장 중…',95);
-      if(!Android.finishZipBackup('Suni_Backup.zip'))throw new Error('ZIP 파일을 마무리하지 못했습니다.');
+      const d=new Date(),ds=''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+      if(!Android.finishZipBackup('전체백업_'+ds+'.zip'))throw new Error('ZIP 파일을 마무리하지 못했습니다.');
     }catch(e){
       zipStatus('전체 ZIP 백업 실패',0,'error');
       alert(e?.message||'전체 ZIP 백업 중 오류가 발생했습니다.');

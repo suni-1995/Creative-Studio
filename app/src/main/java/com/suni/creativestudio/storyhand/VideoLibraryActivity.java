@@ -71,6 +71,35 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         if (border != Color.TRANSPARENT) shape.setStroke(dp(1), border);
         return shape;
     }
+    // 창작소 전체 선택모드 통일(v2.6.4/v2.9.0): ✓ 배지 없이 테마 2px 테두리 + 옅은 테마 배경.
+    private int blend(int base, int over, float ratio) {
+        int r = Math.round(Color.red(base) * (1f - ratio) + Color.red(over) * ratio);
+        int g = Math.round(Color.green(base) * (1f - ratio) + Color.green(over) * ratio);
+        int b = Math.round(Color.blue(base) * (1f - ratio) + Color.blue(over) * ratio);
+        return Color.rgb(r, g, b);
+    }
+    private GradientDrawable selectedShape(int radius) {
+        GradientDrawable chosen = rounded(blend(surface, accent, 0.07f), accent, radius);
+        chosen.setStroke(dp(2), accent);
+        return chosen;
+    }
+    // ⋮ 점 세 개를 버튼 정중앙에 놓는다.
+    private TextView moreDots(String description) {
+        TextView more = new TextView(this);
+        more.setText("⋮");
+        more.setTextSize(22);
+        more.setTextColor(foreground);
+        more.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        more.setGravity(Gravity.CENTER);
+        more.setIncludeFontPadding(false);
+        more.setPadding(0, 0, 0, 0);
+        more.setMinWidth(0);
+        more.setMinimumWidth(0);
+        more.setMinHeight(0);
+        more.setMinimumHeight(0);
+        more.setContentDescription(description);
+        return more;
+    }
     private TextView text(String value, int size, int color, boolean bold) {
         TextView view = new TextView(this);
         view.setText(value);
@@ -424,8 +453,7 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         card.setGravity(Gravity.CENTER_VERTICAL);
         boolean checked = id!=null && selected.contains(id);
         card.setPadding(dp(14), dp(8), dp(10), dp(8));
-        card.setBackground(rounded(surface, checked?accent:stroke, 16));
-        if(checked){TextView tick=text("✓",19,Color.WHITE,true);tick.setGravity(Gravity.CENTER);tick.setBackground(rounded(accent,Color.TRANSPARENT,30));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(32),dp(32));tp.rightMargin=dp(12);card.addView(tick,tp);}
+        card.setBackground(checked ? selectedShape(16) : rounded(surface, stroke, 16));
         if(id!=null){card.setOnLongClickListener(v->{toggleSelection(id);return true;});card.setOnClickListener(v->{if(selectionMode)toggleSelection(id);});}
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
         card.setMinimumHeight(dp(64));
@@ -462,9 +490,7 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         card.addView(play, playParams);
 
         if (id != null) {
-            TextView more = text("⋮", 22, foreground, true);
-            more.setGravity(Gravity.CENTER);
-            more.setContentDescription("영상 더보기");
+            TextView more = moreDots("영상 더보기");
             LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(dp(42), dp(48));
             card.addView(more, moreParams);
             more.setOnLongClickListener(v->{toggleSelection(id);return true;});
@@ -498,13 +524,12 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         fontDialog().setTitle("폴더 이동").setItems(names.toArray(new String[0]),(d,w)->{int i=indexOf(id);if(i<0)return;try{videos.optJSONObject(i).put("folder",ids.get(w));if(!save())toast("이동 저장 실패");render();}catch(Exception e){toast("이동 실패");}}).show();
     }
     private void addFolderRow(String id){
-        String key="folder:"+id;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(8),dp(10),dp(8));row.setBackground(rounded(surface,selected.contains(key)?accent:stroke,16));
+        String key="folder:"+id;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(8),dp(10),dp(8));row.setBackground(selected.contains(key)?selectedShape(16):rounded(surface,stroke,16));
         row.setMinimumHeight(dp(64));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=dp(10);list.addView(row,rp);
-        if(selected.contains(key)){TextView tick=text("✓",19,Color.WHITE,true);tick.setGravity(Gravity.CENTER);tick.setBackground(rounded(accent,Color.TRANSPARENT,30));row.addView(tick,new LinearLayout.LayoutParams(dp(32),dp(32)));}
         TextView label=text(folders.optString(id),15,foreground,true);label.setPadding(0,0,dp(8),0);label.setMaxLines(2);label.setEllipsize(android.text.TextUtils.TruncateAt.END);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         TextView count=text("영상 "+folderCount(id)+"개",12,secondary,false);count.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);count.setSingleLine(true);row.addView(count,new LinearLayout.LayoutParams(-2,-2));
         View.OnClickListener open=v->{if(copying||exporting)return;if(selectionMode)toggleSelection(key);else{activeFolder=id;render();}};row.setOnClickListener(open);label.setOnClickListener(open);count.setOnClickListener(open);count.setOnLongClickListener(v->{toggleSelection(key);return true;});row.setOnLongClickListener(v->{toggleSelection(key);return true;});label.setOnLongClickListener(v->{toggleSelection(key);return true;});
-        TextView more=text("⋮",22,foreground,true);more.setGravity(Gravity.CENTER);row.addView(more,new LinearLayout.LayoutParams(dp(42),dp(48)));more.setOnClickListener(v->{if(copying||exporting)return;if(selectionMode){toggleSelection(key);return;}PopupMenu menu=new PopupMenu(this,more);menu.getMenu().add("이름 수정").setOnMenuItemClickListener(m->{editFolder(id);return true;});menu.getMenu().add("다운로드").setOnMenuItemClickListener(m->{if(folderCount(id)==0)toast("다운로드할 영상이 없습니다.");else chooseExportFolder(id);return true;});menu.getMenu().add("삭제").setOnMenuItemClickListener(m->{selected.clear();selected.add(key);selectionMode=true;render();confirmSelectedDelete();return true;});showFontMenu(menu);});
+        TextView more=moreDots("폴더 더보기");row.addView(more,new LinearLayout.LayoutParams(dp(42),dp(48)));more.setOnClickListener(v->{if(copying||exporting)return;if(selectionMode){toggleSelection(key);return;}PopupMenu menu=new PopupMenu(this,more);menu.getMenu().add("이름 수정").setOnMenuItemClickListener(m->{editFolder(id);return true;});menu.getMenu().add("다운로드").setOnMenuItemClickListener(m->{if(folderCount(id)==0)toast("다운로드할 영상이 없습니다.");else chooseExportFolder(id);return true;});menu.getMenu().add("삭제").setOnMenuItemClickListener(m->{selected.clear();selected.add(key);selectionMode=true;render();confirmSelectedDelete();return true;});showFontMenu(menu);});
     }
     private void chooseExportFolder() { chooseExportFolder(activeFolder.isEmpty()?null:activeFolder); }
     private void chooseExportFolder(String scope) {

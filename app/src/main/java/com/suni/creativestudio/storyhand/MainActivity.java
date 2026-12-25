@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE = 1002;
     private static final int REQ_ZIP_IMPORT = 1003;
     private static final int REQ_BLOG_ZIP_IMPORT = 1009;
+    private static final int REQ_STUDIO_BLOG_ZIP_IMPORT = 1012;
     private static final int REQ_BACKUP_DIR = 1004;
     private static final int REQ_AUDIO_PERMISSION = 1005;
     private static final int REQ_NOTIFICATION_PERMISSION = 1006;
@@ -104,7 +105,8 @@ public class MainActivity extends Activity {
     private List<ZipEntry> restoreZipEntries = new ArrayList<>();
     private int restoreZipIndex = 0;
     private boolean restoreBlogZip = false;
-    private String restoreCallback(String suffix) { return (restoreBlogZip ? "blogZipRestore" : "zipRestore") + suffix; }
+    private boolean restoreStandaloneBlog = false;
+    private String restoreCallback(String suffix) { return (restoreBlogZip ? (restoreStandaloneBlog ? "studioBlogRestore" : "blogZipRestore") : "zipRestore") + suffix; }
     private final Set<String> activeProjectMusicBackupIds = new HashSet<>();
     private File restoreProjectMusicTempDir;
     private String pendingProjectMusicExportId = "";
@@ -948,9 +950,14 @@ public class MainActivity extends Activity {
                 try {
                     final int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                     getContentResolver().takePersistableUriPermission(treeUri, flags);
+                    // 선택한 폴더가 창작소면 그 폴더를, 아니면 그 안에 창작소 하위 폴더를 만들어 루트로 쓴다.
+                    ensureBackupSubfolderDocId(treeUri, "전체 백업");
+                    ensureBackupSubfolderDocId(treeUri, "블로그 백업");
                     getSharedPreferences("creative_studio_prefs", MODE_PRIVATE).edit()
                             .putString("backup_tree_uri", treeUri.toString())
                             .remove("default_zip_backup_uri")
+                            .remove("managed_backup_uri")
+                            .remove("managed_backup_tree_uri")
                             .apply();
                     evalJs("window.backupFolderChanged&&window.backupFolderChanged()");
                     if (!changeOnly && pendingSaveFile != null && pendingSaveFile.exists()) {
@@ -962,12 +969,15 @@ public class MainActivity extends Activity {
             } else if (!changeOnly && pendingSaveFile != null) {
                 failPendingBackup("백업 폴더 선택이 취소되었습니다.");
             }
-        } else if (requestCode == REQ_ZIP_IMPORT || requestCode == REQ_BLOG_ZIP_IMPORT) {
-            final boolean blog = requestCode == REQ_BLOG_ZIP_IMPORT;
+        } else if (requestCode == REQ_ZIP_IMPORT || requestCode == REQ_BLOG_ZIP_IMPORT || requestCode == REQ_STUDIO_BLOG_ZIP_IMPORT) {
+            final boolean blog = requestCode != REQ_ZIP_IMPORT;
+            final boolean topLevelBlog = requestCode == REQ_STUDIO_BLOG_ZIP_IMPORT;
+            restoreStandaloneBlog = topLevelBlog;
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 final Uri uri = data.getData();
                 new Thread(() -> prepareZipRestore(uri, blog)).start();
-            } else if (blog) evalJs("window.blogZipRestoreCancel&&window.blogZipRestoreCancel()");
+            } else if (topLevelBlog) evalJs("window.studioBlogRestoreCancel&&window.studioBlogRestoreCancel()");
+            else if (blog) evalJs("window.blogZipRestoreCancel&&window.blogZipRestoreCancel()");
         }
     }
 
@@ -980,6 +990,7 @@ public class MainActivity extends Activity {
     private void prepareZipRestore(Uri uri, boolean blog) {
         closeRestoreZip();
         restoreBlogZip = blog;
+        if (!blog) restoreStandaloneBlog = false;
         try {
             restoreZipTemp = File.createTempFile("storyhand_restore_", ".zip", getCacheDir());
             try (InputStream in = getContentResolver().openInputStream(uri);
@@ -1120,6 +1131,91 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    private String findChildDocId(Uri treeUri, String parentDocId, String name) {
+        if (treeUri == null || parentDocId == null || name == null) return null;
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
+            try (Cursor c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                    null, null, null)) {
+                if (c != null) while (c.moveToNext()) {
+                    if (name.equals(c.getString(1))) return c.getString(0);
+                }
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private String createChildFolderDocId(Uri treeUri, String parentDocId, String name) {
+        try {
+            Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId);
+            Uri created = DocumentsContract.createDocument(getContentResolver(), parentUri, DocumentsContract.Document.MIME_TYPE_DIR, name);
+            if (created == null) return null;
+            return DocumentsContract.getDocumentId(created);
+        } catch (Exception e) { return null; }
+    }
+
+    // "primary:Documents/창작소" -> "내장 저장공간 / Documents / 창작소"
+    private String friendlyFolderPath(String docId) {
+        String volume = "", rel = docId == null ? "" : docId;
+        int colon = rel.indexOf(':');
+        if (colon >= 0) { volume = rel.substring(0, colon); rel = rel.substring(colon + 1); }
+        String base = "primary".equalsIgnoreCase(volume) ? "내장 저장공간" : (volume.isEmpty() ? "저장공간" : "외장 저장공간");
+        StringBuilder sb = new StringBuilder(base);
+        for (String part : rel.split("/")) if (part != null && !part.trim().isEmpty()) sb.append(" / ").append(part);
+        return sb.toString();
+    }
+
+    private String selectedTreeDisplayName(Uri treeUri) {
+        try {
+            String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
+            String name = queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId));
+            if (name != null && !name.isEmpty()) return name;
+            int cut = Math.max(treeDocId.lastIndexOf('/'), treeDocId.lastIndexOf(':'));
+            return cut >= 0 ? treeDocId.substring(cut + 1) : treeDocId;
+        } catch (Exception e) { return ""; }
+    }
+
+    // 사용자가 고른 폴더가 창작소면 그 자체를, 아니면 그 안의 창작소 하위 폴더를 백업 루트로 삼는다.
+    private String backupRootDocId(Uri treeUri) {
+        try {
+            String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
+            return "창작소".equals(selectedTreeDisplayName(treeUri)) ? treeDocId : treeDocId + "/창작소";
+        } catch (Exception e) { return null; }
+    }
+
+    private String ensureBackupSubfolderDocId(Uri treeUri, String subfolder) throws Exception {
+        String treeDocId = DocumentsContract.getTreeDocumentId(treeUri);
+        String rootId;
+        if ("창작소".equals(selectedTreeDisplayName(treeUri))) {
+            rootId = treeDocId;
+        } else {
+            rootId = findChildDocId(treeUri, treeDocId, "창작소");
+            if (rootId == null) {
+                rootId = createChildFolderDocId(treeUri, treeDocId, "창작소");
+            }
+            if (rootId == null) throw new Exception("창작소 폴더를 만들 수 없습니다.");
+        }
+        String existing = findChildDocId(treeUri, rootId, subfolder);
+        if (existing != null) return existing;
+        String created = createChildFolderDocId(treeUri, rootId, subfolder);
+        if (created == null) throw new Exception(subfolder + " 폴더를 만들 수 없습니다.");
+        return created;
+    }
+
+    private String uniqueBackupName(Uri treeUri, String dirId, String requested) {
+        String base = requested.replaceAll("(?i)\\.zip$", "");
+        if (findChildDocId(treeUri, dirId, requested) == null) return requested;
+        String stamp = new java.text.SimpleDateFormat("HHmmss", java.util.Locale.ROOT).format(new java.util.Date());
+        String candidate = base + "_" + stamp + ".zip";
+        if (findChildDocId(treeUri, dirId, candidate) == null) return candidate;
+        for (int i = 2; i < 1000; i++) {
+            candidate = base + "_" + stamp + "_" + i + ".zip";
+            if (findChildDocId(treeUri, dirId, candidate) == null) return candidate;
+        }
+        return base + "_" + System.currentTimeMillis() + ".zip";
+    }
+
     private boolean copyFileToUri(File src, Uri dst) {
         try (InputStream in = new FileInputStream(src);
              OutputStream out = getContentResolver().openOutputStream(dst, "wt")) {
@@ -1164,6 +1260,25 @@ public class MainActivity extends Activity {
         }
         Uri tempUri = null;
         try {
+            final String requested = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? "전체백업.zip" : pendingSaveName.trim();
+            final boolean blogArchive = requested.startsWith("블로그백업");
+            final boolean generalArchive = requested.startsWith("전체백업");
+            if (blogArchive || generalArchive) {
+                // 새 폴더 구조: 창작소/전체 백업 · 창작소/블로그 백업. 같은 날 백업은 덮어쓰지 않고 _HHMMSS 이름을 붙인다.
+                String dirId = ensureBackupSubfolderDocId(treeUri, blogArchive ? "블로그 백업" : "전체 백업");
+                Uri dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dirId);
+                String finalName = uniqueBackupName(treeUri, dirId, requested);
+                tempUri = DocumentsContract.createDocument(getContentResolver(), dirUri, "application/zip", "_tmp_" + System.currentTimeMillis() + ".zip");
+                if (tempUri == null) throw new Exception("임시 백업 파일을 만들 수 없습니다.");
+                if (!copyFileToUri(source, tempUri)) throw new Exception("백업 파일을 저장하지 못했습니다.");
+                if (!verifyBackupUri(tempUri)) throw new Exception("새 백업 파일 검증에 실패했습니다.");
+                Uri renamed = DocumentsContract.renameDocument(getContentResolver(), tempUri, finalName);
+                if (renamed == null) throw new Exception("백업 파일 이름을 정하지 못했습니다.");
+                tempUri = null;
+                cleanupPendingBackupFile();
+                evalJs("window.zipBackupFileSaved&&window.zipBackupFileSaved(" + JSONObject.quote(finalName) + ")");
+                return;
+            }
             String treeId = DocumentsContract.getTreeDocumentId(treeUri);
             Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeId);
             final String targetName = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? "Suni_Backup.zip" : pendingSaveName;
@@ -1923,8 +2038,65 @@ public class MainActivity extends Activity {
         public String getBackupFolderName() {
             Uri uri = getBackupTreeUri();
             if (uri == null) return "";
-            String name = queryDisplayName(uri);
-            return name == null ? "" : name;
+            try {
+                String rootId = backupRootDocId(uri);
+                String name = queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(uri, rootId));
+                return (name == null || name.isEmpty()) ? "창작소" : name;
+            } catch (Exception e) { return "창작소"; }
+        }
+
+        @JavascriptInterface
+        public String getBackupFolderPath() {
+            Uri uri = getBackupTreeUri();
+            if (uri == null) return "";
+            try { return friendlyFolderPath(backupRootDocId(uri)); } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public String listBackupFiles(String type) {
+            JSONArray out = new JSONArray();
+            Uri tree = getBackupTreeUri();
+            if (tree == null) return out.toString();
+            try {
+                String dirId = ensureBackupSubfolderDocId(tree, "blog".equals(type) ? "블로그 백업" : "전체 백업");
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, dirId);
+                try (Cursor c = getContentResolver().query(children,
+                        new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                                DocumentsContract.Document.COLUMN_LAST_MODIFIED, DocumentsContract.Document.COLUMN_SIZE},
+                        null, null, null)) {
+                    if (c != null) while (c.moveToNext()) {
+                        String name = c.getString(1);
+                        if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) continue;
+                        try {
+                            JSONObject o = new JSONObject();
+                            o.put("name", name);
+                            o.put("modified", c.isNull(2) ? 0 : c.getLong(2));
+                            o.put("size", c.isNull(3) ? 0 : c.getLong(3));
+                            out.put(o);
+                        } catch (Exception ignored) { }
+                    }
+                }
+            } catch (Exception ignored) { }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public void restoreBackupFile(String type, String name) {
+            final boolean blog = "blog".equals(type);
+            final String failScript = blog ? "window.studioBlogRestoreFail&&window.studioBlogRestoreFail(" : "window.zipRestoreFail&&window.zipRestoreFail(";
+            try {
+                Uri tree = getBackupTreeUri();
+                if (tree == null || name == null || name.trim().isEmpty()) throw new Exception("복원할 백업 파일을 찾지 못했습니다.");
+                String dirId = ensureBackupSubfolderDocId(tree, blog ? "블로그 백업" : "전체 백업");
+                String docId = findChildDocId(tree, dirId, name);
+                if (docId == null) throw new Exception("백업 파일을 찾을 수 없습니다: " + name);
+                final Uri uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
+                restoreStandaloneBlog = blog;
+                new Thread(() -> prepareZipRestore(uri, blog)).start();
+            } catch (Exception e) {
+                String msg = e.getMessage() == null ? "복원할 백업 파일을 열 수 없습니다." : e.getMessage();
+                evalJs(failScript + JSONObject.quote(msg) + ")");
+            }
         }
 
         @JavascriptInterface
@@ -1949,6 +2121,16 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("application/zip");
                 startActivityForResult(intent, REQ_BLOG_ZIP_IMPORT);
+            });
+        }
+
+        @JavascriptInterface
+        public void chooseStudioBlogZipBackup() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/zip");
+                startActivityForResult(intent, REQ_STUDIO_BLOG_ZIP_IMPORT);
             });
         }
 

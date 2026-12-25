@@ -1907,7 +1907,7 @@ function updateTopExportBackupMode(){
   const cards=[...sec.children].filter(el=>el.classList?.contains('card'));
   const exportCard=cards.find(el=>el.querySelector('h2')?.textContent.trim()==='내보내기');
   const selectedCard=document.getElementById('selectedExportCard');
-  const backupCard=cards.find(el=>el.querySelector('h2')?.textContent.trim()==='백업 / 복원');
+  const backupCard=cards.find(el=>/^백업\s*(\/|및)\s*복원$/.test((el.querySelector('h2')?.textContent||'').trim()));
   const inProject=!!currentProjectId;
   tab.textContent=inProject?'내보내기':'백업';
   if(topTab)topTab.textContent=inProject?'내보내기·휴지통':'백업·휴지통';
