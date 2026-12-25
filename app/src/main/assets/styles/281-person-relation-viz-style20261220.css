@@ -47,12 +47,12 @@
 .prGraphCard .personRelationList{margin-top:2px}
 .prEmptyCard{display:grid;gap:6px;padding:16px;border:1px dashed var(--line);border-radius:16px;background:var(--card);text-align:center;justify-items:center}
 .prEmptyState{padding:30px 16px}
-/* v2.6.4~v2.6.5: 중심 인물 중앙 카드 + 좌우 관계 카드 열(이름만) + 직각(ㄱ자) 꺾임 연결선 · 넓힌 간격과 또렷한 화살표 */
-.prGraphSvg .prEdgeLine{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+/* v2.6.4~v2.6.6: 중심 인물 중앙 카드 + 좌우 관계 카드 열(이름만) + 직각(ㄱ자) 꺾임 연결선 · 슬림한 선과 작은 화살표 */
+.prGraphSvg .prEdgeLine{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
 .prGraphSvg .prEdgeLine.isBoth{stroke:color-mix(in srgb,var(--theme) 55%,var(--muted));opacity:.95}
 .prGraphSvg .prEdgeLine.isDashed{stroke-dasharray:6 4;stroke-linecap:butt}
 .prGraphSvg .prMarkerPath{fill:color-mix(in srgb,var(--theme) 88%,var(--ink))}
-.prGraphSvg .prNodePill{fill:var(--card);stroke:var(--line);stroke-width:1.35;transition:stroke .15s ease,fill .15s ease}
+.prGraphSvg .prNodePill{fill:var(--card);stroke:var(--line);stroke-width:1.2;transition:stroke .15s ease,fill .15s ease}
 .prGraphSvg .prCenterPill{fill:var(--theme);stroke:var(--theme)}
 .prGraphSvg .prNeighborNode{cursor:pointer}
 .prGraphSvg .prNeighborNode:hover .prNodePill,.prGraphSvg .prNeighborNode:focus-visible .prNodePill{stroke:var(--theme);fill:color-mix(in srgb,var(--theme) 12%,var(--card))}

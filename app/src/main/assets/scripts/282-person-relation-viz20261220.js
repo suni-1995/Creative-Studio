@@ -1,6 +1,6 @@
 
-/* v2.6.5: 인물관계 그래프 카드는 이름만(관계 라벨 제거), 중심 카드는 테마색+이름만(보조 라벨 제거),
-   글씨를 줄이고 카드-중심 간격을 넓혀 직각 꺾임선과 화살표가 카드에 가리지 않게 한다. (v2.6.4 좌우 배치·실선/점선 유지) */
+/* v2.6.6: 인물관계 그래프 카드 글씨를 한 단계 더 줄이고(11px·긴 이름 9.5px) 카드 높이·패딩을 맞춤,
+   화살표 끝 삼각형(6px)·선 두께(1.3)를 슬림하게 다듬는다. (v2.6.5 이름만 카드·간격·좌우 배치·실선/점선 유지) */
 (function(){
   if(window.csPersonRelationViz)return;
   const MODE_DOCS='docs',MODE_PERSON='person';
@@ -225,23 +225,24 @@
     const centerName=String(center.name||'').trim()||'이름 없음';
     const neighbors=groupedNeighbors(centerId);
     const n=neighbors.length;
-    /* v2.6.5: 카드에는 이름만, 글씨는 작게, 카드와 중심 사이 간격을 넓혀 화살표가 카드에 가리지 않게 */
+    /* v2.6.6: 카드에는 이름만, 글씨는 더 작게(11px), 카드 높이·여백도 글씨에 맞게 슬림하게,
+       화살표 삼각형·선 두께는 가늘게 하고 카드와의 간격은 유지해 화살표가 카드에 가리지 않게 */
     const th=compact?{
-      nameFont:11.5,minNameFont:9.5,
-      centerFont:12.5,minCenterFont:10,
-      nameMax:58,centerNameMax:52,
-      padX:5,minCardW:50,maxCardW:68,
-      cardH:28,rowGap:6,centerMinW:48,centerMaxW:68,centerH:32,
+      nameFont:10,minNameFont:9,
+      centerFont:11,minCenterFont:9,
+      nameMax:50,centerNameMax:45,
+      padX:4,minCardW:46,maxCardW:60,
+      cardH:24,rowGap:5,centerMinW:44,centerMaxW:60,centerH:28,
       colGap:28,elbowMin:11,elbowKeep:11,portStepMax:6,edgePad:2.5,
-      marker:8,pad:5,rx:8
+      marker:5,pad:4,rx:7
     }:{
-      nameFont:13,minNameFont:10.5,
-      centerFont:14,minCenterFont:11,
-      nameMax:77,centerNameMax:68,
-      padX:6,minCardW:60,maxCardW:90,
-      cardH:32,rowGap:7,centerMinW:56,centerMaxW:84,centerH:36,
+      nameFont:11,minNameFont:9.5,
+      centerFont:12.5,minCenterFont:10.5,
+      nameMax:70,centerNameMax:62,
+      padX:5,minCardW:52,maxCardW:80,
+      cardH:28,rowGap:6,centerMinW:50,centerMaxW:78,centerH:32,
       colGap:34,elbowMin:13,elbowKeep:12,portStepMax:7,edgePad:3,
-      marker:9,pad:6,rx:9
+      marker:6,pad:5,rx:8
     };
     const fitted=neighbors.map(g=>{
       const nameFit=prFitLabel(g.name,th.nameFont,th.minNameFont,th.nameMax,800);
@@ -273,7 +274,7 @@
     const leftCardX=th.pad;
     const rightCardX=W-th.pad-sideW;
     const centerLeftEdge=cx-cW/2,centerRightEdge=cx+cW/2;
-    const marker=(suffix,reverse)=>`<marker id="${prefix}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${th.marker}" markerHeight="${th.marker}" orient="${reverse?'auto-start-reverse':'auto'}"><path class="prMarkerPath" d="M0,0 L10,5 L0,10 Z"/></marker>`;
+    const marker=(suffix,reverse)=>`<marker id="${prefix}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${th.marker}" markerHeight="${th.marker}" orient="${reverse?'auto-start-reverse':'auto'}"><path class="prMarkerPath" d="M0,1.2 L10,5 L0,8.8 Z"/></marker>`;
     const defs=`<defs>${marker('ArrowEnd',false)}${marker('ArrowStart',true)}</defs>`;
     const edges=[];
     const neighborNodes=[];
