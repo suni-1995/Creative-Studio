@@ -55,6 +55,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -114,6 +115,11 @@ public class MainActivity extends Activity {
     private String pendingProjectMusicExportId = "";
     private boolean backupFolderChangeOnly = false;
     private boolean nestedStudioBackupMigrationDone = false;
+    // v3.0.3: 백업 저장·복원 중복 실행 방지 락 + 검증 상태
+    private final java.util.concurrent.atomic.AtomicBoolean backupSaveBusy = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private volatile boolean zipRestoreBusy = false;
+    private volatile boolean restoreVerifiedPending = false;
+    private volatile String lastBackupStartError = "";
 
     // MP3 experiment branch: playback is owned by a foreground service so it can continue in background.
     private MediaPlayer musicPlayer; // legacy field kept unused for source compatibility with older helper methods.
@@ -1003,19 +1009,65 @@ public class MainActivity extends Activity {
         });
     }
 
+    // v3.0.3: 복원 대상 선택 → 캐시로 복사 → 전체 무결성 검증 후 JS(안전 백업 단계)로 넘긴다.
+    // JS 가 복원 전 안전 백업을 만들고 검증까지 마치면 proceedZipRestore() 를 호출한다.
     private void prepareZipRestore(Uri uri, boolean blog) {
-        closeRestoreZip();
         restoreBlogZip = blog;
         if (!blog) restoreStandaloneBlog = false;
+        // 이전 복원 상태가 남아 잠긴 것으로 보이면(임시 파일·검증 대기 모두 없음) 정리한다.
+        if (zipRestoreBusy && !restoreVerifiedPending && restoreZipFile == null && (restoreZipTemp == null || !restoreZipTemp.exists())) zipRestoreBusy = false;
+        if (zipRestoreBusy || backupSaveBusy.get()) {
+            final String msg = "다른 백업 또는 복원 작업이 진행 중입니다. 잠시 후 다시 시도해 주세요.";
+            evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
+            return;
+        }
+        zipRestoreBusy = true;
+        restoreVerifiedPending = false;
+        closeRestoreZip();
         try {
             restoreZipTemp = File.createTempFile("storyhand_restore_", ".zip", getCacheDir());
+            if (restoreZipTemp.getUsableSpace() < 16L * 1024 * 1024) throw new Exception("저장 공간이 부족해 복원 파일을 준비할 수 없습니다.");
             try (InputStream in = getContentResolver().openInputStream(uri);
                  OutputStream out = new FileOutputStream(restoreZipTemp)) {
                 if (in == null) throw new Exception("파일을 열 수 없습니다.");
                 byte[] buffer = new byte[256 * 1024];
                 int n;
-                while ((n = in.read(buffer)) >= 0) out.write(buffer, 0, n);
+                while ((n = in.read(buffer)) >= 0) { if (n == 0) continue; out.write(buffer, 0, n); }
             }
+            // v3.0.3: 복원 전에 대상 파일 전체를 검증한다. (ZIP 열기·JSON 파싱·형식/범위·필수 구조·첨부 ID 일치·전체 CRC·중복/잘못된 항목)
+            final String info = verifyZipFileDeep(restoreZipTemp, Boolean.valueOf(blog));
+            restoreVerifiedPending = true;
+            final String type = blog ? "blog" : "general";
+            final String typeQ = JSONObject.quote(type), infoQ = JSONObject.quote(info);
+            final String failName = restoreCallback("Fail");
+            runOnUiThread(() -> {
+                if (webView == null || isDestroyed()) return;
+                String script = "window.csRestoreReady?window.csRestoreReady(" + typeQ + "," + infoQ + "):(window." + failName + "&&window." + failName + "('복원을 준비할 수 없습니다.'),window.abortZipRestoreFallback&&window.abortZipRestoreFallback())";
+                webView.evaluateJavascript(script, null);
+            });
+        } catch (Exception e) {
+            restoreVerifiedPending = false;
+            zipRestoreBusy = false;
+            discardStagedProjectMusicFiles();
+            final String msg = "ZIP 백업을 열 수 없습니다: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage());
+            evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
+            closeRestoreZip();
+        }
+    }
+
+    // JS 가 복원 전 안전 백업까지 마친 뒤 호출한다. (검증된 임시 ZIP 으로 복원 스트리밍 시작)
+    private void proceedZipRestoreInternal() {
+        if (!restoreVerifiedPending || restoreZipTemp == null || !restoreZipTemp.isFile()) {
+            restoreVerifiedPending = false;
+            zipRestoreBusy = false;
+            final String msg = "복원 파일 검증 상태가 아닙니다. 다시 선택해 주세요.";
+            evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
+            closeRestoreZip();
+            return;
+        }
+        restoreVerifiedPending = false;
+        final boolean blog = restoreBlogZip;
+        try {
             restoreZipFile = new ZipFile(restoreZipTemp);
             ZipEntry meta = restoreZipFile.getEntry("backup.json");
             if (meta == null) throw new Exception("backup.json이 없습니다.");
@@ -1044,8 +1096,14 @@ public class MainActivity extends Activity {
             restoreZipIndex = 0;
             String jsonB64 = Base64.encodeToString(json.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
             final String call = "window." + restoreCallback("Begin") + "&&window." + restoreCallback("Begin") + "(" + JSONObject.quote(jsonB64) + "," + restoreZipEntries.size() + ")";
-            runOnUiThread(() -> webView.evaluateJavascript(call, value -> { if (blog && !"\"ok\"".equals(value)) {closeRestoreZip();discardStagedProjectMusicFiles();} else sendNextRestoreEntry(); }));
+            runOnUiThread(() -> webView.evaluateJavascript(call, value -> {
+                boolean ok = value != null && value.contains("ok");
+                if (!ok) { closeRestoreZip(); discardStagedProjectMusicFiles(); zipRestoreBusy = false; }
+                else sendNextRestoreEntry();
+            }));
         } catch (Exception e) {
+            restoreVerifiedPending = false;
+            zipRestoreBusy = false;
             discardStagedProjectMusicFiles();
             final String msg = "ZIP 백업을 열 수 없습니다: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage());
             evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
@@ -1380,26 +1438,269 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
-    private boolean verifyBackupUri(Uri uri) {
-        try (InputStream raw = getContentResolver().openInputStream(uri);
-             ZipInputStream zin = raw == null ? null : new ZipInputStream(raw)) {
-            if (zin == null) return false;
-            ZipEntry e;
-            while ((e = zin.getNextEntry()) != null) {
-                if ("backup.json".equals(e.getName())) return true;
-            }
-        } catch (Exception ignored) { }
+    // ===== v3.0.3: ZIP 백업 전체 무결성 검증 (스트리밍 CRC · 구조 · 매니페스트 · 경로/중복 항목 확인) =====
+    private static final long MAX_ZIP_ENTRY_BYTES = 1024L * 1024L * 1024L;      // 항목 1개 최대 1GB
+    private static final long MAX_BACKUP_JSON_BYTES = 256L * 1024L * 1024L;     // backup.json 최대 256MB
+    private static final int MAX_ZIP_ENTRIES = 200000;
+
+    static boolean isSafeZipEntryName(String name) {
+        if (name == null || name.isEmpty() || name.length() > 512) return false;
+        if (name.startsWith("/") || name.startsWith("\\") || name.indexOf('\\') >= 0) return false;
+        if (name.indexOf(':') >= 0) return false;
+        for (int i = 0; i < name.length(); i++) { char c = name.charAt(i); if (c < 0x20 || c == 0x7f) return false; }
+        for (String seg : name.split("/")) { if (seg.isEmpty() || seg.equals(".") || seg.equals("..")) return false; }
+        return true;
+    }
+
+    static boolean isAllowedZipEntryName(String name) {
+        if ("backup.json".equals(name)) return true;
+        if (name.startsWith("media/") && name.length() > "media/".length()) return true;
+        if (name.startsWith("internal_music/") && name.length() > "internal_music/".length()) return true;
         return false;
     }
 
-    // ===== v2.9.2: 관리 백업은 고정 파일명 1개만 유지한다. (전체백업.zip / 블로그백업.zip) =====
-    private static final String MANAGED_GENERAL_BACKUP_NAME = "전체백업.zip";
+    static boolean isValidAttachmentId(String id) {
+        if (id == null) return false;
+        String s = id.trim();
+        if (s.isEmpty() || s.length() > 300) return false;
+        if (s.equals("undefined") || s.equals("null")) return false;
+        for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); if (c < 0x20 || c == 0x7f || c == '/' || c == '\\') return false; }
+        String low = s.toLowerCase(java.util.Locale.ROOT);
+        if (low.startsWith("data:") || low.startsWith("http:") || low.startsWith("https:")) return false;
+        return true;
+    }
+
+    private static String mediaEntryId(ZipEntry e) {
+        String n = e.getName();
+        String comment = e.getComment();
+        String id = null;
+        if (comment != null && !comment.isEmpty()) {
+            int cut = comment.indexOf('\n');
+            id = cut >= 0 ? comment.substring(0, cut) : comment;
+        }
+        if (id == null || id.trim().isEmpty()) {
+            try { id = Uri.decode(n.substring("media/".length())); } catch (Exception ignored) { id = n.substring("media/".length()); }
+        }
+        return id == null ? "" : id.trim();
+    }
+
+    // ZIP 항목 하나를 스트리밍으로 끝까지 읽어 CRC·크기를 검사한다. (대용량 항목도 메모리에 한꺼번에 올리지 않음)
+    private static long streamVerifyZipEntry(ZipFile zf, ZipEntry e, MessageDigest md, long maxBytes) throws Exception {
+        CRC32 crc = new CRC32();
+        long total = 0;
+        byte[] buf = new byte[256 * 1024];
+        try (InputStream in = zf.getInputStream(e)) {
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                if (n == 0) continue;
+                crc.update(buf, 0, n);
+                if (md != null) md.update(buf, 0, n);
+                total += n;
+                if (maxBytes > 0 && total > maxBytes) throw new Exception("ZIP 항목이 너무 큽니다: " + e.getName());
+            }
+        }
+        if (e.getCrc() >= 0 && e.getCrc() != crc.getValue()) throw new Exception("ZIP 항목 CRC가 일치하지 않습니다: " + e.getName());
+        if (e.getSize() >= 0 && e.getSize() != total) throw new Exception("ZIP 항목 크기가 일치하지 않습니다: " + e.getName());
+        return total;
+    }
+
+    private static String hexOf(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) sb.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+        return sb.toString();
+    }
+
+    /**
+     * ZIP 백업 파일 전체를 검증한다. (임시 캐시 파일·앱 캐시에 복사한 파일용 — 중앙 디렉터리까지 검사)
+     * expectedBlog: TRUE=블로그 백업, FALSE=전체 백업, null=내용(backup.json 형식)으로 자동 판별
+     * 통과하면 결과 JSON 문자열({ok:true, blog, legacy, ...}), 실패하면 예외를 던진다.
+     */
+    private String verifyZipFileDeep(File file, Boolean expectedBlog) throws Exception {
+        if (file == null || !file.isFile()) throw new Exception("백업 파일을 찾을 수 없습니다.");
+        ZipFile zf = null;
+        try {
+            try { zf = new ZipFile(file); }
+            catch (Exception ze) { throw new Exception("ZIP 파일이 손상되었거나 ZIP 형식이 아닙니다."); }
+            java.util.Enumeration<? extends ZipEntry> en = zf.entries();
+            Set<String> names = new HashSet<String>();
+            Set<String> mediaIds = new HashSet<String>();
+            Set<String> nativeIds = new HashSet<String>();
+            String json = null;
+            int count = 0;
+            while (en.hasMoreElements()) {
+                ZipEntry e = en.nextElement();
+                count++;
+                if (count > MAX_ZIP_ENTRIES) throw new Exception("ZIP 항목 수가 너무 많습니다.");
+                String n = e.getName();
+                if (!isSafeZipEntryName(n)) throw new Exception("잘못된 ZIP 항목이 포함되어 있습니다: " + n);
+                if (!names.add(n)) throw new Exception("중복된 ZIP 항목이 있습니다: " + n);
+                if (e.isDirectory()) throw new Exception("허용되지 않은 ZIP 항목이 있습니다: " + n);
+                if (!isAllowedZipEntryName(n)) throw new Exception("허용되지 않은 ZIP 항목이 있습니다: " + n);
+                int method = e.getMethod();
+                if (method != ZipEntry.STORED && method != ZipEntry.DEFLATED) throw new Exception("지원하지 않는 ZIP 압축 방식입니다: " + n);
+                if ("backup.json".equals(n)) {
+                    if (e.getSize() > MAX_BACKUP_JSON_BYTES) throw new Exception("backup.json이 너무 큽니다.");
+                    streamVerifyZipEntry(zf, e, null, MAX_BACKUP_JSON_BYTES);
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    try (InputStream in = zf.getInputStream(e)) {
+                        byte[] buf = new byte[256 * 1024]; int r;
+                        while ((r = in.read(buf)) >= 0) { if (r == 0) continue; out.write(buf, 0, r); }
+                    }
+                    json = out.toString("UTF-8");
+                    if (json.length() == 0) throw new Exception("backup.json이 비어 있습니다.");
+                } else if (n.startsWith("media/")) {
+                    String id = mediaEntryId(e);
+                    if (id.isEmpty() || !isValidAttachmentId(id)) throw new Exception("첨부 항목 ID가 올바르지 않습니다: " + n);
+                    if (!mediaIds.add(id)) throw new Exception("중복된 첨부 항목이 있습니다: " + id);
+                    streamVerifyZipEntry(zf, e, null, MAX_ZIP_ENTRY_BYTES);
+                } else { // internal_music/<sha256>.bin
+                    String fn = n.substring("internal_music/".length());
+                    if (!fn.matches("^[0-9a-fA-F]{64}\\.bin$")) throw new Exception("음악·영상 항목 이름이 올바르지 않습니다: " + n);
+                    String id = fn.substring(0, 64).toLowerCase(java.util.Locale.ROOT);
+                    if (!nativeIds.add(id)) throw new Exception("중복된 음악·영상 항목이 있습니다: " + n);
+                    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                    streamVerifyZipEntry(zf, e, digest, MAX_ZIP_ENTRY_BYTES);
+                    if (!id.equals(hexOf(digest.digest()))) throw new Exception("음악·영상 백업 파일이 손상되었습니다: " + n);
+                }
+            }
+            if (json == null) throw new Exception("backup.json이 없습니다.");
+            JSONObject parsed;
+            try { parsed = new JSONObject(json); } catch (Exception je) { throw new Exception("backup.json 내용이 올바른 JSON이 아닙니다."); }
+            String format = parsed.optString("format", "");
+            boolean blogFormat = "creative-blog-zip-v1".equals(format);
+            boolean blog;
+            if (expectedBlog == null) blog = blogFormat;
+            else {
+                blog = expectedBlog.booleanValue();
+                if (blog && !blogFormat) throw new Exception("블로그 전용 ZIP 백업이 아닙니다.");
+                if (!blog && blogFormat) throw new Exception("블로그 전용 백업은 블로그 관리에서 복원해 주세요.");
+            }
+            JSONObject manifest = parsed.optJSONObject("_backupManifest");
+            boolean legacy = manifest == null;
+            JSONObject scopeJson;
+            if (blog) {
+                JSONObject blogObj = parsed.optJSONObject("blog");
+                boolean studioBlog = parsed.optJSONArray("standaloneBlogs") != null;
+                boolean legacyBlog = blogObj != null && blogObj.optJSONArray("posts") != null;
+                if (!studioBlog && !legacyBlog) throw new Exception("블로그 백업 데이터 구조가 올바르지 않습니다.");
+                if ("general-excludes-blog-v1".equals(parsed.optString("_backupScope", ""))) throw new Exception("블로그 백업 파일이 아닙니다.");
+                scopeJson = parsed;
+            } else {
+                if ("blog-only-v1".equals(parsed.optString("_backupScope", ""))) throw new Exception("전체 백업 파일이 아닙니다.");
+                if (parsed.optJSONArray("projects") == null || parsed.optJSONArray("settings") == null || parsed.optJSONArray("characters") == null)
+                    throw new Exception("전체 백업 데이터 구조가 올바르지 않습니다.");
+                scopeJson = generalRestoreMediaScope(parsed);
+            }
+            if (manifest != null) {
+                String mScope = manifest.optString("scope", "");
+                if (blog && !"blog".equals(mScope)) throw new Exception("블로그 백업 검증 정보가 올바르지 않습니다.");
+                if (!blog && !"general".equals(mScope)) throw new Exception("전체 백업 검증 정보가 올바르지 않습니다.");
+                if (manifest.optInt("version", 0) < 1) throw new Exception("백업 검증 정보 버전이 올바르지 않습니다.");
+                JSONArray att = manifest.optJSONArray("attachments");
+                if (att == null) throw new Exception("백업 첨부 파일 목록이 없습니다.");
+                Set<String> expectedIds = new HashSet<String>();
+                for (int i = 0; i < att.length(); i++) {
+                    JSONObject a = att.optJSONObject(i);
+                    String id = a == null ? "" : a.optString("id", "");
+                    if (id.isEmpty() || !isValidAttachmentId(id)) throw new Exception("백업 첨부 파일 목록이 올바르지 않습니다.");
+                    if (!expectedIds.add(id)) throw new Exception("백업 첨부 파일 목록에 중복이 있습니다: " + id);
+                }
+                if (manifest.has("attachmentCount") && manifest.optInt("attachmentCount", -1) != expectedIds.size())
+                    throw new Exception("백업 첨부 파일 개수가 검증 정보와 다릅니다.");
+                Set<String> missing = new HashSet<String>(expectedIds); missing.removeAll(mediaIds);
+                Set<String> extra = new HashSet<String>(mediaIds); extra.removeAll(expectedIds);
+                if (!missing.isEmpty() || !extra.isEmpty())
+                    throw new Exception("백업 첨부 파일이 ZIP 내용과 일치하지 않습니다 (누락 " + missing.size() + "개, 추가 " + extra.size() + "개).");
+                Set<String> expectedNative = new HashSet<String>();
+                collectInternalMusicIds(scopeJson, expectedNative);
+                Set<String> nm = new HashSet<String>(expectedNative); nm.removeAll(nativeIds);
+                Set<String> ne = new HashSet<String>(nativeIds); ne.removeAll(expectedNative);
+                if (!nm.isEmpty() || !ne.isEmpty())
+                    throw new Exception("백업의 음악·영상 파일이 ZIP 내용과 일치하지 않습니다 (누락 " + nm.size() + "개, 추가 " + ne.size() + "개).");
+            }
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            result.put("blog", blog);
+            result.put("legacy", legacy);
+            result.put("format", format);
+            result.put("entries", count);
+            result.put("attachments", mediaIds.size());
+            result.put("nativeMedia", nativeIds.size());
+            return result.toString();
+        } finally {
+            try { if (zf != null) zf.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    // SAF 문서(Uri)를 앱 캐시로 복사해 전체 검증한다. (외부 저장소에 실제로 기록된 ZIP 확인용)
+    private String copyUriToCacheAndVerify(Uri uri, Boolean expectedBlog) throws Exception {
+        if (uri == null) throw new Exception("백업 파일을 열 수 없습니다.");
+        File tmp = File.createTempFile("storyhand_verify_", ".zip", getCacheDir());
+        try {
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new Exception("백업 파일을 열 수 없습니다.");
+                try (OutputStream out = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[256 * 1024]; int n;
+                    while ((n = in.read(buf)) >= 0) { if (n == 0) continue; out.write(buf, 0, n); }
+                }
+            }
+            return verifyZipFileDeep(tmp, expectedBlog);
+        } finally { try { tmp.delete(); } catch (Exception ignored) { } }
+    }
+
+    private boolean verifyBackupDocumentExpected(Uri docUri, boolean expectBlog) {
+        try { copyUriToCacheAndVerify(docUri, Boolean.valueOf(expectBlog)); return true; } catch (Exception ignored) { return false; }
+    }
+
+    // v3.0.3: backup.json 존재 여부만 보던 검증을 전체 무결성 검증(열기·JSON·형식/범위·필수 구조·첨부 일치·전체 CRC·중복/잘못된 항목)으로 교체.
+    // 임시 ZIP·외부 저장소에 실제로 기록된 ZIP 모두 이 검증을 통과해야 한다.
+    private boolean verifyBackupUri(Uri uri) {
+        try {
+            String name = queryDisplayName(uri);
+            Boolean expect = expectedBlogFromBackupName(name);
+            copyUriToCacheAndVerify(uri, expect);
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
+
+    private static Boolean expectedBlogFromBackupName(String name) {
+        if (name == null) return null;
+        String n = name;
+        try { n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+        if (n.startsWith("블로그백업")) return Boolean.TRUE;
+        if (n.startsWith("전체백업")) return Boolean.FALSE;
+        if (n.startsWith("복원전_안전백업_블로그")) return Boolean.TRUE;
+        if (n.startsWith("복원전_안전백업_전체")) return Boolean.FALSE;
+        return null;
+    }
+
+    // ===== v2.9.2: 관리 백업은 고정 파일명 1개만 유지한다. (전체백업.zip / 블로그백업.zip) =====    private static final String MANAGED_GENERAL_BACKUP_NAME = "전체백업.zip";
     private static final String MANAGED_BLOG_BACKUP_NAME = "블로그백업.zip";
     // 이전 버전(v2.9.0/v2.9.1)이 매번 새 이름으로 남긴 앱 자동 백업 파일만 자동 정리 대상이다.
     // 예) 전체백업_20261225.zip · 전체백업_20261225_101010.zip · 전체백업_20261225_101010_2.zip (블로그백업_… 동일)
     static final String LEGACY_AUTO_BACKUP_REGEX_TEMPLATE = "^(?:전체백업|블로그백업)_\\d{8}(?:_\\d{6})?(?:_\\d+)?\\.zip$";
     // 저장 중 임시 파일(.전체백업_pending_<ts>.zip.tmp · .전체백업_prev_<ts>.zip.tmp) — 목록에 노출하지 않고 잔여물만 정리한다.
     static final String BACKUP_TEMP_FILE_REGEX = "^\\.[^/]+_(?:pending|prev)_\\d+\\.zip\\.tmp$";
+    // v3.0.3: 복원 전 안전 백업 — 고정 백업(전체백업.zip/블로그백업.zip)과 별도 파일명으로 같은 폴더에 보관한다.
+    static final String SAFETY_BACKUP_PREFIX = "복원전_안전백업_";
+    static final String SAFETY_BACKUP_REGEX = "^복원전_안전백업_(전체|블로그)_\\d{8}_\\d{6}(?:_\\d+)?\\.zip$";
+    // 임시 파일 이름에서 원래 파일 이름(base)을 뽑아낸다: ".<base>_pending_<ts>.zip.tmp" → "<base>"
+    static final String BACKUP_TEMP_PARSE_REGEX = "^\\.(.+)_(pending|prev)_(\\d+)\\.zip\\.tmp$";
+
+    static boolean isSafetyBackupName(String name) {
+        if (name == null) return false;
+        String n = name;
+        try { n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+        return n.matches(SAFETY_BACKUP_REGEX);
+    }
+
+    static String tempBackupBaseName(String name) {
+        if (name == null) return null;
+        String n = name;
+        try { n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(BACKUP_TEMP_PARSE_REGEX).matcher(n);
+        return m.matches() ? m.group(1) : null;
+    }
 
     static boolean isLegacyAutoBackupName(String name, String baseName) {
         if (name == null || baseName == null) return false;
@@ -1458,6 +1759,8 @@ public class MainActivity extends Activity {
     }
 
     // 이전 실행이 중단되어 남은 숨김 임시 파일(.pending/.prev *.zip.tmp)을 정리한다.
+    // v3.0.3: 이 폴더의 고정 백업(전체백업/블로그백업) 교체 중에 생긴 임시 파일만 정리한다.
+    // 복원 전 안전 백업의 임시 파일과 사용자가 따로 저장한 ZIP은 건드리지 않는다.
     private void cleanupBackupTempFiles(Uri treeUri, String dirId) {
         try {
             Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirId);
@@ -1467,13 +1770,26 @@ public class MainActivity extends Activity {
                     null, null, null)) {
                 if (c != null) while (c.moveToNext()) {
                     String id = c.getString(0), name = c.getString(1);
-                    if (id != null && isBackupTempFileName(name)) ids.add(id);
+                    if (id == null || !isBackupTempFileName(name)) continue;
+                    String base = tempBackupBaseName(name);
+                    if (base != null && (base.equals("전체백업") || base.equals("블로그백업"))) ids.add(id);
                 }
             }
             for (String id : ids) {
                 try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(treeUri, id)); } catch (Exception ignored) { }
             }
         } catch (Exception ignored) { }
+    }
+
+    private static String friendlyBackupError(Exception e) {
+        String m = e == null ? null : e.getMessage();
+        if (m == null || m.trim().isEmpty()) return "ZIP 백업 저장 실패: 알 수 없는 오류";
+        String low = m.toLowerCase(java.util.Locale.ROOT);
+        if (low.contains("enospc") || low.contains("no space") || low.contains("space left") || low.contains("disk full") || m.contains("저장 공간이 부족"))
+            return "저장 공간이 부족해 백업 파일을 저장하지 못했습니다. 기존 정상 백업은 그대로 유지했습니다.";
+        if (e instanceof SecurityException || low.contains("eacces") || low.contains("permission") || m.contains("권한"))
+            return "백업 저장 폴더에 접근 권한이 없어 저장하지 못했습니다. 저장 폴더를 다시 선택해 주세요. 기존 정상 백업은 그대로 유지했습니다.";
+        return "ZIP 백업 저장 실패: " + m + " (기존 정상 백업은 그대로 유지했습니다)";
     }
 
     private void cleanupPendingBackupFile() {
@@ -1488,127 +1804,345 @@ public class MainActivity extends Activity {
         evalJs("window.zipBackupNativeFail&&window.zipBackupNativeFail(" + JSONObject.quote(message) + ")");
     }
 
-    private void savePendingZipToBackupFolder(Uri treeUri) {
-        File source = pendingSaveFile;
-        if (source == null || !source.exists()) {
-            failPendingBackup("생성된 백업 파일을 찾을 수 없습니다.");
-            return;
+    // ===== v3.0.3: 강제 종료·비정상 종료로 남은 .pending/.prev 임시 백업 확인·복구 =====
+    private static class BackupChild { String id; String name; long modified; }
+
+    private List<BackupChild> listBackupDirChildren(Uri treeUri, String dirId) throws Exception {
+        List<BackupChild> out = new ArrayList<BackupChild>();
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirId);
+        try (Cursor c = getContentResolver().query(children,
+                new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_LAST_MODIFIED},
+                null, null, null)) {
+            if (c != null) while (c.moveToNext()) {
+                BackupChild b = new BackupChild();
+                b.id = c.getString(0); b.name = c.getString(1);
+                b.modified = c.getColumnCount() > 2 && !c.isNull(2) ? c.getLong(2) : 0;
+                if (b.id != null && b.name != null) out.add(b);
+            }
         }
-        Uri tempUri = null;
-        Uri prevUri = null;
-        String managedFinalName = null;
+        return out;
+    }
+
+    private static void putQuiet(JSONObject o, String k, Object v) {
+        try { o.put(k, v); } catch (Exception ignored) { }
+    }
+    private static void addQuiet(JSONArray a, Object v) {
+        try { a.put(v); } catch (Exception ignored) { }
+    }
+
+    // 임시 파일이 남아 있지 않으면 아무 것도 하지 않는다. (정상일 때 목록 조회가 느려지지 않도록)
+    private void recoverFolderInterrupted(Uri treeUri, String dirId, String subfolder, String mainBase, boolean mainExpectBlog, JSONArray recovered, JSONArray problems) {
         try {
-            final String requested = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? MANAGED_GENERAL_BACKUP_NAME : pendingSaveName.trim();
-            final boolean blogArchive = requested.startsWith("블로그백업");
-            final boolean generalArchive = requested.startsWith("전체백업");
-            if (blogArchive || generalArchive) {
-                // v2.9.2: 창작소/전체 백업/전체백업.zip · 창작소/블로그 백업/블로그백업.zip — 고정 파일명 1개만 유지.
-                final String subfolder = blogArchive ? "블로그 백업" : "전체 백업";
-                final String baseName = blogArchive ? "블로그백업" : "전체백업";
-                final String finalName = blogArchive ? MANAGED_BLOG_BACKUP_NAME : MANAGED_GENERAL_BACKUP_NAME;
-                managedFinalName = finalName;
-                final long stamp = System.currentTimeMillis();
-                String dirId = ensureBackupSubfolderDocId(treeUri, subfolder);
-                Uri dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dirId);
-
-                // ① 새 백업은 먼저 숨김 임시 파일(.전체백업_pending_<ts>.zip.tmp)에 기록한다. 이 단계까지 기존 백업은 손대지 않는다.
-                tempUri = DocumentsContract.createDocument(getContentResolver(), dirUri, "application/zip", "." + baseName + "_pending_" + stamp + ".zip.tmp");
-                if (tempUri == null) throw new Exception("임시 백업 파일을 만들 수 없습니다.");
-                if (!copyFileToUri(source, tempUri)) throw new Exception("백업 파일을 저장하지 못했습니다.");
-                // ② backup.json 검증을 통과해야만 교체한다. 실패하면 catch에서 임시 파일만 지우고 기존 파일은 그대로 둔다.
-                if (!verifyBackupUri(tempUri)) throw new Exception("새 백업 파일 검증에 실패했습니다.");
-
-                // ③ 기존 고정 파일은 삭제하지 않고 .prev 임시 이름으로 옮겨 둔다. 옮기지 못하면 교체를 중단해 기존 파일을 지킨다.
-                String oldDocId = findChildDocId(treeUri, dirId, finalName);
-                Uri oldUri = oldDocId == null ? null : DocumentsContract.buildDocumentUriUsingTree(treeUri, oldDocId);
-                if (oldUri != null) {
-                    Uri movedOld = null;
-                    try { movedOld = DocumentsContract.renameDocument(getContentResolver(), oldUri, "." + baseName + "_prev_" + stamp + ".zip.tmp"); } catch (Exception ignored) { }
-                    if (movedOld == null) throw new Exception("기존 백업 파일을 안전하게 보관하지 못해 교체를 중단했습니다.");
-                    prevUri = movedOld;
+            List<BackupChild> children = listBackupDirChildren(treeUri, dirId);
+            java.util.Map<String, List<BackupChild>> tempByBase = new java.util.LinkedHashMap<String, List<BackupChild>>();
+            java.util.Map<String, BackupChild> fixedByName = new java.util.HashMap<String, BackupChild>();
+            for (BackupChild b : children) {
+                String base = tempBackupBaseName(b.name);
+                if (base != null) {
+                    List<BackupChild> list = tempByBase.get(base);
+                    if (list == null) { list = new ArrayList<BackupChild>(); tempByBase.put(base, list); }
+                    list.add(b);
+                } else if (b.name.endsWith(".zip")) {
+                    fixedByName.put(b.name, b);
                 }
-
-                // ④ 임시 파일을 고정 이름으로 변경한다. 이름 변경이 안 되면 복사 fallback(생성 → 복사 → 검증)으로 교체한다.
-                Uri finalUri = null;
-                try { finalUri = DocumentsContract.renameDocument(getContentResolver(), tempUri, finalName); } catch (Exception ignored) { }
-                if (finalUri != null) {
-                    tempUri = null;
-                } else {
-                    finalUri = copyBackupDocument(tempUri, dirUri, finalName);
-                    if (finalUri == null) throw new Exception("백업 파일 이름을 정하지 못했습니다.");
-                    try { DocumentsContract.deleteDocument(getContentResolver(), tempUri); } catch (Exception ignored) { }
-                    tempUri = null;
-                }
-
-                // ⑤ 교체가 완전히 확인된 뒤에만 옮겨 둔 기존 백업을 지우고, 이전 자동 백업 파일·남은 임시 파일을 정리한다.
-                if (prevUri != null) {
-                    try { DocumentsContract.deleteDocument(getContentResolver(), prevUri); } catch (Exception ignored) { }
-                    prevUri = null;
-                }
-                cleanupOldAutoBackups(treeUri, dirId, baseName);
-                cleanupBackupTempFiles(treeUri, dirId);
-                cleanupPendingBackupFile();
-                evalJs("window.zipBackupFileSaved&&window.zipBackupFileSaved(" + JSONObject.quote(finalName) + ")");
-                return;
             }
-            String treeId = DocumentsContract.getTreeDocumentId(treeUri);
-            Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeId);
-            final String targetName = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? "Suni_Backup.zip" : pendingSaveName;
-            final boolean managedMainBackup = "Suni_Backup.zip".equals(targetName);
-            String tempBase = targetName.replaceAll("(?i)\\.zip$", "");
-            String tempName = tempBase + "_new_" + System.currentTimeMillis() + ".zip";
-            tempUri = DocumentsContract.createDocument(getContentResolver(), parentUri, "application/zip", tempName);
-            if (tempUri == null) throw new Exception("임시 백업 파일을 만들 수 없습니다.");
-            if (!copyFileToUri(source, tempUri)) throw new Exception("백업 파일을 저장하지 못했습니다.");
-            if (!verifyBackupUri(tempUri)) throw new Exception("새 백업 파일 검증에 실패했습니다.");
-
-            // 새 파일이 완전히 저장/검증된 뒤에만 기존 앱 관리 백업을 교체합니다.
-            android.content.SharedPreferences prefs = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE);
-            Uri oldUri = null;
-            if (managedMainBackup) {
-                String oldManaged = prefs.getString("managed_backup_uri", "");
-                String oldTree = prefs.getString("managed_backup_tree_uri", "");
-                boolean sameManagedFolder = treeUri.toString().equals(oldTree);
-                if (sameManagedFolder && oldManaged != null && !oldManaged.isEmpty()) {
-                    try { oldUri = Uri.parse(oldManaged); } catch (Exception ignored) { }
-                }
-                if (oldUri == null && sameManagedFolder) oldUri = findChildDocument(treeUri, targetName);
-            } else {
-                // PreRestore_Backup.zip 같은 보조 안전 백업은 메인 관리 백업과 독립적으로 교체합니다.
-                oldUri = findChildDocument(treeUri, targetName);
+            if (tempByBase.isEmpty()) return;
+            for (java.util.Map.Entry<String, List<BackupChild>> entry : tempByBase.entrySet()) {
+                String base = entry.getKey();
+                boolean isMain = mainBase.equals(base);
+                String fixedName = base + ".zip";
+                if (!isMain && !isSafetyBackupName(fixedName)) continue; // 앱이 만든 임시 파일이 아니면 건드리지 않는다 (수동 ZIP 보호)
+                boolean expectBlog = isMain ? mainExpectBlog : subfolder.equals("블로그 백업");
+                recoverBaseInterrupted(treeUri, dirId, subfolder, base, fixedByName.get(fixedName), entry.getValue(), expectBlog, isMain, recovered, problems);
             }
-
-            if (oldUri != null && !oldUri.equals(tempUri)) {
-                try { DocumentsContract.deleteDocument(getContentResolver(), oldUri); } catch (Exception ignored) { }
-            }
-
-            Uri finalUri = tempUri;
-            try {
-                Uri renamed = DocumentsContract.renameDocument(getContentResolver(), tempUri, targetName);
-                if (renamed != null) finalUri = renamed;
-            } catch (Exception ignored) { }
-
-            if (managedMainBackup) {
-                prefs.edit()
-                        .putString("managed_backup_uri", finalUri.toString())
-                        .putString("managed_backup_tree_uri", treeUri.toString())
-                        .apply();
-            }
-
-            cleanupPendingBackupFile();
-            final String callbackName = targetName;
-            evalJs("window.zipBackupFileSaved&&window.zipBackupFileSaved(" + JSONObject.quote(callbackName) + ")");
         } catch (Exception e) {
-            if (tempUri != null) {
-                try { DocumentsContract.deleteDocument(getContentResolver(), tempUri); } catch (Exception ignored) { }
-            }
-            // 교체 도중 실패해 .prev로 옮겨 둔 기존 백업이 있으면 원래 고정 이름으로 되돌린다.
-            if (prevUri != null && managedFinalName != null) {
-                try { DocumentsContract.renameDocument(getContentResolver(), prevUri, managedFinalName); } catch (Exception ignored) { }
-            }
-            failPendingBackup("ZIP 백업 저장 실패: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage()));
+            addQuiet(problems, subfolder + ": 백업 폴더 확인 중 오류 — " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage()));
         }
     }
+
+    private void recoverBaseInterrupted(Uri treeUri, String dirId, String subfolder, String base, BackupChild fixed, List<BackupChild> temps, boolean expectBlog, boolean reportProblems, JSONArray recovered, JSONArray problems) {
+        try {
+            if (temps == null || temps.isEmpty()) return;
+            String fixedName = base + ".zip";
+            boolean fixedOk = false;
+            if (fixed != null) fixedOk = verifyBackupDocumentExpected(DocumentsContract.buildDocumentUriUsingTree(treeUri, fixed.id), expectBlog);
+            if (fixedOk) {
+                // 정상 고정 백업이 검증된 뒤에야 남은 임시 파일을 정리한다.
+                for (BackupChild t : temps) { try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(treeUri, t.id)); } catch (Exception ignored) { } }
+                return;
+            }
+            // 고정 파일이 없거나 손상됨 → 검증된 이전 백업(.prev 우선, 다음 .pending)을 복구한다.
+            List<BackupChild> prevs = new ArrayList<BackupChild>();
+            List<BackupChild> pendings = new ArrayList<BackupChild>();
+            for (BackupChild t : temps) {
+                String n = t.name;
+                try { n = java.text.Normalizer.normalize(t.name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+                if (n.contains("_prev_")) prevs.add(t); else pendings.add(t);
+            }
+            java.util.Comparator<BackupChild> byNewest = (a, b) -> Long.compare(b.modified, a.modified);
+            java.util.Collections.sort(prevs, byNewest);
+            java.util.Collections.sort(pendings, byNewest);
+            List<BackupChild> candidates = new ArrayList<BackupChild>();
+            candidates.addAll(prevs); candidates.addAll(pendings);
+            BackupChild chosen = null;
+            for (BackupChild t : candidates) {
+                if (verifyBackupDocumentExpected(DocumentsContract.buildDocumentUriUsingTree(treeUri, t.id), expectBlog)) { chosen = t; break; }
+            }
+            if (chosen == null) {
+                if (reportProblems) addQuiet(problems, subfolder + ": " + fixedName + " 백업이 없거나 손상되었지만 검증을 통과하는 이전 임시 백업이 없어 복구하지 못했습니다. 임시 파일은 삭제하지 않고 보관했습니다.");
+                return;
+            }
+            Uri fixedUri = fixed == null ? null : DocumentsContract.buildDocumentUriUsingTree(treeUri, fixed.id);
+            Uri chosenUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, chosen.id);
+            Uri dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dirId);
+            if (fixedUri != null) { try { DocumentsContract.deleteDocument(getContentResolver(), fixedUri); } catch (Exception ignored) { } }
+            Uri restored = null;
+            try { restored = DocumentsContract.renameDocument(getContentResolver(), chosenUri, fixedName); } catch (Exception ignored) { }
+            if (restored == null) {
+                restored = copyBackupDocument(chosenUri, dirUri, fixedName);
+                if (restored != null) { try { DocumentsContract.deleteDocument(getContentResolver(), chosenUri); } catch (Exception ignored) { } }
+            }
+            if (restored == null || !verifyBackupDocumentExpected(restored, expectBlog)) {
+                if (reportProblems) addQuiet(problems, subfolder + ": 검증된 이전 백업을 " + fixedName + "으로 복구하지 못했습니다. 임시 파일은 그대로 보관했습니다.");
+                return;
+            }
+            JSONObject row = new JSONObject();
+            putQuiet(row, "folder", subfolder); putQuiet(row, "from", chosen.name); putQuiet(row, "to", fixedName);
+            if (recovered != null) addQuiet(recovered, row);
+            // 복구된 고정 백업이 검증된 뒤에만 남은 임시 파일을 정리한다.
+            for (BackupChild t : temps) {
+                if (t == chosen) continue;
+                try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(treeUri, t.id)); } catch (Exception ignored) { }
+            }
+        } catch (Exception e) {
+            if (reportProblems) addQuiet(problems, subfolder + ": 백업 복구 중 오류 — " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage()));
+        }
+    }
+
+    private synchronized String recoverInterruptedBackupsInternal() {
+        JSONArray recovered = new JSONArray();
+        JSONArray problems = new JSONArray();
+        JSONObject out = new JSONObject();
+        try {
+            Uri tree = getBackupTreeUri();
+            if (tree == null) { putQuiet(out, "recovered", recovered); putQuiet(out, "problems", problems); return out.toString(); }
+            if (backupSaveBusy.get() || zipRestoreBusy) { putQuiet(out, "recovered", recovered); putQuiet(out, "problems", problems); putQuiet(out, "skipped", true); return out.toString(); }
+            String[] subs = new String[]{"전체 백업", "블로그 백업"};
+            String[] bases = new String[]{"전체백업", "블로그백업"};
+            for (int i = 0; i < subs.length; i++) {
+                try {
+                    String dirId = ensureBackupSubfolderDocId(tree, subs[i]);
+                    recoverFolderInterrupted(tree, dirId, subs[i], bases[i], i == 1, recovered, problems);
+                } catch (Exception e) {
+                    addQuiet(problems, subs[i] + ": " + (e.getMessage() == null ? "백업 폴더를 확인할 수 없습니다." : e.getMessage()));
+                }
+            }
+        } catch (Exception e) {
+            addQuiet(problems, "백업 폴더를 확인할 수 없습니다.");
+        }
+        putQuiet(out, "recovered", recovered); putQuiet(out, "problems", problems);
+        return out.toString();
+    }
+
+    // 복원 성공 + 내부 저장 확인 뒤에만 호출된다. 복원 전 안전 백업을 최신 maxKeep 개만 남기고 정리한다.
+    private String pruneSafetyBackupsInternal(String type, int maxKeep) {
+        JSONObject out = new JSONObject();
+        try {
+            Uri tree = getBackupTreeUri();
+            if (tree == null) { putQuiet(out, "deleted", 0); return out.toString(); }
+            boolean blog = "blog".equals(type);
+            String subfolder = blog ? "블로그 백업" : "전체 백업";
+            String dirId = ensureBackupSubfolderDocId(tree, subfolder);
+            List<BackupChild> children = listBackupDirChildren(tree, dirId);
+            String wantPrefix = SAFETY_BACKUP_PREFIX + (blog ? "블로그" : "전체") + "_";
+            List<BackupChild> safety = new ArrayList<BackupChild>();
+            for (BackupChild b : children) {
+                if (!isSafetyBackupName(b.name)) continue;
+                String n = b.name;
+                try { n = java.text.Normalizer.normalize(b.name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+                if (n.startsWith(wantPrefix)) safety.add(b);
+            }
+            java.util.Collections.sort(safety, (a, b) -> {
+                int c = Long.compare(b.modified, a.modified);
+                if (c != 0) return c;
+                return b.name.compareTo(a.name);
+            });
+            int keep = Math.max(1, maxKeep);
+            int deleted = 0;
+            for (int i = keep; i < safety.size(); i++) {
+                try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(tree, safety.get(i).id)); deleted++; } catch (Exception ignored) { }
+            }
+            putQuiet(out, "deleted", deleted);
+            putQuiet(out, "kept", Math.min(keep, safety.size()));
+        } catch (Exception e) {
+            putQuiet(out, "deleted", 0);
+            putQuiet(out, "error", e.getMessage() == null ? "정리 실패" : e.getMessage());
+        }
+        return out.toString();
+    }
+
+    private void savePendingZipToBackupFolder(Uri treeUri) {
+        // v3.0.3: 백업 저장은 한 번에 하나만 실행한다. (복원 준비 중이면 중단 안내)
+        if (!backupSaveBusy.compareAndSet(false, true)) {
+            failPendingBackup("다른 백업 또는 복원 작업이 진행 중입니다. 잠시 후 다시 시도해 주세요.");
+            return;
+        }
+        try {
+            File source = pendingSaveFile;
+            if (source == null || !source.exists()) {
+                failPendingBackup("생성된 백업 파일을 찾을 수 없습니다.");
+                return;
+            }
+            Uri tempUri = null;
+            Uri prevUri = null;
+            Uri replacedUri = null;
+            String managedFinalName = null;
+            try {
+                final String requested = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? MANAGED_GENERAL_BACKUP_NAME : pendingSaveName.trim();
+                final boolean safetyArchive = isSafetyBackupName(requested);
+                final boolean blogArchive = requested.startsWith("블로그백업") || (safetyArchive && requested.contains("블로그"));
+                final boolean generalArchive = requested.startsWith("전체백업") || (safetyArchive && requested.contains("전체"));
+                if (blogArchive || generalArchive) {
+                    // v2.9.2: 창작소/전체 백업/전체백업.zip · 창작소/블로그 백업/블로그백업.zip — 고정 파일명 1개만 유지.
+                    // v3.0.3: 복원 전 안전 백업(복원전_안전백업_전체/블로그_…)은 고정 파일과 다른 이름으로 같은 폴더에 보관한다.
+                    final String subfolder = blogArchive ? "블로그 백업" : "전체 백업";
+                    final String baseName = blogArchive ? "블로그백업" : "전체백업";
+                    String finalName = blogArchive ? MANAGED_BLOG_BACKUP_NAME : MANAGED_GENERAL_BACKUP_NAME;
+                    if (safetyArchive) {
+                        // 같은 초에 두 번 저장되어 이름이 겹치면 _2, _3 …을 붙인다. (고정 백업 파일은 건드리지 않음)
+                        String base = requested.replaceAll("(?i)\\.zip$", "");
+                        String candidate = requested;
+                        for (int i = 2; i < 1000; i++) {
+                            String probeDir = ensureBackupSubfolderDocId(treeUri, subfolder);
+                            if (findChildDocId(treeUri, probeDir, candidate) == null) break;
+                            candidate = base + "_" + i + ".zip";
+                        }
+                        finalName = candidate;
+                    } else {
+                        managedFinalName = finalName;
+                    }
+                    final long stamp = System.currentTimeMillis();
+                    String dirId = ensureBackupSubfolderDocId(treeUri, subfolder);
+                    Uri dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dirId);
+
+                    // ⓪ 캐시의 새 ZIP 원본부터 전체 무결성 검증(JSON·형식/범위·매니페스트↔첨부·CRC·잘못된 항목). 실패하면 기존 백업은 손대지 않는다.
+                    verifyZipFileDeep(source, Boolean.valueOf(blogArchive));
+
+                    // ① 새 백업은 먼저 숨김 임시 파일(.전체백업_pending_<ts>.zip.tmp)에 기록한다. 이 단계까지 기존 백업은 손대지 않는다.
+                    final String tempBase = safetyArchive ? finalName.replaceAll("(?i)\\.zip$", "") : baseName;
+                    tempUri = DocumentsContract.createDocument(getContentResolver(), dirUri, "application/zip", "." + tempBase + "_pending_" + stamp + ".zip.tmp");
+                    if (tempUri == null) throw new Exception("임시 백업 파일을 만들 수 없습니다.");
+                    if (!copyFileToUri(source, tempUri)) throw new Exception("백업 파일을 저장하지 못했습니다. (저장 공간 부족 또는 쓰기 권한을 확인해 주세요)");
+                    // ② 외부 저장소에 실제로 기록된 임시 파일도 전체 무결성 검증을 통과해야만 교체한다. 실패하면 catch에서 임시 파일만 지우고 기존 파일은 그대로 둔다.
+                    if (!verifyBackupUri(tempUri)) throw new Exception("새 백업 파일 검증에 실패했습니다.");
+
+                    // ③ 기존 고정 파일은 삭제하지 않고 .prev 임시 이름으로 옮겨 둔다. 옮기지 못하면 교체를 중단해 기존 파일을 지킨다.
+                    //    (복원 전 안전 백업은 고정 백업 파일을 절대 건드리지 않는다)
+                    if (!safetyArchive) {
+                        String oldDocId = findChildDocId(treeUri, dirId, finalName);
+                        Uri oldUri = oldDocId == null ? null : DocumentsContract.buildDocumentUriUsingTree(treeUri, oldDocId);
+                        if (oldUri != null) {
+                            Uri movedOld = null;
+                            try { movedOld = DocumentsContract.renameDocument(getContentResolver(), oldUri, "." + baseName + "_prev_" + stamp + ".zip.tmp"); } catch (Exception ignored) { }
+                            if (movedOld == null) throw new Exception("기존 백업 파일을 안전하게 보관하지 못해 교체를 중단했습니다.");
+                            prevUri = movedOld;
+                        }
+                    }
+
+                    // ④ 임시 파일을 고정 이름으로 변경한다. 이름 변경이 안 되면 복사 fallback(생성 → 복사 → 검증)으로 교체한다.
+                    Uri finalUri = null;
+                    try { finalUri = DocumentsContract.renameDocument(getContentResolver(), tempUri, finalName); } catch (Exception ignored) { }
+                    if (finalUri != null) {
+                        tempUri = null;
+                    } else {
+                        finalUri = copyBackupDocument(tempUri, dirUri, finalName);
+                        if (finalUri == null) throw new Exception("백업 파일 이름을 정하지 못했습니다.");
+                        try { DocumentsContract.deleteDocument(getContentResolver(), tempUri); } catch (Exception ignored) { }
+                        tempUri = null;
+                    }
+                    replacedUri = finalUri;
+                    // v3.0.3: 최종 이름으로 실제 기록된 파일도 다시 전체 검증한다. 실패하면 방금 쓴 파일만 지우고 기존 백업을 되돌린다.
+                    if (!verifyBackupUri(finalUri)) throw new Exception("저장된 백업 파일 검증에 실패했습니다.");
+
+                    // ⑤ 교체가 완전히 확인된 뒤에만 옮겨 둔 기존 백업을 지우고, 이전 자동 백업 파일·남은 임시 파일을 정리한다.
+                    if (!safetyArchive) {
+                        if (prevUri != null) {
+                            try { DocumentsContract.deleteDocument(getContentResolver(), prevUri); } catch (Exception ignored) { }
+                            prevUri = null;
+                        }
+                        cleanupOldAutoBackups(treeUri, dirId, baseName);
+                        cleanupBackupTempFiles(treeUri, dirId);
+                    }
+                    cleanupPendingBackupFile();
+                    evalJs("window.zipBackupFileSaved&&window.zipBackupFileSaved(" + JSONObject.quote(finalName) + ")");
+                    return;
+                }
+                String treeId = DocumentsContract.getTreeDocumentId(treeUri);
+                Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeId);
+                final String targetName = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? "Suni_Backup.zip" : pendingSaveName;
+                final boolean managedMainBackup = "Suni_Backup.zip".equals(targetName);
+                String tempBase = targetName.replaceAll("(?i)\\.zip$", "");
+                String tempName = tempBase + "_new_" + System.currentTimeMillis() + ".zip";
+                tempUri = DocumentsContract.createDocument(getContentResolver(), parentUri, "application/zip", tempName);
+                if (tempUri == null) throw new Exception("임시 백업 파일을 만들 수 없습니다.");
+                if (!copyFileToUri(source, tempUri)) throw new Exception("백업 파일을 저장하지 못했습니다.");
+                if (!verifyBackupUri(tempUri)) throw new Exception("새 백업 파일 검증에 실패했습니다.");
+
+                // 새 파일이 완전히 저장/검증된 뒤에만 기존 앱 관리 백업을 교체합니다.
+                android.content.SharedPreferences prefs = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE);
+                Uri oldUri = null;
+                if (managedMainBackup) {
+                    String oldManaged = prefs.getString("managed_backup_uri", "");
+                    String oldTree = prefs.getString("managed_backup_tree_uri", "");
+                    boolean sameManagedFolder = treeUri.toString().equals(oldTree);
+                    if (sameManagedFolder && oldManaged != null && !oldManaged.isEmpty()) {
+                        try { oldUri = Uri.parse(oldManaged); } catch (Exception ignored) { }
+                    }
+                    if (oldUri == null && sameManagedFolder) oldUri = findChildDocument(treeUri, targetName);
+                } else {
+                    // PreRestore_Backup.zip 같은 보조 안전 백업은 메인 관리 백업과 독립적으로 교체합니다.
+                    oldUri = findChildDocument(treeUri, targetName);
+                }
+
+                if (oldUri != null && !oldUri.equals(tempUri)) {
+                    try { DocumentsContract.deleteDocument(getContentResolver(), oldUri); } catch (Exception ignored) { }
+                }
+
+                Uri finalUri = tempUri;
+                try {
+                    Uri renamed = DocumentsContract.renameDocument(getContentResolver(), tempUri, targetName);
+                    if (renamed != null) finalUri = renamed;
+                } catch (Exception ignored) { }
+
+                if (managedMainBackup) {
+                    prefs.edit()
+                            .putString("managed_backup_uri", finalUri.toString())
+                            .putString("managed_backup_tree_uri", treeUri.toString())
+                            .apply();
+                }
+
+                cleanupPendingBackupFile();
+                final String callbackName = targetName;
+                evalJs("window.zipBackupFileSaved&&window.zipBackupFileSaved(" + JSONObject.quote(callbackName) + ")");
+            } catch (Exception e) {
+                if (tempUri != null) {
+                    try { DocumentsContract.deleteDocument(getContentResolver(), tempUri); } catch (Exception ignored) { }
+                }
+                if (replacedUri != null) {
+                    // 방금 만든 파일이 최종 검증·저장 확인에서 실패한 경우에만 지운다. (기존 백업은 prevUri로 보존)
+                    try { DocumentsContract.deleteDocument(getContentResolver(), replacedUri); } catch (Exception ignored) { }
+                }
+                // 교체 도중 실패해 .prev로 옮겨 둔 기존 백업이 있으면 원래 고정 이름으로 되돌린다.
+                if (prevUri != null && managedFinalName != null) {
+                    try { DocumentsContract.renameDocument(getContentResolver(), prevUri, managedFinalName); } catch (Exception ignored) { }
+                }
+                failPendingBackup(friendlyBackupError(e));
+            }
+        } finally {
+            backupSaveBusy.set(false);
+        }
+    }
+
 
     private void launchBackupFolderPicker(boolean changeOnly) {
         backupFolderChangeOnly = changeOnly;
@@ -1806,7 +2340,12 @@ public class MainActivity extends Activity {
             String id = o.optString("internalMusicId", "");
             if (id.matches("^[0-9a-fA-F]{64}$")) out.add(id.toLowerCase(java.util.Locale.ROOT));
             java.util.Iterator<String> it = o.keys();
-            while (it.hasNext()) { String k = it.next(); collectInternalMusicIds(o.opt(k), out); }
+            while (it.hasNext()) {
+                String k = it.next();
+                // v3.0.3: 최근 수정 이력·최근 본 항목 스냅샷은 파생 데이터라 기기 음악·영상 백업 대상에서 제외한다.
+                if ("editHistory".equals(k) || "recentViews".equals(k)) continue;
+                collectInternalMusicIds(o.opt(k), out);
+            }
         } else if (value instanceof JSONArray) {
             JSONArray a = (JSONArray)value;
             for (int i=0;i<a.length();i++) collectInternalMusicIds(a.opt(i), out);
@@ -1817,7 +2356,9 @@ public class MainActivity extends Activity {
         if (activeZipOut == null) return;
         byte[] buffer = new byte[256 * 1024];
         for (String id : activeProjectMusicBackupIds) {
-            File f = projectMusicFile(id); if (f == null || !f.exists()) continue;
+            File f = projectMusicFile(id);
+            // v3.0.3: 필요한 기기 음악·영상 파일이 사라졌으면 조용히 건너끄지 않고 백업 실패로 처리한다.
+            if (f == null || !f.isFile()) throw new Exception("기기에 저장된 음악·동영상 파일을 찾을 수 없습니다.");
             ZipEntry e = new ZipEntry("internal_music/" + id + ".bin"); activeZipOut.putNextEntry(e);
             try (InputStream in = new FileInputStream(f)) { int n; while ((n=in.read(buffer))>=0) activeZipOut.write(buffer,0,n); }
             activeZipOut.closeEntry();
@@ -2282,12 +2823,21 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean beginZipBackup(String json) {
+            lastBackupStartError = "";
             try {
-                if (activeZipOut != null) { try { activeZipOut.close(); } catch (Exception ignored) { } }
+                if (activeZipOut != null) { lastBackupStartError = "다른 ZIP 백업 작업이 진행 중입니다."; return false; }
                 if (activeZipTemp != null) { try { activeZipTemp.delete(); } catch (Exception ignored) { } }
                 activeProjectMusicBackupIds.clear();
                 JSONObject parsed=new JSONObject(json==null?"{}":json);collectInternalMusicIds(parsed,activeProjectMusicBackupIds);
-                Set<String> required=new HashSet<>();collectBlogMediaIds(parsed,required);for(String id:required){File f=projectMusicFile(id);if(f==null||!f.isFile())return false;}
+                // v3.0.3: 백업 대상 블로그 미디어·기기 음악·영상이 하나라도 사라졌으면 백업을 시작하지 않는다.
+                Set<String> required=new HashSet<>();collectBlogMediaIds(parsed,required);
+                for(String id:required){File f=projectMusicFile(id);if(f==null||!f.isFile()){ lastBackupStartError="백업에 필요한 기기 음악·동영상 파일을 찾을 수 없습니다. 기존 정상 백업은 그대로 유지했습니다."; return false; }}
+                for (String id : activeProjectMusicBackupIds) {
+                    File f = projectMusicFile(id);
+                    if (f == null || !f.isFile()) { lastBackupStartError = "백업에 필요한 기기 음악·동영상 파일을 찾을 수 없습니다. 기존 정상 백업은 그대로 유지했습니다."; return false; }
+                }
+                File cacheDir = getCacheDir();
+                if (cacheDir != null && cacheDir.getUsableSpace() < 16L * 1024 * 1024) { lastBackupStartError = "저장 공간이 부족해 백업 파일을 만들 수 없습니다. 기존 정상 백업은 그대로 유지했습니다."; return false; }
                 activeZipTemp = File.createTempFile("storyhand_backup_", ".zip", getCacheDir());
                 activeZipOut = new ZipOutputStream(new FileOutputStream(activeZipTemp));
                 ZipEntry meta = new ZipEntry("backup.json");
@@ -2296,6 +2846,7 @@ public class MainActivity extends Activity {
                 activeZipOut.closeEntry();
                 return true;
             } catch (Exception e) {
+                lastBackupStartError = "ZIP 백업을 시작하지 못했습니다: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage());
                 return false;
             }
         }
@@ -2329,17 +2880,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean finishZipBackup(String fileName) {
-            if (activeZipOut == null || activeZipTemp == null) return false;
+            lastBackupStartError = "";
+            if (activeZipOut == null || activeZipTemp == null) { lastBackupStartError = "ZIP 백업이 시작되지 않았습니다."; return false; }
             try {
                 addProjectMusicFilesToActiveZip();
                 activeZipOut.finish();
                 activeZipOut.close();
                 activeZipOut = null;
 
-                // 새 ZIP을 먼저 완전히 생성하고 검증합니다. 실패하면 기존 정상 백업은 건드리지 않습니다.
-                try (ZipFile verify = new ZipFile(activeZipTemp)) {
-                    if (verify.getEntry("backup.json") == null) throw new Exception("backup.json 누락");
-                }
+                // v3.0.3: 새 ZIP 전체를 스트리밍 검증(JSON·형식/범위·매니페스트↔첨부·전체 CRC·중복/잘못된 항목)한 뒤에만 저장 단계로 넘긴다.
+                boolean blogArchive = fileName != null && (fileName.startsWith("블로그백업") || (fileName.startsWith(SAFETY_BACKUP_PREFIX) && fileName.contains("블로그")));
+                verifyZipFileDeep(activeZipTemp, Boolean.valueOf(blogArchive));
 
                 pendingSaveFile = activeZipTemp;
                 activeZipTemp = null;
@@ -2355,11 +2906,23 @@ public class MainActivity extends Activity {
                 }
                 return true;
             } catch (Exception e) {
+                lastBackupStartError = "백업 파일 검증·마무리 실패: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage());
                 try { if (activeZipTemp != null) activeZipTemp.delete(); } catch (Exception ignored) { }
                 activeZipTemp = null;
                 activeZipOut = null;
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public String getLastBackupStartError() { return lastBackupStartError == null ? "" : lastBackupStartError; }
+
+        @JavascriptInterface
+        public void abortZipBackup() {
+            try { if (activeZipOut != null) activeZipOut.close(); } catch (Exception ignored) { }
+            activeZipOut = null;
+            if (activeZipTemp != null) { try { activeZipTemp.delete(); } catch (Exception ignored) { } activeZipTemp = null; }
+            activeProjectMusicBackupIds.clear();
         }
 
         @JavascriptInterface
@@ -2392,6 +2955,8 @@ public class MainActivity extends Activity {
             Uri tree = getBackupTreeUri();
             if (tree == null) return out.toString();
             try {
+                // v3.0.3: 백업 폴더에 접근할 때 잔존 .pending/.prev 임시 백업을 먼저 확인·복구한다. (임시 파일이 없으면 바로 반환)
+                recoverInterruptedBackupsInternal();
                 String dirId = ensureBackupSubfolderDocId(tree, "blog".equals(type) ? "블로그 백업" : "전체 백업");
                 Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, dirId);
                 try (Cursor c = getContentResolver().query(children,
@@ -2427,6 +2992,8 @@ public class MainActivity extends Activity {
             final boolean blog = "blog".equals(type);
             final String failScript = blog ? "window.studioBlogRestoreFail&&window.studioBlogRestoreFail(" : "window.zipRestoreFail&&window.zipRestoreFail(";
             try {
+                // v3.0.3: 복원 전에 중단된 백업 작업의 잔존 임시 파일이 있으면 먼저 복구한다.
+                recoverInterruptedBackupsInternal();
                 Uri tree = getBackupTreeUri();
                 if (tree == null || name == null || name.trim().isEmpty()) throw new Exception("복원할 백업 파일을 찾지 못했습니다.");
                 String dirId = ensureBackupSubfolderDocId(tree, blog ? "블로그 백업" : "전체 백업");
@@ -2489,6 +3056,49 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void zipRestoreEntryAck() {
             sendNextRestoreEntry();
+        }
+
+        // v3.0.3: JS 가 복원 대상 검증 → 복원 전 안전 백업을 마친 뒤 호출한다.
+        @JavascriptInterface
+        public void proceedZipRestore() {
+            if (!restoreVerifiedPending || restoreZipTemp == null || !restoreZipTemp.isFile()) {
+                restoreVerifiedPending = false;
+                zipRestoreBusy = false;
+                final String msg = "복원 파일 검증 상태가 아닙니다. 다시 선택해 주세요.";
+                evalJs("window." + restoreCallback("Fail") + "&&window." + restoreCallback("Fail") + "(" + JSONObject.quote(msg) + ")");
+                return;
+            }
+            new Thread(() -> proceedZipRestoreInternal()).start();
+        }
+
+        // 복원 중단(안전 백업 실패 등) — 임시 ZIP 정리, 복원 락 해지
+        @JavascriptInterface
+        public void abortPickedRestore() {
+            restoreVerifiedPending = false;
+            try { discardStagedProjectMusicFiles(); } catch (Exception ignored) { }
+            closeRestoreZip();
+            zipRestoreBusy = false;
+        }
+
+        // 복원 완료·실패 처리(저장 확인·롤백 포함)가 끝났을 때 JS 가 호출
+        @JavascriptInterface
+        public void endZipRestore() {
+            restoreVerifiedPending = false;
+            try { discardStagedProjectMusicFiles(); } catch (Exception ignored) { }
+            closeRestoreZip();
+            zipRestoreBusy = false;
+        }
+
+        // 앱 시작·백업 폴더 접근 시 잔존 .pending/.prev 임시 백업 확인·복구
+        @JavascriptInterface
+        public String recoverInterruptedBackups() {
+            try { return recoverInterruptedBackupsInternal(); } catch (Exception e) { return "{}"; }
+        }
+
+        // 복원 성공 + 내부 저장 확인 뒤에만 JS 가 호출 — 오래된 복원 전 안전 백업 정리
+        @JavascriptInterface
+        public String pruneSafetyBackups(String type, int maxKeep) {
+            try { return pruneSafetyBackupsInternal(type, maxKeep); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface
         public void openExternal(String url) {

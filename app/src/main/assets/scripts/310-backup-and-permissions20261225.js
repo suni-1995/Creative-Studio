@@ -309,6 +309,8 @@
   window.studioBlogRestoreFinish=async function(){
     const st=__sbBlogRestore;
     if(!st) return;
+    let previousRaw=null;
+    try{ previousRaw=JSON.stringify({standaloneBlogs:db.standaloneBlogs||[],projects:db.projects||[],trash:db.trash||[]}); }catch(_){}
     try{
       if(st.map.size!==st.expected.size) throw new Error('첨부 파일이 누락되었습니다.');
       let committed=true;
@@ -316,14 +318,38 @@
       if(committed===false) throw new Error('음악·영상 보관본 복원 실패');
       sbApplyBlogRestore(st.o,st.map);
       persist();
+      // v3.0.3: 내부 저장소(localStorage 또는 IndexedDB)에 실제로 저장된 것이 확인되기 전에는 완료로 표시하지 않는다.
+      let savedOk=true;
+      try{ if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function') savedOk=await window.csDbStorage.ensurePersisted(); }catch(_){ savedOk=false; }
+      if(!savedOk) throw new Error('내부 저장소에 블로그 복원 데이터를 저장하지 못했습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요.');
       applyTheme();
       renderAll();
       __sbBlogRestore=null;
+      // v3.0.3: 복원 성공 + 저장 확인이 끝난 뒤에만 오래된 안전 백업 정리
+      try{ if(typeof Android.pruneSafetyBackups==='function'){ Android.pruneSafetyBackups('general',2); Android.pruneSafetyBackups('blog',2); } }catch(_){}
       sbStatus('블로그 백업 복원이 완료되었습니다.',100,'done');
       alert('블로그 백업 복원이 완료되었습니다.');
       renderBackupScreen();
     }catch(e){
-      await studioBlogRestoreFail(e&&e.message);
+      // v3.0.3: 적용 중 오류가 나면 기존 블로그 데이터로 되돌리고 임시 첨부만 정리한다. (안전 백업은 보관)
+      let rolled=true;
+      try{
+        if(previousRaw){
+          const snap=JSON.parse(previousRaw);
+          db.standaloneBlogs=snap.standaloneBlogs; db.projects=snap.projects; db.trash=snap.trash;
+          persist();
+          const backOk=await window.csDbStorage.ensurePersisted().catch(()=>true);
+          try{ applyTheme(); renderAll(); }catch(_){}
+          rolled=backOk!==false;
+        }
+      }catch(_){ rolled=false; }
+      const safeFiles=(window.csBackupV303&&window.csBackupV303.lastSafetyFiles)||[];
+      const msg=String(e&&e.message||'블로그 백업 복원에 실패했습니다.')
+        +(rolled?'\n\n기존 블로그 데이터를 이전 상태로 되돌렸습니다.':'\n\n기존 블로그 데이터를 자동으로 되돌리지 못했습니다. 복원 전 안전 백업으로 되돌려 주세요.')
+        +(safeFiles.length?`\n복원 전 안전 백업(${safeFiles.join(', ')})도 보관되어 있습니다.`:'\n복원 전 안전 백업이 있으면 블로그 백업 복원 목록에서 선택해 되돌릴 수 있습니다.');
+      await studioBlogRestoreFail(msg);
+    }finally{
+      try{ if(typeof Android.endZipRestore==='function') Android.endZipRestore(); }catch(_){}
     }
   };
 
@@ -334,6 +360,7 @@
     if(st) for(const fresh of st.map.values()){ try{ await delFile(fresh); }catch(_){ } }
     sbStatus(message||'블로그 백업 복원에 실패했습니다.',0,'error');
     alert(message||'블로그 백업 복원에 실패했습니다.');
+    try{ if(typeof Android.endZipRestore==='function') Android.endZipRestore(); }catch(_){}
   };
 
   window.studioBlogRestoreCancel=function(){

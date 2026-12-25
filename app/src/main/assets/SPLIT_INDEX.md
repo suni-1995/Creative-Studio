@@ -331,6 +331,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 311 `styles/311-branding-v293.css` (id: `brandingV293Styles`) — v2.9.3: 창작소 대표 이미지(유리 초승달 & 별빛) 홈 상단 `.studioLogo` 로고 — 다크 모드 `img/brand/logo-dark-home.png` · 라이트 모드 `img/brand/logo-light-home.png` 즉시 자동 전환(`:root[data-mode="dark"]` 분기) · 둥근 모서리 타일(`border-radius:12px`) · `object-fit:contain` · index.html에서 310 뒤 · 307 스타일시트는 마지막 유지
 - 312 `styles/312-settings-v300.css` (id: `settingsV300Styles`) — v3.0.0: 설정 2탭([세계관 설정]|[기본 설정] · 탭별 분류 칩) · 공용 접기 피커(2차 접기·고정 박스 안쪽 스크롤·sticky 머리·선택 배지) · 설정 상세 연동 지역/연동 문화·연동 법칙 섹션 · 캐릭터 상세 직업·특수 섹션 · 전역 검색 분류 배지(pgsTypeBadge) · index.html에서 311 뒤(307 스타일시트는 마지막 유지)
 - 312 `scripts/312-settings-v300.js` (id: `settingsV300Script`) — v3.0.0: 문화·법칙(`linkedRegionIds[]`)↔지역(`linkedCultureIds[]`/`linkedLawIds[]`) 양방향 연동 · 캐릭터 `jobIds[]`(직업 복수)·`specialIds[]`(특수: 가호·패시브·버프, commonSkills와 분리) ↔ 직업/특수 설정 양방향 · 설정 편집 연동 지역/문화/법칙 피커 · 캐릭터 편집 직업/특수 피커 · 상세 연동 섹션([열기]·돌아가기 복귀) · 캐릭터 상세 직업·특수 섹션 · PDF/TXT(설정 분류·연동 지역/문화/법칙·직업/특수·프로젝트 PDF 탭 구분선) · 설정 상세 열기 시 탭 자동 전환 · index.html에서 310 뒤
+- 313 `scripts/313-backup-safety-v303.js` (id: `backupSafetyV303Script`) — v3.0.3: 백업·복원·저장 안전성 보강(`window.csBackupV303`) — 첨부 파일 전수 수집·누락 시 백업 실패·참조만 남은 항목 구분 · 검증 매니페스트(`_backupManifest`) · 네이티브 ZIP 작성/완료 대기 · 복원 전 안전 백업(전체·블로그 상대 스코프 보호) · `csRestoreReady` 핸드셰이크 · 전체 ZIP 복원 롤백·저장 확인 · 기존 JSON 복원 보호 · 잔존 임시 백업 복구 호출 · index.html에서 312 뒤
 
 
 - (수정) 281/282 `person-relation-viz` — v2.6.4: 중심 인물 중앙 카드 + 좌우 관계 카드 열(`이름 | 관계라벨`) + 직각(ㄱ자) 꺾임 연결선 · 실선/점선(`lineStyle`) · 카드가 많으면 그래프 컨테이너 안쪽 세로 스크롤
@@ -338,7 +339,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
-- **백업·복원·권한 설정**: `styles/310-backup-and-permissions20261225.css`, `scripts/310-backup-and-permissions20261225.js`
+- **백업·복원·권한 설정**: `styles/310-backup-and-permissions20261225.css`, `scripts/310-backup-and-permissions20261225.js`, `scripts/313-backup-safety-v303.js`
 - **설정 2탭·문화·법칙·직업·특수 연동 (v3.0.0)**: `styles/312-settings-v300.css`, `scripts/312-settings-v300.js`, `scripts/238-settings-category-ui-corrected-logic.js`, `scripts/303-setting-linked-characters20261223.js`, `scripts/304-setting-character-sync20261224.js`, `scripts/309-project-global-search20261225.js`
 파일명과 원본 id에 아래 키워드가 들어간 파일을 찾으면 됩니다. 전체 순서는 위 로드 순서 목록을 보세요.
 
