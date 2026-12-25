@@ -1014,7 +1014,7 @@ async function exportZipBackup(){
       done++;zipStatus(`전체 백업 생성 중… ${done}/${ids.length}${missing?` · 누락 ${missing}`:''}`,ids.length?Math.round(done/ids.length*90):90);
       await new Promise(r=>setTimeout(r,0));
     }
-    if(!Android.finishZipBackup('창작소_내손안에이야기_전체백업.zip'))throw new Error('ZIP 파일을 마무리하지 못했습니다.');
+    if(!Android.finishZipBackup('전체백업.zip'))throw new Error('ZIP 파일을 마무리하지 못했습니다.');
     zipStatus('저장 위치를 선택해 주세요.',100);
   }catch(e){zipStatus('전체 ZIP 백업 실패',0,'error');alert(e?.message||'전체 ZIP 백업 중 오류가 발생했습니다.')}
 }

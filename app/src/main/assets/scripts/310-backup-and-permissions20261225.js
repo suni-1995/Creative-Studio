@@ -13,6 +13,9 @@
   const LAST_BLOG_KEY='creative_studio_storyhand_last_blog_backup_v290';
   const GENERAL_FOLDER='전체 백업';
   const BLOG_FOLDER='블로그 백업';
+  // v2.9.2: 관리 백업은 폴더마다 고정 파일명 1개만 유지한다. (임시 파일 → 검증 → 교체 → 이전 자동 백업 정리는 네이티브가 수행)
+  const MANAGED_GENERAL_FILE='전체백업.zip';
+  const MANAGED_BLOG_FILE='블로그백업.zip';
 
   const FOLDER_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
   const CHECK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.6 2.6L16 9.6"/></svg>';
@@ -185,7 +188,7 @@
         await new Promise(r=>setTimeout(r,0));
       }
       sbStatus('백업 파일 검증 및 저장 중…',95);
-      if(!Android.finishZipBackup('블로그백업_'+dateStamp()+'.zip')) throw new Error('ZIP 파일을 마무리하지 못했습니다.');
+      if(!Android.finishZipBackup(MANAGED_BLOG_FILE)) throw new Error('ZIP 파일을 마무리하지 못했습니다.');
     }catch(e){
       try{ Android.abortBlogZipBackup?.(); }catch(_){}
       sbStatus('블로그 백업 실패',0,'error');
@@ -385,7 +388,11 @@
       const raw=Android.listBackupFiles(type);
       const arr=JSON.parse(raw||'[]');
       if(!Array.isArray(arr)) return [];
-      return arr.filter(f=>f&&f.name).sort((a,b)=>(Number(b.modified)||0)-(Number(a.modified)||0)||String(b.name).localeCompare(String(a.name)));
+      const pinned=type==='blog'?MANAGED_BLOG_FILE:MANAGED_GENERAL_FILE;
+      // .tmp 임시 파일·숨김 파일은 목록에 절대 노출하지 않는다. 고정 파일(전체백업.zip/블로그백업.zip)은 항상 맨 위(최신 배지)에 둔다.
+      return arr.filter(f=>f&&f.name&&!String(f.name).startsWith('.')&&!/\.tmp$/i.test(String(f.name)))
+        .sort((a,b)=>(Number(b.modified)||0)-(Number(a.modified)||0)||String(b.name).localeCompare(String(a.name)))
+        .sort((a,b)=>Number(b.name===pinned)-Number(a.name===pinned));
     }catch(_){ return []; }
   }
   function refreshList(type){
@@ -837,7 +844,7 @@
 
   // 가져오기·복원 완료 뒤 화면 갱신
   window.csBackupV290={
-    ONBOARD_KEY,LAST_GENERAL_KEY,LAST_BLOG_KEY,GENERAL_FOLDER,BLOG_FOLDER,
+    ONBOARD_KEY,LAST_GENERAL_KEY,LAST_BLOG_KEY,GENERAL_FOLDER,BLOG_FOLDER,MANAGED_GENERAL_FILE,MANAGED_BLOG_FILE,
     studioBlogBackupData,studioBlogBackupSnapshot,sbBlogFileIds,sbApplyBlogRestore,
     exportStudioBlogBackup,renderBackupScreen,renderBlogBackupModal,openPermissionSetup,closePermissionSetup,
     permissionStatus,shouldAutoOpenOnboarding,state,fetchBackupList,openBlogBackupModal

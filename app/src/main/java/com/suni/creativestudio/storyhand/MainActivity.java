@@ -1343,7 +1343,8 @@ public class MainActivity extends Activity {
     private String uniqueBackupName(Uri treeUri, String dirId, String requested) {
         String base = requested.replaceAll("(?i)\\.zip$", "");
         if (findChildDocId(treeUri, dirId, requested) == null) return requested;
-        String stamp = new java.text.SimpleDateFormat("HHmmss", java.util.Locale.ROOT).format(new java.util.Date());
+        // v2.9.2: 이름 충돌 시 붙이는 이름도 이전 자동 백업 패턴(_YYYYMMDD_HHMMSS)과 맞춰 다음 백업 때 자동 정리되게 한다.
+        String stamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(new java.util.Date());
         String candidate = base + "_" + stamp + ".zip";
         if (findChildDocId(treeUri, dirId, candidate) == null) return candidate;
         for (int i = 2; i < 1000; i++) {
@@ -1377,6 +1378,90 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    // ===== v2.9.2: 관리 백업은 고정 파일명 1개만 유지한다. (전체백업.zip / 블로그백업.zip) =====
+    private static final String MANAGED_GENERAL_BACKUP_NAME = "전체백업.zip";
+    private static final String MANAGED_BLOG_BACKUP_NAME = "블로그백업.zip";
+    // 이전 버전(v2.9.0/v2.9.1)이 매번 새 이름으로 남긴 앱 자동 백업 파일만 자동 정리 대상이다.
+    // 예) 전체백업_20261225.zip · 전체백업_20261225_101010.zip · 전체백업_20261225_101010_2.zip (블로그백업_… 동일)
+    static final String LEGACY_AUTO_BACKUP_REGEX_TEMPLATE = "^(?:전체백업|블로그백업)_\\d{8}(?:_\\d{6})?(?:_\\d+)?\\.zip$";
+    // 저장 중 임시 파일(.전체백업_pending_<ts>.zip.tmp · .전체백업_prev_<ts>.zip.tmp) — 목록에 노출하지 않고 잔여물만 정리한다.
+    static final String BACKUP_TEMP_FILE_REGEX = "^\\.[^/]+_(?:pending|prev)_\\d+\\.zip\\.tmp$";
+
+    static boolean isLegacyAutoBackupName(String name, String baseName) {
+        if (name == null || baseName == null) return false;
+        String n = name;
+        try { n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+        return n.matches("^" + java.util.regex.Pattern.quote(baseName) + "_\\d{8}(?:_\\d{6})?(?:_\\d+)?\\.zip$");
+    }
+
+    static boolean isBackupTempFileName(String name) {
+        if (name == null) return false;
+        String n = name;
+        try { n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+        return n.matches(BACKUP_TEMP_FILE_REGEX);
+    }
+
+    // 이름 변경이 안 되는 저장소를 위한 복사 fallback: 새 문서 생성 → 복사 → backup.json 검증. 실패하면 만든 문서를 지우고 null.
+    private Uri copyBackupDocument(Uri src, Uri dirUri, String targetName) {
+        Uri dst = null;
+        try {
+            dst = DocumentsContract.createDocument(getContentResolver(), dirUri, "application/zip", targetName);
+            if (dst == null) return null;
+            try (InputStream in = getContentResolver().openInputStream(src);
+                 OutputStream out = getContentResolver().openOutputStream(dst, "wt")) {
+                if (in == null || out == null) throw new Exception("백업 파일을 열 수 없습니다.");
+                byte[] buf = new byte[256 * 1024];
+                int n;
+                while ((n = in.read(buf)) >= 0) out.write(buf, 0, n);
+                out.flush();
+            }
+            if (!verifyBackupUri(dst)) throw new Exception("복사한 백업 파일 검증 실패");
+            return dst;
+        } catch (Exception e) {
+            if (dst != null) { try { DocumentsContract.deleteDocument(getContentResolver(), dst); } catch (Exception ignored) { } }
+            return null;
+        }
+    }
+
+    // 교체가 완료된 뒤 같은 폴더의 이전 자동 백업 파일(전체백업_YYYYMMDD*.zip 등)만 지운다.
+    // 사용자가 직접 이름 지은 다른 .zip 파일과 현재 고정 파일(전체백업.zip / 블로그백업.zip)은 대상이 아니다.
+    private void cleanupOldAutoBackups(Uri treeUri, String dirId, String baseName) {
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirId);
+            List<String> ids = new ArrayList<>();
+            try (Cursor c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                    null, null, null)) {
+                if (c != null) while (c.moveToNext()) {
+                    String id = c.getString(0), name = c.getString(1);
+                    if (id != null && isLegacyAutoBackupName(name, baseName)) ids.add(id);
+                }
+            }
+            for (String id : ids) {
+                try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(treeUri, id)); } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    // 이전 실행이 중단되어 남은 숨김 임시 파일(.pending/.prev *.zip.tmp)을 정리한다.
+    private void cleanupBackupTempFiles(Uri treeUri, String dirId) {
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirId);
+            List<String> ids = new ArrayList<>();
+            try (Cursor c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                    null, null, null)) {
+                if (c != null) while (c.moveToNext()) {
+                    String id = c.getString(0), name = c.getString(1);
+                    if (id != null && isBackupTempFileName(name)) ids.add(id);
+                }
+            }
+            for (String id : ids) {
+                try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(treeUri, id)); } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+    }
+
     private void cleanupPendingBackupFile() {
         if (pendingSaveFile != null) {
             try { pendingSaveFile.delete(); } catch (Exception ignored) { }
@@ -1396,22 +1481,58 @@ public class MainActivity extends Activity {
             return;
         }
         Uri tempUri = null;
+        Uri prevUri = null;
+        String managedFinalName = null;
         try {
-            final String requested = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? "전체백업.zip" : pendingSaveName.trim();
+            final String requested = (pendingSaveName == null || pendingSaveName.trim().isEmpty()) ? MANAGED_GENERAL_BACKUP_NAME : pendingSaveName.trim();
             final boolean blogArchive = requested.startsWith("블로그백업");
             final boolean generalArchive = requested.startsWith("전체백업");
             if (blogArchive || generalArchive) {
-                // 새 폴더 구조: 창작소/전체 백업 · 창작소/블로그 백업. 같은 날 백업은 덮어쓰지 않고 _HHMMSS 이름을 붙인다.
-                String dirId = ensureBackupSubfolderDocId(treeUri, blogArchive ? "블로그 백업" : "전체 백업");
+                // v2.9.2: 창작소/전체 백업/전체백업.zip · 창작소/블로그 백업/블로그백업.zip — 고정 파일명 1개만 유지.
+                final String subfolder = blogArchive ? "블로그 백업" : "전체 백업";
+                final String baseName = blogArchive ? "블로그백업" : "전체백업";
+                final String finalName = blogArchive ? MANAGED_BLOG_BACKUP_NAME : MANAGED_GENERAL_BACKUP_NAME;
+                managedFinalName = finalName;
+                final long stamp = System.currentTimeMillis();
+                String dirId = ensureBackupSubfolderDocId(treeUri, subfolder);
                 Uri dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dirId);
-                String finalName = uniqueBackupName(treeUri, dirId, requested);
-                tempUri = DocumentsContract.createDocument(getContentResolver(), dirUri, "application/zip", "_tmp_" + System.currentTimeMillis() + ".zip");
+
+                // ① 새 백업은 먼저 숨김 임시 파일(.전체백업_pending_<ts>.zip.tmp)에 기록한다. 이 단계까지 기존 백업은 손대지 않는다.
+                tempUri = DocumentsContract.createDocument(getContentResolver(), dirUri, "application/zip", "." + baseName + "_pending_" + stamp + ".zip.tmp");
                 if (tempUri == null) throw new Exception("임시 백업 파일을 만들 수 없습니다.");
                 if (!copyFileToUri(source, tempUri)) throw new Exception("백업 파일을 저장하지 못했습니다.");
+                // ② backup.json 검증을 통과해야만 교체한다. 실패하면 catch에서 임시 파일만 지우고 기존 파일은 그대로 둔다.
                 if (!verifyBackupUri(tempUri)) throw new Exception("새 백업 파일 검증에 실패했습니다.");
-                Uri renamed = DocumentsContract.renameDocument(getContentResolver(), tempUri, finalName);
-                if (renamed == null) throw new Exception("백업 파일 이름을 정하지 못했습니다.");
-                tempUri = null;
+
+                // ③ 기존 고정 파일은 삭제하지 않고 .prev 임시 이름으로 옮겨 둔다. 옮기지 못하면 교체를 중단해 기존 파일을 지킨다.
+                String oldDocId = findChildDocId(treeUri, dirId, finalName);
+                Uri oldUri = oldDocId == null ? null : DocumentsContract.buildDocumentUriUsingTree(treeUri, oldDocId);
+                if (oldUri != null) {
+                    Uri movedOld = null;
+                    try { movedOld = DocumentsContract.renameDocument(getContentResolver(), oldUri, "." + baseName + "_prev_" + stamp + ".zip.tmp"); } catch (Exception ignored) { }
+                    if (movedOld == null) throw new Exception("기존 백업 파일을 안전하게 보관하지 못해 교체를 중단했습니다.");
+                    prevUri = movedOld;
+                }
+
+                // ④ 임시 파일을 고정 이름으로 변경한다. 이름 변경이 안 되면 복사 fallback(생성 → 복사 → 검증)으로 교체한다.
+                Uri finalUri = null;
+                try { finalUri = DocumentsContract.renameDocument(getContentResolver(), tempUri, finalName); } catch (Exception ignored) { }
+                if (finalUri != null) {
+                    tempUri = null;
+                } else {
+                    finalUri = copyBackupDocument(tempUri, dirUri, finalName);
+                    if (finalUri == null) throw new Exception("백업 파일 이름을 정하지 못했습니다.");
+                    try { DocumentsContract.deleteDocument(getContentResolver(), tempUri); } catch (Exception ignored) { }
+                    tempUri = null;
+                }
+
+                // ⑤ 교체가 완전히 확인된 뒤에만 옮겨 둔 기존 백업을 지우고, 이전 자동 백업 파일·남은 임시 파일을 정리한다.
+                if (prevUri != null) {
+                    try { DocumentsContract.deleteDocument(getContentResolver(), prevUri); } catch (Exception ignored) { }
+                    prevUri = null;
+                }
+                cleanupOldAutoBackups(treeUri, dirId, baseName);
+                cleanupBackupTempFiles(treeUri, dirId);
                 cleanupPendingBackupFile();
                 evalJs("window.zipBackupFileSaved&&window.zipBackupFileSaved(" + JSONObject.quote(finalName) + ")");
                 return;
@@ -1466,6 +1587,10 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             if (tempUri != null) {
                 try { DocumentsContract.deleteDocument(getContentResolver(), tempUri); } catch (Exception ignored) { }
+            }
+            // 교체 도중 실패해 .prev로 옮겨 둔 기존 백업이 있으면 원래 고정 이름으로 되돌린다.
+            if (prevUri != null && managedFinalName != null) {
+                try { DocumentsContract.renameDocument(getContentResolver(), prevUri, managedFinalName); } catch (Exception ignored) { }
             }
             failPendingBackup("ZIP 백업 저장 실패: " + (e.getMessage() == null ? "알 수 없는 오류" : e.getMessage()));
         }
@@ -2208,7 +2333,10 @@ public class MainActivity extends Activity {
                         int sizeIdx = c.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE);
                         while (c.moveToNext()) {
                             String name = nameIdx >= 0 && !c.isNull(nameIdx) ? c.getString(nameIdx) : null;
-                            if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) continue;
+                            if (name == null || name.startsWith(".")) continue;
+                            // v2.9.2: .tmp 임시 파일(저장 중/이전 백업 .prev)은 복원 목록에 절대 노출하지 않는다.
+                            String lowerName = name.toLowerCase(java.util.Locale.ROOT);
+                            if (lowerName.endsWith(".tmp") || !lowerName.endsWith(".zip")) continue;
                             try {
                                 JSONObject o = new JSONObject();
                                 o.put("name", name);
