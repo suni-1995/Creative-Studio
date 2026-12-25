@@ -324,11 +324,15 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 307 `styles/307-unified-select-mode20261225.css` (id: `unifiedSelectModeStyles20261225`) — v2.6.4: 창작소 전체 선택모드 통일(문장 보관함 디자인: ✓ 배지 없음 · var(--theme) 2px outline + 테마 7% 옅은 배경 + 안쪽 1px 테두리 · 선택해도 글자/내용 이동 없음)
 - 308 `styles/308-org-rank-characters20261225.css` (id: `orgRankCharactersStyles20261225`) — v2.7.0: 조직도 계급별 캐릭터 연동 — 계급 편집 창 캐릭터 피커(접기 details · 그룹 2차 접기 · 고정 박스 안쪽 스크롤 `.orgRankCharScroll` max-height:min(340px,50vh)·overscroll-behavior:contain · sticky 머리 · 접힌 상태 선택 칩) · 조직도 상세 계급 카드 캐릭터 목록(`.orgRankCharRow` — 설정 상세 연동 캐릭터 303과 같은 이름 + [프로필] 디자인) · 복귀 버튼(`.orgProfileReturnBtn`)
 - 308 `scripts/308-org-rank-characters20261225.js` (id: `orgRankCharactersScript20261225`) — v2.7.0: 조직도 계급별 캐릭터 연동(`db.relations.rankCharacterIds[i]` · 관계/조직도 입력·수정 창 계급마다 캐릭터 선택 피커 · 상세 '구조' 이름+[프로필] → '← 조직도로 돌아가기' 스크롤 위치 복귀 · PDF(pdfMetaRows)/TXT(itemText) 계급별 캐릭터 이름 0명 숨김 · 조직도 문서 linkedIds 유지)
+- 309 `styles/309-project-global-search20261225.css` (id: `projectGlobalSearchStyles20261225`) — v2.8.0: 프로젝트 내 전체 검색 — 작업 공간 탭 '빠른 메모' 바로 아래·'문서 작업' 바로 위 한 줄 검색란 `.projSearchBar` · 분류별 결과 카드(`.pgsResultsCard` · `.pgsGroupHead` 아이콘+분류명+`· N개`+대표 제목+› · `.pgsItem` 제목+문맥 스니펫 · `.pgsMark` 하이라이트) · 테마 토큰만 사용(다크/라이트 자동)
+- 309 `scripts/309-project-global-search20261225.js` (id: `projectGlobalSearchScript20261225`) — v2.8.0: 프로젝트 내 전체 검색(`window.csProjectGlobalSearch`) — 현재 프로젝트 소속만(다른 프로젝트·휴지통 제외) · 설정·캐릭터·장문·썰·연재본·문장 보관함·떡밥 노트·관계도·타임라인·개별 타임라인·빠른 메모·이미지·동영상·소스파일 · 다중 키워드 AND/대소문자 무시 · 분류 접기/펼치기(10건 이하 자동 펼침) · 항목 탭 → 기존 상세 함수 · 검색어 유지/프로젝트 전환 초기화 · index.html에서 308 뒤 · 307 스타일시트는 마지막 유지
+
 
 - (수정) 281/282 `person-relation-viz` — v2.6.4: 중심 인물 중앙 카드 + 좌우 관계 카드 열(`이름 | 관계라벨`) + 직각(ㄱ자) 꺾임 연결선 · 실선/점선(`lineStyle`) · 카드가 많으면 그래프 컨테이너 안쪽 세로 스크롤
 
 ## 기능별 파일 찾기 (파일명 키워드)
 
+- **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
 파일명과 원본 id에 아래 키워드가 들어간 파일을 찾으면 됩니다. 전체 순서는 위 로드 순서 목록을 보세요.
 
 - **타임라인**: `styles/013-fix24-timeline-order-styles.css`, `scripts/014-timeline-manual-sort.js`, `scripts/015-timeline-diary-bulk.js`, `scripts/043-fix24-timeline-toolbar.js`, `styles/050-fix24-round6-timeline-bulk-check-fix.css`, `styles/172-fix30-round19-timeline-category-styles.css`, `scripts/173-fix30-round19-timeline-category-script.js`

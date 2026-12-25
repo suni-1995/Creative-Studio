@@ -1,0 +1,54 @@
+/* ===== v2.8.0: 프로젝트 내 전체 검색 (작업 공간 통합 검색) ===== */
+/* 빠른 메모 아래 · 문서 작업 위의 한 줄 검색란(.projSearchBar)과 인라인 결과 카드 */
+/* 색상은 전부 테마 토큰만 사용한다(다크/라이트 자동 대응). */
+#projectGlobalSearch{display:grid;gap:10px;min-width:0;margin:0;padding:0}
+
+#projectGlobalSearch .projSearchBar{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);transition:border-color .16s ease,box-shadow .16s ease}
+#projectGlobalSearch .projSearchBar:focus-within{border-color:color-mix(in srgb,var(--theme) 48%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--theme) 10%,transparent)}
+#projectGlobalSearch .pgsBarIcon{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;color:var(--muted);cursor:pointer}
+#projectGlobalSearch .pgsBarIcon svg{display:block;width:20px;height:20px}
+#projectGlobalSearch .pgsInput{flex:1 1 auto;min-width:0;width:100%;min-height:40px;padding:8px 4px;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;color:var(--ink);font-size:14px;line-height:1.4}
+#projectGlobalSearch .pgsInput::placeholder{color:var(--muted);opacity:.92}
+#projectGlobalSearch .pgsInput:focus{box-shadow:none!important;border-color:transparent!important}
+#projectGlobalSearch .pgsClear{flex:0 0 auto;width:38px;height:38px;min-height:38px;padding:0;display:grid;place-items:center;border:0!important;border-radius:11px;background:transparent!important;box-shadow:none!important;color:var(--muted);font-size:22px;font-weight:400;line-height:1}
+#projectGlobalSearch .pgsClear:hover{color:var(--ink);background:color-mix(in srgb,var(--theme) 8%,var(--soft))!important}
+#projectGlobalSearch .pgsClear.hidden{display:none!important}
+
+#projectGlobalSearch .pgsResults{min-width:0}
+#projectGlobalSearch .pgsResults.hidden{display:none!important}
+#projectGlobalSearch .pgsResultsCard{min-width:0;padding:6px 4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+#projectGlobalSearch .pgsSummary{padding:10px 12px 6px;color:var(--muted);font-size:12.5px;font-weight:760;letter-spacing:-.01em}
+#projectGlobalSearch .pgsSummaryEmpty{padding:16px 12px;text-align:center;font-weight:650}
+#projectGlobalSearch .pgsGroups{display:grid;gap:0;min-width:0}
+#projectGlobalSearch .pgsGroup{min-width:0}
+#projectGlobalSearch .pgsGroup+.pgsGroup{border-top:1px solid var(--line)}
+
+#projectGlobalSearch .pgsGroupHead{width:100%;min-width:0;min-height:48px;display:flex;align-items:center;gap:10px;padding:9px 10px;border:0!important;border-radius:12px;background:transparent!important;box-shadow:none!important;color:var(--ink);text-align:left;font-weight:inherit}
+#projectGlobalSearch .pgsGroupHead:hover{background:color-mix(in srgb,var(--theme) 6%,var(--soft))!important}
+#projectGlobalSearch .pgsGroupIcon{flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;color:var(--ink)}
+#projectGlobalSearch .pgsGroupIcon svg{display:block;width:21px;height:21px}
+#projectGlobalSearch .pgsGroupLabel{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
+#projectGlobalSearch .pgsGroupName{font-size:14px;font-weight:780;letter-spacing:-.01em;color:var(--ink)}
+#projectGlobalSearch .pgsGroupCount{margin-left:2px;font-size:12.5px;font-weight:650;color:var(--muted)}
+#projectGlobalSearch .pgsGroupPreview{flex:1 1 auto;min-width:0;margin-left:8px;font-size:14px;font-weight:720;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#projectGlobalSearch .pgsChevron{flex:0 0 auto;margin-left:auto;color:var(--muted);font-size:19px;font-weight:600;line-height:1;transition:transform .16s ease}
+#projectGlobalSearch .pgsGroupHead[aria-expanded="true"] .pgsChevron{transform:rotate(90deg)}
+
+#projectGlobalSearch .pgsGroupItems{display:grid;gap:2px;min-width:0;padding:0 6px 8px 10px}
+#projectGlobalSearch .pgsItem{width:100%;min-width:0;min-height:48px;display:flex;align-items:center;gap:10px;padding:9px 8px 9px 6px;border:0!important;border-radius:12px;background:transparent!important;box-shadow:none!important;color:var(--ink);text-align:left;font-weight:inherit}
+#projectGlobalSearch .pgsItem:hover{background:color-mix(in srgb,var(--theme) 7%,var(--soft))!important}
+#projectGlobalSearch .pgsItemMain{flex:1 1 auto;min-width:0;display:grid;gap:3px}
+#projectGlobalSearch .pgsItemTitle{font-size:14px;font-weight:760;line-height:1.4;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#projectGlobalSearch .pgsItemSnippet{font-size:12.5px;line-height:1.45;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#projectGlobalSearch .pgsItem .pgsChevron{font-size:17px}
+#projectGlobalSearch .pgsMark{padding:0 2px;border-radius:4px;background:color-mix(in srgb,var(--theme) 24%,transparent);color:inherit;font-weight:inherit}
+
+@media(max-width:390px){
+  #projectGlobalSearch .pgsGroupHead{gap:8px;padding:9px 6px}
+  #projectGlobalSearch .pgsGroupLabel{gap:5px}
+  #projectGlobalSearch .pgsGroupName{font-size:13.5px}
+  #projectGlobalSearch .pgsGroupCount{font-size:12px}
+  #projectGlobalSearch .pgsGroupPreview{margin-left:4px;font-size:13px}
+  #projectGlobalSearch .pgsGroupItems{padding-left:6px;padding-right:2px}
+  #projectGlobalSearch .pgsItemTitle{font-size:13.5px}
+}
