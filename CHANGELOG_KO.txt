@@ -2112,3 +2112,27 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기 통일: 더보기 하단·더보기 가이드 하단의 `v2.0.0`을 `v3.0.0`으로 갱신.
 - 테스트: tests/settings-v300.test.cjs 신규 — ① 다크 런처 아이콘/adaptive safe zone/파비콘 & 스플래시·홈 로고 자동 전환 유지 ② 설정 2탭(6종+6종)·항목 추가 기본 분류 ③ 문화·법칙↔지역 양방향(앱·상세·편집 양쪽) ④ 직업(복수)·특수↔캐릭터 양방향(스킬/분기 보존) ⑤ PC 웹 2탭·신규 4종·양방향 연동·ZIP 왕복 보존 ⑥ PDF/TXT 반영 + 프로젝트 전체 검색 ⑦ versionCode 50/versionName 3.0.0·v3.0.0 표기(v2.0.0 잔여 없음)
 - versionCode 50, versionName 3.0.0으로 업데이트
+
+
+[v3.0.1 설정 분류 6종 분리 · 신규 4종 전용 필드 · 복귀 검은 화면 수정 · 피커 마지막 가로선 제거]
+- 설정 문서 분류 선택(`#stype` / 커스텀 select 시트)이 현재 탭의 6종만 표시한다(scripts/238-settings-category-ui-corrected-logic.js)
+  - `세계관 설정`: 세계관 · 지역 · 종족 · 분류 · 문화 · 법칙 / `기본 설정`: 조직 · 아이템 · 스킬 · 직업 · 특수 · 기타
+  - 기존 항목 수정 시에는 그 항목이 속한 탭의 6종만 표시하고, 알 수 없는 구 분류는 `(기존)` 옵션으로 보존한다.
+  - PC 웹(docs/app.js · docs/style.css · docs/?v=16)의 설정 유형 빠른 선택도 현재 항목(새 항목이면 현재 탭)의 6종만 표시한다.
+- 신규 설정 4종 전용 필드 추가 — 모두 선택 입력 · 기존 데이터 100% 하위 호환(scripts/312-settings-v300.js · styles/312-settings-v300.css · docs/app.js · extras/creative-import.js)
+  - `문화.era`(시대): 편집 창 `시대` 입력, 상세 상단 메타 `시대 …` 표시(비어 있으면 숨김)
+  - `법칙.lawArticles[{title,detail}]`: 조항 리스트(+ 조항 추가 · 자동 번호 1., 2., … · 삭제), 상세 번호 카드 목록(0개면 숨김)
+  - `직업.baseStats{items[6]}`: 캐릭터 능력치 육각형 그래프 규칙(100 표준 · 총합 S~F 랭크) 재사용 — 편집 6행(이름/수치 · MAX 배지 · 미리보기 합계/랭크), 상세 레이더 차트 + 범례(이름을 모두 비우면 저장 안 함)
+  - `특수.specialGrades[{grade,label,detail}]`: 등급 리스트(+ 등급 추가 · 삭제), 상세 `설정명 등급 : 요약` / `: 세부 설명` 형식(빈 값 생략, 0개면 숨김)
+  - PDF/TXT 내보내기: PDF 메타표 `시대` 행, 법칙 조항·특수 등급·직업 기본 스탯(총합·랭크) PDF 블록, TXT `시대`/`법칙 조항`/`등급`/`기본 스탯` 줄
+  - 프로젝트 내 전체 검색(#projectGlobalSearch): 시대 · 조항명/세부 설명 · 등급명/요약/세부 설명 · 기본 스탯 이름 매칭
+  - PC 웹: 편집 창 전용 입력 UI, ZIP/JSON 내보내기(`era`·`lawArticles`·`baseStats`·`specialGrades`) 및 가져오기 검증·정규화, 목록 부제 표시
+  - 앱 JSON 가져오기(extras/creative-import.js): 4종 전용 필드 키→ID/정규화 저장. 앱 ZIP/JSON 백업은 db 전체를 저장해 자동 보존.
+- 앱을 벗어났다 다시 돌아올 때 검은 화면이 되던 문제 수정
+  - 원인: ① 기존 복귀 페인트 강제가 프로젝트 작업공간 상세(`.subsec.studioWorkspaceActive`)에만 적용되어, 새로 만든 전역 화면(더보기 · 백업 및 복원 · 첫 실행 권한 설정)과 모달(블로그 백업 · 편집 창) · 허브(개요)는 복귀 시 WebView 페인트를 전혀 받지 못했다. ② `MainActivity.onPause()`의 `webView.onPause()`가 WebView 렌더링 표면을 해제해, 복귀 직후 레이어를 다시 그리지 못하고 어두운 WebView 배경(#151519)만 검게 보였다.
+  - 수정: `MainActivity.onPause()`에서 `webView.onPause()` 제거(복귀는 `onResume()`의 `webView.onResume()` + `refreshWebViewSurface()`로 처리), `scripts/302-studio-workspace-resume20261223.js`의 복귀 보호를 모든 화면·모달로 확장(`repaintTopSurface` · `repairTopSurface`, `.studioResumePaintEl` 레이어 승격 → 2프레임 뒤 해제), `window.studioResumeRepair`는 `visibilityState`가 hidden이어도 강제 실행.
+  - 복귀 시 모달(입력 보존을 위해 재렌더하지 않고 페인트만 강제), 권한 설정 오버레이, 백업 화면(저장 폴더·목록 최신화), 비어 버린 더보기/설정 목록을 복구한다.
+- 같은 그룹 접기 피커(연동 지역/문화/법칙 · 직업/특수 · 연동 캐릭터 · 문장 보관함/떡밥 노트/조직도 피커)의 마지막 항목 아래 불필요한 가로선(`border-bottom`) 제거
+  - `.csRelGroup` 뒤에 숨김 안내 div가 있어 `:last-child`가 맞지 않던 문제 → 숨김 안내를 그룹 앞으로 이동 + `:last-of-type` 규칙 추가(styles/312-settings-v300.css 외 304/305/298/308)
+- 테스트: tests/settings-v301.test.cjs 신규 — ① 분류 select 탭별 6종(신규·수정·커스텀 시트) ② 4종 전용 필드 저장·상세·PDF/TXT·검색·JSON 가져오기·PC/ZIP 왕복 ③ 복귀 검은 화면 방지(모달·전역 화면·권한 설정·백업 화면·visibilitychange/pageshow/onResume 강제) ④ 피커 마지막 가로선 CSS ⑤ versionCode 51/3.0.1 표기
+- versionCode 51, versionName 3.0.1으로 업데이트

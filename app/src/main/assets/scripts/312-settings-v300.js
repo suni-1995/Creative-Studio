@@ -51,6 +51,80 @@
   }
 
   /* ================================================================== *
+   *  v3.0.1: 신규 설정 4종 전용 필드
+   *   문화.era · 법칙.lawArticles[{title,detail}] · 직업.baseStats{items[]} · 특수.specialGrades[{grade,label,detail}]
+   * ================================================================== */
+  const BASE_STAT_COUNT=6, BASE_STAT_CAP=99999;
+  function statNum(raw){
+    const txt=String(raw==null?'':raw).replace(/,/g,'').trim();
+    let n=Number(txt);
+    if(!txt||!Number.isFinite(n)||n<0) n=0;
+    n=Math.round(n);
+    return n>BASE_STAT_CAP?BASE_STAT_CAP:n;
+  }
+  function normalizeLawArticles(raw){
+    if(!Array.isArray(raw)) return [];
+    const out=[];
+    for(const a of raw){
+      if(!a||typeof a!=='object') continue;
+      const title=trim(a.title).slice(0,120);
+      const detail=String(a.detail==null?'':a.detail);
+      if(!title&&!detail.trim()) continue;
+      out.push({title,detail});
+    }
+    return out;
+  }
+  function normalizeSpecialGrades(raw){
+    if(!Array.isArray(raw)) return [];
+    const out=[];
+    for(const g of raw){
+      if(!g||typeof g!=='object') continue;
+      const grade=trim(g.grade).slice(0,60);
+      const label=trim(g.label).slice(0,120);
+      const detail=String(g.detail==null?'':g.detail);
+      if(!grade&&!label&&!detail.trim()) continue;
+      out.push({grade,label,detail});
+    }
+    return out;
+  }
+  function normalizeBaseStats(raw){
+    if(!raw) return null;
+    const rawItems=Array.isArray(raw)?raw:(Array.isArray(raw.items)?raw.items:null);
+    if(!rawItems||!rawItems.length) return null;
+    let items=null;
+    try{ const g=window.csCharacterStatGraph; if(g&&typeof g.normalizeStatItems==='function') items=g.normalizeStatItems({items:rawItems}); }catch(_){ }
+    if(!items||!items.length){
+      items=[];
+      for(let i=0;i<BASE_STAT_COUNT;i++){
+        const it=rawItems[i]&&typeof rawItems[i]==='object'?rawItems[i]:{};
+        items.push({name:trim(it.name).slice(0,24)||('능력치 '+(i+1)),value:statNum(it.value)});
+      }
+    }
+    if(!items||!items.length) return null;
+    return {items:items.map(it=>({name:trim(it.name).slice(0,24)||'능력치',value:statNum(it.value)}))};
+  }
+  function settingEraOf(doc){ return doc&&doc.type==='문화'?trim(doc.era).slice(0,80):''; }
+  function lawArticlesOf(doc){ return doc&&doc.type==='법칙'?normalizeLawArticles(doc.lawArticles):[]; }
+  function specialGradesOf(doc){ return doc&&doc.type==='특수'?normalizeSpecialGrades(doc.specialGrades):[]; }
+  function baseStatsOf(doc){ return doc&&doc.type==='직업'?normalizeBaseStats(doc.baseStats):null; }
+  function statTotalSafe(items){
+    try{ const g=window.csCharacterStatGraph; if(g&&typeof g.statTotalOf==='function') return g.statTotalOf(items); }catch(_){ }
+    return (items||[]).reduce((s,it)=>s+statNum(it&&it.value),0);
+  }
+  function statRankSafe(total){
+    try{ const g=window.csCharacterStatGraph; if(g&&typeof g.statRankForTotal==='function') return g.statRankForTotal(total); }catch(_){ }
+    const t=Number(total)||0;
+    if(t>=600)return'S';if(t>=500)return'A';if(t>=400)return'B';if(t>=300)return'C';if(t>=200)return'D';if(t>=100)return'E';return'F';
+  }
+  function statRadarSafe(items){
+    try{
+      const g=window.csCharacterStatGraph;
+      if(g&&typeof g.statRadarSvg==='function') return g.statRadarSvg(items);
+    }catch(_){ }
+    return '';
+  }
+
+  /* ================================================================== *
    *  문화·법칙 ↔ 지역 연동 해석
    * ================================================================== */
   function linkedRegionsOf(doc){
@@ -135,7 +209,7 @@
         +`<div class="csRelGroupRows">${rows}</div></details>`;
     }).join('');
     const listHtml=docs.length
-      ? groupsHtml+'<div class="meta csRelEmpty hidden">검색 결과가 없습니다.</div>'
+      ? '<div class="meta csRelEmpty hidden">검색 결과가 없습니다.</div>'+groupsHtml
       : `<div class="meta">이 프로젝트에 ${esc(opts.type)} 설정이 없습니다. 먼저 ${esc(opts.type)} 설정을 만들어 주세요.</div>`;
     const search=docs.length>4?`<input class="search csRelSearch" placeholder="${escAttr(opts.type)} 이름 검색" oninput="filterCsRelPicker(this)">`:'';
     return `<details class="linkedBox uiux1v05LinkedBox csRelPicker" id="${escAttr(opts.id)}" data-cs-rel-picker="${escAttr(opts.field)}" data-cs-rel-type="${escAttr(opts.type)}">`
@@ -267,16 +341,263 @@
     try{
       if(creative()){
         injectSettingRelationSections();
+        try{ injectSettingTypeFields(); }catch(_){ }
         const card=document.getElementById('modalCard');
         const stype=card&&card.querySelector('#stype');
         if(stype&&!stype.dataset.csRelV300Bound){
           stype.dataset.csRelV300Bound='1';
-          stype.addEventListener('change',()=>{ try{ injectSettingRelationSections(); }catch(_){ } });
+          stype.addEventListener('change',()=>{ try{ injectSettingRelationSections(); }catch(_){ } try{ injectSettingTypeFields(); }catch(_){ } });
         }
       }
     }catch(_){ }
     return result;
   };
+
+  /* ================================================================== *
+   *  v3.0.1: 신규 4종 전용 필드 편집 창
+   * ================================================================== */
+  function subNumHtml(i){ return `<b class="csSubNum" data-cs-sub-num>${i+1}.</b>`; }
+  function lawArticleRowHtml(a,i){
+    return `<div class="csSubCard" data-cs-law-row="${i}">`
+      +`<div class="csSubHead">${subNumHtml(i)}<button type="button" class="danger csSubDelBtn" onclick="csRemoveLawArticle(this)">삭제</button></div>`
+      +`<input class="csLawTitle" maxlength="120" placeholder="법 / 조항명" value="${escAttr(a.title||'')}">`
+      +`<textarea class="csLawDetail" placeholder="세부 설명">${esc(a.detail||'')}</textarea>`
+      +`</div>`;
+  }
+  function specialGradeRowHtml(g,i){
+    return `<div class="csSubCard" data-cs-grade-row="${i}">`
+      +`<div class="csSubHead">${subNumHtml(i)}<button type="button" class="danger csSubDelBtn" onclick="csRemoveSpecialGrade(this)">삭제</button></div>`
+      +`<input class="csGradeInput" maxlength="60" placeholder="등급 (예: 특상, 상위)" value="${escAttr(g.grade||'')}">`
+      +`<input class="csGradeLabel" maxlength="120" placeholder="요약 / 능력 (예: 능력)" value="${escAttr(g.label||'')}">`
+      +`<textarea class="csGradeDetail" placeholder="세부 설명 (예: AI와 같이 정확하다)">${esc(g.detail||'')}</textarea>`
+      +`</div>`;
+  }
+  function baseStatRowHtml(it,i){
+    const val=statNum(it&&it.value);
+    const isMax=val>100;
+    return `<div class="characterStatEditorRow csBaseStatRow" data-cs-stat-row="${i}">`
+      +`<input type="text" class="characterStatNameInput csStatNameInput" maxlength="24" placeholder="능력치 ${i+1} 이름 (예: 힘, 마력)" value="${escAttr(it&&it.name?it.name:'')}" oninput="csUpdateBaseStatsPreview()" aria-label="기본 스탯 ${i+1} 이름">`
+      +`<input type="number" class="characterStatValueInput csStatValueInput" inputmode="numeric" min="0" max="${BASE_STAT_CAP}" step="1" placeholder="100" value="${escAttr(String(val))}" oninput="csUpdateBaseStatsPreview()" aria-label="기본 스탯 ${i+1} 수치">`
+      +`<span class="characterStatEditorBadge csStatBadge${isMax?' max':''}" aria-hidden="true">${isMax?'MAX':''}</span>`
+      +`</div>`;
+  }
+  function baseStatsPreviewHtml(stats){
+    if(!stats||!stats.items||!stats.items.length) return '<span class="meta">이름을 입력하면 미리보기와 그래프가 표시됩니다.</span>';
+    const total=statTotalSafe(stats.items), rank=statRankSafe(total);
+    return `<div class="characterStatTotal"><span>총합</span><b data-cs-preview-total>${esc(String(total))}</b></div><div class="characterStatRank"><span class="characterStatRankLabel">종합 랭크</span><span class="characterStatRankBadge" data-cs-preview-rank>${esc(rank)}</span></div>`;
+  }
+  function typeEditorHtml(type,doc){
+    if(type==='문화'){
+      const era=escAttr(settingEraOf({type:'문화',era:doc&&doc.era}));
+      return `<div class="csTypeBlock" data-cs-type-block="era">`
+        +`<div class="detailLabel">시대</div>`
+        +`<input id="csEraInput" class="csTypeInput" maxlength="80" placeholder="예: 중세, 제국력 300년" value="${era}">`
+        +`</div>`;
+    }
+    if(type==='법칙'){
+      const list=normalizeLawArticles(doc&&doc.lawArticles);
+      const rows=list.map(lawArticleRowHtml).join('');
+      return `<div class="csTypeBlock" data-cs-type-block="law">`
+        +`<div class="detailLabel">법칙 조항</div>`
+        +`<div class="csSubList" id="csLawList" data-cs-law-list>${rows||'<div class="meta csSubEmpty">아직 조항이 없습니다. [조항 추가]로 법칙 조항을 적어 보세요.</div>'}</div>`
+        +`<button type="button" class="csSubAddBtn" onclick="csAddLawArticle()">＋ 조항 추가</button>`
+        +`</div>`;
+    }
+    if(type==='특수'){
+      const list=normalizeSpecialGrades(doc&&doc.specialGrades);
+      const rows=list.map(specialGradeRowHtml).join('');
+      return `<div class="csTypeBlock" data-cs-type-block="grade">`
+        +`<div class="detailLabel">특수 등급</div>`
+        +`<div class="csSubList" id="csGradeList" data-cs-grade-list>${rows||'<div class="meta csSubEmpty">아직 등급이 없습니다. [등급 추가]로 등급을 적어 보세요.</div>'}</div>`
+        +`<button type="button" class="csSubAddBtn" onclick="csAddSpecialGrade()">＋ 등급 추가</button>`
+        +`</div>`;
+    }
+    if(type==='직업'){
+      const stats=normalizeBaseStats(doc&&doc.baseStats);
+      const items=(stats&&stats.items)?stats.items:Array.from({length:BASE_STAT_COUNT},()=>({name:'',value:50}));
+      const rows=items.map(baseStatRowHtml).join('');
+      return `<div class="csTypeBlock" data-cs-type-block="baseStats">`
+        +`<div class="detailLabel">직업 기본 스탯 (육각형 능력치)</div>`
+        +`<div class="meta csBaseStatsNote">100이 표준 기준입니다. 100을 넘으면 MAX로 고정 표시되고 총합 랭크는 실제 합으로 계산됩니다. 이름을 모두 비우면 그래프를 저장하지 않습니다.</div>`
+        +`<div id="csBaseStatsPreview" class="characterStatEditorPreview" data-cs-base-stats-preview>${baseStatsPreviewHtml(stats)}</div>`
+        +`<div id="csBaseStatsRows" class="characterStatEditorRows">${rows}</div>`
+        +`<button type="button" class="csSubAddBtn" onclick="csClearBaseStats()">기본 스탯 비우기</button>`
+        +`</div>`;
+    }
+    return '';
+  }
+  function insertTypeFieldsHolder(card,holder){
+    const rel=card.querySelector('#csRelSections');
+    if(rel){ rel.insertAdjacentElement('afterend',holder); return; }
+    const sync=card.querySelector('#settingCharSyncSection');
+    if(sync){ sync.insertAdjacentElement('afterend',holder); return; }
+    const group=card.querySelector('#sgroup');
+    if(group){
+      const anc=(group.nextElementSibling&&group.nextElementSibling.classList&&group.nextElementSibling.classList.contains('appSelectButton'))?group.nextElementSibling:group;
+      anc.insertAdjacentElement('afterend',holder);
+      return;
+    }
+    const right=[...card.querySelectorAll('.right')].pop();
+    if(right) right.insertAdjacentElement('beforebegin',holder);
+    else (card.querySelector('.stack')||card).appendChild(holder);
+  }
+  function injectSettingTypeFields(){
+    const info=settingEditorDoc();
+    if(!info) return false;
+    const {card,doc,type}=info;
+    const html=typeEditorHtml(type,doc);
+    let holder=card.querySelector('#csTypeFieldsV300');
+    if(!html){ if(holder) holder.remove(); return false; }
+    if(!holder){
+      holder=document.createElement('div');
+      holder.id='csTypeFieldsV300';
+      holder.className='csTypeFields csTypeFieldsV300';
+      holder.setAttribute('data-cs-type-fields',type);
+      insertTypeFieldsHolder(card,holder);
+    }
+    holder.setAttribute('data-cs-type-fields',type);
+    holder.innerHTML=html;
+    try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
+    return true;
+  }
+  function renumberSubList(list,attr){
+    if(!list) return;
+    [...list.querySelectorAll('['+attr+']')].forEach((row,i)=>{
+      row.setAttribute(attr,String(i));
+      const num=row.querySelector('[data-cs-sub-num]');
+      if(num) num.textContent=(i+1)+'.';
+    });
+  }
+  window.csAddLawArticle=function(){
+    const list=document.getElementById('csLawList'); if(!list) return;
+    const empty=list.querySelector('.csSubEmpty'); if(empty) empty.remove();
+    const i=list.querySelectorAll('[data-cs-law-row]').length;
+    list.insertAdjacentHTML('beforeend',lawArticleRowHtml({title:'',detail:''},i));
+    renumberSubList(list,'data-cs-law-row');
+    const last=list.querySelector('[data-cs-law-row]:last-child'); const inp=last&&last.querySelector('.csLawTitle');
+    if(inp){ try{ inp.focus(); }catch(_){ } }
+    try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
+  };
+  window.csRemoveLawArticle=function(btn){
+    const row=btn&&btn.closest?btn.closest('[data-cs-law-row]'):null; if(!row) return;
+    const list=row.parentElement; row.remove();
+    if(list&&!list.querySelector('[data-cs-law-row]')) list.innerHTML='<div class="meta csSubEmpty">아직 조항이 없습니다. [조항 추가]로 법칙 조항을 적어 보세요.</div>';
+    else renumberSubList(list,'data-cs-law-row');
+    try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
+  };
+  window.csAddSpecialGrade=function(){
+    const list=document.getElementById('csGradeList'); if(!list) return;
+    const empty=list.querySelector('.csSubEmpty'); if(empty) empty.remove();
+    const i=list.querySelectorAll('[data-cs-grade-row]').length;
+    list.insertAdjacentHTML('beforeend',specialGradeRowHtml({grade:'',label:'',detail:''},i));
+    renumberSubList(list,'data-cs-grade-row');
+    const last=list.querySelector('[data-cs-grade-row]:last-child'); const inp=last&&last.querySelector('.csGradeInput');
+    if(inp){ try{ inp.focus(); }catch(_){ } }
+    try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
+  };
+  window.csRemoveSpecialGrade=function(btn){
+    const row=btn&&btn.closest?btn.closest('[data-cs-grade-row]'):null; if(!row) return;
+    const list=row.parentElement; row.remove();
+    if(list&&!list.querySelector('[data-cs-grade-row]')) list.innerHTML='<div class="meta csSubEmpty">아직 등급이 없습니다. [등급 추가]로 등급을 적어 보세요.</div>';
+    else renumberSubList(list,'data-cs-grade-row');
+    try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
+  };
+  function readBaseStatsFromEditor(){
+    const host=document.getElementById('csBaseStatsRows');
+    if(!host) return null;
+    const rows=[...host.querySelectorAll('.csBaseStatRow')];
+    if(!rows.length) return null;
+    const items=[]; let anyNamed=false;
+    for(let i=0;i<BASE_STAT_COUNT;i++){
+      const row=rows[i];
+      const rawName=row?trim(row.querySelector('.csStatNameInput')?.value):'';
+      if(rawName) anyNamed=true;
+      const value=statNum(row?row.querySelector('.csStatValueInput')?.value:0);
+      items.push({name:(rawName||('능력치 '+(i+1))).slice(0,24),value});
+    }
+    return anyNamed?{items}:null;
+  }
+  window.csUpdateBaseStatsPreview=function(){
+    const host=document.getElementById('csBaseStatsRows'); if(!host) return;
+    const items=[...host.querySelectorAll('.csBaseStatRow')].map((row,i)=>{
+      const rawName=trim(row.querySelector('.csStatNameInput')?.value);
+      const value=statNum(row.querySelector('.csStatValueInput')?.value);
+      const badge=row.querySelector('.csStatBadge');
+      if(badge){ const isMax=value>100; badge.classList.toggle('max',isMax); badge.textContent=isMax?'MAX':''; }
+      return {name:rawName||('능력치 '+(i+1)),value};
+    });
+    const anyNamed=[...host.querySelectorAll('.csStatNameInput')].some(inp=>trim(inp.value));
+    const preview=document.getElementById('csBaseStatsPreview');
+    if(preview) preview.innerHTML=baseStatsPreviewHtml(anyNamed?{items}:null);
+  };
+  window.csClearBaseStats=function(){
+    const host=document.getElementById('csBaseStatsRows'); if(!host) return;
+    host.querySelectorAll('.csBaseStatRow').forEach((row,i)=>{
+      const n=row.querySelector('.csStatNameInput'); if(n) n.value='';
+      const v=row.querySelector('.csStatValueInput'); if(v) v.value='50';
+      const b=row.querySelector('.csStatBadge'); if(b){ b.classList.remove('max'); b.textContent=''; }
+    });
+    window.csUpdateBaseStatsPreview();
+  };
+  function captureTypeFieldsFromCard(card){
+    if(!card) return null;
+    const stype=card.querySelector('#stype');
+    const type=stype?trim(stype.value):'';
+    const holder=card.querySelector('#csTypeFieldsV300');
+    if(!holder) return null;
+    const out={type,era:'',lawArticles:[],specialGrades:[],baseStats:null};
+    if(type==='문화'){
+      const inp=holder.querySelector('#csEraInput');
+      out.era=inp?trim(inp.value).slice(0,80):'';
+    }else if(type==='법칙'){
+      out.lawArticles=[...holder.querySelectorAll('[data-cs-law-row]')].map(row=>({
+        title:trim(row.querySelector('.csLawTitle')?.value).slice(0,120),
+        detail:String(row.querySelector('.csLawDetail')?.value||'')
+      })).filter(a=>a.title||a.detail.trim());
+    }else if(type==='특수'){
+      out.specialGrades=[...holder.querySelectorAll('[data-cs-grade-row]')].map(row=>({
+        grade:trim(row.querySelector('.csGradeInput')?.value).slice(0,60),
+        label:trim(row.querySelector('.csGradeLabel')?.value).slice(0,120),
+        detail:String(row.querySelector('.csGradeDetail')?.value||'')
+      })).filter(g=>g.grade||g.label||g.detail.trim());
+    }else if(type==='직업'){
+      out.baseStats=readBaseStatsFromEditor();
+    }
+    return out;
+  }
+  function applyTypeFields(doc,captured){
+    if(!doc||!captured) return false;
+    let changed=false;
+    if(captured.type==='문화'){
+      const v=captured.era||'';
+      if(v){ if(doc.era!==v){ doc.era=v; changed=true; } }
+      else if(doc.era!==undefined){ delete doc.era; changed=true; }
+    }else if(captured.type==='법칙'){
+      const arr=normalizeLawArticles(captured.lawArticles);
+      if(JSON.stringify(normalizeLawArticles(doc.lawArticles))!==JSON.stringify(arr)){
+        if(arr.length) doc.lawArticles=arr; else delete doc.lawArticles;
+        changed=true;
+      }
+    }else if(captured.type==='특수'){
+      const arr=normalizeSpecialGrades(captured.specialGrades);
+      if(JSON.stringify(normalizeSpecialGrades(doc.specialGrades))!==JSON.stringify(arr)){
+        if(arr.length) doc.specialGrades=arr; else delete doc.specialGrades;
+        changed=true;
+      }
+    }else if(captured.type==='직업'){
+      const stats=normalizeBaseStats(captured.baseStats);
+      if(JSON.stringify(normalizeBaseStats(doc.baseStats))!==JSON.stringify(stats)){
+        if(stats) doc.baseStats=stats; else delete doc.baseStats;
+        changed=true;
+      }
+    }
+    if(changed){
+      try{ doc.updated=Date.now(); }catch(_){ }
+      try{ persist(); }catch(_){ }
+      try{ renderSettings(); }catch(_){ }
+    }
+    return changed;
+  }
 
   function applyRelationSync(doc, captured){
     const pid=pidOf(doc);
@@ -326,7 +647,7 @@
   }
   const prevSaveSettingV300=saveSetting;
   saveSetting=function(id){
-    let captured=null;
+    let captured=null, typeCaptured=null;
     try{
       const info=settingEditorDoc();
       const card=info&&info.card;
@@ -342,8 +663,15 @@
         });
         captured={ sets, title:trim(card.querySelector('#stitle')?.value) };
       }
+      typeCaptured=captureTypeFieldsFromCard(card);
     }catch(_){ }
     const result=prevSaveSettingV300.apply(this,arguments);
+    try{
+      const modal=document.getElementById('modal');
+      const closed=!modal||modal.classList.contains('hidden')||modal.classList.contains('closing');
+      const doc=typeCaptured&&closed?getDoc(KIND,id):null;
+      if(doc&&typeCaptured) applyTypeFields(doc,typeCaptured);
+    }catch(_){ }
     try{
       if(captured){
         const doc=getDoc(KIND,id);
@@ -396,6 +724,84 @@
     if(linkedChars) nodes.forEach(n=>linkedChars.insertAdjacentElement('beforebegin',n));
     else if(comment) nodes.forEach(n=>comment.insertAdjacentElement('beforebegin',n));
     else if(foot) nodes.forEach(n=>foot.insertAdjacentElement('beforebegin',n));
+    else{ const stack=card.querySelector('.stack')||card; nodes.forEach(n=>stack.appendChild(n)); }
+    try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
+    return true;
+  }
+
+  /* ================================================================== *
+   *  v3.0.1: 신규 4종 전용 필드 상세 표시
+   * ================================================================== */
+  function settingTypeDetailHtml(doc){
+    if(!doc) return '';
+    let out='';
+    if(doc.type==='법칙'){
+      const list=lawArticlesOf(doc);
+      if(list.length){
+        const rows=list.map((a,i)=>`<div class="csLawCard" data-cs-law-article="${i}">`
+          +`<div class="csLawCardHead"><span class="csLawNum">${i+1}.</span><b class="csLawName">${esc(a.title||'조항 '+(i+1))}</b></div>`
+          +(a.detail.trim()?`<div class="csLawDetailText">${esc(a.detail)}</div>`:'')+`</div>`).join('');
+        out+=`<div class="detailSection csSettingTypeSection csSettingLawSection" data-cs-setting-type="law">`
+          +`<div class="csRelSectionHead"><div class="detailLabel">법칙 조항</div><span class="csRelSectionCount">${list.length}개</span></div>`
+          +`<div class="csLawList">${rows}</div></div>`;
+      }
+    }else if(doc.type==='특수'){
+      const list=specialGradesOf(doc);
+      if(list.length){
+        const title=docTitle(doc);
+        const rows=list.map((g,i)=>{
+          const head=[title,g.grade].filter(Boolean).join(' ');
+          const line1=head+(g.label?` : ${g.label}`:'');
+          return `<div class="csGradeCard" data-cs-special-grade="${i}">`
+            +`<div class="csGradeMain">${esc(line1||(g.grade||''))}</div>`
+            +(g.detail.trim()?`<div class="csGradeDetailText">: ${esc(g.detail)}</div>`:'')+`</div>`;
+        }).join('');
+        out+=`<div class="detailSection csSettingTypeSection csSettingGradeSection" data-cs-setting-type="grade">`
+          +`<div class="csRelSectionHead"><div class="detailLabel">등급</div><span class="csRelSectionCount">${list.length}개</span></div>`
+          +`<div class="csGradeList">${rows}</div></div>`;
+      }
+    }else if(doc.type==='직업'){
+      const stats=baseStatsOf(doc);
+      if(stats&&stats.items&&stats.items.length){
+        const items=stats.items;
+        const total=statTotalSafe(items), rank=statRankSafe(total);
+        const radar=statRadarSafe(items);
+        const legend=items.map((it,i)=>{
+          const isMax=it.value>100;
+          return `<div class="characterStatLegendRow" data-cs-stat-legend="${i}"><span class="characterStatLegendName" title="${escAttr(it.name)}">${esc(it.name)}</span><span class="characterStatLegendVal${isMax?' isMax':''}">${isMax?'<span class="characterStatMaxTag">MAX</span>':''}<span data-cs-stat-value="${it.value}">${esc(String(it.value))}</span></span></div>`;
+        }).join('');
+        out+=`<div class="detailSection csSettingTypeSection csSettingBaseStatsSection" data-cs-setting-type="baseStats" data-cs-stat-total="${total}" data-cs-stat-rank="${esc(rank)}">`
+          +`<div class="characterStatHead"><div class="detailLabel">기본 스탯</div><div class="characterStatTotal"><span>총합</span><b data-cs-base-total>${esc(String(total))}</b></div><span class="characterStatRankBadge" data-cs-base-rank>${esc(rank)}</span></div>`
+          +`<div class="characterStatCard">`
+          +(radar?`<div class="characterStatChartWrap">${radar}</div>`:'')
+          +`<div class="characterStatLegend">${legend}</div></div></div>`;
+      }
+    }
+    return out;
+  }
+  function injectSettingTypeDetail(id){
+    const card=document.getElementById('modalCard');
+    if(!card||!isSettingDetailCard(card,id)) return false;
+    card.querySelectorAll('[data-cs-setting-type], [data-cs-era-meta]').forEach(el=>el.remove());
+    const doc=getDoc(KIND,id); if(!doc) return false;
+    // 문화: 상단 메타에 시대 표시
+    if(doc.type==='문화'){
+      const era=settingEraOf(doc);
+      const meta=card.querySelector('.detailMeta');
+      if(era&&meta){
+        const span=document.createElement('span');
+        span.setAttribute('data-cs-era-meta','');
+        span.textContent=' · 시대 '+era;
+        meta.appendChild(span);
+      }
+    }
+    const html=settingTypeDetailHtml(doc);
+    if(!html) return true;
+    const holder=document.createElement('div');
+    holder.innerHTML=html;
+    const nodes=[...holder.children];
+    const anchor=card.querySelector('[data-cs-setting-rel]')||card.querySelector('[data-setting-linked-chars]')||card.querySelector('.fix28CommentSection')||card.querySelector('.detailFooter');
+    if(anchor) nodes.forEach(n=>anchor.insertAdjacentElement('beforebegin',n));
     else{ const stack=card.querySelector('.stack')||card; nodes.forEach(n=>stack.appendChild(n)); }
     try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
     return true;
@@ -632,7 +1038,7 @@
           try{ if(window.csSettingsV300) window.csSettingsV300.focusTabForType(doc.type); }catch(_){ }
           try{ if(document.getElementById('settingsList')) renderSettings(); }catch(_){ }
         }
-        const run=()=>{ try{ injectSettingRelationSectionsDetail(id); }catch(_){ } };
+        const run=()=>{ try{ injectSettingRelationSectionsDetail(id); }catch(_){ } try{ injectSettingTypeDetail(id); }catch(_){ } };
         run();
         [40,130,320,640].forEach(ms=>setTimeout(run,ms));
         scheduleInject(id,'settings');
@@ -659,6 +1065,10 @@
   function settingPdfMetaRows(doc){
     if(!doc) return '';
     let rows=`<tr class="pdfSettingCategoryRow" data-pdf-setting-category="${escAttr(tabOfType(doc.type))}"><th>설정 분류</th><td>${esc(categoryLabelOfType(doc.type))}</td></tr>`;
+    if(doc.type==='문화'){
+      const era=settingEraOf(doc);
+      if(era) rows+=`<tr class="pdfSettingEraRow"><th>시대</th><td data-pdf-setting-era>${esc(era)}</td></tr>`;
+    }
     if(doc.type==='문화'||doc.type==='법칙'){
       const regions=linkedRegionsOf(doc);
       if(regions.length) rows+=`<tr class="pdfSettingRelRow"><th>연동 지역</th><td>${esc(regions.map(docTitle).join(', '))}</td></tr>`;
@@ -669,6 +1079,36 @@
       if(laws.length) rows+=`<tr class="pdfSettingRelRow"><th>연동 법칙</th><td>${esc(laws.map(docTitle).join(', '))}</td></tr>`;
     }
     return rows;
+  }
+  /* v3.0.1: 신규 4종 전용 필드 PDF 블록 (법칙 조항 · 특수 등급 · 직업 기본 스탯) */
+  function settingTypePdfBlockHtml(doc){
+    if(!doc) return '';
+    let out='';
+    if(doc.type==='법칙'){
+      const list=lawArticlesOf(doc);
+      if(list.length){
+        const rows=list.map((a,i)=>`<tr data-pdf-law-article="${i}"><th>${i+1}. ${esc(a.title||'조항 '+(i+1))}</th><td>${esc(a.detail)}</td></tr>`).join('');
+        out+=`<section class="csSettingTypePdfBlock" data-pdf-setting-type="law"><h4>법칙 조항<span class="csSettingRelPdfCount">${list.length}개</span></h4><table class="metaTable csSettingRelPdfTable"><tbody>${rows}</tbody></table></section>`;
+      }
+    }else if(doc.type==='특수'){
+      const list=specialGradesOf(doc);
+      if(list.length){
+        const title=docTitle(doc);
+        const rows=list.map((g,i)=>{
+          const head=([title,g.grade].filter(Boolean).join(' ')+(g.label?` : ${g.label}`:''))||g.grade||'';
+          return `<tr data-pdf-special-grade="${i}"><th>${esc(head)}</th><td>${g.detail.trim()?esc(': '+g.detail):''}</td></tr>`;
+        }).join('');
+        out+=`<section class="csSettingTypePdfBlock" data-pdf-setting-type="grade"><h4>등급<span class="csSettingRelPdfCount">${list.length}개</span></h4><table class="metaTable csSettingRelPdfTable"><tbody>${rows}</tbody></table></section>`;
+      }
+    }else if(doc.type==='직업'){
+      const stats=baseStatsOf(doc);
+      if(stats&&stats.items&&stats.items.length){
+        const items=stats.items; const total=statTotalSafe(items), rank=statRankSafe(total);
+        const rows=items.map((it,i)=>`<tr data-pdf-base-stat="${i}"><th>${esc(it.name)}</th><td>${esc(String(it.value))}${it.value>100?' MAX':''}</td></tr>`).join('');
+        out+=`<section class="csSettingTypePdfBlock" data-pdf-setting-type="baseStats" data-pdf-stat-total="${total}" data-pdf-stat-rank="${escAttr(rank)}"><h4>기본 스탯<span class="csSettingRelPdfCount">총합 ${esc(String(total))} · 랭크 ${esc(rank)}</span></h4><table class="metaTable csSettingRelPdfTable"><tbody>${rows}</tbody></table></section>`;
+      }
+    }
+    return out;
   }
   const prevPdfMetaTableHtmlV300=pdfMetaTableHtml;
   pdfMetaTableHtml=function(kind,x){
@@ -734,6 +1174,7 @@
     try{
       if(kind==='settings'&&x){
         html=insertBeforeCommentOrEnd(html,settingRelPdfBlockHtml(x),true);
+        html=insertBeforeCommentOrEnd(html,settingTypePdfBlockHtml(x),true);
         if(pdfSettingTabCtx&&pdfSettingTabCtx.pid===(x.project||currentProjectId)){
           const label=tabLabelOfType(x.type);
           if(pdfSettingTabCtx.last!==label){
@@ -751,7 +1192,7 @@
   pdfDocumentHtml=async function(kind,x){
     let html=await prevPdfDocumentHtmlV300.apply(this,arguments);
     try{
-      if(kind==='settings'&&x) html=insertBeforeCommentOrEnd(html,settingRelPdfBlockHtml(x),false);
+      if(kind==='settings'&&x) html=insertBeforeCommentOrEnd(insertBeforeCommentOrEnd(html,settingRelPdfBlockHtml(x),false),settingTypePdfBlockHtml(x),false);
       else if(kind==='characters'&&x) html=insertCharBlock(html,pdfJobBlockHtml(x),'<section class="pdfBody">');
     }catch(_){ }
     return html;
@@ -773,6 +1214,29 @@
           const laws=linkedLawsOfRegion(x);
           if(laws.length) extra.push(`연동 법칙: ${laws.map(docTitle).join(', ')}`);
         }
+        // v3.0.1: 신규 4종 전용 필드 TXT
+        if(x.type==='문화'){
+          const era=settingEraOf(x);
+          if(era) extra.push(`시대: ${era}`);
+        }else if(x.type==='법칙'){
+          const laws=lawArticlesOf(x);
+          if(laws.length) extra.push('법칙 조항:\n'+laws.map((a,i)=>`${i+1}. ${a.title||'조항 '+(i+1)}${a.detail.trim()?' — '+a.detail.replace(/\s+/g,' ').trim():''}`).join('\n'));
+        }else if(x.type==='특수'){
+          const grades=specialGradesOf(x);
+          if(grades.length){
+            const title=docTitle(x);
+            extra.push('등급:\n'+grades.map(g=>{
+              const head=([title,g.grade].filter(Boolean).join(' ')+(g.label?` : ${g.label}`:''))||g.grade||'';
+              return head+(g.detail.trim()?`\n: ${g.detail.replace(/\s+/g,' ').trim()}`:'');
+            }).join('\n'));
+          }
+        }else if(x.type==='직업'){
+          const stats=baseStatsOf(x);
+          if(stats&&stats.items&&stats.items.length){
+            const items=stats.items; const total=statTotalSafe(items), rank=statRankSafe(total);
+            extra.push(`기본 스탯 (총합 ${total} · 랭크 ${rank}): `+items.map(it=>`${it.name} ${it.value}${it.value>100?'(MAX)':''}`).join(', '));
+          }
+        }
         if(extra.length) out+=`\n${extra.join('\n')}`;
       }else if(kind==='characters'&&x&&typeof out==='string'){
         const jobs=characterJobDocs(x), specials=characterSpecialDocs(x);
@@ -789,9 +1253,9 @@
     let base='';
     try{ base=prevPdfPrintCssV300.apply(this,arguments)||''; }catch(_){ base=''; }
     return base+`
-.csSettingRelPdfBlock{margin-top:14px;break-inside:avoid!important;page-break-inside:avoid!important}
+.csSettingRelPdfBlock,.csSettingTypePdfBlock{margin-top:14px;break-inside:avoid!important;page-break-inside:avoid!important}
 .csSettingRelPdfGroup+.csSettingRelPdfGroup{margin-top:10px}
-.csSettingRelPdfBlock h4{display:flex;align-items:baseline;gap:8px;font-size:10.4pt;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #d8d6dc;font-weight:820;color:#202027}
+.csSettingRelPdfBlock h4,.csSettingTypePdfBlock h4{display:flex;align-items:baseline;gap:8px;font-size:10.4pt;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #d8d6dc;font-weight:820;color:#202027}
 .csSettingRelPdfCount{font-size:8.4pt;font-weight:680;color:#777582}
 .csSettingRelPdfTable{margin:0!important;width:100%!important;font-size:9.2pt;table-layout:fixed!important;break-inside:avoid!important;page-break-inside:avoid!important}
 .csSettingRelPdfTable th{width:34%!important;background:#f3f2f5;text-align:left;font-weight:780;color:#202027;overflow-wrap:anywhere;vertical-align:top}
@@ -814,6 +1278,9 @@
     pickerHtml,injectSettingRelationSections,injectSettingRelationSectionsDetail,applyRelationSync,
     injectCharacterEditorPickers,applyCharacterJobSpecial,
     settingPdfMetaRows,settingRelPdfBlockHtml,pdfJobBlockHtml,
+    normalizeLawArticles,normalizeSpecialGrades,normalizeBaseStats,settingEraOf,lawArticlesOf,specialGradesOf,baseStatsOf,
+    injectSettingTypeFields,typeEditorHtml,injectSettingTypeDetail,settingTypeDetailHtml,captureTypeFieldsFromCard,applyTypeFields,
+    settingTypePdfBlockHtml,
     openSettingFromSettingRelation,openSettingFromCharacter,
     getRelReturn:()=>relReturn
   };

@@ -420,7 +420,8 @@ public class MainActivity extends Activity {
         super.onPause();
         activityResumed = false;
         ++surfaceRefreshGeneration;
-        if (webView != null) webView.onPause();
+        // v3.0.1: webView.onPause()는 WebView 렌더링 표면을 해제해, 백그라운드 복귀 직후 새로 만든 화면(백업·설정·모달 등)이
+        // 다시 그려지지 않고 검은 화면으로 남는 원인이 된다. onPause에서는 호출하지 않고 onResume의 onResume()+refreshWebViewSurface()로만 복귀를 처리한다.
         // Native background playback is owned by MusicPlaybackService.
     }
 
@@ -433,6 +434,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (webView != null) {
+            // onPause()에서 표면을 해제하지 않으므로, 복귀 시에는 타이머 재개와 강제 재페인트만 수행한다.
             webView.onResume();
             refreshWebViewSurface();
         }
@@ -463,8 +465,8 @@ public class MainActivity extends Activity {
             view.postInvalidateOnAnimation();
             if (view.getParent() instanceof View) ((View) view.getParent()).invalidate();
             view.evaluateJavascript("(function(){try{window.syncVisualViewport&&window.syncVisualViewport();window.refreshStandaloneMemoViewport&&window.refreshStandaloneMemoViewport();window.refreshBlogViewport&&window.refreshBlogViewport();window.studioRecoverVisibleScreen&&window.studioRecoverVisibleScreen();}catch(e){}})()", null);
-            // 작업공간 상세 화면(개별 타임라인·인물관계·떡밥 노트 등) 복귀 보호는 앞 호출과 따로 실행해
-            // 한쪽 스크립트 오류가 있어도 빈 화면 복구·페인트 강제가 항상 돌게 한다.
+            // v3.0.1: 작업공간 상세·전역 화면(더보기/백업·복원/권한 설정)·모달까지 모든 표면의 복귀 보호(빈 화면 복구·페인트 강제)를
+            // 앞 호출과 따로 실행해 한쪽 스크립트 오류가 있어도 검은 화면 복구가 항상 돌게 한다. studioResumeRepair는 hidden 상태여도 강제 실행된다.
             view.evaluateJavascript("(function(){try{window.studioResumeRepair?window.studioResumeRepair():window.studioRecoverVisibleScreen&&window.studioRecoverVisibleScreen();}catch(e){}})()", null);
         };
         view.post(redraw);

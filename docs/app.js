@@ -72,7 +72,7 @@
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedIds: [] };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedIds: [] };
       case 'characters':
         return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
@@ -151,6 +151,18 @@
     if (d.kind === 'settings' && d.type === '스킬') {
       const m = pcSkillMeta(d);
       const meta = ['스킬', pcSkillKindLabel(d), m.skillLevel, m.skillGrade, d.group].filter(Boolean).join(' · ');
+      return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
+    }
+    if (d.kind === 'settings') {
+      const extras = [d.group];
+      if (d.type === '문화' && String(d.era || '').trim()) extras.push('시대 ' + String(d.era).trim());
+      if (d.type === '법칙' && cleanLawArticles(d.lawArticles).length) extras.push('조항 ' + cleanLawArticles(d.lawArticles).length + '개');
+      if (d.type === '특수' && cleanSpecialGrades(d.specialGrades).length) extras.push('등급 ' + cleanSpecialGrades(d.specialGrades).length + '개');
+      if (d.type === '직업' && cleanSettingBaseStats(d.baseStats)) {
+        const items = cleanSettingBaseStats(d.baseStats).items;
+        extras.push('기본 스탯 ' + statRankForTotal(statTotalOf(items)));
+      }
+      const meta = [d.type, ...extras].filter(Boolean).join(' · ');
       return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
     }
     if (d.kind === 'characters' && ((d.commonSkills || []).length || (d.individualSkills || []).length)) {
@@ -700,6 +712,36 @@
   function statTotalOf(items) {
     return (items || []).reduce((sum, it) => sum + statNumber(it && it.value), 0);
   }
+  /* v3.0.1: 신규 설정 4종 전용 필드 (문화.era · 법칙.lawArticles · 직업.baseStats · 특수.specialGrades) */
+  function cleanLawArticles(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const a of raw) {
+      if (!a || typeof a !== 'object') continue;
+      const title = String(a.title == null ? '' : a.title).trim().slice(0, 120);
+      const detail = String(a.detail == null ? '' : a.detail);
+      if (!title && !detail.trim()) continue;
+      out.push({ title, detail });
+    }
+    return out;
+  }
+  function cleanSpecialGrades(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const g of raw) {
+      if (!g || typeof g !== 'object') continue;
+      const grade = String(g.grade == null ? '' : g.grade).trim().slice(0, 60);
+      const label = String(g.label == null ? '' : g.label).trim().slice(0, 120);
+      const detail = String(g.detail == null ? '' : g.detail);
+      if (!grade && !label && !detail.trim()) continue;
+      out.push({ grade, label, detail });
+    }
+    return out;
+  }
+  function cleanSettingBaseStats(raw) {
+    const items = cleanStatItems(raw);
+    return items.length ? { items: items.map(it => ({ name: it.name, value: it.value })) } : null;
+  }
   function statShortName(name) {
     const chars = Array.from(String(name || ''));
     return chars.length > 5 ? chars.slice(0, 4).join('') + '…' : chars.join('');
@@ -818,6 +860,15 @@
       if (relKeyList('linkedRegionKeys').length) out.linkedRegionKeys = relKeyList('linkedRegionKeys');
       if (relKeyList('linkedCultureKeys').length) out.linkedCultureKeys = relKeyList('linkedCultureKeys');
       if (relKeyList('linkedLawKeys').length) out.linkedLawKeys = relKeyList('linkedLawKeys');
+      // v3.0.1: 신규 4종 전용 필드
+      const era = String(d.era == null ? '' : d.era).trim().slice(0, 80);
+      if (era) out.era = era;
+      const lawArticles = cleanLawArticles(d.lawArticles);
+      if (lawArticles.length) out.lawArticles = lawArticles;
+      const specialGrades = cleanSpecialGrades(d.specialGrades);
+      if (specialGrades.length) out.specialGrades = specialGrades;
+      const baseStats = cleanSettingBaseStats(d.baseStats);
+      if (baseStats) out.baseStats = baseStats;
     } else if (d.kind === 'characters') {
       out.name = d.name || '';
       if (d.group && String(d.group).trim()) out.group = String(d.group).trim();
@@ -1636,13 +1687,15 @@
 
     if (d.kind === 'settings') {
       const existingGroups = existingValues(it => it.data.kind === 'settings' && (!d.type || it.data.type === d.type), 'group');
+      // v3.0.1: 분류 빠른 선택은 현재 항목(새 항목이면 현재 탭)의 탭 6종만 표시한다.
+      const settingTypeTab = (d.type && SETTING_TYPES.includes(pcSkillTrim(d.type))) ? settingTabOf(d.type) : settingMode;
       html += `
         <div class="field-row">
           <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 아르테 제국 / 엘프 / 마나"></div>
           <div class="field">
             <label>설정 유형 <code>type</code></label>
             <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 종족, 분류, 문화, 법칙 / 조직, 아이템, 스킬, 직업, 특수, 기타">
-            ${SETTING_TABS.map(tab => `<div class="quick-chips settingTypeGroup" data-setting-type-tab="${tab.key}"><span class="hint settingTypeGroupLabel">${tab.label}</span>${tab.types.map(t => `<button type="button" class="quick-chip${settingTypeList(d.type) === t ? ' active' : ''}" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}</div>`).join('')}
+            ${SETTING_TABS.map(tab => `<div class="quick-chips settingTypeGroup" data-setting-type-tab="${tab.key}"${tab.key === settingTypeTab ? '' : ' hidden'}><span class="hint settingTypeGroupLabel">${tab.label}</span>${tab.types.map(t => `<button type="button" class="quick-chip${settingTypeList(d.type) === t ? ' active' : ''}" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}</div>`).join('')}
           </div>
         </div>
         <div class="field">
@@ -1652,6 +1705,30 @@
           <div class="hint">같은 그룹명을 쓰면 같은 그룹에 들어가요. 다른 설정 유형에서는 같은 그룹명을 피해주세요.</div>
         </div>
         ${settingRelationEditorHtml(item)}
+        <div class="field" id="settingEraField" style="${d.type === '문화' ? '' : 'display:none'}">
+          <label>시대 <code>era</code></label>
+          <input id="f_era" value="${escapeAttr(d.era || '')}" placeholder="예: 중세, 제국력 300년">
+          <div class="hint">문화 설정의 시대 배경을 적어 두면 목록·PDF에 함께 표시돼요.</div>
+        </div>
+        <div class="field" id="settingLawFields" style="${d.type === '법칙' ? '' : 'display:none'}">
+          <label>법칙 조항 <code>lawArticles[]</code></label>
+          <div class="array-box" id="settingLawRows"></div>
+          <button type="button" class="btn btn-sm" id="settingLawAddBtn">+ 조항 추가</button>
+          <div class="hint">조항은 1., 2., … 번호가 자동으로 붙어 상세와 PDF에 표시돼요.</div>
+        </div>
+        <div class="field" id="settingSpecialFields" style="${d.type === '특수' ? '' : 'display:none'}">
+          <label>특수 등급 <code>specialGrades[]</code></label>
+          <div class="array-box" id="settingSpecialRows"></div>
+          <button type="button" class="btn btn-sm" id="settingSpecialAddBtn">+ 등급 추가</button>
+          <div class="hint">등급·요약·세부 설명은 <code>설정명 등급 : 요약</code> / <code>: 세부 설명</code> 형식으로 표시돼요.</div>
+        </div>
+        <div class="field" id="settingBaseStatsFields" style="${d.type === '직업' ? '' : 'display:none'}">
+          <label>기본 스탯 <code>baseStats</code></label>
+          <div id="settingBaseStatsPreview"></div>
+          <div class="array-box" id="settingBaseStatsRows"></div>
+          <button type="button" class="btn btn-sm" id="settingBaseStatsClearBtn">기본 스탯 비우기</button>
+          <div class="hint">캐릭터 능력치 그래프와 같은 6각 레이더 규칙(100 표준 · 총합 S~F 랭크)을 사용해요. 이름을 모두 비우면 그래프를 저장하지 않아요.</div>
+        </div>
         <div class="field-row" id="skillEditorFields" style="${d.type === '스킬' ? '' : 'display:none'}">
           <div class="field">
             <label>스킬 세부 분류 <code>skillKind</code></label>
@@ -2139,7 +2216,7 @@
       };
     }
 
-    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'importance', 'body', 'content', 'text', 'memo', 'sourceExcerpt', 'skillKindCustom', 'skillLevel', 'skillGrade'].forEach(f => sync(f));
+    ['key', 'title', 'type', 'group', 'folder', 'category', 'name', 'alias', 'age', 'role', 'relationKind', 'label', 'direction', 'dateLabel', 'order', 'episode', 'status', 'importance', 'body', 'content', 'text', 'memo', 'sourceExcerpt', 'skillKindCustom', 'skillLevel', 'skillGrade', 'era'].forEach(f => sync(f));
 
     if (d.kind === 'characterRelations') {
       const lineSel = $('f_lineStyle');
@@ -2192,6 +2269,84 @@
         bindSettingRelPickers(item);
         document.querySelectorAll('.quick-chip[data-fill="f_type"]').forEach(c => c.classList.toggle('active', c.dataset.val === settingTypeList(item.data.type)));
       });
+      /* ----- v3.0.1: 신규 4종 전용 필드 (문화.era · 법칙.lawArticles · 직업.baseStats · 특수.specialGrades) ----- */
+      const toggleSettingTypeFields = () => {
+        const type = pcSkillTrim(d.type);
+        const show = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
+        show('settingEraField', type === '문화');
+        show('settingLawFields', type === '법칙');
+        show('settingSpecialFields', type === '특수');
+        show('settingBaseStatsFields', type === '직업');
+      };
+      if ($('f_type')) $('f_type').addEventListener('input', toggleSettingTypeFields);
+      toggleSettingTypeFields();
+      if ($('f_type')) $('f_type').addEventListener('input', () => {
+        const val = pcSkillTrim($('f_type').value);
+        if (!SETTING_TYPES.includes(val)) return;
+        const tab = settingTabOf(val);
+        document.querySelectorAll('.settingTypeGroup').forEach(g => { g.hidden = g.dataset.settingTypeTab !== tab; });
+      });
+      const lawRows = $('settingLawRows');
+      const renderLawRows = () => {
+        if (!lawRows) return;
+        if (!Array.isArray(d.lawArticles)) d.lawArticles = [];
+        lawRows.innerHTML = d.lawArticles.map((a, i) => `<div class="array-row settingLawRow" data-law-row="${i}">
+          <div class="settingLawHead"><b>${i + 1}.</b><button type="button" class="btn btn-sm settingLawDel" data-law-del="${i}">삭제</button></div>
+          <input type="text" class="settingLawTitle" maxlength="120" placeholder="법 / 조항명" value="${escapeAttr(a.title || '')}">
+          <textarea class="settingLawDetail" placeholder="세부 설명">${escapeHtml(a.detail || '')}</textarea>
+        </div>`).join('');
+        lawRows.querySelectorAll('.settingLawRow').forEach((row, i) => {
+          row.querySelector('.settingLawTitle').oninput = e => { d.lawArticles[i].title = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.settingLawDetail').oninput = e => { d.lawArticles[i].detail = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.settingLawDel').onclick = () => { d.lawArticles.splice(i, 1); renderLawRows(); saveItem(item); renderList(); updateExportBar(); };
+        });
+      };
+      renderLawRows();
+      if ($('settingLawAddBtn')) $('settingLawAddBtn').onclick = () => { if (!Array.isArray(d.lawArticles)) d.lawArticles = []; d.lawArticles.push({ title: '', detail: '' }); renderLawRows(); saveItem(item); };
+      const specialRows = $('settingSpecialRows');
+      const renderSpecialRows = () => {
+        if (!specialRows) return;
+        if (!Array.isArray(d.specialGrades)) d.specialGrades = [];
+        specialRows.innerHTML = d.specialGrades.map((g, i) => `<div class="array-row settingGradeRow" data-grade-row="${i}">
+          <div class="settingLawHead"><b>${i + 1}.</b><button type="button" class="btn btn-sm settingGradeDel" data-grade-del="${i}">삭제</button></div>
+          <input type="text" class="settingGradeInput" maxlength="60" placeholder="등급 (예: 특상, 상위)" value="${escapeAttr(g.grade || '')}">
+          <input type="text" class="settingGradeLabel" maxlength="120" placeholder="요약 / 능력 (예: 능력)" value="${escapeAttr(g.label || '')}">
+          <textarea class="settingGradeDetail" placeholder="세부 설명 (예: AI와 같이 정확하다)">${escapeHtml(g.detail || '')}</textarea>
+        </div>`).join('');
+        specialRows.querySelectorAll('.settingGradeRow').forEach((row, i) => {
+          row.querySelector('.settingGradeInput').oninput = e => { d.specialGrades[i].grade = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.settingGradeLabel').oninput = e => { d.specialGrades[i].label = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.settingGradeDetail').oninput = e => { d.specialGrades[i].detail = e.target.value; saveItem(item); updateExportBar(); };
+          row.querySelector('.settingGradeDel').onclick = () => { d.specialGrades.splice(i, 1); renderSpecialRows(); saveItem(item); renderList(); updateExportBar(); };
+        });
+      };
+      renderSpecialRows();
+      if ($('settingSpecialAddBtn')) $('settingSpecialAddBtn').onclick = () => { if (!Array.isArray(d.specialGrades)) d.specialGrades = []; d.specialGrades.push({ grade: '', label: '', detail: '' }); renderSpecialRows(); saveItem(item); };
+      const baseRows = $('settingBaseStatsRows');
+      const renderBaseStatsEditor = () => {
+        if (!baseRows) return;
+        let items = cleanStatItems(d.baseStats);
+        if (!items.length) items = Array.from({ length: STAT_COUNT }, () => ({ name: '', value: 50 }));
+        while (items.length < STAT_COUNT) items.push({ name: '', value: 0 });
+        baseRows.innerHTML = items.map((it, i) => `<div class="array-row statGraphRow settingBaseStatRow" data-base-stat-row="${i}">
+          <input type="text" class="settingBaseStatName" maxlength="24" placeholder="능력치 ${i + 1} 이름 (예: 힘, 마력)" value="${escapeAttr(it.name && /^능력치 \d+$/.test(it.name) ? '' : (it.name || ''))}">
+          <input type="number" class="settingBaseStatValue" inputmode="numeric" min="0" max="${STAT_MAX}" step="1" value="${escapeAttr(String(it.value))}">
+        </div>`).join('');
+        const syncBaseStats = () => {
+          const rows = [...baseRows.querySelectorAll('.settingBaseStatRow')];
+          const list = rows.map((row, i) => ({ name: pcSkillTrim(row.querySelector('.settingBaseStatName').value).slice(0, 24) || ('능력치 ' + (i + 1)), value: statNumber(row.querySelector('.settingBaseStatValue').value) }));
+          const anyNamed = rows.some(row => pcSkillTrim(row.querySelector('.settingBaseStatName').value));
+          d.baseStats = anyNamed ? { items: list } : null;
+          const pv = $('settingBaseStatsPreview');
+          if (pv) pv.innerHTML = d.baseStats ? statGraphPreviewHtml(d.baseStats) : '<div class="hint">이름을 입력하면 미리보기와 그래프가 표시돼요.</div>';
+          saveItem(item); updateExportBar();
+        };
+        baseRows.querySelectorAll('input').forEach(inp => { inp.oninput = syncBaseStats; });
+        const pv = $('settingBaseStatsPreview');
+        if (pv) pv.innerHTML = d.baseStats && cleanStatItems(d.baseStats).length ? statGraphPreviewHtml(d.baseStats) : '<div class="hint">이름을 입력하면 미리보기와 그래프가 표시돼요.</div>';
+      };
+      renderBaseStatsEditor();
+      if ($('settingBaseStatsClearBtn')) $('settingBaseStatsClearBtn').onclick = () => { d.baseStats = null; renderBaseStatsEditor(); saveItem(item); renderList(); updateExportBar(); };
     }
 
     const bindSettingSelect = (selectId, fieldName) => {
@@ -3243,6 +3398,8 @@
       updatedAt: Date.now(),
       data: defaultDataForKind(kind)
     };
+    // v3.0.1: 새 설정 항목은 현재 탭(세계관 설정/기본 설정)의 첫 유형으로 시작한다.
+    if (kind === 'settings') item.data.type = settingMode === 'basic' ? '조직' : '세계관';
     items.unshift(item);
     saveItem(item);
     editingUid = item.uid;
@@ -3412,7 +3569,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys']);
+    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'lawArticles', 'baseStats', 'specialGrades']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -3565,6 +3722,42 @@
     if (data.kind === 'settings') {
       if (data.type === '스킬') Object.assign(data, pcSkillMeta(data));
       else { data.skillKind = ''; data.skillKindCustom = ''; data.skillLevel = ''; data.skillGrade = ''; }
+      data.era = String(data.era == null ? '' : data.era).trim().slice(0, 80);
+      if (raw.lawArticles == null) data.lawArticles = [];
+      else {
+        if (!Array.isArray(raw.lawArticles)) throw new Error('법칙 조항(lawArticles)은 목록이어야 해요.');
+        data.lawArticles = raw.lawArticles.map((a, i) => {
+          if (!a || typeof a !== 'object') throw new Error('법칙 조항 ' + (i + 1) + ' 형식이 올바르지 않아요.');
+          for (const f of ['title', 'detail']) if (a[f] != null && typeof a[f] !== 'string') throw new Error('법칙 조항 ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
+          return { title: String(a.title == null ? '' : a.title).trim().slice(0, 120), detail: String(a.detail == null ? '' : a.detail) };
+        }).filter(a => a.title || a.detail.trim());
+      }
+      if (raw.specialGrades == null) data.specialGrades = [];
+      else {
+        if (!Array.isArray(raw.specialGrades)) throw new Error('특수 등급(specialGrades)은 목록이어야 해요.');
+        data.specialGrades = raw.specialGrades.map((g, i) => {
+          if (!g || typeof g !== 'object') throw new Error('특수 등급 ' + (i + 1) + ' 형식이 올바르지 않아요.');
+          for (const f of ['grade', 'label', 'detail']) if (g[f] != null && typeof g[f] !== 'string') throw new Error('특수 등급 ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
+          return { grade: String(g.grade == null ? '' : g.grade).trim().slice(0, 60), label: String(g.label == null ? '' : g.label).trim().slice(0, 120), detail: String(g.detail == null ? '' : g.detail) };
+        }).filter(g => g.grade || g.label || g.detail.trim());
+      }
+      if (raw.baseStats == null) data.baseStats = null;
+      else {
+        const items = Array.isArray(raw.baseStats) ? raw.baseStats : (raw.baseStats && Array.isArray(raw.baseStats.items) ? raw.baseStats.items : null);
+        if (!items || items.length < 1 || items.length > STAT_COUNT) throw new Error('직업 기본 스탯(baseStats)은 1~6개 항목이어야 해요.');
+        data.baseStats = { items: items.map((st, i) => {
+          if (!st || typeof st !== 'object') throw new Error('기본 스탯 ' + (i + 1) + ' 항목 형식이 올바르지 않아요.');
+          if (st.name != null && typeof st.name !== 'string') throw new Error('기본 스탯 ' + (i + 1) + ' 이름 형식이 올바르지 않아요.');
+          const name = String(st.name == null ? '' : st.name).trim().slice(0, 24) || ('능력치 ' + (i + 1));
+          const rawVal = st.value;
+          if (rawVal != null && typeof rawVal !== 'string' && typeof rawVal !== 'number') throw new Error('기본 스탯 ' + (i + 1) + ' 수치 형식이 올바르지 않아요.');
+          const txt = String(rawVal == null ? '' : rawVal).replace(/,/g, '').trim();
+          const n = Number(txt);
+          if (txt !== '' && !Number.isFinite(n)) throw new Error('기본 스탯 ' + (i + 1) + ' 수치가 숫자가 아니에요.');
+          if (!Number.isFinite(n) || n < 0 || n > STAT_MAX) throw new Error('기본 스탯 ' + (i + 1) + ' 수치는 0~99999 사이여야 해요.');
+          return { name, value: Math.round(n) };
+        }) };
+      }
     }
     if (data.kind === 'foreshadows') {
       if (!FORESHADOW_STATUSES.some(o => o.value === data.status)) data.status = 'open';

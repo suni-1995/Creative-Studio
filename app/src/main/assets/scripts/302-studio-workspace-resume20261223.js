@@ -12,6 +12,7 @@
   const SNAP_KEY='creativeStudioResumeScreen_v1';
   const FRESH_MS=60*60*1000;
   const PAINT_CLASS='studioResumePaint';
+  const PAINT_EL_CLASS='studioResumePaintEl';
   const tick=(ms)=>new Promise(r=>setTimeout(r,Math.max(0,Number(ms)||0)));
 
   function capFirst(s){s=String(s||'');return s?s[0].toUpperCase()+s.slice(1):'';}
@@ -294,20 +295,91 @@
     }catch(_){ return false; }
   }
 
+  /* ------------------------------------------------------------------ *
+   *  v3.0.1: 모든 화면·모달 복귀 보호
+   *  - 기존 페인트 강제는 작업공간 상세(.subsec.studioWorkspaceActive)에만 적용되어,
+   *    새로 만든 전역 화면(더보기/백업·복원/권한 설정)과 모달(블로그 백업·편집 창)이
+   *    백그라운드 복귀 시 WebView 페인트를 못 받아 검은 화면이 되던 문제를 막는다.
+   * ------------------------------------------------------------------ */
+  function visibleTabSection(){
+    try{
+      const list=[...document.querySelectorAll('.wrap > .tabsec')].filter(el=>!el.classList.contains('hidden'));
+      if(!list.length) return null;
+      const shown=list.find(el=>el.getClientRects&&el.getClientRects().length);
+      return shown||list[0];
+    }catch(_){ return null; }
+  }
+  function repaintTopSurface(){
+    let el=null;
+    try{
+      const modal=document.getElementById('modal');
+      if(modal&&!modal.classList.contains('hidden')) el=modal;
+      if(!el){ const onboard=document.getElementById('permissionOnboarding'); if(onboard) el=onboard; }
+      if(!el){ const selOv=document.querySelector('.appSelectOverlay'); if(selOv) el=selOv; }
+      if(!el){
+        const pv=document.getElementById('projectView');
+        const projects=document.getElementById('projects');
+        const pvVisible=pv&&!pv.classList.contains('hidden')&&projects&&!projects.classList.contains('hidden');
+        if(pvVisible){
+          if(!pv.classList.contains('studioWorkspaceDetail')) el=pv; // 허브(개요) 화면
+        }else{
+          el=visibleTabSection();
+        }
+      }
+    }catch(_){ el=null; }
+    if(!el) return false;
+    try{
+      el.classList.remove(PAINT_EL_CLASS);
+      void el.offsetWidth;
+      el.classList.add(PAINT_EL_CLASS);
+      const off=function(){ try{ el.classList.remove(PAINT_EL_CLASS); }catch(_){ } };
+      if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ requestAnimationFrame(off); });
+      else setTimeout(off,60);
+      return true;
+    }catch(_){ return false; }
+  }
+  function repairTopSurface(){
+    let repaired=false;
+    try{
+      // 첫 실행 권한 설정 오버레이가 빈 껍데기면 현재 권한 상태로 다시 그린다.
+      const onboard=document.getElementById('permissionOnboarding');
+      if(onboard&&!onboard.querySelector('.poSheet')&&typeof window.openPermissionSetup==='function'){ window.openPermissionSetup(); repaired=true; }
+    }catch(_){ }
+    try{
+      // 백업 및 복원 화면(더보기 › 백업)이 보이면 저장 폴더·목록 표시를 최신 상태로 다시 그린다.
+      const bt=document.getElementById('backupTrash');
+      if(bt&&!bt.classList.contains('hidden')&&typeof window.studioBackupRender==='function'){ window.studioBackupRender(); repaired=true; }
+    }catch(_){ }
+    try{
+      // 더보기 화면이 통째로 비어 버린 경우 현재 페이지 그대로 다시 그린다.
+      const more=document.getElementById('studioMore');
+      if(more&&!more.classList.contains('hidden')&&!more.children.length&&typeof window.studioSwitchPage==='function'){ window.studioSwitchPage('more'); repaired=true; }
+    }catch(_){ }
+    try{
+      // 설정 2탭 목록(#settingsList)이 보이는데 비어 있으면 현재 탭 그대로 다시 그린다.
+      const settingsList=document.getElementById('settingsList');
+      const settingsPane=document.getElementById('projectSettings');
+      if(settingsList&&settingsPane&&!settingsPane.classList.contains('hidden')&&!settingsList.children.length&&typeof window.renderSettings==='function'){ window.renderSettings(); repaired=true; }
+    }catch(_){ }
+    return repaired;
+  }
+
   let resumeTimer=0,resumeRunning=false;
   function runResumeRepair(){
     resumeRunning=true;
     try{ repairCurrentWorkspaceScreen(); }catch(_){ }
+    try{ repairTopSurface(); }catch(_){ }
     try{ repaintActiveScreen(); }catch(_){ }
+    try{ repaintTopSurface(); }catch(_){ }
     resumeRunning=false;
     return true;
   }
-  function resumeCheck(immediate){
-    if(document.visibilityState==='hidden') return false;
+  function resumeCheck(immediate,force){
+    if(!force&&document.visibilityState==='hidden') return false;
     clearTimeout(resumeTimer);
     if(immediate){ runResumeRepair(); return true; }
     resumeTimer=setTimeout(function(){
-      if(document.visibilityState==='hidden') return;
+      if(!force&&document.visibilityState==='hidden') return;
       runResumeRepair();
     },70);
     return true;
@@ -437,7 +509,7 @@
       return r;
     };
   }catch(_){ }
-  window.studioResumeRepair=function(){ return resumeCheck(true); };
+  window.studioResumeRepair=function(){ return resumeCheck(true,true); };
 
   try{
     document.addEventListener('visibilitychange',function(){
@@ -455,9 +527,9 @@
   }
 
   window.csWorkspaceResume={
-    SNAP_KEY,FRESH_MS,PAINT_CLASS,
+    SNAP_KEY,FRESH_MS,PAINT_CLASS,PAINT_EL_CLASS,
     readUiState,saveSnapshot,clearSnapshot,readSnapshot,
-    repairCurrentWorkspaceScreen,repaintActiveScreen,resumeCheck,
+    repairCurrentWorkspaceScreen,repaintActiveScreen,repaintTopSurface,repairTopSurface,resumeCheck,
     restoreLastScreen,
     _resetRestoreFlag:function(){ restoreTried=false; }
   };

@@ -58,12 +58,19 @@
   const cats=host.querySelector('.settingsCategoryBar');
   if(cats){[...cats.children].forEach(b=>{const on=b.dataset.category===activeCat;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')})}
  }
+ // v3.0.1: 분류 선택(#stype · 커스텀 select 시트)에는 '현재 탭'(기존 항목 수정 시에는 그 항목이 속한 탭)의 6종만 넣는다.
+ // (세계관 설정: 세계관·지역·종족·분류·문화·법칙 / 기본 설정: 조직·아이템·스킬·직업·특수·기타)
  function rebuildTypeSelect(sel,selectedType){
   if(!sel)return;
-  const fallback=selectedType&&!ALL_TYPES.includes(selectedType);
-  sel.innerHTML=TABS.map(tab=>'<optgroup label="'+tab.label+'">'+tab.types.map(t=>'<option value="'+t+'">'+t+'</option>').join('')+'</optgroup>').join('')
-   +(fallback?'<optgroup label="기존 분류"><option value="'+esc(selectedType)+'">'+esc(selectedType)+' (기존)</option></optgroup>':'');
-  if(selectedType&&[...sel.options].some(o=>o.value===selectedType))sel.value=selectedType;
+  const known=!!selectedType&&ALL_TYPES.includes(selectedType);
+  const legacy=!!selectedType&&!known;
+  const tabKey=known?tabOfType(selectedType):(legacy?'basic':(TABS.some(t=>t.key===activeTab)?activeTab:'world'));
+  const types=tabTypes(tabKey);
+  sel.innerHTML=types.map(t=>'<option value="'+t+'">'+t+'</option>').join('')
+   +(legacy?'<option value="'+esc(selectedType)+'">'+esc(selectedType)+' (기존)</option>':'');
+  if(legacy)sel.value=selectedType;
+  else if(known&&[...sel.options].some(o=>o.value===selectedType))sel.value=selectedType;
+  else sel.value=types[0];
  }
  function decorate(){
   if(!creative())return;
@@ -174,9 +181,10 @@
   const type=document.getElementById('stype');
   if(type){
    const wanted=obj&&obj.type?String(obj.type):null;
-   rebuildTypeSelect(type,wanted);
+   ensureState();
    if(obj&&obj.type){activeTab=tabOfType(cat({type:obj.type}));if(activeCat!=='All'&&activeCat!==cat({type:obj.type}))activeCat='All';refreshBars()}
-   else type.value=activeCat!=='All'?activeCat:tabTypes(activeTab)[0];
+   rebuildTypeSelect(type,wanted);
+   if(!(obj&&obj.type))type.value=activeCat!=='All'?activeCat:tabTypes(activeTab)[0];
    type.addEventListener('change',updateEditorGroups);
    try{syncAppSelect(type)}catch(_){}
   }
@@ -239,6 +247,10 @@
    if(activeCat!=='All'&&activeCat!==t)activeCat='All';
    refreshBars();
   },
-  refreshBars,decorate,rebuildTypeSelect
+  refreshBars,decorate,rebuildTypeSelect,
+  getTypeOptionsForTab(type){
+   const known=type&&ALL_TYPES.includes(type);
+   return tabTypes(known?tabOfType(type):activeTab).slice();
+  }
  };
 })();

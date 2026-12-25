@@ -85,11 +85,24 @@
   const FS_STATUS = { open: '미회수', progress: '진행중', resolved: '회수완료', dropped: '폐기' };
   const FS_IMPORTANCE = { high: '높음', normal: '보통', low: '낮음' };
 
+  function settingExtraSearchText(x){
+    // v3.0.1: 신규 4종 전용 필드 (시대 · 법칙 조항 · 특수 등급 · 직업 기본 스탯)
+    const parts = [];
+    if (!x || typeof x !== 'object') return '';
+    if (x.era) parts.push(x.era);
+    if (Array.isArray(x.lawArticles)) x.lawArticles.forEach(a => { if (a && typeof a === 'object') { parts.push(a.title, a.detail); } });
+    if (Array.isArray(x.specialGrades)) x.specialGrades.forEach(g => { if (g && typeof g === 'object') { parts.push(g.grade, g.label, g.detail); } });
+    if (x.baseStats) {
+      const raw = Array.isArray(x.baseStats) ? x.baseStats : (Array.isArray(x.baseStats.items) ? x.baseStats.items : []);
+      raw.forEach(it => { if (it && typeof it === 'object') parts.push(it.name); });
+    }
+    return parts.map(v => str(v)).filter(Boolean).join(' ');
+  }
   function buildSettings(pid){
     return dbArr('settings').filter(x => inProject(x, pid)).map(x => ({
       kind: 'settings', id: x.id, title: cleanTitle(x.title, '제목 없는 설정'), updated: x.updated || x.created || 0,
       typeBadge: str(x.type) || '기타',
-      fields: [x.type, x.group, x.status, tagText(x.tags), x.body, stripHtml(x.bodyHtml), commentText(x.comments)]
+      fields: [x.type, x.group, x.status, tagText(x.tags), x.body, stripHtml(x.bodyHtml), commentText(x.comments), settingExtraSearchText(x)]
     }));
   }
 

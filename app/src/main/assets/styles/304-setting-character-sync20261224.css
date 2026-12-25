@@ -44,3 +44,7 @@ details.settingCharSyncGroup[open]>summary.settingCharSyncGroupHead{border-botto
 .settingCharSyncBadge.is-branch{border-style:dashed}
 .settingCharSyncEmpty{padding:2px 2px}
 .characterLinkedSettings .chips{display:flex;flex-wrap:wrap;gap:6px}
+
+/* v3.0.1: 같은 그룹 접기 피커 마지막 행 아래 불필요한 가로선 제거 */
+details.settingCharSyncGroup:last-of-type{border-bottom:0}
+.settingCharSyncGroupRows>.settingCharSyncRow:last-child{border-bottom:0!important}

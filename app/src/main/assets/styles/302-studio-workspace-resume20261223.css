@@ -2,3 +2,6 @@
 /* Android WebView가 백그라운드에서 돌아올 때 비어 보이는 화면(개별 타임라인·인물관계·떡밥 노트 등)을
    강제로 다시 합성·페인트하게 한다. 블로그 복귀 처리(.blogResumePaint)와 같은 방식이며 JS가 곧바로 클래스를 뺀다. */
 #projectView.studioResumePaint > .subsec.studioWorkspaceActive{transform:translateZ(0);will-change:transform}
+
+/* v3.0.1: 모든 화면·모달(더보기/백업·복원/권한 설정/모달/허브/전역 탭) 복귀 시 페인트 강제 — 잠깐 레이어 승격 후 JS가 곧바로 제거 */
+.studioResumePaintEl{transform:translateZ(0)!important;will-change:transform!important}

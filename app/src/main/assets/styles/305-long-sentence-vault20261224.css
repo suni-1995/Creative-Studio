@@ -147,3 +147,7 @@ details.svPickGroup[open]>summary.svPickGroupHead,details.svCharGroup[open]>summ
   .svActionRow .svAddBtn{grid-column:1 / -1}
   .svDetailFooter{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* v3.0.1: 같은 그룹 접기 피커 마지막 행 아래 불필요한 가로선 제거 */
+details.svPickGroup:last-of-type,details.svCharGroup:last-of-type{border-bottom:0}
+.svPickGroupRows>.checkRow:last-child,.svCharGroupRows>.checkRow:last-child{border-bottom:0!important}
