@@ -1945,3 +1945,16 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - 이름만 표시·중심 인물 보조 라벨 없음·직각 꺾임선·실선/점선·방향 화살표·노드 탭 전환·내부 세로 스크롤·다크/라이트 테마는 그대로 유지
 - 테스트: tests/person-relation-v264.test.cjs를 새 글씨·카드·마커·선 두께 상수(일반 11px/9.5px·6px 마커·1.3 선, 컴팩트 10px/9px·5px 마커)와 폭 계산(카드 폭 상한 80px)에 맞게 갱신
 - versionCode 40, versionName 2.6.6으로 업데이트
+
+[v2.7.0 조직도 계급별 캐릭터 연동]
+- 조직도(관계·조직도 문서 종류 '소속')의 계급마다 캐릭터를 연결할 수 있다(scripts/308-org-rank-characters20261225.js · styles/308-org-rank-characters20261225.css)
+  - 데이터: 각 계급에 평행 배열 `rankCharacterIds[i] = string[]` 추가(중복 제거·같은 프로젝트 캐릭터만 유효). 기존 조직도에 필드가 없어도 빈 배열로 안전하게 동작하고, 캐릭터를 고르지 않은 기존 조직도는 저장해도 필드를 새로 만들지 않는다. 조직도 문서의 `linkedIds`(연결 문서)는 그대로 유지한다.
+  - 편집 창(계급 구조): 각 계급 블록 안(계급 이름/설명 아래 · '+ 계급 추가' 위)에 '캐릭터 추가' 접기 피커 추가 — 설정 '연동 캐릭터'와 같은 접힌 <details> · sticky 검색 · 고정 높이 박스 안쪽 스크롤(max-height:min(340px,50vh) · overscroll-behavior:contain) · 캐릭터 그룹 2차 접기 · 검색 시 일치 그룹 자동 펼침. 접힌 상태에서도 'N명 선택 · 전체 M명' 배지와 선택한 캐릭터 이름 칩을 보여 주며, 새 계급을 추가해도 기존 계급의 선택은 유지된다.
+  - 조직도 상세 '구조': 각 계급 카드의 이름·설명 아래(↓ 화살표 위)에 설정 상세 '연동 캐릭터'와 같은 디자인으로 '캐릭터 이름(왼쪽) + [프로필] 버튼(오른쪽)' 줄 표시. 연결된 캐릭터가 0명인 계급은 기존 카드 모양 그대로(섹션 숨김), 삭제되었거나 다른 프로젝트의 캐릭터 ID는 무시.
+  - [프로필] → 캐릭터 프로필 상세로 이동, 하단 '← 조직도로 돌아가기' 버튼으로 원래 조직도 상세와 스크롤 위치로 복귀.
+  - PDF 내보내기(pdfMetaRows)와 TXT(itemText · 프로젝트 TXT)에 계급별 캐릭터 이름 표시(0명 계급은 숨김).
+  - PC 웹(docs/app.js · docs/style.css): 조직도 편집 창의 각 직급 줄에 캐릭터 선택 칩(토글, rankCharacterKeys) 추가, 목록 부제에 계급별 캐릭터 이름 표시, ZIP/JSON 내보내기·가져오기·검증·참조 항목 포함에서 rankCharacterKeys 보존(캐시 버스팅 app.js?v=14 · style.css?v=13).
+  - 앱 가져오기(extras/creative-import.js): PC 조직도의 rankCharacterKeys를 앱 캐릭터 ID(rankCharacterIds)로 변환하고, 예전 데이터의 잘못된 캐릭터 참조를 정리.
+- 테스트: tests/org-rank-characters-v270.test.cjs 신규(계급별 characterIds 저장·하위 호환 · 새 계급 추가 시 기존 선택 유지 · 상세 이름+[프로필]·0명 숨김·없는 ID 무시 · [프로필]→'← 조직도로 돌아가기' 스크롤 복귀 · 그룹 2차 접기·고정 박스 스크롤·검색 자동 펼침 · PDF/TXT·ZIP/JSON 왕복 보존 · 버전 41/2.7.0)
+- 새 파일: styles/308-org-rank-characters20261225.css · scripts/308-org-rank-characters20261225.js (SPLIT_INDEX.md에 308 기록)
+- versionCode 41, versionName 2.7.0으로 업데이트

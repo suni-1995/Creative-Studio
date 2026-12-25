@@ -322,6 +322,9 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 306 `styles/306-media-and-story-select-v261.css` (id: `mediaStorySelectV261Styles20261224`) — v2.6.1: 장문 보관함 선택모드(outline만, ✓ 배지·밀림 없음) · 이미지 확대 뷰어(전체 화면·핀치/더블탭/+·-·초기화·드래그·이전/다음·한 장 저장) · 이미지·동영상 상세 하단 3버튼 한 줄 · 동영상 초반 프레임 썸네일 · 자동재생 안내 · v2.6.2: 확대 뷰어 다크(어두운 배경)/라이트(밝은 배경) 테마 토큰 · 줌 바 초기화 한 줄(nowrap) · v2.6.3: 좌우 스와이프 이미지 전환(따라오기 피드백·플릭·경계 저항·핀치 취소)
 - 306 `scripts/306-media-and-story-select-v261.js` (id: `mediaStorySelectV261Script20261224`) — v2.6.1: 장문 보관함 길게 탭 선택모드(휴지통 삭제·뒤로가기/탭 전환 해제, 문장 보관함 비충돌) · 이미지 확대 뷰어/개별·전체 저장(Android MediaStore 브리지+폴백) · 동영상 3분·180MB 제한·상세 자동재생(거부 시 음소거 폴백+소리 켜기)·초반 프레임 썸네일 생성/기존 영상 목록 1회 보완 · 동영상 상세 3버튼 한 줄 · v2.6.2: 모달 닫기/전환(닫기·배경·뒤로가기·수정·다른 모달) 시 동영상 pause·muted·currentTime=0·src 제거·load 완전 정지 · v2.6.3: 확대 뷰어 좌우 스와이프(100%에서 좌→다음·우→이전, 세로/작은 스와이프 유지, 확대 시 팬 유지, 핀치 시 취소)
 - 307 `styles/307-unified-select-mode20261225.css` (id: `unifiedSelectModeStyles20261225`) — v2.6.4: 창작소 전체 선택모드 통일(문장 보관함 디자인: ✓ 배지 없음 · var(--theme) 2px outline + 테마 7% 옅은 배경 + 안쪽 1px 테두리 · 선택해도 글자/내용 이동 없음)
+- 308 `styles/308-org-rank-characters20261225.css` (id: `orgRankCharactersStyles20261225`) — v2.7.0: 조직도 계급별 캐릭터 연동 — 계급 편집 창 캐릭터 피커(접기 details · 그룹 2차 접기 · 고정 박스 안쪽 스크롤 `.orgRankCharScroll` max-height:min(340px,50vh)·overscroll-behavior:contain · sticky 머리 · 접힌 상태 선택 칩) · 조직도 상세 계급 카드 캐릭터 목록(`.orgRankCharRow` — 설정 상세 연동 캐릭터 303과 같은 이름 + [프로필] 디자인) · 복귀 버튼(`.orgProfileReturnBtn`)
+- 308 `scripts/308-org-rank-characters20261225.js` (id: `orgRankCharactersScript20261225`) — v2.7.0: 조직도 계급별 캐릭터 연동(`db.relations.rankCharacterIds[i]` · 관계/조직도 입력·수정 창 계급마다 캐릭터 선택 피커 · 상세 '구조' 이름+[프로필] → '← 조직도로 돌아가기' 스크롤 위치 복귀 · PDF(pdfMetaRows)/TXT(itemText) 계급별 캐릭터 이름 0명 숨김 · 조직도 문서 linkedIds 유지)
+
 - (수정) 281/282 `person-relation-viz` — v2.6.4: 중심 인물 중앙 카드 + 좌우 관계 카드 열(`이름 | 관계라벨`) + 직각(ㄱ자) 꺾임 연결선 · 실선/점선(`lineStyle`) · 카드가 많으면 그래프 컨테이너 안쪽 세로 스크롤
 
 ## 기능별 파일 찾기 (파일명 키워드)

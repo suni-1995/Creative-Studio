@@ -69,7 +69,7 @@
       case 'characterRelations':
         return { kind, label: '', a: '', b: '', direction: '양방향', lineStyle: 'solid', body: '' };
       case 'organization':
-        return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], rankCharacterKeys: [], body: '', tags: [] };
       case 'timeline':
         return { kind, status: '초안', key: '', title: '', category: '', dateLabel: '', order: 1, relatedCharacters: [], body: '', tags: [] };
       case 'characterTimelines':
@@ -159,6 +159,17 @@
       const charNames = (d.characterKeys || []).map(k => items.find(it => it.data.kind === 'characters' && it.data.key === k)).filter(Boolean).map(it => it.data.name || '(이름 없음)');
       if (charNames.length) parts.push(charNames.join(', '));
       return parts.join(' · ');
+    }
+    if (d.kind === 'organization') {
+      const ranks = (d.ranks || []).map((rank, i) => {
+        const keys = Array.isArray((d.rankCharacterKeys || [])[i]) ? d.rankCharacterKeys[i] : [];
+        const names = keys.map(k => findNameByKey(k)).filter(Boolean);
+        const label = String(rank || '').trim();
+        if (!label) return '';
+        return label + (names.length ? ' (' + names.join(', ') + ')' : '');
+      }).filter(Boolean);
+      const meta = ['조직', ranks.join(' › ')].filter(Boolean).join(' · ');
+      return `${meta}${d.body ? ' — ' + d.body : ''}`;
     }
     const meta = [d.type, d.group, d.folder, d.category, d.alias, d.role, d.episode, d.dateLabel, d.relationKind].filter(Boolean).join(' · ');
     return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
@@ -724,10 +735,12 @@
       out.body = d.body || '';
     } else if (d.kind === 'organization') {
       out.title = d.title || '';
-      const pairs = (d.ranks || []).map((rank, i) => [rank, (d.rankNotes || [])[i] || ''])
-        .filter(([rank]) => rank.trim() !== '');
+      const rawRankChars = Array.isArray(d.rankCharacterKeys) ? d.rankCharacterKeys : [];
+      const pairs = (d.ranks || []).map((rank, i) => [rank, (d.rankNotes || [])[i] || '', (Array.isArray(rawRankChars[i]) ? rawRankChars[i] : []).map(k => String(k || '').trim()).filter(Boolean)])
+        .filter(([rank]) => String(rank || '').trim() !== '');
       out.ranks = pairs.map(([rank]) => rank);
       out.rankNotes = pairs.map(([, note]) => note);
+      if (pairs.some(([, , keys]) => keys.length)) out.rankCharacterKeys = pairs.map(([, , keys]) => keys);
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
     } else if (d.kind === 'timeline') {
@@ -978,6 +991,13 @@
         if ((!it.ranks || !it.ranks.length) && !String(it.body || '').trim()) {
           errors.push(`[${label}] 직급이나 본문을 입력해 주세요.`);
         }
+        if (it.rankCharacterKeys != null) {
+          if (!Array.isArray(it.rankCharacterKeys)) errors.push(`[${label}] 계급별 캐릭터(rankCharacterKeys)는 목록이어야 해요.`);
+          else it.rankCharacterKeys.forEach((list, ri) => {
+            if (!Array.isArray(list)) { errors.push(`[${label}] 계급 ${ri + 1} 캐릭터 목록은 목록이어야 해요.`); return; }
+            list.forEach(k => { if (k && typeof k === 'string') checkRef(k.trim(), 'characters', label); });
+          });
+        }
       } else if (it.kind === 'timeline') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 사건 제목(title)이 비어 있어요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 사건 본문(body)이 비어 있어요.`);
@@ -1086,6 +1106,8 @@
         (d.branchProfiles || []).forEach(bp => { (bp && bp.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); }); });
       } else if (d.kind === 'relations') {
         (d.members || []).forEach(k => k && neededKeys.add(k));
+      } else if (d.kind === 'organization') {
+        (d.rankCharacterKeys || []).forEach(list => (Array.isArray(list) ? list : []).forEach(k => { if (k) neededKeys.add(k); }));
       } else if (d.kind === 'characterRelations') {
         if (d.a) neededKeys.add(d.a);
         if (d.b) neededKeys.add(d.b);
@@ -2737,9 +2759,11 @@
       const box = $('ranksBox');
       const drawRanks = () => {
         box.innerHTML = '';
+        const charItems = items.filter(it => it.data.kind === 'characters');
         (d.ranks || []).forEach((r, idx) => {
           const row = document.createElement('div');
-          row.className = 'array-row';
+          row.className = 'array-row orgRankRow';
+          row.dataset.rankIndex = String(idx);
           row.innerHTML = `<input type="text" value="${escapeAttr(r)}" placeholder="직급명">
             <input type="text" value="${escapeAttr((d.rankNotes || [])[idx] || '')}" placeholder="직급 설명">
             <button type="button" class="btn btn-sm btn-danger">×</button>`;
@@ -2754,10 +2778,37 @@
           row.querySelector('button').onclick = () => {
             d.ranks.splice(idx, 1);
             if (d.rankNotes) d.rankNotes.splice(idx, 1);
+            if (Array.isArray(d.rankCharacterKeys)) d.rankCharacterKeys.splice(idx, 1);
             saveItem(item);
             updateExportBar();
             drawRanks();
           };
+          // v2.7.0: 계급별 캐릭터 선택 (계급마다 캐릭터를 골라 저장 → ZIP/JSON의 rankCharacterKeys)
+          const pick = document.createElement('div');
+          pick.className = 'orgRankCharPick';
+          pick.setAttribute('data-org-rank-char-pick', String(idx));
+          const keys = Array.isArray((d.rankCharacterKeys || [])[idx]) ? d.rankCharacterKeys[idx] : [];
+          const pickedNames = keys.map(k => (charItems.find(c => c.data.key === k)?.data.name || '')).filter(Boolean);
+          pick.innerHTML = `<div class="orgRankCharPickHead">이 계급 캐릭터 <span class="orgRankCharPickCount" data-org-rank-char-count>${keys.length ? keys.length + '명 선택' : '선택 없음'}</span>${pickedNames.length ? `<span class="orgRankCharPickNames" data-org-rank-char-names>${escapeHtml(pickedNames.join(', '))}</span>` : ''}</div>`
+            + (charItems.length ? `<div class="quick-chips orgRankCharChips">${charItems.map(c => {
+                const active = !!c.data.key && keys.includes(c.data.key);
+                return `<button type="button" class="tab-chip orgRankCharToggle ${active ? 'active' : ''}" data-org-rank-char="${escapeAttr(c.uid)}" data-rank-index="${idx}">${active ? '✓ ' : '+ '}${escapeHtml(c.data.name || '(이름 없음)')}</button>`;
+              }).join('')}</div>` : '<div class="hint">캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 계급별로 고를 수 있어요.</div>');
+          pick.querySelectorAll('[data-org-rank-char]').forEach(btn => {
+            btn.onclick = () => {
+              const target = items.find(it => it.uid === btn.dataset.orgRankChar);
+              if (!target) return;
+              const k = ensureKey(target, 'char');
+              d.rankCharacterKeys = Array.isArray(d.rankCharacterKeys) ? d.rankCharacterKeys : [];
+              while (d.rankCharacterKeys.length <= idx) d.rankCharacterKeys.push([]);
+              const list = Array.isArray(d.rankCharacterKeys[idx]) ? d.rankCharacterKeys[idx] : [];
+              const next = list.includes(k) ? list.filter(x => x !== k) : [...list, k];
+              d.rankCharacterKeys[idx] = [...new Set(next)];
+              saveItem(item);
+              renderAll();
+            };
+          });
+          row.appendChild(pick);
           box.appendChild(row);
         });
       };
@@ -2765,8 +2816,11 @@
       $('addRankBtn').onclick = () => {
         d.ranks = d.ranks || [];
         d.rankNotes = d.rankNotes || [];
+        d.rankCharacterKeys = Array.isArray(d.rankCharacterKeys) ? d.rankCharacterKeys : [];
+        while (d.rankCharacterKeys.length < d.ranks.length) d.rankCharacterKeys.push([]);
         d.ranks.push('');
         d.rankNotes.push('');
+        d.rankCharacterKeys.push([]);
         saveItem(item);
             updateExportBar();
         drawRanks();
@@ -3121,7 +3175,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles']);
+    const STRUCTURED = new Set(['statGraph', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -3311,6 +3365,18 @@
           const title = String(s.title == null ? '' : s.title).trim();
           if (!title) throw new Error('세부 사건 ' + (i + 1) + ' 제목이 비어 있어요.');
           return { title, body: String(s.body == null ? '' : s.body) };
+        });
+      }
+    }
+    if ('rankCharacterKeys' in data) {
+      if (raw.rankCharacterKeys == null) {
+        data.rankCharacterKeys = [];
+      } else {
+        if (!Array.isArray(raw.rankCharacterKeys)) throw new Error('계급별 캐릭터(rankCharacterKeys)는 목록이어야 해요.');
+        data.rankCharacterKeys = raw.rankCharacterKeys.map((list, i) => {
+          if (list == null) return [];
+          if (!Array.isArray(list) || list.some(k => typeof k !== 'string')) throw new Error('계급 ' + (i + 1) + ' 캐릭터 목록은 문자열 목록이어야 해요.');
+          return list.map(k => k.trim()).filter(Boolean);
         });
       }
     }
