@@ -1,6 +1,6 @@
 
-/* v2.6.4: 인물관계 그래프를 중심 인물 중앙 카드 + 좌우 관계 카드 열(이름 | 관계라벨) + 직각(ㄱ자) 꺾임 연결선으로 개편하고,
-   관계별 선 스타일(lineStyle: 'solid' | 'dashed')을 반영한다. */
+/* v2.6.5: 인물관계 그래프 카드는 이름만(관계 라벨 제거), 중심 카드는 테마색+이름만(보조 라벨 제거),
+   글씨를 줄이고 카드-중심 간격을 넓혀 직각 꺾임선과 화살표가 카드에 가리지 않게 한다. (v2.6.4 좌우 배치·실선/점선 유지) */
 (function(){
   if(window.csPersonRelationViz)return;
   const MODE_DOCS='docs',MODE_PERSON='person';
@@ -200,7 +200,8 @@
     let font=baseFont;
     let w=prMeasureText(full,font,weight);
     if(w>maxWidth){
-      font=Math.max(minFont,Math.round(baseFont*(maxWidth/w)*10)/10);
+      /* 반올림한 폰트가 폭을 살짝 넘지 않도록 내림(줄임표 없이 맞추기) */
+      font=Math.max(minFont,Math.floor(baseFont*(maxWidth/w)*10)/10);
       w=prMeasureText(full,font,weight);
     }
     if(w<=maxWidth)return {text:full,font,w,full,truncated:false};
@@ -224,28 +225,27 @@
     const centerName=String(center.name||'').trim()||'이름 없음';
     const neighbors=groupedNeighbors(centerId);
     const n=neighbors.length;
+    /* v2.6.5: 카드에는 이름만, 글씨는 작게, 카드와 중심 사이 간격을 넓혀 화살표가 카드에 가리지 않게 */
     const th=compact?{
-      nameFont:13,minNameFont:10.5,labelFont:10.2,minLabelFont:8.6,
-      centerFont:14,minCenterFont:10.5,centerSubFont:8.8,
-      nameMax:50,labelMax:30,centerNameMax:58,
-      padX:5,divGap:4,minCardW:84,maxCardW:99,
-      cardH:34,rowGap:7,centerMinW:64,centerH:44,
-      colGap:16,elbowMin:8,elbowKeep:4,portStepMax:6,edgePad:2,
-      marker:5.6,pad:6,rx:8
+      nameFont:11.5,minNameFont:9.5,
+      centerFont:12.5,minCenterFont:10,
+      nameMax:58,centerNameMax:52,
+      padX:5,minCardW:50,maxCardW:68,
+      cardH:28,rowGap:6,centerMinW:48,centerMaxW:68,centerH:32,
+      colGap:28,elbowMin:11,elbowKeep:11,portStepMax:6,edgePad:2.5,
+      marker:8,pad:5,rx:8
     }:{
-      nameFont:14.5,minNameFont:11.5,labelFont:11.5,minLabelFont:9.6,
-      centerFont:15.5,minCenterFont:11.5,centerSubFont:9.6,
-      nameMax:58,labelMax:33,centerNameMax:66,
-      padX:6,divGap:5,minCardW:96,maxCardW:114,
-      cardH:44,rowGap:9,centerMinW:72,centerH:58,
-      colGap:24,elbowMin:11,elbowKeep:5,portStepMax:9,edgePad:2.5,
-      marker:7,pad:8,rx:10
+      nameFont:13,minNameFont:10.5,
+      centerFont:14,minCenterFont:11,
+      nameMax:77,centerNameMax:68,
+      padX:6,minCardW:60,maxCardW:90,
+      cardH:32,rowGap:7,centerMinW:56,centerMaxW:84,centerH:36,
+      colGap:34,elbowMin:13,elbowKeep:12,portStepMax:7,edgePad:3,
+      marker:9,pad:6,rx:9
     };
     const fitted=neighbors.map(g=>{
       const nameFit=prFitLabel(g.name,th.nameFont,th.minNameFont,th.nameMax,800);
-      const labelText=g.labels.join(' · ')||'관계';
-      const labelFit=prFitLabel(labelText,th.labelFont,th.minLabelFont,th.labelMax,650);
-      return {g,nameFit,labelFit,labelText};
+      return {g,nameFit};
     });
     /* 좌우 균등 분배: 홀수면 왼쪽이 한 장 더 (안정 규칙) */
     const leftCount=Math.ceil(n/2);
@@ -254,18 +254,16 @@
       {dir:1,items:fitted.slice(leftCount)}
     ];
     function sideMetrics(side){
-      let nameW=0,labelW=0;
-      for(const it of side.items){nameW=Math.max(nameW,it.nameFit.w);labelW=Math.max(labelW,it.labelFit.w)}
-      const w=side.items.length?Math.max(th.minCardW,Math.min(th.maxCardW,th.padX*2+nameW+th.divGap*2+1+labelW)):0;
-      return {nameW,labelW,w};
+      let nameW=0;
+      for(const it of side.items){nameW=Math.max(nameW,it.nameFit.w);}
+      const w=side.items.length?Math.max(th.minCardW,Math.min(th.maxCardW,th.padX*2+nameW)):0;
+      return {nameW,w};
     }
     const leftM=sideMetrics(sides[0]),rightM=sideMetrics(sides[1]);
     const sideW=Math.max(leftM.w,rightM.w,th.minCardW);
-    /* 중심 카드 */
+    /* 중심 카드: 테마색 배경 + 이름만 (보조 라벨 없음) */
     const cFit=prFitLabel(centerName,th.centerFont,th.minCenterFont,th.centerNameMax,850);
-    const subText='중심 인물';
-    const subW=prMeasureText(subText,th.centerSubFont,650);
-    const cW=Math.min(compact?104:126,Math.max(th.centerMinW,Math.max(cFit.w,subW)+th.padX*2+8));
+    const cW=Math.min(th.centerMaxW,Math.max(th.centerMinW,Math.ceil(cFit.w)+th.padX*2+4));
     const cH=th.centerH;
     const maxCount=Math.max(sides[0].items.length,sides[1].items.length);
     const rowsH=maxCount>0?maxCount*th.cardH+(maxCount-1)*th.rowGap:0;
@@ -275,7 +273,7 @@
     const leftCardX=th.pad;
     const rightCardX=W-th.pad-sideW;
     const centerLeftEdge=cx-cW/2,centerRightEdge=cx+cW/2;
-    const marker=(suffix,reverse)=>`<marker id="${prefix}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${th.marker}" markerHeight="${th.marker}" orient="${reverse?'auto-start-reverse':'auto'}"><path class="prMarkerPath" d="M0,0 L10,5 L0,10 Z"/></marker>`;
+    const marker=(suffix,reverse)=>`<marker id="${prefix}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${th.marker}" markerHeight="${th.marker}" orient="${reverse?'auto-start-reverse':'auto'}"><path class="prMarkerPath" d="M0,0 L10,5 L0,10 Z"/></marker>`;
     const defs=`<defs>${marker('ArrowEnd',false)}${marker('ArrowStart',true)}</defs>`;
     const edges=[];
     const neighborNodes=[];
@@ -327,30 +325,23 @@
         <title>${esc(a11y)}</title>
         <path class="prEdgeLine${arrow==='↔'?' isBoth':''}${style==='dashed'?' isDashed':''}" d="${d}"${startAttr}${endAttr}/>
       </g>`);
-        /* 이름 | 관계라벨 카드 */
-        const dividerX=cardX+th.padX+m.nameW+th.divGap;
-        const nameX=cardX+th.padX;
-        const labelX=dividerX+th.divGap;
+        /* 이름만 표시하는 카드 (관계 라벨은 그래프 아래 관계 목록에 표시) */
+        const nameX=cardX+sideW/2;
         const textY=ny;
         neighborNodes.push(`<g class="prNode prNeighborNode" data-pr-center="${esc(it.g.id)}" data-pr-arrow="${arrow}" data-pr-line-style="${style}" tabindex="0" role="button" aria-label="${esc(it.g.name)} 보기" ${prNodeActionAttr(it.g.id,action)}>
         <title>${esc(it.g.name)}${fullLabel?' · '+esc(fullLabel):''}</title>
         <rect class="prNodePill" x="${cardX.toFixed(1)}" y="${cardTop.toFixed(1)}" width="${sideW.toFixed(1)}" height="${th.cardH.toFixed(1)}" rx="${th.rx}" ry="${th.rx}"/>
-        <line class="prLineDivider" x1="${dividerX.toFixed(1)}" y1="${(cardTop+th.cardH*0.22).toFixed(1)}" x2="${dividerX.toFixed(1)}" y2="${(cardTop+th.cardH*0.78).toFixed(1)}"/>
-        <text class="prNodeName" x="${nameX.toFixed(1)}" y="${textY.toFixed(1)}" dy=".35em" text-anchor="start" font-size="${it.nameFit.font.toFixed(1)}">${esc(it.nameFit.text)}</text>
-        <text class="prLabelText" x="${labelX.toFixed(1)}" y="${textY.toFixed(1)}" dy=".35em" text-anchor="start" font-size="${it.labelFit.font.toFixed(1)}">${esc(it.labelFit.text)}</text>
+        <text class="prNodeName" x="${nameX.toFixed(1)}" y="${textY.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${it.nameFit.font.toFixed(1)}">${esc(it.nameFit.text)}</text>
       </g>`);
       }
     }
-    const centerNameY=cy-Math.round(cH*0.16);
-    const centerSubY=cy+Math.round(cH*0.22);
     const centerNode=`<g class="prNode prCenterNode" data-pr-center="${esc(centerId)}">
       <title>${esc(centerName)} · 중심 인물</title>
       <rect class="prNodePill prCenterPill" x="${(cx-cW/2).toFixed(1)}" y="${(cy-cH/2).toFixed(1)}" width="${cW.toFixed(1)}" height="${cH.toFixed(1)}" rx="${th.rx}" ry="${th.rx}"/>
-      <text class="prNodeName prCenterName" x="${cx.toFixed(1)}" y="${centerNameY.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${cFit.font.toFixed(1)}">${esc(cFit.text)}</text>
-      <text class="prCenterSub" x="${cx.toFixed(1)}" y="${centerSubY.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${th.centerSubFont.toFixed(1)}">${esc(subText)}</text>
+      <text class="prNodeName prCenterName" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${cFit.font.toFixed(1)}">${esc(cFit.text)}</text>
     </g>`;
     const aria=`${centerName} 기준 인물 관계 그래프`;
-    return `<svg class="prGraphSvg${compact?' compact':''}" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}" data-pr-graph-center="${esc(centerId)}" data-pr-graph-width="${W}" data-pr-graph-height="${H}" data-pr-graph-layout="side-columns" preserveAspectRatio="xMidYMid meet">${defs}${edges.join('')}${centerNode}${neighborNodes.join('')}</svg>`;
+    return `<svg class="prGraphSvg${compact?' compact':''}" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}" data-pr-graph-center="${esc(centerId)}" data-pr-graph-width="${W}" data-pr-graph-height="${H}" data-pr-graph-layout="side-columns" data-pr-graph-colgap="${th.colGap}" preserveAspectRatio="xMidYMid meet">${defs}${edges.join('')}${centerNode}${neighborNodes.join('')}</svg>`;
   }
   /* legacy: 관계 수 내림차순 정렬(새 폴더 목록에서는 캐릭터 탭 정렬 기준을 씀) */
   function sortedCharacters(chars){
