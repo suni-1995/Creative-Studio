@@ -122,24 +122,55 @@
     return specialGradeMapOf(character)[trim(specialId)]||'';
   }
   function specialGradeValueOf(g){ return trim(g&&g.grade)||trim(g&&g.label); }
+  /* v3.1.7: 등급명이 같은 항목(예: '진리안'이 여러 개)도 하나만 선택·저장되도록 고유 등급 키를 만든다.
+     · 등급명이 목록 안에서 유일하면 기존과 같은 값(등급명)을 그대로 사용한다(기존 저장 데이터 호환).
+     · 같은 등급명이 2개 이상이면 '등급명 · 요약' (같은 요약까지 겹치면 ' #2')을 붙여 고유 키로 구별한다. */
+  function specialGradeEntries(doc){
+    const list=specialGradesOf(doc).filter(g=>specialGradeValueOf(g));
+    const counts={};
+    list.forEach(g=>{ const v=specialGradeValueOf(g); counts[v]=(counts[v]||0)+1; });
+    const used={};
+    return list.map(g=>{
+      const value=specialGradeValueOf(g), grade=trim(g.grade), label=trim(g.label);
+      let key=value;
+      if(counts[value]>1){
+        key=label?`${value} · ${label}`:value;
+        used[key]=(used[key]||0)+1;
+        if(used[key]>1) key=`${key} #${used[key]}`;
+      }
+      return {key,value,grade,label};
+    });
+  }
+  function resolveSpecialGradeKey(list,current){
+    const cur=trim(current);
+    if(!cur||!list||!list.length) return '';
+    const byKey=list.find(e=>e.key===cur); if(byKey) return byKey.key;
+    const byValue=list.find(e=>e.value===cur||e.grade===cur); if(byValue) return byValue.key;
+    const byLabel=list.find(e=>e.label&&e.label===cur); if(byLabel) return byLabel.key;
+    return '';
+  }
   function specialGradeDisplayText(character, doc){
     const grade=specialGradeOfCharacter(character, doc&&doc.id);
     if(!grade) return '';
-    const entry=specialGradesOf(doc).find(g=>specialGradeValueOf(g)===grade||trim(g.grade)===grade);
-    const label=entry?trim(entry.label):'';
-    return label?`${grade} · ${label}`:grade;
+    const list=specialGradeEntries(doc);
+    const key=resolveSpecialGradeKey(list,grade);
+    const entry=key?list.find(g=>g.key===key):null;
+    if(entry){
+      const text=[entry.grade,entry.label].filter(Boolean).join(' · ');
+      return text||grade;
+    }
+    return grade;
   }
   function specialGradeSelectHtml(doc, current){
-    const list=specialGradesOf(doc).filter(g=>specialGradeValueOf(g));
+    const list=specialGradeEntries(doc);
     if(!list.length) return '';
     const cur=trim(current);
-    let found=false;
-    let opts= list.map(g=>{
-      const val=specialGradeValueOf(g);
-      if(val===cur) found=true;
-      return `<option value="${escAttr(val)}" ${val===cur?'selected':''}>${esc(val)}${g.label?` · ${esc(g.label)}`:''}</option>`;
+    const picked=resolveSpecialGradeKey(list,cur);
+    let opts=list.map(g=>{
+      const sel=g.key===picked||g.key===cur;
+      return `<option value="${escAttr(g.key)}" ${sel?'selected':''}>${esc(g.grade||g.label)}${g.label?` · ${esc(g.label)}`:''}</option>`;
     }).join('');
-    if(cur&&!found) opts+=`<option value="${escAttr(cur)}" selected>${esc(cur)}</option>`;
+    if(cur&&!picked) opts+=`<option value="${escAttr(cur)}" selected>${esc(cur)}</option>`;
     return `<select class="csRelGradeSelect" data-cs-special-grade-select="${escAttr(doc.id)}" aria-label="${escAttr(docTitle(doc))} 등급 선택" onclick="event.preventDefault();event.stopPropagation()" onchange="event.stopPropagation()"><option value="">등급 미지정</option>${opts}</select>`;
   }
   function statTotalSafe(items){
@@ -781,13 +812,41 @@
   }
   function relSectionHtml(doc, section){
     const sid=escAttr(doc.id);
-    const rows=section.items.map(d=>`<div class="csRelDetailRow" data-cs-rel-target="${escAttr(d.id)}">`
-      +`<span class="csRelDetailName">${esc(docTitle(d))}</span>`
-      +`<button type="button" class="csRelOpenBtn" data-cs-rel-open="${escAttr(d.id)}" onclick="openSettingFromSettingRelation('${escAttr(d.id)}','${sid}')">열기</button>`
-      +`</div>`).join('');
+    /* v3.1.7: 지역 상세의 연동 문화/연동 법칙 카드 — 제목만 보여 주지 않고 내용 요약을 제목 아래에 붙인다.
+       · 문화: 문화 본문(2줄 초과 … 잘림)  · 법칙: 각 법 항목의 제목(진한 글씨) + 설명(작게, 2줄 초과 … 잘림) */
+    const bodyPlain=plainBodyTextOf;
+    const rows=section.items.map(d=>{
+      let extra='';
+      if(section.key==='cultures'){
+        const text=bodyPlain(d);
+        if(text) extra=`<div class="csRelDetailDesc" data-cs-rel-desc="${escAttr(d.id)}">${esc(text)}</div>`;
+      }else if(section.key==='laws'){
+        const articles=lawArticlesOf(d);
+        const lawItems=articles.length?articles:(bodyPlain(d)?[{title:'',detail:bodyPlain(d)}]:[]);
+        if(lawItems.length){
+          extra=`<div class="csRelLawList">${lawItems.map((a,i)=>{
+            const title=trim(a.title)||('조항 '+(i+1));
+            const detail=String(a.detail==null?'':a.detail).trim();
+            return `<div class="csRelLawItem" data-cs-rel-law="${i}"><div class="csRelLawTitle">${esc(title)}</div>${detail?`<div class="csRelLawDetail">${esc(detail)}</div>`:''}</div>`;
+          }).join('')}</div>`;
+        }
+      }
+      return `<div class="csRelDetailRow${extra?' csRelDetailRowRich':''}" data-cs-rel-target="${escAttr(d.id)}">`
+        +`<div class="csRelDetailMain"><span class="csRelDetailName">${esc(docTitle(d))}</span>${extra}</div>`
+        +`<button type="button" class="csRelOpenBtn" data-cs-rel-open="${escAttr(d.id)}" onclick="openSettingFromSettingRelation('${escAttr(d.id)}','${sid}')">열기</button>`
+        +`</div>`;
+    }).join('');
     return `<div class="detailSection csSettingRelSection" data-cs-setting-rel="${escAttr(section.key)}" data-cs-rel-of="${sid}">`
       +`<div class="csRelSectionHead"><div class="detailLabel">${esc(section.label)}</div><span class="csRelSectionCount">${section.items.length}개</span></div>`
       +`<div class="csRelDetailList">${rows}</div></div>`;
+  }
+  function plainBodyTextOf(doc){
+    if(!doc) return '';
+    const plain=String(doc.body==null?'':doc.body).replace(/\r\n/g,'\n').trim();
+    if(plain) return plain;
+    const html=String(doc.bodyHtml==null?'':doc.bodyHtml);
+    if(!html) return '';
+    return html.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|li)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\n{3,}/g,'\n\n').trim();
   }
   function injectSettingRelationSectionsDetail(id){
     const card=document.getElementById('modalCard');
@@ -1230,11 +1289,27 @@
     if(!doc) return '';
     const sections=settingRelationSections(doc);
     if(!sections.length) return '';
+    const brText=v=>esc(String(v==null?'':v)).replace(/\n/g,'<br>');
+    const richCell=(d,sec)=>{
+      if(sec.key==='cultures'){
+        const text=plainBodyTextOf(d);
+        return `<div class="csRelPdfText" data-pdf-rel-content>${text?brText(text):'<span class="csRelPdfEmpty">내용 없음</span>'}</div>`;
+      }
+      const articles=lawArticlesOf(d);
+      if(articles.length){
+        return `<div class="csRelPdfLawList" data-pdf-rel-content>${articles.map((a,i)=>`<div class="csRelPdfLawItem"><div class="csRelPdfLawTitle">${esc(trim(a.title)||('조항 '+(i+1)))}</div>${String(a.detail==null?'':a.detail).trim()?`<div class="csRelPdfLawDetail">${brText(String(a.detail).trim())}</div>`:''}</div>`).join('')}</div>`;
+      }
+      const text=plainBodyTextOf(d);
+      return `<div class="csRelPdfText" data-pdf-rel-content>${text?brText(text):'<span class="csRelPdfEmpty">내용 없음</span>'}</div>`;
+    };
     return `<section class="csSettingRelPdfBlock" data-pdf-setting-rel="${escAttr(doc.id||'')}">`
       +sections.map(sec=>{
-        const rows=sec.items.map(d=>`<tr data-pdf-rel-target="${escAttr(d.id)}"><th>${esc(docTitle(d))}</th><td>${esc(sec.label)}</td></tr>`).join('');
+        const rich=sec.key==='cultures'||sec.key==='laws';
+        const rows=sec.items.map(d=>rich
+          ?`<tr data-pdf-rel-target="${escAttr(d.id)}"><th>${esc(docTitle(d))}</th><td>${richCell(d,sec)}</td></tr>`
+          :`<tr data-pdf-rel-target="${escAttr(d.id)}"><th>${esc(docTitle(d))}</th><td>${esc(sec.label)}</td></tr>`).join('');
         return `<div class="csSettingRelPdfGroup" data-pdf-rel-group="${escAttr(sec.key)}"><h4>${esc(sec.label)}<span class="csSettingRelPdfCount">${sec.items.length}개</span></h4>`
-          +`<table class="metaTable csSettingRelPdfTable"><tbody>${rows}</tbody></table></div>`;
+          +`<table class="metaTable csSettingRelPdfTable${rich?' csSettingRelPdfRichTable':''}"><tbody>${rows}</tbody></table></div>`;
       }).join('')+'</section>';
   }
   function insertBeforeCommentOrEnd(html,block,entryMode){
@@ -1363,12 +1438,22 @@
     try{ base=prevPdfPrintCssV300.apply(this,arguments)||''; }catch(_){ base=''; }
     return base+`
 .csSettingRelPdfBlock,.csSettingTypePdfBlock{margin-top:14px;break-inside:avoid!important;page-break-inside:avoid!important}
+/* v3.1.7: 연동 문화·연동 법칙 전문 출력 — 내용이 길어도 페이지 넘김을 막지 않는다(행만 나눠 두지 않음) */
+.csSettingRelPdfBlock.csSettingRelPdfRichBlock,.csSettingRelPdfBlock{break-inside:auto!important;page-break-inside:auto!important}
 .csSettingRelPdfGroup+.csSettingRelPdfGroup{margin-top:10px}
 .csSettingRelPdfBlock h4,.csSettingTypePdfBlock h4{display:flex;align-items:baseline;gap:8px;font-size:10.4pt;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #d8d6dc;font-weight:820;color:#202027}
 .csSettingRelPdfCount{font-size:8.4pt;font-weight:680;color:#777582}
 .csSettingRelPdfTable{margin:0!important;width:100%!important;font-size:9.2pt;table-layout:fixed!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.csSettingRelPdfTable.csSettingRelPdfRichTable{break-inside:auto!important;page-break-inside:auto!important}
+.csSettingRelPdfRichTable tr{break-inside:avoid!important;page-break-inside:avoid!important}
 .csSettingRelPdfTable th{width:34%!important;background:#f3f2f5;text-align:left;font-weight:780;color:#202027;overflow-wrap:anywhere;vertical-align:top}
 .csSettingRelPdfTable td{width:66%!important;padding:5px 7px;vertical-align:top;background:#fff;color:#3f3d48;overflow-wrap:anywhere}
+.csRelPdfText{white-space:normal;line-height:1.55;overflow-wrap:anywhere;color:#3f3d48}
+.csRelPdfEmpty{color:#777582}
+.csRelPdfLawList{display:block}
+.csRelPdfLawItem+.csRelPdfLawItem{margin-top:6px}
+.csRelPdfLawTitle{font-weight:800;color:#202027;line-height:1.4;overflow-wrap:anywhere}
+.csRelPdfLawDetail{font-size:8.8pt;line-height:1.5;color:#55535e;overflow-wrap:anywhere;margin-top:1px}
 .pdfCharacterJobBlock{margin-top:14px;break-inside:avoid!important;page-break-inside:avoid!important}
 .pdfCharacterJobBlock h4{font-size:10.4pt;margin:0 0 8px}
 .pdfCharRelGroup{margin-top:8px;break-inside:avoid!important;page-break-inside:avoid!important}
@@ -1388,7 +1473,7 @@
     injectCharacterEditorPickers,applyCharacterJobSpecial,
     settingPdfMetaRows,settingRelPdfBlockHtml,pdfJobBlockHtml,
     normalizeLawArticles,normalizeSpecialGrades,normalizeBaseStats,settingEraOf,lawArticlesOf,specialGradesOf,baseStatsOf,
-    specialGradeMapOf,specialGradeOfCharacter,specialGradeDisplayText,specialGradeSelectHtml,cleanupStaleTypeLinks,
+    specialGradeMapOf,specialGradeOfCharacter,specialGradeEntries,resolveSpecialGradeKey,specialGradeDisplayText,specialGradeSelectHtml,cleanupStaleTypeLinks,
     injectSettingTypeFields,typeEditorHtml,injectSettingTypeDetail,settingTypeDetailHtml,captureTypeFieldsFromCard,applyTypeFields,
     settingTypePdfBlockHtml,
     openSettingFromSettingRelation,openSettingFromCharacter,

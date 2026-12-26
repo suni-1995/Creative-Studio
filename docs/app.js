@@ -100,11 +100,11 @@
       case 'characters':
         return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], specialGradeMap: {}, statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
-        return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [], linkedIds: [] };
       case 'characterRelations':
         return { kind, label: '', a: '', b: '', direction: '양방향', lineStyle: 'solid', body: '' };
       case 'organization':
-        return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], rankCharacterKeys: [], body: '', tags: [] };
+        return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], rankCharacterKeys: [], body: '', tags: [], linkedIds: [] };
       case 'timeline':
         return { kind, status: '초안', key: '', title: '', category: '', dateLabel: '', order: 1, relatedCharacters: [], body: '', tags: [] };
       case 'characterTimelines':
@@ -230,17 +230,37 @@
 
   /* -------- v2.5.4: 설정 ↔ 캐릭터 연동 (PC 웹) — 앱 303과 같은 매칭 규칙 -------- */
   function pcLinkTrim(v) { return String(v == null ? '' : v).trim(); }
-  /* v3.0.2: 특수 ↔ 캐릭터 등급 선택 매핑 — character.specialGradeMap[특수 설정 key] = 등급 문자열 */
+  /* v3.0.2: 특수 ↔ 캐릭터 등급 선택 매핑 — character.specialGradeMap[특수 설정 key] = 등급 문자열
+     v3.1.7: 등급명이 같은 항목(예: '진리안' 여러 개)도 고유 키로 구별 — 유일하면 기존 값 그대로, 겹치면 '등급명 · 요약' */
   function pcSpecialGradeList(doc) {
     if (!doc || !Array.isArray(doc.specialGrades)) return [];
-    const out = [];
+    const base = [];
     for (const g of doc.specialGrades) {
       if (!g || typeof g !== 'object') continue;
       const grade = pcLinkTrim(g.grade), label = pcLinkTrim(g.label);
       if (!grade && !label) continue;
-      out.push({ value: grade || label, grade, label });
+      base.push({ value: grade || label, grade, label });
     }
-    return out;
+    const counts = {};
+    base.forEach(e => { counts[e.value] = (counts[e.value] || 0) + 1; });
+    const used = {};
+    return base.map(e => {
+      let key = e.value;
+      if (counts[e.value] > 1) {
+        key = e.label ? `${e.value} · ${e.label}` : e.value;
+        used[key] = (used[key] || 0) + 1;
+        if (used[key] > 1) key = `${key} #${used[key]}`;
+      }
+      return Object.assign({ key }, e);
+    });
+  }
+  function pcResolveSpecialGradeKey(list, current) {
+    const value = pcLinkTrim(current);
+    if (!value || !Array.isArray(list)) return '';
+    const byKey = list.find(e => e.key === value); if (byKey) return byKey.key;
+    const byValue = list.find(e => e.value === value || e.grade === value); if (byValue) return byValue.key;
+    const byLabel = list.find(e => e.label && e.label === value); if (byLabel) return byLabel.key;
+    return '';
   }
   function pcSpecialGradeMapOf(c) {
     const raw = c && c.specialGradeMap;
@@ -256,8 +276,10 @@
     const key = pcLinkTrim(s.key); if (!key) return '';
     const grade = pcSpecialGradeOfChar(c, key);
     if (!grade) return '';
-    const entry = pcSpecialGradeList(s).find(g => g.value === grade);
-    return entry && entry.label ? `${grade} · ${entry.label}` : grade;
+    const list = pcSpecialGradeList(s);
+    const picked = pcResolveSpecialGradeKey(list, grade);
+    const entry = picked ? list.find(g => g.key === picked) : null;
+    return entry ? ([entry.grade, entry.label].filter(Boolean).join(' · ') || grade) : grade;
   }
   function pcSkillRefValue(sk) {
     if (typeof sk === 'string') return sk;
@@ -527,8 +549,9 @@
       if (!gradeList.length) return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escapeAttr(cItem.uid)}">${rowLabel}${noteBox}</div>`;
       const skey = pcLinkTrim(d.key);
       const curGrade = skey ? pcSpecialGradeOfChar(c, skey) : '';
-      let gradeOpts = gradeList.map(g => `<option value="${escapeAttr(g.value)}" ${g.value === curGrade ? 'selected' : ''}>${escapeHtml(g.value)}${g.label ? ' · ' + escapeHtml(g.label) : ''}</option>`).join('');
-      if (curGrade && !gradeList.some(g => g.value === curGrade)) gradeOpts += `<option value="${escapeAttr(curGrade)}" selected>${escapeHtml(curGrade)}</option>`;
+      const curGradeKey = pcResolveSpecialGradeKey(gradeList, curGrade);
+      let gradeOpts = gradeList.map(g => `<option value="${escapeAttr(g.key)}" ${(g.key === curGradeKey || g.key === curGrade) ? 'selected' : ''}>${escapeHtml(g.grade || g.label)}${g.label ? ' · ' + escapeHtml(g.label) : ''}</option>`).join('');
+      if (curGrade && !curGradeKey) gradeOpts += `<option value="${escapeAttr(curGrade)}" selected>${escapeHtml(curGrade)}</option>`;
       return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escapeAttr(cItem.uid)}">${rowLabel}
         <div class="settingCharSyncGrade${checked ? '' : ' hidden'}" data-setting-char-grade-wrap="${escapeAttr(cItem.uid)}"><select class="settingCharSyncGradeSelect" data-setting-char-grade="${escapeAttr(cItem.uid)}" aria-label="${escapeAttr(name)} 특수 등급 선택"><option value="">등급 미지정</option>${gradeOpts}</select></div>${noteBox}
       </div>`;
@@ -1058,6 +1081,9 @@
       out.members = (d.members || []).map(k => String(k).trim()).filter(Boolean);
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
+      /* v3.1.7: 관계도 연결 문서(linkedIds) 왕복 보존 */
+      const relLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
+      if (relLinkedIds.length) out.linkedIds = relLinkedIds;
     } else if (d.kind === 'characterRelations') {
       out.label = d.label || '';
       out.a = String(d.a || '').trim();
@@ -1081,6 +1107,8 @@
       if (pairs.some(([, , keys]) => keys.length)) out.rankCharacterKeys = pairs.map(([, , keys]) => keys);
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
+      const orgLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
+      if (orgLinkedIds.length) out.linkedIds = orgLinkedIds;
     } else if (d.kind === 'timeline') {
       out.title = d.title || '';
       if (d.category && String(d.category).trim()) out.category = String(d.category).trim();
@@ -1351,7 +1379,6 @@
         checkRef(it.b, 'characters', label);
         if (!['out', 'both'].includes(it.direction)) errors.push(`[${label}] 관계 방향을 확인해 주세요.`);
         if (it.lineStyle != null && !['solid', 'dashed'].includes(it.lineStyle)) errors.push(`[${label}] 선 스타일(lineStyle)이 올바르지 않아요.`);
-        if (!String(it.body || '').trim()) errors.push(`[${label}] 관계 설명(body)이 비어 있어요.`);
       } else if (it.kind === 'organization') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 조직명(title)이 비어 있어요.`);
         if ((!it.ranks || !it.ranks.length) && !String(it.body || '').trim()) {
@@ -2984,16 +3011,17 @@
             const skey = pcLinkTrim(s.data.key);
             if (gradeList.length && skey) {
               const cur = pcSpecialGradeOfChar(d, skey);
+              const curKey = pcResolveSpecialGradeKey(gradeList, cur);
               const gradeWrap = document.createElement('div');
               gradeWrap.className = 'settingMultiGradeWrap';
               gradeWrap.hidden = !cb.checked;
               const sel = document.createElement('select');
               sel.className = 'settingMultiGradeSelect';
               sel.setAttribute('data-setting-multi-grade', skey);
-              let opts = '<option value="">등급 미지정</option>' + gradeList.map(g => `<option value="${escapeAttr(g.value)}" ${g.value === cur ? 'selected' : ''}>${escapeHtml(g.value)}${g.label ? ' · ' + escapeHtml(g.label) : ''}</option>`).join('');
-              if (cur && !gradeList.some(g => g.value === cur)) opts += `<option value="${escapeAttr(cur)}" selected>${escapeHtml(cur)}</option>`;
+              let opts = '<option value="">등급 미지정</option>' + gradeList.map(g => `<option value="${escapeAttr(g.key)}" ${(g.key === curKey || g.key === cur) ? 'selected' : ''}>${escapeHtml(g.grade || g.label)}${g.label ? ' · ' + escapeHtml(g.label) : ''}</option>`).join('');
+              if (cur && !curKey) opts += `<option value="${escapeAttr(cur)}" selected>${escapeHtml(cur)}</option>`;
               sel.innerHTML = opts;
-              sel.value = cur;
+              sel.value = curKey || cur;
               sel.onchange = () => {
                 const map = pcSpecialGradeMapOf(d);
                 if (pcLinkTrim(sel.value)) map[skey] = pcLinkTrim(sel.value); else delete map[skey];
@@ -3915,7 +3943,7 @@
           const v = raw.specialGradeMap[k];
           if (v != null && typeof v !== 'string') throw new Error('특수 등급 매핑(specialGradeMap) 값은 문자열이어야 해요.');
           const kk = String(k).trim(), vv = String(v == null ? '' : v).trim();
-          if (kk && vv) out[kk] = vv.slice(0, 60);
+          if (kk && vv) out[kk] = vv.slice(0, 200);
         });
         data.specialGradeMap = out;
       }
@@ -4135,6 +4163,12 @@
     }
     if (COMMON_STATUS_KINDS.has(data.kind)) data.status = commonStatus(data.kind,data.status);
     if ('key' in data) data.key = data.key.trim();
+    /* v3.1.7: 캐릭터 관계 항목은 기본 필드에 key가 없으므로 연결 ID를 직접 보존한다 */
+    if (data.kind === 'characterRelations' && raw.key != null) {
+      if (typeof raw.key !== 'string') throw new Error('연결 ID(key) 형식이 올바르지 않아요.');
+      const ck = raw.key.trim();
+      if (ck) data.key = ck;
+    }
     if ('direction' in data) {
       const code = directionCode(data.direction);
       if (!code) throw new Error('관계 방향이 올바르지 않아요.');

@@ -176,14 +176,34 @@
   }
   function specialGradeListOf(doc){
     if(!doc||!Array.isArray(doc.specialGrades)) return [];
-    const out=[];
+    const base=[];
     for(const g of doc.specialGrades){
       if(!g||typeof g!=='object') continue;
       const grade=trim(g.grade), label=trim(g.label);
       if(!grade&&!label) continue;
-      out.push({ value:grade||label, grade, label });
+      base.push({ value:grade||label, grade, label });
     }
-    return out;
+    /* v3.1.7: 등급명이 같은 항목도 고유 키로 구별(유일하면 기존 값 그대로 · 겹치면 '등급 · 요약') */
+    const counts={};
+    base.forEach(e=>{ counts[e.value]=(counts[e.value]||0)+1; });
+    const used={};
+    return base.map(e=>{
+      let key=e.value;
+      if(counts[e.value]>1){
+        key=e.label?`${e.value} · ${e.label}`:e.value;
+        used[key]=(used[key]||0)+1;
+        if(used[key]>1) key=`${key} #${used[key]}`;
+      }
+      return Object.assign({ key }, e);
+    });
+  }
+  function resolveSettingGradeKey(list, cur){
+    const value=trim(cur);
+    if(!value||!Array.isArray(list)) return '';
+    const byKey=list.find(e=>e.key===value); if(byKey) return byKey.key;
+    const byValue=list.find(e=>e.value===value||e.grade===value); if(byValue) return byValue.key;
+    const byLabel=list.find(e=>e.label&&e.label===value); if(byLabel) return byLabel.key;
+    return '';
   }
   function charGradeValue(c, doc){
     const map=c&&c.specialGradeMap;
@@ -194,12 +214,12 @@
     const list=specialGradeListOf(doc);
     if(!list.length) return '';
     const cur=charGradeValue(c, doc);
-    let found=false;
+    const picked=resolveSettingGradeKey(list, cur);
     let opts=list.map(g=>{
-      if(g.value===cur) found=true;
-      return `<option value="${escAttr(g.value)}" ${g.value===cur?'selected':''}>${esc(g.value)}${g.label?` · ${esc(g.label)}`:''}</option>`;
+      const sel=g.key===picked||g.key===cur;
+      return `<option value="${escAttr(g.key)}" ${sel?'selected':''}>${esc(g.value)}${g.label?` · ${esc(g.label)}`:''}</option>`;
     }).join('');
-    if(cur&&!found) opts+=`<option value="${escAttr(cur)}" selected>${esc(cur)}</option>`;
+    if(cur&&!picked) opts+=`<option value="${escAttr(cur)}" selected>${esc(cur)}</option>`;
     return `<select class="settingCharSyncGradeSelect" data-setting-char-grade="${escAttr(doc.id)}" data-setting-char-grade-char="${escAttr(c.id)}" aria-label="${escAttr(trim(c.name)||'캐릭터')} ${escAttr(docTitleForGrade(doc))} 등급 선택"><option value="">등급 미지정</option>${opts}</select>`;
   }
   function docTitleForGrade(doc){ return trim(doc&&doc.title)||'특수'; }

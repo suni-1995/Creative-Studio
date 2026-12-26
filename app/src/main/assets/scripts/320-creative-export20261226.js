@@ -159,9 +159,12 @@ function buildCreativeExportPayload(projectId){
 
   /* 내보낼 항목이 하나라도 있으면 종류별로 수집하고, 종류별 참조 키(key)를 겹치지 않게 배정한다. */
   const usedKeys=new Set();
-  function takeKey(item, prefix){
+  function takeKey(item, prefix, idKey){
     const ownKey=trim(item&&item.key);
     if(ownKey&&!usedKeys.has(ownKey)){ usedKeys.add(ownKey); return ownKey; }
+    /* v3.1.7: key 없는 관계도·조직도는 'rel_<id>'/'org_<id>' 고유 키로 내보내
+       PC에서 제목을 바꿔도 첫 덮어쓰기에서 기존 항목(id)과 정확히 매칭된다 */
+    if(idKey&&!usedKeys.has(idKey)){ usedKeys.add(idKey); return idKey; }
     let n=1, key=prefix+'_'+n;
     while(usedKeys.has(key)){ n++; key=prefix+'_'+n; }
     usedKeys.add(key);
@@ -170,7 +173,7 @@ function buildCreativeExportPayload(projectId){
   const maps={settingKey:new Map(), charKey:new Map(), relationKey:new Map(), timelineKey:new Map(), storyKey:new Map(), serialKey:new Map()};
   if(allowed('settings')) for(const s of settingList) maps.settingKey.set(s.id, takeKey(s,'set'));
   if(allowed('characters')) for(const c of charList) maps.charKey.set(c.id, takeKey(c,'char'));
-  if(allowed('relations')||allowed('organization')) for(const r of allRelations) maps.relationKey.set(r.id, takeKey(r, trim(r.kind)==='소속'?'org':'rel'));
+  if(allowed('relations')||allowed('organization')) for(const r of allRelations){ const pre=trim(r.kind)==='소속'?'org':'rel'; maps.relationKey.set(r.id, takeKey(r, pre, pre+'_'+trim(r.id))); }
   if(allowed('timeline')) for(const t of timelineList) maps.timelineKey.set(t.id, takeKey(t,'tl'));
   if(allowed('stories')) for(const s of storyList) maps.storyKey.set(s.id, takeKey(s,'story'));
   if(allowed('serials')) for(const s of serialList) maps.serialKey.set(s.id, takeKey(s,'serial'));
@@ -298,7 +301,7 @@ function buildCreativeExportPayload(projectId){
     const gradeMap={};
     if(c.specialGradeMap&&typeof c.specialGradeMap==='object'&&!Array.isArray(c.specialGradeMap)){
       for(const sid of Object.keys(c.specialGradeMap)){
-        const grade=trim(c.specialGradeMap[sid]).slice(0,60);
+        const grade=trim(c.specialGradeMap[sid]).slice(0,200);
         const sk=settingKeyOfType(sid,'특수');
         if(sk&&grade) gradeMap[sk]=grade;
       }
@@ -330,13 +333,20 @@ function buildCreativeExportPayload(projectId){
     const out={kind:'relations', key:maps.relationKey.get(r.id), status:statusOf('idea',r.status), title:str(r.title)};
     const rk=trim(r.kind); if(rk) out.relationKind=rk;
     const members=[];
+    const addMember=key=>{ if(key&&!members.includes(key)) members.push(key); };
     for(const token of str(r.members!=null?r.members:(r.people||'')).split(/[,，、]/)){
-      const key=charKeyForToken(token);
-      if(key&&!members.includes(key)) members.push(key);
+      addMember(charKeyForToken(token));
+    }
+    /* v3.1.7: 연결 문서(linkedIds)로 연결된 캐릭터도 관계도 참여 캐릭터로 내보내 PC에서 내용이 비어 보이지 않게 한다 */
+    for(const entry of arrOf(r.linkedIds)){
+      const text=trim(entry);
+      if(!text.startsWith('characters:')) continue;
+      addMember(maps.charKey.get(text.slice('characters:'.length))||'');
     }
     out.members=members;
     out.body=str(r.body);
     const tags=tagList(r.tags); if(tags.length) out.tags=tags;
+    const linked=buildLinkedIds(r.linkedIds); if(linked.length) out.linkedIds=linked;
     return out;
   }
   function buildOrganization(r){
@@ -354,12 +364,21 @@ function buildCreativeExportPayload(projectId){
     if(pairs.some(p=>p[2].length)) out.rankCharacterKeys=pairs.map(p=>p[2]);
     out.body=str(r.body);
     const tags=tagList(r.tags); if(tags.length) out.tags=tags;
+    const linked=buildLinkedIds(r.linkedIds); if(linked.length) out.linkedIds=linked;
     return out;
   }
   function buildCharacterRelation(r){
     const a=maps.charKey.get(r.a)||'', b=maps.charKey.get(r.b)||'';
     if(!a||!b) return null;
-    return {kind:'characterRelations', label:trim(r.label)||'관계', a, b, direction:r.direction==='out'?'out':'both', lineStyle:r.lineStyle==='dashed'?'dashed':'solid', body:str(r.note!=null?r.note:(r.body||''))};
+    /* v3.1.7: 고유 key(기존 key 또는 'crel_' + 앱 id) — 라벨이 같거나 바뀌어도 덮어쓰기 대상이 정확히 매칭된다 */
+    let key=trim(r.key)||('crel_'+trim(r.id));
+    if(usedKeys.has(key)){ let n=2; while(usedKeys.has(key+'_'+n)) n++; key=key+'_'+n; }
+    usedKeys.add(key);
+    const out={kind:'characterRelations', key};
+    out.label=trim(r.label)||'관계'; out.a=a; out.b=b;
+    out.direction=r.direction==='out'?'out':'both'; out.lineStyle=r.lineStyle==='dashed'?'dashed':'solid';
+    out.body=str(r.note!=null?r.note:(r.body||''));
+    return out;
   }
   function buildTimeline(t){
     const out={kind:'timeline', key:maps.timelineKey.get(t.id), status:statusOf('draft',t.status), title:str(t.title)};

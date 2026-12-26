@@ -129,15 +129,66 @@
   }
 
   /* ---------- 공통 스킬: 피커 / 상세 모달 / 연결 해제 ---------- */
+  /* v3.1.7: 스킬 문서를 설정 그룹(group · 없으면 '미분류')으로 묶어 아코디언으로 보여 준다.
+     그룹 헤더 = 접기/펼치기 + 항목 수/선택 수 배지 · 검색 중에는 매칭되는 그룹을 자동 펼침. */
+  function skillGroupNameOf(doc){ return skillTrim(doc&&doc.group)||'미분류'; }
+  function skillGroupRowsHtml(docs, linked, inputName, opts){
+    const dash=!!(opts&&opts.dash);
+    const makeRow=d=>{
+      const kind=skillKindLabel(d), meta=skillMetaText(d);
+      const search=[d.title||'',kind,meta,skillGroupNameOf(d)].join(' ').toLowerCase();
+      const metaHtml=dash?`<span class="characterSkillMeta">${esc(meta||'—')}</span>`:(meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:'');
+      return `<label class="commonSkillPickRow" data-skill-pick-row data-search="${esc(search)}"><input type="checkbox" name="${esc(inputName)}" value="${esc(d.id)}" ${linked.has(d.id)?'checked':''}><span class="characterSkillBadge">${esc(kind)}</span><b>${esc(d.title||'제목 없음')}</b>${metaHtml}</label>`;
+    };
+    const map=new Map();
+    for(const d of docs){ const g=skillGroupNameOf(d); if(!map.has(g)) map.set(g,[]); map.get(g).push(d); }
+    const groups=[...map.entries()].sort((a,b)=>(a[0]==='미분류'?1:0)-(b[0]==='미분류'?1:0));
+    return groups.map(([groupName,items])=>{
+      const picked=items.filter(d=>linked.has(d.id)).length;
+      return `<section class="commonSkillGroup" data-skill-group data-skill-group-name="${esc(groupName)}">`
+        +`<button type="button" class="commonSkillGroupHead" data-skill-group-toggle aria-expanded="true" onclick="toggleCommonSkillGroup(this)">`
+        +`<span class="commonSkillGroupArrow" aria-hidden="true">▾</span>`
+        +`<span class="commonSkillGroupName">${esc(groupName)}</span>`
+        +`<span class="commonSkillGroupCount" data-skill-group-count>${items.length}개</span>`
+        +`<span class="commonSkillGroupPicked${picked?' has-pick':''}" data-skill-group-picked>${picked?picked+' 선택':''}</span>`
+        +`</button><div class="commonSkillGroupBody">${items.map(makeRow).join('')}</div></section>`;
+    }).join('');
+  }
+  window.toggleCommonSkillGroup=function(btn){
+    const group=btn&&btn.closest?btn.closest('[data-skill-group]'):null;
+    if(!group) return;
+    const collapsed=group.classList.toggle('collapsed');
+    btn.setAttribute('aria-expanded',collapsed?'false':'true');
+  };
+  function refreshSkillPickerGroups(root){
+    const list=root||document.getElementById('commonSkillPickList'); if(!list) return;
+    const query=String(list.dataset.filter||'').trim().toLowerCase();
+    list.classList.toggle('searching',!!query);
+    list.querySelectorAll('[data-skill-group]').forEach(group=>{
+      const rows=[...group.querySelectorAll('[data-skill-pick-row]')];
+      const visible=rows.filter(r=>!r.classList.contains('hidden'));
+      group.classList.toggle('hidden',!!query&&!visible.length);
+      group.classList.toggle('search-open',!!query&&visible.length>0);
+      const picked=rows.filter(r=>r.querySelector('input[type=checkbox]')?.checked).length;
+      const badge=group.querySelector('[data-skill-group-picked]');
+      if(badge){ badge.textContent=picked?picked+' 선택':''; badge.classList.toggle('has-pick',picked>0); }
+      const count=group.querySelector('[data-skill-group-count]');
+      if(count) count.textContent=query&&visible.length!==rows.length?`${visible.length}/${rows.length}개`:`${rows.length}개`;
+    });
+  }
+  function bindSkillPickerGroupCounts(){
+    const list=document.getElementById('commonSkillPickList'); if(!list) return;
+    if(list.dataset.groupBound!=='1'){
+      list.dataset.groupBound='1';
+      list.addEventListener('change',e=>{ if(e.target&&e.target.matches&&e.target.matches('input[type=checkbox]')) refreshSkillPickerGroups(list); });
+    }
+    refreshSkillPickerGroups(list);
+  }
   window.openCommonSkillPicker=function(charId){
     const c=getDoc('characters',charId); if(!c) return;
     const docs=skillSettingDocs();
     const linked=new Set(commonSkillSettingIds(c));
-    const rows=docs.map(d=>{
-      const kind=skillKindLabel(d), meta=skillMetaText(d);
-      const search=[d.title||'',kind,meta].join(' ').toLowerCase();
-      return `<label class="commonSkillPickRow" data-skill-pick-row data-search="${esc(search)}"><input type="checkbox" name="commonSkillPick" value="${esc(d.id)}" ${linked.has(d.id)?'checked':''}><span class="characterSkillBadge">${esc(kind)}</span><b>${esc(d.title||'제목 없음')}</b><span class="characterSkillMeta">${esc(meta||'—')}</span></label>`;
-    }).join('');
+    const rows=skillGroupRowsHtml(docs, linked, 'commonSkillPick', {dash:true});
     openModal(`<div class="stack commonSkillPicker" data-common-skill-picker="${esc(c.id)}">
       <div><h2>공통 스킬 연결</h2><div class="meta">${esc(c.name||'캐릭터')} · 설정의 '스킬' 문서를 골라 연결하면 설정에서 수정한 이름·분류·레벨·등급·설명이 캐릭터에도 자동으로 반영됩니다.</div></div>
       <input id="commonSkillSearch" class="search" placeholder="스킬 이름 / 분류 / 레벨 / 등급 검색" oninput="filterCommonSkillPicker(this.value)">
@@ -145,12 +196,16 @@
       <div class="right"><button type="button" onclick="viewDoc('characters','${esc(c.id)}')">취소</button><button type="button" class="primary" data-common-skill-save onclick="saveCommonSkillLinks('${esc(c.id)}')">저장</button></div>
     </div>`);
     const card=document.getElementById('modalCard'); if(card) card.scrollTop=0;
+    bindSkillPickerGroupCounts();
   };
   window.filterCommonSkillPicker=function(q){
     const query=String(q||'').trim().toLowerCase();
-    document.querySelectorAll('#commonSkillPickList [data-skill-pick-row]').forEach(row=>{
+    const list=document.getElementById('commonSkillPickList'); if(!list) return;
+    list.dataset.filter=query;
+    list.querySelectorAll('[data-skill-pick-row]').forEach(row=>{
       row.classList.toggle('hidden', !!query && !String(row.dataset.search||'').includes(query));
     });
+    refreshSkillPickerGroups(list);
   };
   window.saveCommonSkillLinks=function(charId){
     const c=getDoc('characters',charId); if(!c) return;
@@ -504,6 +559,7 @@
   window.csCharacterSkills={
     SKILL_KINDS, skillTrim, skillMetaOf, skillKindLabel, skillMetaText,
     skillSettingDocs, ensureSkillKey, commonSkillSettingIds, ensureIndividualSkillIds, individualSkillsOf,
+    skillGroupNameOf, skillGroupRowsHtml, refreshSkillPickerGroups, bindSkillPickerGroupCounts,
     characterSkillSectionHtml, injectCharacterSkillSection, injectSettingSkillDetail,
     openCommonSkillPicker, filterCommonSkillPicker, saveCommonSkillLinks, unlinkCommonSkill, openCommonSkillDetail, openSettingFromSkill,
     openIndividualSkillDetail, openIndividualSkillEditor, saveIndividualSkill, deleteIndividualSkill,

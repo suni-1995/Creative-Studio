@@ -14,9 +14,39 @@
     const keep=new Set(next.map(f=>f.id));for(const p of db.projects||[])if(p.projectFolderId&&!keep.has(p.projectFolderId))p.projectFolderId='';db.projectFolders=next;persist();closeModal();renderProjects();if(typeof renderHome==='function'&&typeof active!=='undefined'&&active==='home')renderHome();
   };
   const oldNewProject=window.newProject;
+  /* v3.1.7: 잠금/시크릿 프로젝트 수정 모달에서는 잠금 번호 확인 창(#projectPinGateInput)에
+     '프로젝트 파일' 선택이 붙지 않도록, 실제 프로젝트 편집 창(#pname)이 뜰 때까지 기다렸다가 붙인다. */
+  let projectFolderAttachTimer=0;
+  let projectFolderAttachSeq=0;
+  function attachProjectFolderPicker(obj, seq){
+    const folderId=obj&&obj.projectFolderId?String(obj.projectFolderId):'';
+    const stop=()=>{ if(projectFolderAttachTimer){ clearInterval(projectFolderAttachTimer); projectFolderAttachTimer=0; } };
+    if(projectFolderAttachTimer) stop();
+    let elapsed=0, hiddenMs=0;
+    const tryAttach=()=>{
+      if(seq!==projectFolderAttachSeq){ stop(); return; } // 새 newProject 호출이 오면 이전 대기는 즉시 종료
+      elapsed+=50;
+      const modal=document.getElementById('modal');
+      const card=document.getElementById('modalCard');
+      const open=!!(modal&&!modal.classList.contains('hidden')&&card);
+      if(!open){ hiddenMs+=50; if(hiddenMs>=10000||elapsed>300000) stop(); return; }
+      hiddenMs=0;
+      if(!card.querySelector('#pname')) return; // 잠금 번호 확인 창 등 프로젝트 편집 창이 아니면 절대 붙이지 않는다
+      if(document.getElementById('pProjectFolder')){ stop(); return; }
+      const footer=[...card.querySelectorAll('.right')].pop(); if(!footer) return;
+      const wrap=document.createElement('div');wrap.className='stack';
+      wrap.innerHTML=`<div><div class="meta" style="margin-bottom:6px">프로젝트 파일</div><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><select id="pProjectFolder"><option value="">파일에 넣지 않음</option>${db.projectFolders.map(f=>`<option value="${esc(f.id)}" ${folderId===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select><button type="button" onclick="openProjectFolderManager()">파일 관리</button></div></div>`;
+      footer.before(wrap);
+      try{ if(typeof syncAppSelect==='function')syncAppSelect(document.getElementById('pProjectFolder')); }catch(_){ }
+      stop();
+    };
+    projectFolderAttachTimer=setInterval(tryAttach,50);
+    tryAttach();
+  }
   window.newProject=function(p){
     const obj=typeof p==='string'?decodeObj(p):p;const r=oldNewProject.apply(this,arguments);ensureProjectFolders();
-    setTimeout(()=>{const card=document.getElementById('modalCard');if(!card||document.getElementById('pProjectFolder'))return;const footer=[...card.querySelectorAll('.right')].pop();if(!footer)return;const wrap=document.createElement('div');wrap.className='stack';wrap.innerHTML=`<div><div class="meta" style="margin-bottom:6px">프로젝트 파일</div><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><select id="pProjectFolder"><option value="">파일에 넣지 않음</option>${db.projectFolders.map(f=>`<option value="${esc(f.id)}" ${(obj?.projectFolderId||'')===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select><button type="button" onclick="openProjectFolderManager()">파일 관리</button></div></div>`;footer.before(wrap);if(typeof syncAppSelect==='function')syncAppSelect(document.getElementById('pProjectFolder'));},20);return r;
+    try{ attachProjectFolderPicker(obj, ++projectFolderAttachSeq); }catch(_){ }
+    return r;
   };
   const oldSaveProject=window.saveProject;
   window.saveProject=function(id){const sel=document.getElementById('pProjectFolder');const folderId=sel?sel.value:null;const r=oldSaveProject.apply(this,arguments);if(folderId!==null){const p=(db.projects||[]).find(x=>x.id===id);if(p){p.projectFolderId=folderId;persist();if(typeof renderProjects==='function')renderProjects();}}return r};

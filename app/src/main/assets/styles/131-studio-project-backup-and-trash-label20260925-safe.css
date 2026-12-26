@@ -1,6 +1,6 @@
-
-body.studioProjectBackupOnly #backupTrash .backupTrashNav,
-body.studioProjectBackupOnly #backupTrash #export > :not(.backupMainCard){display:none!important}
-body.studioProjectBackupOnly #backupTrash #export > .backupMainCard{display:grid!important;margin-top:0!important}
+/* v3.1.7: 프로젝트 내부 하단 '백업' 화면에서는 프로젝트 내보내기(내보내기·선택 항목 PDF)와
+   백업 및 복원을 한 화면에 위/아래로 함께 보여 준다(기존에는 backupMainCard만 보이게 가리고 있었음). */
+body.studioProjectBackupOnly #backupTrash .backupTrashNav{display:flex!important}
+body.studioProjectBackupOnly #backupTrash #export > .backupMainCard{display:grid!important;margin-top:12px!important}
 #studioBottomNav[data-project-context="yes"] [data-studio-nav="trash"]{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;text-align:center!important;line-height:1.05!important}
 #studioBottomNav [data-studio-nav="trash"] .studioNavDualLabel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:9px;line-height:1.05;white-space:nowrap}

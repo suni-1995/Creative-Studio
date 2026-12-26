@@ -343,12 +343,15 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 319 `styles/319-music-search-field20261226.css` (id: `musicSearchFieldFix20261226`) — v3.1.0: 음악 검색창 핀셋 수정 — #music .musicSearchField(44px 단일 둥근 래퍼) 안 input[type=search]의 테두리·외곽선·그림자·배경·min-height(46px)·appearance 제거, height:100%로 래퍼와 일치, 포커스 표시는 래퍼 :focus-within에만 표시(다크·라이트 동일)
 - 319 `scripts/319-project-notification-open20261226.js` (id: `projectNotificationOpenScript20261226`) — v3.1.0: 프로젝트 알림 탭 → 프로젝트 개요 이동(`window.csProjectNotificationOpen` / `window.openAlarmProjectFromNotification(id,{tab})`) — projectId로 프로젝트 찾아 openProject(잠금은 기존 번호 확인을 기다림) 후 개요 탭 활성화, 같은 프로젝트가 작업 공간에 열려 있으면 개요로 복귀, 삭제된 프로젝트는 모달·프로젝트 닫고 홈 폴백, diary-schedule·예전 메모/캘린더 소유 알림은 기존 처리로 위임
 - 320 `scripts/320-creative-export20261226.js` (id: `creativeExportScript20261226`) — v3.1.5: 프로젝트별 창작 데이터 ZIP 내보내기(`window.studioCreativeExport` / `window.csCreativeExport`) — 현재 열린 창작 프로젝트(advanced/general/short/fanwork)의 지원 창작 데이터 전수(설정·캐릭터·관계도·조직도·캐릭터 관계·타임라인·개별 타임라인·장문·연재본·떡밥 노트·문장 보관함·썰)를 PC 웹(docs/app.js)과 같은 `creative-studio-import` v1 ZIP(`data.json`) 규격으로 직렬화 · 앱 내부 id 참조를 프로젝트 내 고유 key로 매핑(linkedIds·linkedCharNotes·raceKey/regionKey/classificationKey/jobKeys/specialKeys/specialGradeMap/commonSkills·branchProfiles·rankCharacterKeys·relatedCharacters·relatedEventKey·sourceStoryKey·plantedSerialKeys/resolvedSerialKeys/relatedCharacterKeys·members) · 프로젝트 개요 '최근 문서' 2줄 버튼(창작 데이터 내보내기 | 창작 데이터 가져오기 / 작업 공간으로 이동 ›) 스타일 주입 · 파일명 `<프로젝트>_창작데이터_<YYYYMMDD>.zip`을 `appSaveBlob`(Android `saveDataUrl`)으로 저장 · 0개 안내 · 완료 요약 alert · 전체 백업/블로그 백업/SAF 백업 로직과 완전 분리
+- 321 `scripts/321-project-backup-export-v317.js` (id: `projectBackupExportScript20261227`) — v3.1.7: 프로젝트 내부 하단 '백업' 화면에서 프로젝트 내보내기(창작 데이터 내보내기/가져오기 · TXT/PDF · 선택 항목 PDF)와 백업 및 복원 카드를 한 화면에 함께 표시(`window.csProjectBackupExportV317`) · 프로젝트 밖에서는 기존처럼 백업 및 복원만 표시
 
 
 - (추가) 318/319 — v3.1.0: 창작 프로젝트 전용 모션(318 CSS/JS) · 음악 검색창 단일 둥근 박스 수정(319 CSS) · 프로젝트 알림 탭 → 프로젝트 개요 이동(319 JS, Android ProjectAlarm/MainActivity 연동)
 - (수정) 281/282 `person-relation-viz` — v2.6.4: 중심 인물 중앙 카드 + 좌우 관계 카드 열(`이름 | 관계라벨`) + 직각(ㄱ자) 꺾임 연결선 · 실선/점선(`lineStyle`) · 카드가 많으면 그래프 컨테이너 안쪽 세로 스크롤
 - (추가) 320 `scripts/320-creative-export20261226.js` — v3.1.5: 프로젝트별 창작 데이터 ZIP 내보내기(PC 웹 ↔ 앱 왕복 편집, 전체 백업과 분리) · `extras/creative-import.js` 호환 필드 복원(linkedIds 키→id · linkedCharNotes · classificationKey)
 - (수정) `extras/creative-import.js` — v3.1.6: 창작 데이터 가져오기에 '기존 항목 덮어쓰기 (PC 수정본 반영)' 모드 추가(같은 프로젝트·같은 종류 안 key 1순위 → 같은 이름 1개일 때 2순위 매칭 · 기존 id·이미지·첨부·created·favorite·order 등 앱 전용 필드 보존 · 참조 키를 기존 id로 연결 · 동명 다수는 모호함 표시 후 기본 체크 해제)
+- (추가) 321 `scripts/321-project-backup-export-v317.js` — v3.1.7: 프로젝트 내부 '백업' 화면에서 프로젝트 내보내기 + 백업 및 복원 함께 표시(131 CSS의 프로젝트 전용 숨김 규칙 해제 · 창작 데이터 내보내기/가져오기 버튼을 내보내기 카드에 추가)
+- (수정) v3.1.7 보드 6건: 312/304/291/293/193/320/extras/creative-import.js/docs/app.js — 특수 등급 고유 키 · 공통 스킬 그룹 아코디언 · 관계도/캐릭터 관계 왕복 보존 · 연동 문화/법칙 상세·PDF 전문 · 시크릿+잠금 수정 모달 가드
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

@@ -20,7 +20,22 @@
 .skillDetailMetaGrid span{font-size:10.5px;font-weight:750;color:var(--muted)}
 .skillDetailMetaGrid b{font-size:13px;font-weight:850;overflow-wrap:anywhere}
 .skillDetailDescSection{margin-top:2px}
-.commonSkillPickList{display:grid;gap:6px;max-height:46vh;overflow:auto}
+.commonSkillPickList{display:grid;gap:8px;max-height:46vh;overflow:auto}
+/* v3.1.7: 공통 스킬 설정 그룹 아코디언 */
+.commonSkillGroup{border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--soft) 55%,var(--card));overflow:hidden}
+.commonSkillGroup.hidden{display:none!important}
+.commonSkillGroupHead{display:flex;align-items:center;gap:7px;width:100%;min-height:42px;padding:8px 10px;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left}
+.commonSkillGroupHead:active{background:var(--soft)}
+.commonSkillGroupArrow{flex:0 0 auto;width:14px;font-size:11px;line-height:1;color:var(--muted);transition:transform .15s ease}
+.commonSkillGroup.collapsed .commonSkillGroupArrow{transform:rotate(-90deg)}
+.commonSkillGroupName{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:820;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.commonSkillGroupCount{flex:0 0 auto;padding:1px 6px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:10.5px;font-weight:750;white-space:nowrap}
+.commonSkillGroupPicked{flex:0 0 auto;font-size:10.5px;font-weight:800;color:var(--theme);white-space:nowrap}
+.commonSkillGroupPicked:empty{display:none}
+.commonSkillGroupBody{display:grid;gap:6px;padding:0 8px 8px}
+.commonSkillGroup.collapsed .commonSkillGroupBody{display:none}
+.commonSkillPickList.searching .commonSkillGroup.search-open .commonSkillGroupBody{display:grid!important}
+.commonSkillPickList.searching .commonSkillGroup.search-open .commonSkillGroupArrow{transform:none}
 .commonSkillPickRow{display:flex;align-items:center;gap:7px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0}
 .commonSkillPickRow.hidden{display:none!important}
 .commonSkillPickRow input[type=checkbox]{width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;padding:0}

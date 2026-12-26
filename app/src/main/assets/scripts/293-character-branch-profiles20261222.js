@@ -351,9 +351,12 @@
   /* ---------- 분기 공통 스킬: 연결 피커 / 상세 모달 / 연결 해제 ---------- */
   window.filterBranchCommonSkillPicker=function(q){
     const query=String(q||'').trim().toLowerCase();
-    document.querySelectorAll('#commonSkillPickList [data-skill-pick-row]').forEach(row=>{
+    const list=document.getElementById('commonSkillPickList'); if(!list) return;
+    list.dataset.filter=query;
+    list.querySelectorAll('[data-skill-pick-row]').forEach(row=>{
       row.classList.toggle('hidden',!!query&&!String(row.dataset.search||'').includes(query));
     });
+    if(typeof CS.refreshSkillPickerGroups==='function') CS.refreshSkillPickerGroups(list);
   };
   window.saveBranchCommonSkillLinks=function(charId, branchId){
     const c=getDoc('characters',charId); const bp=branchById(c,branchId); if(!c||!bp) return;
@@ -489,11 +492,7 @@
     const c=getDoc('characters',charId); const bp=branchById(c,branchId); if(!c||!bp) return;
     const docs=skillDocs();
     const linked=new Set(resolveCommonSkillDocs(bp.commonSkills,c.project||currentProjectId).map(d=>d.id));
-    const rows=docs.map(d=>{
-      const kind=CS.skillKindLabel(d), meta=CS.skillMetaText(d);
-      const search=[d.title||'',kind,meta].join(' ').toLowerCase();
-      return `<label class="commonSkillPickRow" data-skill-pick-row data-search="${esc(search)}"><input type="checkbox" name="branchCommonSkillPick" value="${esc(d.id)}" ${linked.has(d.id)?'checked':''}><span class="characterSkillBadge">${esc(kind)}</span><b>${esc(d.title||'제목 없음')}</b>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</label>`;
-    }).join('');
+    const rows=CS.skillGroupRowsHtml(docs, linked, 'branchCommonSkillPick', {dash:false});
     openModal(`<div class="stack commonSkillPicker" data-common-skill-picker="${esc(c.id)}" data-branch-id="${esc(bp.id)}">
       <div><h2>공통 스킬 연결</h2><div class="meta">${esc(c.name||'캐릭터')} · ${esc(trim(bp.title)||'분기')}${trim(bp.period)?' · '+esc(trim(bp.period)):''}</div></div>
       <div class="note">설정의 '스킬' 문서를 골라 연결하면 설정에서 수정한 이름·분류·레벨·등급·설명이 이 분기 프로필에도 자동으로 반영됩니다.</div>
@@ -502,6 +501,8 @@
       <div class="right"><button type="button" onclick="viewDoc('characters','${esc(c.id)}')">취소</button><button type="button" class="primary" data-branch-common-skill-save onclick="saveBranchCommonSkillLinks('${esc(c.id)}','${esc(bp.id)}')">저장</button></div>
     </div>`);
     const card=document.getElementById('modalCard'); if(card) card.scrollTop=0;
+    if(typeof CS.bindSkillPickerGroupCounts==='function') CS.bindSkillPickerGroupCounts();
+    else if(typeof CS.refreshSkillPickerGroups==='function') CS.refreshSkillPickerGroups(document.getElementById('commonSkillPickList'));
   };
   window.openCommonSkillDetail=function(settingId, charId, branchId){
     captureContext(charId);
