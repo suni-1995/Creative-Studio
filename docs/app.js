@@ -27,10 +27,34 @@
   const settingTabOf = type => (SETTING_TABS[0].types.includes(String(type == null ? '' : type).trim()) ? 'world' : 'basic');
   const settingTabLabelOf = type => (settingTabOf(type) === 'world' ? '세계관 설정' : '기본 설정');
   const settingTypeList = type => (SETTING_TYPES.includes(String(type == null ? '' : type).trim()) ? String(type).trim() : '기타');
+  const settingDefaultTypeOf = tab => (tab === 'basic' ? SETTING_TABS[1].types[0] : SETTING_TABS[0].types[0]);
+
+  /* -------- v4.0.0 (PC): 항목 종류 드롭다운 — 왼쪽의 4개 버튼(세계관 설정·기본 설정·장문 보관함·문장 보관함)을 여기로 통합 --------
+     · 설정 · 세계관 / 설정 · 기본 → kind: 'settings' + type(세계관 설정 6종 / 기본 설정 6종)으로 그대로 저장
+     · 장문 보관함 → kind: 'stories', 문장 보관함 → kind: 'sentenceVault' (기존 데이터 필드와 100% 동일) */
+  const KIND_SELECT_OPTIONS = [
+    { value: 'settings_world', label: '설정 · 세계관', kind: 'settings', settingTab: 'world' },
+    { value: 'settings_basic', label: '설정 · 기본', kind: 'settings', settingTab: 'basic' },
+    { value: 'characters', label: '캐릭터', kind: 'characters' },
+    { value: 'relations', label: '관계도', kind: 'relations' },
+    { value: 'characterRelations', label: '캐릭터 간 관계', kind: 'characterRelations' },
+    { value: 'organization', label: '조직도', kind: 'organization' },
+    { value: 'timeline', label: '타임라인', kind: 'timeline' },
+    { value: 'characterTimelines', label: '개별 타임라인', kind: 'characterTimelines' },
+    { value: 'stories', label: '장문 보관함', kind: 'stories' },
+    { value: 'sentenceVault', label: '문장 보관함', kind: 'sentenceVault' },
+    { value: 'serials', label: '연재본', kind: 'serials' },
+    { value: 'foreshadows', label: '떡밥 노트', kind: 'foreshadows' },
+    { value: 'sseol', label: '썰·썰타래', kind: 'sseol' }
+  ];
+  const kindSelectValueOf = d => (d.kind === 'settings'
+    ? (settingTabOf(d.type) === 'basic' ? 'settings_basic' : 'settings_world')
+    : d.kind);
+  // 항목 종류를 바꿨을 때 목록 탭도 그 항목이 보이는 탭으로 따라간다(전체 탭은 그대로).
+  const tabForKind = kind => (kind === 'sentenceVault' ? 'stories' : kind);
 
   let items = [];
   let activeTab = 'all';
-  let settingMode = 'world'; // v3.0.0: 설정 탭 안의 [세계관 설정] | [기본 설정]
   let searchQuery = '';
   let editingUid = null;
   let rightMode = 'edit';
@@ -38,7 +62,6 @@
   let pendingConfirm = null;
   let fsStatusFilter = 'all';
   let fsFolderFilter = 'all';
-  let storyMode = 'list'; // v2.6.0: 장문 탭 안의 [장문 보관함] | [문장 보관함]
   let svCategoryFilter = 'all';
   let settingReturnContext = null; // v2.5.4: 설정 상세 [프로필]로 연 캐릭터 화면의 복귀 정보
 
@@ -1484,12 +1507,21 @@
 
   function filteredItems() {
     const q = searchQuery.trim().toLowerCase();
-    const vaultMode = activeTab === 'stories' && storyMode === 'vault';
-    const effectiveKind = vaultMode ? 'sentenceVault' : activeTab;
     return items.filter(it => {
-      if (effectiveKind !== 'all' && it.data.kind !== effectiveKind) return false;
-      if (activeTab === 'settings' && settingTabOf(it.data.type) !== settingMode) return false;
-      if (vaultMode && svCategoryFilter !== 'all' && it.data.category !== svCategoryFilter) return false;
+      const kind = it.data.kind;
+      // v4.0.0 (PC): 설정 탭은 세계관 설정 + 기본 설정을 모두, 장문 탭은 장문 보관함 + 문장 보관함을 모두 보여 준다.
+      if (activeTab === 'settings') {
+        if (kind !== 'settings') return false;
+      } else if (activeTab === 'stories') {
+        if (svCategoryFilter !== 'all') {
+          // 문장 분류 필터를 고르면 문장 보관함의 해당 분류만 보여 준다.
+          if (kind !== 'sentenceVault' || it.data.category !== svCategoryFilter) return false;
+        } else if (kind !== 'stories' && kind !== 'sentenceVault') {
+          return false;
+        }
+      } else if (activeTab !== 'all' && kind !== activeTab) {
+        return false;
+      }
       if (activeTab === 'foreshadows') {
         if (fsStatusFilter !== 'all' && it.data.status !== fsStatusFilter) return false;
         if (fsFolderFilter !== 'all') {
@@ -1524,50 +1556,26 @@
     if (statusSel) statusSel.value = fsStatusFilter;
   }
 
-  /* v2.6.0: PC 장문 [장문 보관함] | [문장 보관함] 전환 · 분류 필터 */
-  /* v3.0.0: PC 설정 [세계관 설정] | [기본 설정] 전환 */
-  function renderSettingModeUi() {
-    const bar = $('settingModeBar');
-    const isSettings = activeTab === 'settings';
-    if (bar) bar.hidden = !isSettings;
-    if (bar && isSettings) {
-      const worldBtn = $('settingModeWorld'), basicBtn = $('settingModeBasic');
-      if (worldBtn) { worldBtn.classList.toggle('active', settingMode === 'world'); worldBtn.setAttribute('aria-selected', settingMode === 'world' ? 'true' : 'false'); }
-      if (basicBtn) { basicBtn.classList.toggle('active', settingMode === 'basic'); basicBtn.setAttribute('aria-selected', settingMode === 'basic' ? 'true' : 'false'); }
-      const wc = items.filter(it => it.data.kind === 'settings' && settingTabOf(it.data.type) === 'world').length;
-      const bc = items.filter(it => it.data.kind === 'settings' && settingTabOf(it.data.type) === 'basic').length;
-      if (worldBtn) worldBtn.innerHTML = `세계관 설정 <span class="tab-count">${wc}</span>`;
-      if (basicBtn) basicBtn.innerHTML = `기본 설정 <span class="tab-count">${bc}</span>`;
-    }
-    const sInput = $('searchInput');
-    if (sInput && isSettings) sInput.placeholder = '제목, 이름, 태그, 본문 검색...';
-  }
-  function renderStoryModeUi() {
-    const bar = $('storyModeBar');
+  /* v4.0.0 (PC): 장문 탭 안 분류 필터만 남긴다. (장문 보관함 | 문장 보관함 전환은 항목 편집의 '항목 종류'가 대신한다) */
+  function renderModeUi() {
     const isStories = activeTab === 'stories';
-    if (bar) bar.hidden = !isStories;
-    renderSettingModeUi();
-    if (bar && isStories) {
-      const listBtn = $('storyModeList'), vaultBtn = $('storyModeVault');
-      if (listBtn) { listBtn.classList.toggle('active', storyMode === 'list'); listBtn.setAttribute('aria-selected', storyMode === 'list' ? 'true' : 'false'); }
-      if (vaultBtn) { vaultBtn.classList.toggle('active', storyMode === 'vault'); vaultBtn.setAttribute('aria-selected', storyMode === 'vault' ? 'true' : 'false'); }
-    }
+    const svItems = items.filter(it => it.data.kind === 'sentenceVault');
     const svBar = $('sentenceVaultBar');
-    const vault = isStories && storyMode === 'vault';
-    if (svBar) svBar.hidden = !vault;
-    if (vault) {
+    const showSvBar = isStories && svItems.length > 0;
+    if (svBar) svBar.hidden = !showSvBar;
+    if (showSvBar) {
       const pills = $('svCatFilters');
       if (pills) {
-        const svItems = items.filter(it => it.data.kind === 'sentenceVault');
         const opts = [{ value: 'all', label: '전체' }, ...SENTENCE_CATEGORIES];
+        if (!opts.some(o => o.value === svCategoryFilter)) svCategoryFilter = 'all';
         pills.innerHTML = opts.map(o => {
           const n = o.value === 'all' ? svItems.length : svItems.filter(it => it.data.category === o.value).length;
           return `<button type="button" class="tab-chip${svCategoryFilter === o.value ? ' active' : ''}" role="tab" aria-selected="${svCategoryFilter === o.value ? 'true' : 'false'}" data-sv-cat="${o.value}">${escapeHtml(o.label)} <span class="tab-count">${n}</span></button>`;
         }).join('');
       }
+    } else if (svCategoryFilter !== 'all') {
+      svCategoryFilter = 'all';
     }
-    const sInput = $('searchInput');
-    if (sInput) sInput.placeholder = vault ? '문장/라벨/태그/메모/장문/캐릭터 검색...' : '제목, 이름, 태그, 본문 검색...';
   }
 
   function renderTabs() {
@@ -1575,12 +1583,14 @@
     wrap.innerHTML = '';
     KINDS.forEach(k => {
       if (k.inTabs === false) return;
-      const count = k.id === 'all' ? items.length : items.filter(it => it.data.kind === k.id).length;
+      const count = k.id === 'all' ? items.length
+        : k.id === 'stories' ? items.filter(it => it.data.kind === 'stories' || it.data.kind === 'sentenceVault').length
+        : items.filter(it => it.data.kind === k.id).length;
       const btn = document.createElement('button');
       btn.className = 'tab-chip' + (activeTab === k.id ? ' active' : '');
       btn.innerHTML = `${k.label} <span class="tab-count">${count}</span>`;
       btn.onclick = () => {
-        if (k.id !== 'stories' && activeTab !== k.id) storyMode = 'list';
+        if (k.id !== 'stories') svCategoryFilter = 'all';
         activeTab = k.id;
         renderAll();
       };
@@ -1738,7 +1748,7 @@
     const item = items.find(it => it.uid === editingUid) || items[0];
     if (!item) {
       body.innerHTML = `<div class="empty-box editor-empty">
-        <p>왼쪽에서 항목을 고르거나 <strong>+ 새 항목</strong>을 눌러 작성해 주세요.</p>
+        <p>아래 목록에서 항목을 고르거나 <strong>+ 새 항목</strong>을 눌러 작성해 주세요.</p>
       </div>`;
       return;
     }
@@ -1786,9 +1796,10 @@
       return opts;
     };
 
-    const kindOptions = KINDS.filter(k => k.id !== 'all' && (k.inTabs !== false || k.id === d.kind)).map(k =>
-      `<option value="${k.id}" ${d.kind === k.id ? 'selected' : ''}>${k.label} (${k.id})</option>`
-    ).join('');
+    const kindOptions = KIND_SELECT_OPTIONS.map(k => {
+      const selected = kindSelectValueOf(d) === k.value ? 'selected' : '';
+      return `<option value="${k.value}" ${selected}>${escapeHtml(k.label)} (${k.kind})</option>`;
+    }).join('');
 
     let html = `
       <div class="field-row">
@@ -1826,8 +1837,8 @@
 
     if (d.kind === 'settings') {
       const existingGroups = existingValues(it => it.data.kind === 'settings' && (!d.type || it.data.type === d.type), 'group');
-      // v3.0.1: 분류 빠른 선택은 현재 항목(새 항목이면 현재 탭)의 탭 6종만 표시한다.
-      const settingTypeTab = (d.type && SETTING_TYPES.includes(pcSkillTrim(d.type))) ? settingTabOf(d.type) : settingMode;
+      // v3.0.1: 분류 빠른 선택은 현재 항목의 설정 구분(세계관 설정/기본 설정) 6종만 표시한다.
+      const settingTypeTab = settingTabOf(d.type);
       html += `
         <div class="field-row">
           <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 아르테 제국 / 엘프 / 마나"></div>
@@ -2341,16 +2352,40 @@
 
     if ($('f_kind')) {
       $('f_kind').onchange = (e) => {
-        const nextKind = e.target.value;
+        const nextValue = e.target.value;
+        const nextKind = (nextValue === 'settings_world' || nextValue === 'settings_basic') ? 'settings' : nextValue;
+
+        // 같은 설정(kind=settings) 안에서 세계관 ↔ 기본 전환: 내용은 그대로 두고 설정 유형(type)만 새 구분의 첫 유형으로
+        if (nextKind === 'settings' && d.kind === 'settings') {
+          const wantTab = nextValue === 'settings_basic' ? 'basic' : 'world';
+          if (settingTabOf(d.type) !== wantTab) d.type = settingDefaultTypeOf(wantTab);
+          saveItem(item);
+          if (activeTab !== 'all' && activeTab !== 'settings') activeTab = 'settings';
+          renderAll();
+          return;
+        }
+
         const fresh = defaultDataForKind(nextKind);
-        fresh.title = d.title || d.name || d.label || '';
+        const sourceTitle = d.title || d.name || d.label || '';
+        if ('title' in fresh) fresh.title = sourceTitle;
         if (nextKind === 'characters') fresh.name = d.name || d.title || '';
         if (nextKind === 'characterRelations') fresh.label = d.label || d.title || '';
+        if (nextKind === 'sentenceVault') {
+          fresh.text = d.text || d.body || '';
+          fresh.label = d.label || sourceTitle;
+        }
+        if (nextKind === 'settings') fresh.type = settingDefaultTypeOf(nextValue === 'settings_basic' ? 'basic' : 'world');
         if ('body' in fresh && d.body) fresh.body = d.body;
+        if (nextKind === 'stories' && d.kind === 'sentenceVault' && d.text) fresh.body = d.text;
         if ('tags' in fresh && d.tags) fresh.tags = d.tags;
         if (COMMON_STATUS_KINDS.has(nextKind) && COMMON_STATUS_KINDS.has(d.kind)) fresh.status = commonStatus(nextKind,d.status);
         item.data = fresh;
         saveItem(item);
+        // 바뀐 항목 종류가 현재 목록 탭에서도 보이도록 탭을 맞춰 준다. (전체 탭은 그대로)
+        if (activeTab !== 'all') {
+          activeTab = tabForKind(nextKind);
+          if (activeTab === 'stories') svCategoryFilter = 'all';
+        }
         renderAll();
       };
     }
@@ -3563,15 +3598,15 @@
   }
 
   function createNewItem() {
-    const kind = activeTab === 'all' ? 'characters' : (activeTab === 'stories' && storyMode === 'vault' ? 'sentenceVault' : activeTab);
+    const kind = activeTab === 'all' ? 'characters' : activeTab;
     const item = {
       uid: makeUid(),
       selected: true,
       updatedAt: Date.now(),
       data: defaultDataForKind(kind)
     };
-    // v3.0.1: 새 설정 항목은 현재 탭(세계관 설정/기본 설정)의 첫 유형으로 시작한다.
-    if (kind === 'settings') item.data.type = settingMode === 'basic' ? '조직' : '세계관';
+    // v3.0.1: 새 설정 항목은 세계관 설정의 첫 유형으로 시작한다. (기본 설정·문장 보관함은 항목 편집의 '항목 종류'에서 고른다)
+    if (kind === 'settings') item.data.type = '세계관';
     items.unshift(item);
     saveItem(item);
     editingUid = item.uid;
@@ -3622,7 +3657,7 @@
 
   function renderAll() {
     renderTabs();
-    renderStoryModeUi();
+    renderModeUi();
     renderForeshadowFilters();
     renderDepBanner();
     renderList();
@@ -3697,10 +3732,6 @@
   };
   $('modeEditBtn').onclick = () => { rightMode = 'edit'; renderPane(); };
   $('modeJsonBtn').onclick = () => { rightMode = 'json'; renderPane(); };
-  if ($('storyModeList')) $('storyModeList').onclick = () => { storyMode = 'list'; renderAll(); };
-  if ($('storyModeVault')) $('storyModeVault').onclick = () => { storyMode = 'vault'; svCategoryFilter = 'all'; renderAll(); };
-  if ($('settingModeWorld')) $('settingModeWorld').onclick = () => { settingMode = 'world'; renderAll(); };
-  if ($('settingModeBasic')) $('settingModeBasic').onclick = () => { settingMode = 'basic'; renderAll(); };
   if ($('svCatFilters')) $('svCatFilters').onclick = (e) => {
     const btn = e.target && e.target.closest ? e.target.closest('[data-sv-cat]') : null;
     if (!btn) return;

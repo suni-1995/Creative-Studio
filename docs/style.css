@@ -160,6 +160,7 @@
     opacity: 0.85;
   }
 
+  /* v4.0.0 (PC): 단일 세로 흐름 — 항목 편집 → 태그/텍스트 검색 → 내보내기 → 선택/삭제 → 항목 목록 */
   .workspace {
     max-width: 1200px;
     margin: 0 auto;
@@ -167,19 +168,14 @@
     display: grid;
     grid-template-columns: 1fr;
     gap: 16px;
+    align-items: start;
   }
   @media (min-width: 900px) {
     body { padding-bottom: 36px; }
-    .workspace {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
-      align-items: start;
-    }
-    .sticky-pane {
-      position: sticky;
-      top: 116px;
-    }
   }
   .col { min-width: 0; }
+  .editor-pane, .list-pane { min-width: 0; }
+  .list-pane { display: flex; flex-direction: column; }
 
   .toolbar {
     display: flex;
@@ -206,10 +202,15 @@
     font-family: var(--font-ui);
     margin-bottom: 10px;
   }
+  /* v4.0.0 (PC): 항목 목록 반응형 — 작은 화면 1열, 넓은 화면(820px~) 2열 */
   .item-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+  @media (min-width: 820px) {
+    .item-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .item-card {
     background: var(--surface);
@@ -552,7 +553,6 @@
 .field .post-text { min-height:64px; }
 :where(button,a,input,select,textarea):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .export-actions { flex-wrap:wrap; justify-content:flex-end; }
-@media(min-width:900px) { .sticky-pane { top:132px; } }
 @media(max-width:600px) {
   .app-header { padding:12px 12px 8px; }
   .header-top { flex-wrap:wrap; }
@@ -740,14 +740,15 @@ details.fsPickGroup[open] > summary.fsPickGroupHead { border-bottom: 1px solid v
 .fsPickRow.active { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .fsPickNoResult.hidden { display: none !important; }
 
-/* ===== v2.6.0: PC 장문 문장 보관함 ([장문 보관함] | [문장 보관함]) ===== */
-.story-mode-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
-.story-mode-bar .tab-chip { min-height: 42px; justify-content: center; border-radius: 11px; font-weight: 800; font-size: 13px; padding: 9px 8px; }
+/* ===== v2.6.0: PC 장문 문장 보관함 분류 필터 ===== */
 .sv-filter-bar { display: grid; gap: 8px; margin: 0 0 12px; }
+.sv-filter-bar[hidden] { display: none !important; }
 .sv-cat-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .sv-cat-pills .tab-chip { border-radius: 999px; padding: 7px 12px; font-weight: 750; }
-.sv-export-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.sv-export-actions .btn { justify-content: center; }
+/* v4.0.0 (PC): 내보내기 버튼 줄(TXT/PDF) — 검색 아래·선택/삭제 버튼 위 */
+.sentence-export-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.sentence-export-row .btn { justify-content: center; min-height: 42px; font-weight: 700; }
+.sentence-export-row[hidden] { display: none !important; }
 .sv-empty-hint { font-size: 12px; color: var(--ink-muted); }
 .sv-story-pick-row { display: grid; gap: 6px; margin-top: 8px; }
 .sv-story-pick-row .hint { font-size: 11.5px; color: var(--ink-muted); line-height: 1.55; }
