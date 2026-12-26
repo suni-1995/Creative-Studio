@@ -828,13 +828,14 @@ details.settingRelField > .hint { padding: 8px 12px 0; font-size: 11.5px; color:
 .settingCharSyncRowWrap{display:flex;flex-direction:column;min-width:0}
 .settingCharSyncGrade{padding:0 10px 8px 40px;min-width:0}
 .settingCharSyncGrade.hidden{display:none!important}
+.settingCharSyncGrade:not(.hidden)+.settingCharSyncNoteWrap{margin-top:0}
 .settingCharSyncGradeSelect{width:100%;min-height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}
 .settingMultiGradeWrap{padding:0 0 6px 28px;min-width:0}
 .settingMultiGradeSelect{width:100%;max-width:260px;min-height:36px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}
 
 /* v3.0.5: 연동 캐릭터 짧은 설명(연결 문서 자리 대체 텍스트) — 상세 줄바꿈 보호 + 편집 입력칸 */
 .settingLinkedCharMeta{word-break:break-word;white-space:pre-wrap}
-.settingCharSyncNoteWrap{padding:0 10px 8px 40px;min-width:0}
+.settingCharSyncNoteWrap{padding:0 10px 10px 40px;min-width:0;margin-top:6px}
 .settingCharSyncNoteWrap.hidden{display:none!important}
 .settingCharSyncNoteInput{width:100%;min-width:0;min-height:36px;max-height:120px;margin:0;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:12.5px;line-height:1.45;resize:vertical;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word}
 .settingCharSyncRowWrap.hidden{display:none!important}

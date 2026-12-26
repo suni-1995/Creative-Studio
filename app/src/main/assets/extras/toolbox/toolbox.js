@@ -6,15 +6,17 @@ function stop(){try{cleanup()}catch(_){}cleanup=()=>{}}
 function hideSections(target){document.querySelectorAll('.tabsec').forEach(x=>x.classList.add('hidden'));target.classList.remove('hidden');document.body.classList.toggle('studioToolboxActive',target===root);window.scrollTo(0,0)}
 function head(title,sub){return `<div class="stxHead"><button type="button" data-stx-back>‹</button><div class="stxHeadText"><h2>${esc(title)}</h2><p>${esc(sub||'')}</p></div></div>`}
 function leave(){stop();root.classList.add('hidden');document.body.classList.remove('studioToolboxActive');nav.querySelector('[data-studio-nav="more"]')?.click();window.scrollTo(0,0)}
-function home(){stop();root.classList.remove('stxShortTool','stxCompactRandom','spShortView');current='home';hideSections(root);root.innerHTML=head('도구함','창작과 휴식에 쓰는 도구')+`<div class="stxCards">${[['ladder','사다리','⌁','여러 선택지를 공정하게 연결해 확인'],['height','캐릭터 신장 차이','♙','최대 7명의 실제 신장 비율 비교'],['typing','타자 연습','⌨','휴대폰 키보드로 가볍게 문장 연습'],['fantasy','판타지 사전','📖','신화·전설·몬스터·유물 소재 사전'],['healing','힐링 사운드','🎧','휴식과 집중을 위한 반복 환경음']].map(x=>`<div class="stxCard" data-stx-tool="${x[0]}"><div class="stxIcon">${x[2]}</div><div><b>${x[1]}</b><small>${x[3]}</small></div><span>›</span></div>`).join('')}</div>`}
+function home(){stop();root.classList.remove('stxShortTool','stxCompactRandom','spShortView');current='home';hideSections(root);root.innerHTML=head('도구함','창작과 휴식에 쓰는 도구')+`<div class="stxCards">${[['ladder','사다리','⌁','여러 선택지를 공정하게 연결해 확인'],['height','캐릭터 신장 차이','♙','최대 7명의 실제 신장 비율 비교'],['typing','타자 연습','⌨','휴대폰 키보드로 가볍게 문장 연습'],['fantasy','판타지 사전','✦','신화·전설·몬스터·유물 소재 사전'],['healing','힐링 사운드','♪','휴식과 집중을 위한 반복 환경음']].map(x=>`<div class="stxCard" data-stx-tool="${x[0]}"><div class="stxIcon">${x[2]}</div><div><b>${x[1]}</b><small>${x[3]}</small></div><span>›</span></div>`).join('')}</div>`}
 function ensureExtrasGroup(){
  let group=more.querySelector('[data-studio-extras-group]');if(!group){group=document.createElement('div');group.className='studioMoreGroup studioExtrasGroup';group.dataset.studioExtrasGroup='1';group.innerHTML='<h3>부가 기능</h3>';const dataGroup=[...more.querySelectorAll('.studioMoreGroup')].find(g=>g.textContent.includes('데이터 관리'));if(dataGroup)more.insertBefore(group,dataGroup);else more.appendChild(group)}
  const br=more.querySelector('[data-studio-action="breakroom"]');
- const specs=[['fantasy','📖','판타지 사전'],['toolbox','🧰','도구함'],['breakroom','🎮','휴게실']];
+ // v3.0.6: 판타지 사전은 도구함 카드에만 둔다(더보기 메뉴 중복 제거). 남아 있던 버튼도 방어적으로 정리한다.
+ more.querySelectorAll('#studioMore [data-studio-action="fantasy"]').forEach(b=>b.remove());
+ const specs=[['toolbox','🧰','도구함'],['breakroom','🎮','휴게실']];
  specs.forEach(([action,icon,label])=>{let b=action==='breakroom'?br:more.querySelector(`[data-studio-action="${action}"]`);if(!b){b=document.createElement('button');b.type='button';b.dataset.studioAction=action}b.innerHTML=`<span><span class="studioExtraIcon">${icon}</span>　${label}</span><span>›</span>`;group.appendChild(b)});
 }
 const obs=new MutationObserver(()=>{obs.disconnect();try{ensureExtrasGroup()}finally{obs.observe(more,{childList:true,subtree:true})}});ensureExtrasGroup();obs.observe(more,{childList:true,subtree:true});
-document.addEventListener('click',e=>{const b=e.target.closest('#studioMore [data-studio-action]');if(!b)return;if(b.dataset.studioAction==='toolbox'){e.preventDefault();e.stopImmediatePropagation();home()}else if(b.dataset.studioAction==='fantasy'){e.preventDefault();e.stopImmediatePropagation();if(window.StudioFantasyDictionary)window.StudioFantasyDictionary.open();else alert('판타지 사전을 불러올 수 없습니다.')}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#studioMore [data-studio-action]');if(!b)return;if(b.dataset.studioAction==='toolbox'){e.preventDefault();e.stopImmediatePropagation();home()}},true);
 root.addEventListener('click',e=>{if(e.target.closest('[data-stx-back]')){current==='home'?leave():home();return}const c=e.target.closest('[data-stx-tool]');if(c)openTool(c.dataset.stxTool)});
 function openTool(k){if(k==='fantasy'){if(window.StudioFantasyDictionary)window.StudioFantasyDictionary.open();return}stop();root.classList.toggle('stxShortTool',k==='typing');root.classList.toggle('stxCompactRandom',k==='random');current=k;if(k==='message'||k==='healing'){cleanup=window.StudioPastime?.open(k,root)||(()=>{});return}({ladder, height, randomTool, typing})[{random:'randomTool'}[k]||k]?.()}
 function ladder(){
@@ -61,4 +63,6 @@ function typing(){
 }
 new MutationObserver(()=>{if(root.classList.contains('hidden'))stop()}).observe(root,{attributes:true,attributeFilter:['class']});
 const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if(!root.classList.contains('hidden')){if(current!=='home'){home();return'handled'}leave();return'handled'}return typeof previousBack==='function'?previousBack():'exit'};
+// v3.0.6: 판타지 사전 뒤로가기 등에서 도구함을 다시 열 수 있도록 최소 API 공개
+window.StudioToolbox={open:function(){home();return true;},isOpen:()=>!root.classList.contains('hidden')};
 })();

@@ -13,7 +13,73 @@
   const FRESH_MS=60*60*1000;
   const PAINT_CLASS='studioResumePaint';
   const PAINT_EL_CLASS='studioResumePaintEl';
+  const REPAINT_COOLDOWN_MS=1000;
+  let lastPaintAt=new WeakMap();
   const tick=(ms)=>new Promise(r=>setTimeout(r,Math.max(0,Number(ms)||0)));
+
+  /* v3.0.6: transform/will-change가 걸린 조상은 position:fixed 자손의 containing block이 된다.
+     (예: 메모 탭 .standaloneMemoComposer, 음악 탭 #musicPlayerCard·.musicSelectionDock)
+     그래서 페인트 클래스를 고정 자손을 품은 요소에 직접 걸면 안 되고,
+     고정 자손이 없는 가장 큰 하위 컨테이너에만 걸거나(없으면 생략) 한다.
+     같은 대상을 1초 안에 다시 칠하지 않아 Android의 0/120/350/800ms redraw 버스트가
+     한 번의 페인트 토글로 합쳐지게 한다. */
+  function isFixedPosition(n){
+    try{ return window.getComputedStyle(n).position==='fixed'; }catch(_){ return false; }
+  }
+  function safePaintTarget(el){
+    if(!el) return null;
+    let nodes=[];
+    try{ nodes=[...el.querySelectorAll('*')]; }catch(_){ nodes=[]; }
+    if(!nodes.length) return el;
+    const fixedFlags=new Array(nodes.length);
+    let anyFixed=false;
+    for(let i=0;i<nodes.length;i++){
+      const f=isFixedPosition(nodes[i]);
+      fixedFlags[i]=f;
+      if(f) anyFixed=true;
+    }
+    if(!anyFixed) return el;
+    // 고정 자손을 포함하는지 여부를 자식→부모 순서(역순)로 계산한다.
+    const hasFixedMap=new Map();
+    for(let i=nodes.length-1;i>=0;i--){
+      const n=nodes[i];
+      let fixed=fixedFlags[i];
+      if(!fixed){
+        for(const c of (n.children||[])){ if(hasFixedMap.get(c)===true){ fixed=true; break; } }
+      }
+      hasFixedMap.set(n,fixed);
+    }
+    let best=null,bestH=-1,bestW=-1;
+    const consider=function(n,requireChildren){
+      if(hasFixedMap.get(n)) return;
+      if(requireChildren&&(!n.children||!n.children.length)) return;
+      const h=Number(n.scrollHeight)||0,w=Number(n.scrollWidth)||0;
+      if(h>bestH||(h===bestH&&w>bestW)){ best=n; bestH=h; bestW=w; }
+    };
+    for(const n of nodes) consider(n,true);
+    if(!best) for(const n of nodes) consider(n,false);
+    return best;
+  }
+  function inPaintCooldown(key){
+    if(!key) return false;
+    try{ return (Date.now()-(lastPaintAt.get(key)||0))<REPAINT_COOLDOWN_MS; }catch(_){ return false; }
+  }
+  function paintOnce(key,hostEl,cls,root){
+    if(!key||!hostEl) return false;
+    try{
+      const now=Date.now();
+      if(now-(lastPaintAt.get(key)||0)<REPAINT_COOLDOWN_MS) return false;
+      lastPaintAt.set(key,now);
+      if(root&&root!==key) lastPaintAt.set(root,now);
+      hostEl.classList.remove(cls);
+      void hostEl.offsetWidth;
+      hostEl.classList.add(cls);
+      const off=function(){ try{ hostEl.classList.remove(cls); }catch(_){ } };
+      if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ requestAnimationFrame(off); });
+      else setTimeout(off,60);
+      return true;
+    }catch(_){ return false; }
+  }
 
   function capFirst(s){s=String(s||'');return s?s[0].toUpperCase()+s.slice(1):'';}
   function lowFirst(s){s=String(s||'');return s?s[0].toLowerCase()+s.slice(1):'';}
@@ -276,7 +342,8 @@
     return repaired;
   }
 
-  /* 활성 화면을 잠깐 레이어 승격해 WebView 페인트를 강제한다. */
+  /* 활성 화면을 잠깐 레이어 승격해 WebView 페인트를 강제한다.
+     활성 화면에 position:fixed 자손이 있으면 그 화면 대신 고정 자손 없는 내부 컨테이너에만 건다. */
   function repaintActiveScreen(){
     const pv=document.getElementById('projectView');
     if(!pv||pv.classList.contains('hidden')) return false;
@@ -285,13 +352,12 @@
     const sub=pv.querySelector('.subsec.studioWorkspaceActive');
     if(!sub) return false;
     try{
+      if(inPaintCooldown(sub)) return false;
+      const target=safePaintTarget(sub);
       pv.classList.remove(PAINT_CLASS);
-      void pv.offsetWidth;
-      pv.classList.add(PAINT_CLASS);
-      const off=function(){ try{ pv.classList.remove(PAINT_CLASS); }catch(_){ } };
-      if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ requestAnimationFrame(off); });
-      else setTimeout(off,60);
-      return true;
+      if(!target) return false;
+      if(target===sub) return paintOnce(sub,pv,PAINT_CLASS,sub);
+      return paintOnce(target,target,PAINT_EL_CLASS,sub);
     }catch(_){ return false; }
   }
 
@@ -329,13 +395,10 @@
     }catch(_){ el=null; }
     if(!el) return false;
     try{
-      el.classList.remove(PAINT_EL_CLASS);
-      void el.offsetWidth;
-      el.classList.add(PAINT_EL_CLASS);
-      const off=function(){ try{ el.classList.remove(PAINT_EL_CLASS); }catch(_){ } };
-      if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ requestAnimationFrame(off); });
-      else setTimeout(off,60);
-      return true;
+      if(inPaintCooldown(el)) return false;
+      const target=safePaintTarget(el);
+      if(!target) return false;
+      return paintOnce(target,target,PAINT_EL_CLASS,el);
     }catch(_){ return false; }
   }
   function repairTopSurface(){
@@ -527,10 +590,11 @@
   }
 
   window.csWorkspaceResume={
-    SNAP_KEY,FRESH_MS,PAINT_CLASS,PAINT_EL_CLASS,
+    SNAP_KEY,FRESH_MS,PAINT_CLASS,PAINT_EL_CLASS,REPAINT_COOLDOWN_MS,
     readUiState,saveSnapshot,clearSnapshot,readSnapshot,
-    repairCurrentWorkspaceScreen,repaintActiveScreen,repaintTopSurface,repairTopSurface,resumeCheck,
+    repairCurrentWorkspaceScreen,repaintActiveScreen,repaintTopSurface,repairTopSurface,resumeCheck,safePaintTarget,
     restoreLastScreen,
-    _resetRestoreFlag:function(){ restoreTried=false; }
+    _resetRestoreFlag:function(){ restoreTried=false; },
+    _resetPaintCooldown:function(){ lastPaintAt=new WeakMap(); }
   };
 })();

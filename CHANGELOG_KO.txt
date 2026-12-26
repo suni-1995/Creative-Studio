@@ -2238,3 +2238,33 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 55 / versionName 3.0.5 · `119-…js` `창작소 · v3.0.5`(2곳) · SPLIT_INDEX 신규 파일 문서화
 - 테스트: tests/v305-memo-pdf-dict.test.cjs 신규 · 기존 버전 단언 테스트 55/3.0.5 갱신
 - versionCode 55, versionName 3.0.5으로 업데이트
+
+[v3.0.6 메모 하단 깜빡임 수정 · 판타지 사전 2차 48개 추가(총 96개)]
+- 메모 탭 하단 고정 입력창·색 팔레트 위아래 깜빡임 수정 (scripts/302-studio-workspace-resume20261223.js · extras/standalone-memos.js)
+  - 원인: 앱 복귀 보호용 페인트 클래스(`studioResumePaintEl` = `transform:translateZ(0)`·`will-change:transform`)가 메모 탭 전체(`#studioStandaloneMemo`)에 붙는 동안, `position:fixed`인 하단 작성창(`.standaloneMemoComposer`)의 containing block이 뷰포트에서 페이지 전체로 바뀌어 2프레임씩 튀었음. Android `refreshWebViewSurface()`의 0/120/350/800ms redraw 버스트와 `focus`·`visibilitychange` 복귀가 겹쳐 1초 안에 4~5번 토글되며 깜빡여 보임
+  - `safePaintTarget(el)` 추가: 요소(또는 자손)에 `position:fixed` 자손이 있으면 페인트 클래스를 직접 걸지 않고, 고정 자손이 없는 가장 큰 하위 컨테이너(`scrollHeight` 우선)에만 적용(없으면 생략). 메모 탭은 `#standaloneMemoList`, 음악 탭은 `#musicList` 등이 대상이 되어 고정 작성창·플레이어 카드·선택 도크는 절대 움직이지 않음
+  - `repaintActiveScreen()`도 활성 작업공간 화면에 고정 자손이 있으면 그 화면 대신 내부의 안전한 컨테이너에 `studioResumePaintEl` 적용
+  - 같은 대상을 1초 안에 다시 칠하지 않는 cooldown(`REPAINT_COOLDOWN_MS=1000`, WeakMap)으로 redraw 버스트·focus·visibilitychange 복귀의 페인트 토글을 1회로 합침 — 1초 뒤 실제 복귀는 그대로 다시 페인트
+  - `standalone-memos.js` `fit()`: 계산한 `--memo-bottom`·`--memo-composer-height`가 이전 값과 같으면 style 갱신 생략
+- 판타지 사전 2차 시드 48개 추가 — 총 96개(6분류 × 16개) (scripts/314-fantasy-dict-data20261226.js)
+  - 신·신화: 라·오시리스·이시스·아누비스(이집트), 마르두크·이슈타르(메소포타미아), 페룬(슬라브), 케찰코아틀(메소아메리카)
+  - 전승·전설: 길가메시 서사시·이난나의 지하 하강, 라마야나·마하바라타, 서유기·항아의 달 도약, 포폴부의 쌍둥이 영웅, 일리야 무로메츠
+  - 몬스터·환수: 아포피스·암미트·티아마트·년·나가·루살카·바바야가·시파크틀리
+  - 종족·민족: 진·가루다·바나라·강시·도모보이·알룩스·시디·골렘
+  - 아이템·유물: 앙크·토트의 서·운명의 서판·여의봉·바즈라·불새의 깃털·흑요석 거울·마법 램프
+  - 마법·개념: 신성문자·점성술·풍수·도술·카르마·만트라·나우알·성기사 서약
+  - 1차 항목은 그대로 두고 뒤에 이어 붙임 · 2차 항목 34개가 1차 항목과 교차 연동(예: 아누비스↔언데드, 페룬↔토르·룬 문자, 케찰코아틀↔용, 바즈라↔묠니르·제우스의 번개) · `relatedIds`는 전부 실존 id(항목당 2~4개) · 데이터 메타 version 2
+  - UI(315)는 데이터 자동 로드 구조라 수정 없이 검색·분류 필터(16개씩)·랜덤·역방향 연동이 96개에 그대로 반영
+- 설정 편집 창 `연동 캐릭터` 짧은 설명 칸 여백 (styles/304-setting-character-sync20261224.css · docs/style.css)
+  - 체크된 캐릭터 카드(`.settingCharSyncRow`)와 짧은 설명 입력칸(`.settingCharSyncNoteWrap`/`.settingCharSyncNoteInput`)이 붙어 보이던 문제 수정 — 설명 칸 위쪽에 6px 여백(`margin-top:6px`), 아래쪽 여백 8→10px, 좌우는 기존 카드 안쪽 정렬(40px 들여쓰기, 모바일 420px 이하 10px) 유지 · 특수 등급 드롭다운이 함께 보일 때는 위 여백이 겹치지 않게 0으로 정리
+  - PC 웹(docs/) 동일 여백 반영 · docs 캐시 버스팅 `style.css?v=18`
+- 더보기 부가 기능의 중복 판타지 사전 메뉴 제거 — 도구함 카드에만 유지 (extras/toolbox/toolbox.js · scripts/315-fantasy-dict20261226.js)
+  - `ensureExtrasGroup()` specs에서 `['fantasy','📖','판타지 사전']` 제거(도구함·휴게실만) · DOM에 남아 있던 `#studioMore [data-studio-action="fantasy"]` 버튼은 방어적으로 제거 · 더보기 클릭 핸들러의 fantasy 분기 정리
+  - 판타지 사전 닫기/뒤로가기는 도구함 기준으로 동작 — 도구함에서 열었으면 그대로 도구함으로, 아니면 새로 공개한 `window.StudioToolbox.open()`으로 도구함을 열고, API가 없을 때만 더보기로 fallback
+  - 도구함 카드 아이콘 통일: 판타지 사전 `📖` → `✦`, 힐링 사운드 `🎧` → `♪` — 나머지 카드(⌁·♙·⌨)와 같은 단색 텍스트 기호(currentColor)로 맞춤
+- 음악 정렬 선택 창을 조금 위로 (scripts/012-core-app.js · index.html CSS)
+  - `openAppSelect(sel)`이 연 오버레이에 `data-select-id`(sel.id)를 표시하고, `#musicSort`에서 연 창만 `.appSelectOverlay[data-select-id="musicSort"]`에 `padding-bottom:calc(14px + 20vh)`(중심 약 10vh 위로) · 패널 `max-height:min(70vh,calc(100vh - 64px - 20vh))` 적용 — 하단 고정 음악 플레이어 카드·내비와 겹치지 않게
+  - 다른 select 창의 위치·동작, motion-open 트랜지션, `066`의 z-index:260, `093` 뒤로가기 닫기 로직은 그대로
+- 버전 표기: `app/build.gradle` versionCode 56 / versionName 3.0.6 · `119-…js` `창작소 · v3.0.6`(2곳)
+- 테스트: tests/resume-paint-fixed-v306.test.cjs 신규(고정 자손 안전 페인트·cooldown·여백·musicSort 선택 창·버전) · tests/v305-memo-pdf-dict.test.cjs 판타지 사전 96개(분류별 16개·2차 무결성·교차 연동) 갱신 · 기존 버전 단언 56/3.0.6 갱신
+- versionCode 56, versionName 3.0.6으로 업데이트

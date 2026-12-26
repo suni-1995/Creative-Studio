@@ -192,13 +192,16 @@ function makeCard(m){
  const editButton=document.createElement('button');editButton.type='button';editButton.textContent='수정';editButton.onclick=()=>edit(m.id);
  actions.append(editButton);foot.append(date,actions);card.append(content,foot);card.addEventListener('click',e=>{if(!e.target.closest('button'))preview(m.id);});return card;
 }
+let lastFitBottom='',lastFitHeight='';
 function fit(){
  if(host.classList.contains('hidden'))return;
  const nav=document.getElementById('studioBottomNav'),vv=window.visualViewport;
  const inset=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
  const composer=host.querySelector('.standaloneMemoComposer');
- host.style.setProperty('--memo-bottom',Math.ceil((nav?.getBoundingClientRect().height||64)+inset)+'px');
- host.style.setProperty('--memo-composer-height',Math.ceil(composer.getBoundingClientRect().height)+'px');
+ const bottom=Math.ceil((nav?.getBoundingClientRect().height||64)+inset)+'px';
+ const height=Math.ceil(composer.getBoundingClientRect().height)+'px';
+ if(bottom!==lastFitBottom){lastFitBottom=bottom;host.style.setProperty('--memo-bottom',bottom);}
+ if(height!==lastFitHeight){lastFitHeight=height;host.style.setProperty('--memo-composer-height',height);}
 }
 function render(){
  ensure(db);const q=search.value.trim().toLowerCase();

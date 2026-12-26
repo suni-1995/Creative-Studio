@@ -305,6 +305,8 @@ closeProject=function(){return __motionCloseProjectBase()};
 function openAppSelect(sel){
   document.querySelector('.appSelectOverlay')?.remove();
   const ov=document.createElement('div'); ov.className='appSelectOverlay';
+  // v3.0.6: 어떤 select에서 연 창인지 표시 — musicSort만 아래 플레이어 카드와 겹치지 않게 CSS로 위로 올린다.
+  ov.dataset.selectId=sel.id||'';
   const panel=document.createElement('div'); panel.className='appSelectPanel';
   [...sel.options].forEach(o=>{const b=document.createElement('button');b.type='button';b.className='appSelectOption'+(o.value===sel.value?' selected':'');b.textContent=o.textContent;b.onclick=()=>{sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));syncAppSelect(sel);ov.classList.remove('motion-open');setTimeout(()=>ov.remove(),160);};panel.appendChild(b)});
   ov.appendChild(panel); ov.onclick=e=>{if(e.target!==ov)return;ov.classList.remove('motion-open');setTimeout(()=>ov.remove(),160)}; document.body.appendChild(ov); requestAnimationFrame(()=>requestAnimationFrame(()=>ov.classList.add('motion-open')));

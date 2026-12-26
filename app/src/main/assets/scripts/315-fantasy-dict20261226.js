@@ -1,5 +1,5 @@
 // ===== v3.0.5: 판타지 사전 UI/로직 (데이터는 314-fantasy-dict-data20261226.js) =====
-// - 더보기 > 부가 기능의 '판타지 사전' 버튼과 도구함의 '판타지 사전' 카드에서 연다.
+// - 도구함의 '판타지 사전' 카드에서만 연다(더보기 메뉴의 중복 버튼은 v3.0.6에서 제거).
 // - 통합 검색(이름·별칭·출처·태그·본문) · 분류 필터 칩 · 랜덤 소재 뽑기 · 즐겨찾기(localStorage)
 // - 상세 화면의 '연결된 소재'는 relatedIds(정방향) + 다른 항목이 이 id를 가리키는 역방향을 합쳐 자동 계산한다.
 // - 상세 → 연결 소재 이동은 히스토리(경로)를 쌓고, 상단 뒤로 버튼 · Android 뒤로가기 모두 한 단계씩 돌아간다.
@@ -276,7 +276,8 @@
     document.body.classList.remove('studioFantasyActive');
     const prev=state.prevSection; state.prevSection=null;
     state.detailId=null; state.history=[]; state.trail=[];
-    if(prev&&prev.id==='studioToolbox'){ prev.classList.remove('hidden'); }
+    if(prev&&prev.id==='studioToolbox'){ prev.classList.remove('hidden'); document.body.classList.add('studioToolboxActive'); }
+    else if(window.StudioToolbox&&typeof window.StudioToolbox.open==='function'){ try{ window.StudioToolbox.open(); }catch(_){ } }
     else if(typeof window.studioSwitchPage==='function'){ window.studioSwitchPage('more'); }
     else if(prev){ prev.classList.remove('hidden'); }
     return true;
@@ -326,7 +327,7 @@
     }
   }).observe(root,{attributes:true,attributeFilter:['class']});
 
-  // Android 뒤로가기: 상세 → 이전 상세(히스토리) → 목록 → 더보기(또는 도구함) 순으로 한 단계씩.
+  // Android 뒤로가기: 상세 → 이전 상세(히스토리) → 목록 → 도구함 순으로 한 단계씩.
   const prevBack=window.handleNativeBack;
   window.handleNativeBack=function(){
     if(!root.classList.contains('hidden')){

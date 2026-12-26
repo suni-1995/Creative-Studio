@@ -83,6 +83,9 @@ button:active,.btn:active,.appSelectButton:active{transform:scale(.975)}
 .appSelectOverlay.motion-open{opacity:1}
 .appSelectPanel{transform:translateY(10px) scale(.985);opacity:0;transition:transform var(--motion-med) var(--ease-out),opacity var(--motion-med) ease}
 .appSelectOverlay.motion-open .appSelectPanel{transform:none;opacity:1}
+/* v3.0.6: 음악 정렬(#musicSort) 선택 창만 조금 위로 — 하단 고정 플레이어 카드·내비와 겹치지 않게 */
+.appSelectOverlay[data-select-id="musicSort"]{padding-bottom:calc(14px + 20vh)}
+.appSelectOverlay[data-select-id="musicSort"] .appSelectPanel{max-height:min(70vh,calc(100vh - 64px - 20vh))}
 .item.motion-stagger,.projectCard.motion-stagger{animation:motionFadeUp 260ms var(--ease-out) both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 
