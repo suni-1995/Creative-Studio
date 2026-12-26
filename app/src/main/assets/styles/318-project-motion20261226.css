@@ -1,5 +1,8 @@
 /* ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
    Android 앱의 창작 프로젝트 내부(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork)에만 적용한다.
+   v3.1.1 핫픽스: 진입·탭·순차 등장의 시작 opacity를 1에 가깝게(.94~.95) 올린다.
+   콘텐츠가 먼저 그려진 프레임 뒤에 애니메이션 클래스가 붙는 경우에도(예: 표지 이미지 비동기 로드)
+   화면이 55%/40%로 어두워졌다 밝아지는 깜박임이 생기지 않도록, 깊은 투명도 대신 미세한 이동(5~7px)으로 전환감을 준다.
    - JS(scripts/318-project-motion20261226.js)가 창작 프로젝트가 활성일 때만 body에 .pm-scope를 붙이고,
      공용 모달에는 #modal.pm-modal을 붙인다. 다른 화면(홈·목록·독립 메모·캘린더·가계부·블로그·음악·동영상/문서뷰어·
      도구함·판타지 사전·이름 생성기·휴게실·힐링 사운드·더보기/가이드·백업·전역 휴지통·스플래시/권한)에서는
@@ -24,11 +27,11 @@
   --pm-graph:320ms;
   --pm-save:180ms;
 }
-@keyframes pmEnterUp{from{opacity:.55;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes pmEnterFwd{from{opacity:.55;transform:translateX(8px)}to{opacity:1;transform:none}}
-@keyframes pmEnterBack{from{opacity:.55;transform:translateX(-8px)}to{opacity:1;transform:none}}
-@keyframes pmTabIn{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
-@keyframes pmStagger{from{opacity:.4;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes pmEnterUp{from{opacity:.94;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes pmEnterFwd{from{opacity:.94;transform:translateX(7px)}to{opacity:1;transform:none}}
+@keyframes pmEnterBack{from{opacity:.94;transform:translateX(-7px)}to{opacity:1;transform:none}}
+@keyframes pmTabIn{from{opacity:.94;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes pmStagger{from{opacity:.95;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes pmRevealIn{from{opacity:0}to{opacity:1}}
 @keyframes pmMsgIn{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes pmModalIn{from{opacity:.6;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}

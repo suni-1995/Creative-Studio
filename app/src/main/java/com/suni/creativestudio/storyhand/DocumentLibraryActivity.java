@@ -54,7 +54,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   File currentZip;
   Button folderButton;
   LinearLayout reader;
-  ScrollView scroll;
+  ScrollView scroll, listScroll; // scroll: 읽기 화면(세로 모드) 전용 · listScroll: 서재 목록 스크롤(v3.1.1 분리)
   int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
   GradientDrawable rounded(int color,int border,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(border!=Color.TRANSPARENT)d.setStroke(dp(1),border);return d;}
   GradientDrawable shape(int color){return rounded(color,line,16);}
@@ -69,7 +69,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   void save(){getSharedPreferences(PREF,0).edit().putString("books",books.toString()).apply();}
   File folder(){File f=new File(getFilesDir(),"document_library");f.mkdirs();return f;}
   File file(JSONObject b){String id=b.optString("id");if(!id.matches("[0-9a-fA-F-]{36}"))return null;return new File(folder(),id+".zip");}
-  JSONObject book(String id){for(int i=0;i<books.length();i++){JSONObject b=books.optJSONObject(i);if(b!=null&&id.equals(b.optString("id")))return b;}return null;}
+  JSONObject book(String id){if(id==null)return null;for(int i=0;i<books.length();i++){JSONObject b=books.optJSONObject(i);if(b!=null&&id.equals(b.optString("id")))return b;}return null;}
   // 항목 이름: ZIP 파일 이름(.zip 제거) 그대로. 예전에 작품/권으로 나눠 저장한 문서도 title을 그대로 보여 유실 없이 호환한다.
   String bookTitle(JSONObject b){if(b==null)return "문서";String t=b.optString("title","").trim();if(t.isEmpty())t=b.optString("group","").trim();if(t.isEmpty())t="문서";return t;}
   static String cleanZipTitle(String name){String t=name==null?"":name.trim();t=t.replaceFirst("(?i)\\.zip$","").trim();return t.isEmpty()?"문서":t;}
@@ -112,7 +112,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     progressLabel=text("",13,muted,false);progressLabel.setVisibility(View.GONE);root.addView(progressLabel);
     progressBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progressBar.setMax(100);progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));progressBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(line));progressBar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));progressBar.setVisibility(View.GONE);root.addView(progressBar,new LinearLayout.LayoutParams(-1,dp(8)));
     ScrollView sc=new ScrollView(this);sc.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);sc.addView(list);
-    scroll=sc;root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    listScroll=sc;root.addView(listScroll,new LinearLayout.LayoutParams(-1,0,1));
     // 읽기 화면 영역(서재에서는 GONE): 동영상 플레이어 화면을 열지 않고 같은 루트 안에서 전환한다.
     readerArea=new LinearLayout(this);readerArea.setOrientation(LinearLayout.VERTICAL);readerArea.setVisibility(View.GONE);root.addView(readerArea,new LinearLayout.LayoutParams(-1,0,1));
     buildSelectionBar();
@@ -237,8 +237,11 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     });}catch(Exception e){runOnUiThread(()->toast("ZIP을 읽지 못했습니다."));}}).start();
   }
   // 서재(목록)로 돌아가기.
+  // v3.1.1: scroll 필드는 읽기 화면 전용이고 서재 목록 스크롤은 listScroll로 분리한다.
+  // (v3.1.0은 페이지 모드에서 scroll=null로 덮어써, 뒤로가기 home()의 scroll.setVisibility에서 NPE로 앱이 중단됐다.)
   void home(){loadGeneration++;pageBitmap=null;bitmapPage=-1;currentBook=null;currentZip=null;reading=false;
-    screenTitle.setText("문서뷰어");topActions.setVisibility(View.VISIBLE);sortSpinner.setVisibility(View.VISIBLE);scroll.setVisibility(View.VISIBLE);
+    screenTitle.setText("문서뷰어");topActions.setVisibility(View.VISIBLE);sortSpinner.setVisibility(View.VISIBLE);
+    if(listScroll!=null)listScroll.setVisibility(View.VISIBLE);
     readerArea.setVisibility(View.GONE);readerArea.removeAllViews();reader=null;scroll=null;
     render();
   }
@@ -273,7 +276,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     page=Math.max(volumeStart,Math.min(page,volumeEnd-1));
   }
   void goVolume(int direction){
-    if(pages.isEmpty())return;
+    if(pages.isEmpty()||currentBook==null)return;
     int target=direction>0?volumeEnd:volumeStart-1;
     if(target<0||target>=pages.size()){toast("더 이상 권이 없습니다.");return;}
     page=target;half=0;lastHalf=false;setVolume(page);remember();volumeScreen(book(currentBook));
@@ -282,7 +285,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   void volumeScreen(JSONObject b){
     if(b==null)return;
     reading=true;
-    topActions.setVisibility(View.GONE);sortSpinner.setVisibility(View.GONE);scroll.setVisibility(View.GONE);selectionBar.setVisibility(View.GONE);
+    topActions.setVisibility(View.GONE);sortSpinner.setVisibility(View.GONE);if(listScroll!=null)listScroll.setVisibility(View.GONE);selectionBar.setVisibility(View.GONE);
     readerArea.setVisibility(View.VISIBLE);readerArea.removeAllViews();
     screenTitle.setText(bookTitle(b)+(volumeName.isEmpty()?"":" · "+volumeName));
     LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER_VERTICAL);readerArea.addView(controls);
@@ -322,14 +325,17 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     }
     renderPages();
   }
-  /** 읽기 화면 좌우 스와이프: 손가락을 따라 살짝 이동하고, 일정 거리(48dp) 또는 빠른 플릭이면 이전/다음 장. 세로 스크롤·버튼 터치는 방해하지 않는다(이벤트를 소비하지 않음). */
+  /** 읽기 화면 좌우 스와이프: 손가락을 따라 살짝 이동하고, 일정 거리(48dp) 또는 빠른 플릭이면 이전/다음 장.
+   *  v3.1.1: ACTION_DOWN을 소비(return true)해야 뷰포트가 이 제스처의 터치 대상이 되어 ACTION_MOVE/ACTION_UP이 계속 이 리스너로 들어온다.
+   *  (v3.1.0은 DOWN에서 false를 반환해 mFirstTouchTarget이 없었고, 이후 MOVE/UP이 리스너에 오지 않아 스와이프가 아예 동작하지 않았다.)
+   *  버튼은 ViewGroup이 자식에게 먼저 DOWN을 보내므로(자식이 소비) 그대로 눌린다. */
   void installSwipe(View target){
     final float threshold=dp(48), flickDistance=dp(18), startSlack=dp(8), maxPull=dp(56);
     final float[] start=new float[4]; // downX, downY, downTime, tracking
     target.setOnTouchListener((v,event)->{
       switch(event.getActionMasked()){
         case MotionEvent.ACTION_DOWN:
-          start[0]=event.getX();start[1]=event.getY();start[2]=System.currentTimeMillis();start[3]=1;return false;
+          start[0]=event.getX();start[1]=event.getY();start[2]=System.currentTimeMillis();start[3]=1;return true;
         case MotionEvent.ACTION_MOVE:
           if(start[3]==1&&reader!=null){
             float dx=event.getX()-start[0],dy=event.getY()-start[1];
@@ -339,7 +345,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
               reader.setTranslationX(pull);
             }
           }
-          return false;
+          return true;
         case MotionEvent.ACTION_UP:
           if(start[3]==1){
             start[3]=0;
@@ -352,11 +358,11 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
               if(!busy&&pages.size()>1)movePage(dx<0?1:-1);
             }else resetReaderOffset();
           }
-          return false;
+          return true;
         case MotionEvent.ACTION_CANCEL:
-          start[3]=0;resetReaderOffset();return false;
+          start[3]=0;resetReaderOffset();return true;
       }
-      return false;
+      return true;
     });
   }
   void resetReaderOffset(){
@@ -368,6 +374,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     for(int index=0;index<pages.size();index++){String folder=folderName(index);if(!folder.isEmpty()&&!folders.contains(folder))folders.add(folder);}
     folders.sort(DocumentLibraryActivity::natural);
     if(folders.isEmpty()){toast("폴더로 나뉜 권이 없습니다.");return;}
+    if(anchor==null)anchor=screenTitle;
     PopupMenu popup=new PopupMenu(this,anchor);
     for(int i=0;i<folders.size();i++){final String folder=folders.get(i);popup.getMenu().add(folder).setOnMenuItemClickListener(item->{for(int j=0;j<pages.size();j++)if(folder.equals(folderName(j))){page=j;half=0;lastHalf=false;setVolume(page);remember();volumeScreen(b);break;}return true;});}
     showFontMenu(popup);
@@ -378,7 +385,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     if(reader==null)return;
     reader.animate().cancel();reader.setTranslationX(0f);
     reader.removeAllViews();if(pages.isEmpty())return;
-    if(!vertical&&pageSeek!=null){pageSeek.setProgress(Math.max(0,page-volumeStart));seekLabel.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));}
+    if(!vertical&&pageSeek!=null&&seekLabel!=null){pageSeek.setProgress(Math.max(0,page-volumeStart));seekLabel.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));}
     reader.setPadding(0,vertical?dp(24):0,0,vertical?dp(20):0);
     reader.setGravity(vertical?Gravity.CENTER_HORIZONTAL:Gravity.CENTER);
     if(vertical){
@@ -416,6 +423,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     }
   }
   void movePage(int direction){
+    if(pages.isEmpty()||currentBook==null)return;
     if(spread&&viewMode!=0&&((direction>0&&half==0)||(direction<0&&half==1))){half=direction>0?1:0;renderPages();return;}
     int target=page+direction;
     if(target<volumeStart||target>=volumeEnd){
@@ -426,11 +434,13 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     page=target;half=0;lastHalf=direction<0;remember();renderPages();
   }
   void showPage(ImageView image,TextView info,Button prev,Button next){
+    if(pages.isEmpty()||page<0||page>=pages.size())return;
     final int generation=++loadGeneration,index=page;
     final File zip=currentZip;
-    final String name=pages.get(index);
     spread=false;prev.setEnabled(false);next.setEnabled(false);
     info.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));
+    if(zip==null){info.setText("이미지를 읽지 못했습니다.");prev.setEnabled(true);next.setEnabled(true);return;}
+    final String name=pages.get(index);
     if(pageBitmap!=null&&bitmapPage==index&&zip.equals(bitmapZip)){displayPage(pageBitmap,image,info,prev,next);return;}
     pageBitmap=null;bitmapPage=-1;
     new Thread(()->{
@@ -455,7 +465,9 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     }).start();
   }
   void displayPage(Bitmap bmp,ImageView image,TextView info,Button prev,Button next){
-    spread=viewMode!=0&&bmp.getWidth()>bmp.getHeight();
+    if(bmp==null||bmp.isRecycled()){prev.setEnabled(true);next.setEnabled(true);return;}
+    // 폭 1px 이미지는 반으로 나누면 createBitmap 폭 0으로 IllegalArgumentException이 난다.
+    spread=viewMode!=0&&bmp.getWidth()>bmp.getHeight()&&bmp.getWidth()>=2;
     if(lastHalf){half=spread?1:0;lastHalf=false;}
     if(!spread)half=0;
     if(spread){
@@ -495,7 +507,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     loadImage(index,image);
   }
   void addImage(int index){ImageView image=new ImageView(this);image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams imageParams=new LinearLayout.LayoutParams(-1,-2);if(vertical)imageParams.bottomMargin=5;reader.addView(image,imageParams);loadImage(index,image);}
-  void loadImage(int index,ImageView image){String name=pages.get(index);File zip=currentZip;new Thread(()->{try(ZipFile z=openZip(zip)){ZipEntry e=z.getEntry(name);if(e==null)return;BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(InputStream in=z.getInputStream(e)){BitmapFactory.decodeStream(in,null,o);}o.inSampleSize=1;while(o.outWidth/o.inSampleSize>1600||o.outHeight/o.inSampleSize>3000)o.inSampleSize*=2;o.inJustDecodeBounds=false;Bitmap bmp;try(InputStream in=z.getInputStream(e)){bmp=BitmapFactory.decodeStream(in,null,o);}runOnUiThread(()->{if(image.getParent()!=null)image.setImageBitmap(bmp);else if(bmp!=null)bmp.recycle();});}catch(Exception ignored){} }).start();}
+  void loadImage(int index,ImageView image){if(index<0||index>=pages.size()||currentZip==null)return;String name=pages.get(index);File zip=currentZip;new Thread(()->{try(ZipFile z=openZip(zip)){ZipEntry e=z.getEntry(name);if(e==null)return;BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(InputStream in=z.getInputStream(e)){BitmapFactory.decodeStream(in,null,o);}o.inSampleSize=1;while(o.outWidth/o.inSampleSize>1600||o.outHeight/o.inSampleSize>3000)o.inSampleSize*=2;o.inJustDecodeBounds=false;Bitmap bmp;try(InputStream in=z.getInputStream(e)){bmp=BitmapFactory.decodeStream(in,null,o);}runOnUiThread(()->{if(image.getParent()!=null)image.setImageBitmap(bmp);else if(bmp!=null)bmp.recycle();});}catch(Exception ignored){} }).start();}
   // ⋮ 메뉴: 동영상 플레이어와 같은 단순한 구성(이름 수정 · ZIP 다운로드 · 삭제).
   void bookMenuPopup(View anchor,String id){
     if(busy)return;
@@ -562,5 +574,6 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     }catch(Exception e){final int count=success;runOnUiThread(()->{toast(count+"개 완료 · 다운로드 중 오류: "+e.getMessage());finishTransfer();});}}).start();
   }
   void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+  @Override protected void onDestroy(){loadGeneration++;currentBook=null;currentZip=null;pageBitmap=null;bitmapPage=-1;super.onDestroy();}
   @Override public void onBackPressed(){if(busy){toast("파일 전송 중입니다.");return;}if(selectionMode){exitSelection();return;}if(reading||currentBook!=null){home();return;}super.onBackPressed();}
 }

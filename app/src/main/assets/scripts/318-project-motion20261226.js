@@ -1,5 +1,10 @@
 // ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
 // - Android 앱의 창작 프로젝트(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork) 내부 화면에만 적용한다.
+// v3.1.1 핫픽스: 프로젝트 진입 깜박임 제거 —
+//   · applyClass/stagger의 강제 리플로우(void el.offsetWidth)를 제거해 같은 클래스 재적용 시 애니메이션이 다시 튀지 않는다.
+//   · 진입 모션은 openProject 뒤 45ms 폴링이 아니라 whenHubRendered(MutationObserver 마이크로태스크)로
+//     개요(#studioHub)가 실제로 그려지는 바로 그 프레임에 붙인다(표지 이미지 비동기 로드로 innerHTML이 늦어져도 이미 그려진 화면 위에 뒤늦게 붙지 않음).
+//   · CSS 318의 pmEnterUp/Fwd/Back/TabIn/pmStagger 시작 opacity를 .94~.95로 올려 설령 늦게 붙어도 어두워졌다 밝아지는 깜박임이 없다.
 // - 실제 표시 중인 화면과 프로젝트 유형을 함께 확인해 body.pm-scope / #modal.pm-modal 스코프를 붙이고, 범위를 벗어나면
 //   즉시 모든 전용 클래스와 타이머를 정리한다(다른 화면으로 이동해도 모션이 남지 않음).
 // - CSS(styles/318-project-motion20261226.css)의 pm- 클래스만 사용하며, transform은 position:fixed 자손이 없는
@@ -145,7 +150,7 @@ function clearMotionClass(el){
 function applyClass(el, cls, ms){
   if(!el||!el.classList) return false;
   clearMotionClass(el);
-  try{ void el.offsetWidth; }catch(_){}
+  // v3.1.1: void el.offsetWidth 강제 리플로우 제거 — 이미 보이는 화면에서 다시 붙어도 깜박이지 않게 한다.
   el.classList.add(cls);
   el.dataset.pmMotion=cls;
   const life=Math.max(40,Number(ms)||ANIMATION_MS[cls]||240);
@@ -197,7 +202,6 @@ function stagger(panel, key){
     const delay=Math.min(i*20,120);
     clearMotionClass(el);
     try{ el.style.setProperty('--pm-d', delay+'ms'); }catch(_){}
-    try{ void el.offsetWidth; }catch(_){}
     el.classList.add('pm-stagger');
     el.dataset.pmMotion='pm-stagger';
     const id=setTimeout(()=>{
@@ -226,6 +230,26 @@ function runWhen(check, fn, timeout){
     if(ok){ try{ fn(); }catch(_){} return; }
     if(now()-started<limit) setTimeout(attempt, 45);
   })();
+}
+/* v3.1.1: 개요 콘텐츠(#studioHub)가 그려지면 fn을 바로 실행한다(이미 그려져 있으면 즉시).
+   MutationObserver 콜백은 innerHTML 변경과 같은 태스크의 마이크로태스크에서 실행되어 첫 페인트 전에 클래스가 붙는다.
+   시간 초과(기본 900ms) 안에 그려지지 않으면 관찰만 정리하고 모션은 생략한다(이미 그려진 화면 위에 뒤늦게 붙여 깜박이지 않는다). */
+function whenHubRendered(fn, timeout){
+  const hub=document.getElementById('studioHub');
+  if(!hub||typeof fn!=='function') return false;
+  const ready=function(){ try{ return !!(hub.children&&hub.children.length>0&&document.getElementById('studioHubTabs')); }catch(_){ return false; } };
+  if(ready()){ try{ fn(); }catch(_){} return true; }
+  let done=false, obs=null, timer=0;
+  const stop=function(){ if(obs){ try{ obs.disconnect(); }catch(_){} obs=null; } if(timer){ try{ clearTimeout(timer); }catch(_){} timer=0; } };
+  const finish=function(){ if(done) return; done=true; stop(); try{ fn(); }catch(_){} };
+  try{
+    if(window.MutationObserver){
+      obs=new MutationObserver(function(){ if(ready()) finish(); });
+      obs.observe(hub,{childList:true,subtree:true});
+    }
+  }catch(_){ obs=null; }
+  if(obs) timer=setTimeout(function(){ timer=0; if(!done){ done=true; stop(); } }, Math.max(120,Number(timeout)||900));
+  return false;
 }
 
 /* ---------- 스코프(창작 프로젝트 내부) 동기화 ---------- */
@@ -508,7 +532,9 @@ document.addEventListener('keydown', function(e){
   }
 }, true);
 
-/* 프로젝트 진입(openProject)을 감싸 개요 콘텐츠에 짧은 페이드+이동을 준다. 지연 래퍼가 아니라 즉시 표시된 화면 위에만 얹는다. */
+/* 프로젝트 진입(openProject)을 감싸 개요 콘텐츠에 짧은 페이드+이동을 준다.
+   v3.1.1: 45ms 폴링(runWhen) 대신 whenHubRendered로, 개요가 그려지는 바로 그 마이크로태스크(첫 페인트 전)에 클래스를 붙인다.
+   표지 이미지를 IndexedDB에서 불러오느라 innerHTML이 늦어져도, 이미 보이던 화면 위에 뒤늦게 클래스가 붙어 깜박이지 않는다. */
 (function(){
   const orig=window.openProject;
   if(typeof orig!=='function') return;
@@ -518,7 +544,7 @@ document.addEventListener('keydown', function(e){
       Promise.resolve(result).then(()=>{
         if(!inCreativeProject()) { syncScope(); return; }
         syncScope();
-        runWhen(()=>{ const hub=document.getElementById('studioHub'); return hub&&hub.children&&hub.children.length>0&&document.getElementById('studioHubTabs'); }, ()=>enterOverview('up'), 700);
+        whenHubRendered(()=>enterOverview('up'), 900);
       }).catch(()=>{});
     }catch(_){}
     return result;
@@ -593,6 +619,7 @@ window.csProjectMotion={
   hasFixedDescendant,
   safeTarget,
   enter, stagger, enterOverview, applyClass, clearMotionClass, clearMotionClasses,
+  whenHubRendered,
   flashGraph,
   syncModal,
   pause, resume, suppressFor,
