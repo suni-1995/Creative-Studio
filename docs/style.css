@@ -344,7 +344,9 @@
   @media (max-width: 480px) {
     .field-row { grid-template-columns: 1fr; }
   }
-  .field label {
+  /* 필드 제목 라벨만 대상 — 체크박스 행 라벨(settingCharSyncRow·settingRelRow·commonSkillPickRow 등)에
+     justify-content:space-between·margin-bottom이 새지 않게 직접 자식으로 한정 */
+  .field > label {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -353,12 +355,12 @@
     color: var(--ink-muted);
     margin-bottom: 4px;
   }
-  .field label code {
+  .field > label code {
     font-family: var(--font-mono);
     font-weight: 500;
     font-size: 11px;
   }
-  .field input, .field select, .field textarea {
+  .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea {
     width: 100%;
     padding: 9px 11px;
     border-radius: 10px;
@@ -367,6 +369,15 @@
     color: var(--ink);
     font-size: 14px;
     font-family: var(--font-ui);
+  }
+  /* 체크박스·라디오는 글로벌 입력칸 규칙(100% 폭·패딩·배경)에서 제외 (특이도 0,1,0 — 뒤의 클래스별 크기 규칙이 우선) */
+  .field :where(input[type="checkbox"], input[type="radio"]) {
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
   }
   .field textarea {
     min-height: 110px;
@@ -548,7 +559,7 @@
 .item-card { border-radius:15px; padding:14px 15px; }
 .item-card.editing { box-shadow:inset 3px 0 0 var(--accent); }
 .item-check { width:16px; height:16px; }
-.field input,.field select,.field textarea,.search-input { border-radius:12px; padding:11px 12px; }
+.field input:not([type="checkbox"]):not([type="radio"]),.field select,.field textarea,.search-input { border-radius:12px; padding:11px 12px; }
 .field textarea { min-height:160px; line-height:1.72; }
 .field .post-text { min-height:64px; }
 :where(button,a,input,select,textarea):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -696,7 +707,7 @@ details.settingCharSyncGroup[open] > summary.settingCharSyncGroupHead { border-b
 .settingCharSyncGroupRows { display: grid; gap: 6px; min-width: 0; padding: 6px; }
 .settingCharSyncRow { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin: 0; }
 .settingCharSyncRow:has(.settingCharSyncCheck:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
-.settingCharSyncCheck { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.settingCharSyncCheck { flex: 0 0 auto; width: 18px; height: 18px; min-width: 0; margin: 0; accent-color: var(--accent); }
 .settingCharSyncMain { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .settingCharSyncName { font-size: 13px; font-weight: 800; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
 .settingCharSyncMeta { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -812,9 +823,12 @@ details.settingRelField > .hint { padding: 8px 12px 0; font-size: 11.5px; color:
 .settingRelRows { display: grid; gap: 4px; padding: 8px 10px 10px; }
 .settingRelRow { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 7px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .settingRelRow:active { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.settingRelRow input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex: 0 0 17px; accent-color: var(--accent); }
+.settingRelRow span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .settingRelRow code { font-size: 10.5px; color: var(--ink-muted); }
 .settingMultiPickRow { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 7px; border-radius: 9px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
-.settingMultiPickRow input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.settingMultiPickRow input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex: 0 0 17px; accent-color: var(--accent); }
+.commonSkillPickRow input[type=checkbox] { accent-color: var(--accent); }
 
 /* ===== v3.0.1: 신규 설정 4종 전용 필드(시대 · 법칙 조항 · 특수 등급 · 직업 기본 스탯) + 탭별 분류 칩 ===== */
 .settingTypeGroup[hidden]{display:none!important}
