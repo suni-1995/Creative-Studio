@@ -1,0 +1,519 @@
+/* 창작소 v3.1.5 — 프로젝트별 창작 데이터 ZIP 내보내기 (PC 웹 ↔ 앱 왕복 편집)
+ * - 현재 열린 프로젝트(currentProjectId)의 지원 창작 데이터를 PC 웹(docs/app.js)과 같은
+ *   `creative-studio-import` v1 ZIP(data.json) 규격으로 직렬화해 저장한다.
+ * - 전체 백업(전체백업.zip) · 블로그 백업(블로그백업.zip) · SAF 백업 폴더 로직과는 완전히 분리되어 있다.
+ * - 앱 내부 참조(id)를 ZIP 안의 참조 키(key)로 바꿔 내보내고, creative-import.js가 다시 읽을 때
+ *   같은 키로 연결을 복원한다(linkedIds · linkedCharNotes · classificationKey 포함).
+ */
+(function(){
+'use strict';
+if(window.csCreativeExport) return;
+
+const FORMAT='creative-studio-import';
+const FORMAT_VERSION=1;
+const CREATIVE_TYPES=['advanced','general','short','fanwork'];
+const SETTING_TYPES=['세계관','지역','종족','분류','문화','법칙','조직','아이템','스킬','직업','특수','기타'];
+const SKILL_KINDS=['버프','스킬','기타'];
+const SENTENCE_CATEGORIES=['dialogue','description','monologue','deleted'];
+const FORESHADOW_STATUSES=['open','progress','resolved','dropped'];
+const FORESHADOW_IMPORTANCES=['high','normal','low'];
+const DRAFT_STATUSES=['초안','완성'];
+const IDEA_STATUSES=['아이디어','검토중','확정','보류','폐기'];
+const SERIAL_STATUSES=['초안','퇴고중','완성','보류'];
+const KIND_ORDER=['settings','characters','relations','organization','characterRelations','timeline','characterTimelines','stories','serials','foreshadows','sentenceVault','sseol'];
+const KIND_LABELS={settings:'설정',characters:'캐릭터',relations:'관계도',organization:'조직도',characterRelations:'캐릭터 관계',timeline:'타임라인',characterTimelines:'개별 타임라인',stories:'장문',serials:'연재본',foreshadows:'떡밥 노트',sentenceVault:'문장 보관함',sseol:'썰'};
+
+/* ---------- 스타일: 프로젝트 개요 '최근 문서' 버튼 2줄 배치 (360px 폭에서도 한 줄 유지) ---------- */
+(function injectStyles(){
+  if(document.getElementById('creativeExportStyles20261226')) return;
+  const style=document.createElement('style');
+  style.id='creativeExportStyles20261226';
+  style.textContent='#studioHub .studioHubRecentActions{display:flex;gap:8px;min-width:0}'
+    +'#studioHub .studioHubRecentActions>button{flex:1 1 0;min-width:0;padding:9px 6px;font-size:12px;line-height:1.25;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#studioHub .studioHubWorkspaceBtn{display:block;width:100%;margin-top:8px}';
+  (document.head||document.documentElement).appendChild(style);
+})();
+
+/* ---------- 기본 유틸 ---------- */
+const str=v=>v==null?'':String(v);
+const trim=v=>str(v).trim();
+const arrOf=v=>Array.isArray(v)?v:[];
+const listOf=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
+const pick=(obj,keys)=>{ if(!obj||typeof obj!=='object') return ''; for(const k of keys){ const v=trim(obj[k]); if(v) return v; } return ''; };
+
+function tagList(raw){
+  const src=Array.isArray(raw)?raw:str(raw).split(',');
+  const out=[];
+  for(const item of src){ const s=trim(item); if(s&&!out.includes(s)) out.push(s); }
+  return out;
+}
+function numOr(raw){
+  const txt=str(raw).replace(/,/g,'').trim();
+  if(!txt) return null;
+  const n=Number(txt);
+  return Number.isFinite(n)?Math.round(n):null;
+}
+function statValue(raw){
+  const txt=str(raw).replace(/,/g,'').trim();
+  let n=Number(txt);
+  if(!txt||!Number.isFinite(n)||n<0) n=0;
+  n=Math.round(n);
+  return Math.min(99999,n);
+}
+function normStatGraph(raw){
+  if(!raw) return null;
+  const list=Array.isArray(raw)?raw:(Array.isArray(raw.items)?raw.items:null);
+  if(!list||!list.length) return null;
+  const items=[];
+  for(let i=0;i<6;i++){
+    const it=list[i]&&typeof list[i]==='object'?list[i]:{};
+    const name=trim(it.name).slice(0,24)||('능력치 '+(i+1));
+    items.push({name, value:statValue(it.value)});
+  }
+  return {items};
+}
+function skillMeta(raw){
+  const rawKind=trim(raw&&raw.skillKind);
+  const kind=SKILL_KINDS.includes(rawKind)?rawKind:(rawKind?'기타':'스킬');
+  let custom=trim(raw&&raw.skillKindCustom).slice(0,40);
+  if(rawKind&&!SKILL_KINDS.includes(rawKind)&&!custom) custom=rawKind.slice(0,40);
+  if(kind!=='기타') custom='';
+  return {skillKind:kind, skillKindCustom:custom, skillLevel:trim(raw&&raw.skillLevel).slice(0,40), skillGrade:trim(raw&&raw.skillGrade).slice(0,40)};
+}
+function normIndividualSkills(raw){
+  if(!Array.isArray(raw)) return [];
+  const out=[];
+  for(const s of raw){
+    if(!s||typeof s!=='object') continue;
+    const name=trim(s.name).slice(0,80);
+    if(!name) continue;
+    const m=skillMeta(s);
+    const desc=s.description!=null?s.description:(s.desc!=null?s.desc:(s.body!=null?s.body:''));
+    out.push({name, skillKind:m.skillKind, skillKindCustom:m.skillKindCustom, skillLevel:m.skillLevel, skillGrade:m.skillGrade, description:str(desc)});
+  }
+  return out;
+}
+function normLawArticles(raw){
+  if(!Array.isArray(raw)) return [];
+  return raw.filter(a=>a&&typeof a==='object')
+    .map(a=>({title:trim(a.title).slice(0,120), detail:str(a.detail)}))
+    .filter(a=>a.title||a.detail.trim());
+}
+function normSpecialGrades(raw){
+  if(!Array.isArray(raw)) return [];
+  return raw.filter(g=>g&&typeof g==='object')
+    .map(g=>({grade:trim(g.grade).slice(0,60), label:trim(g.label).slice(0,120), detail:str(g.detail)}))
+    .filter(g=>g.grade||g.label||g.detail.trim());
+}
+function statusOf(family, raw){
+  const v=trim(raw);
+  if(family==='draft'){ if(DRAFT_STATUSES.includes(v)) return v; if(v==='확정'||v==='완료') return '완성'; return '초안'; }
+  if(family==='idea'){ if(IDEA_STATUSES.includes(v)) return v; if(v==='완성') return '확정'; return '아이디어'; }
+  if(family==='serial') return SERIAL_STATUSES.includes(v)?v:'초안';
+  return v;
+}
+function safeFolder(raw){
+  let name=trim(raw);
+  if(!name) return '';
+  if(/[\\/]/.test(name)) name=name.replace(/[\\/]+/g,'_');
+  return name;
+}
+
+/* ---------- 프로젝트별 내보내기 페이로드 만들기 ---------- */
+function buildCreativeExportPayload(projectId){
+  const pid=projectId!=null?projectId:(typeof currentProjectId!=='undefined'?currentProjectId:'');
+  const project=(db.projects||[]).find(x=>x&&x.id===pid);
+  if(!project) return {ok:false, reason:'no-project', items:[], counts:{}, summary:'', payload:null};
+  const type=project.projectType||'general';
+  if(!CREATIVE_TYPES.includes(type)) return {ok:false, reason:'not-creative', items:[], counts:{}, summary:'', payload:null};
+  const allowed=k=>!(type==='short'&&['relations','organization','timeline','characterTimelines','characterRelations'].includes(k))&&!(type==='fanwork'&&k==='stories');
+  const own=list=>listOf(list).filter(x=>x.project===pid);
+
+  const settingList=own(db.settings);
+  const charList=own(db.characters);
+  const allRelations=own(db.relations);
+  const relationList=allRelations.filter(r=>trim(r.kind)!=='소속');
+  const orgList=allRelations.filter(r=>trim(r.kind)==='소속');
+  const characterRelationList=own(db.characterRelations);
+  const timelineList=own(db.timeline);
+  const characterTimelineList=own(db.characterTimelines);
+  const storyList=own(db.stories);
+  const serialList=own(db.serials);
+  const foreshadowList=own(db.foreshadows);
+  const sentenceList=own(db.sentenceVault);
+  const scopeOf=t=>typeof studioSocialScope==='function'?studioSocialScope(t):(t&&t.scope==='sns'?'sns':'sseol');
+  const threadList=own(db.socialThreads).filter(t=>scopeOf(t)==='sseol');
+  const postList=own(db.socialPosts);
+
+  const settingById=new Map(settingList.map(s=>[s.id,s]));
+  const charById=new Map(charList.map(c=>[c.id,c]));
+  const catList=Array.isArray(project.timelineCategories)?project.timelineCategories:[];
+  const timelineCategoryName=id=>{ if(!id) return ''; const c=catList.find(x=>x&&x.id===id); return c?trim(c.name):''; };
+  const folderNameOf=(storeName,folderId,fallback)=>{
+    const id=trim(folderId);
+    let name='';
+    if(id){ const f=listOf(db[storeName]).find(x=>x.id===id&&x.project===pid); name=trim(f&&f.name); }
+    if(!name) name=trim(fallback);
+    return safeFolder(name);
+  };
+
+  /* 내보낼 항목이 하나라도 있으면 종류별로 수집하고, 종류별 참조 키(key)를 겹치지 않게 배정한다. */
+  const usedKeys=new Set();
+  function takeKey(item, prefix){
+    const ownKey=trim(item&&item.key);
+    if(ownKey&&!usedKeys.has(ownKey)){ usedKeys.add(ownKey); return ownKey; }
+    let n=1, key=prefix+'_'+n;
+    while(usedKeys.has(key)){ n++; key=prefix+'_'+n; }
+    usedKeys.add(key);
+    return key;
+  }
+  const maps={settingKey:new Map(), charKey:new Map(), relationKey:new Map(), timelineKey:new Map(), storyKey:new Map(), serialKey:new Map()};
+  if(allowed('settings')) for(const s of settingList) maps.settingKey.set(s.id, takeKey(s,'set'));
+  if(allowed('characters')) for(const c of charList) maps.charKey.set(c.id, takeKey(c,'char'));
+  if(allowed('relations')||allowed('organization')) for(const r of allRelations) maps.relationKey.set(r.id, takeKey(r, trim(r.kind)==='소속'?'org':'rel'));
+  if(allowed('timeline')) for(const t of timelineList) maps.timelineKey.set(t.id, takeKey(t,'tl'));
+  if(allowed('stories')) for(const s of storyList) maps.storyKey.set(s.id, takeKey(s,'story'));
+  if(allowed('serials')) for(const s of serialList) maps.serialKey.set(s.id, takeKey(s,'serial'));
+
+  function settingKeyOfType(id, wantType){
+    const doc=settingById.get(trim(id));
+    if(!doc) return '';
+    if(wantType&&trim(doc.type)!==wantType) return '';
+    return maps.settingKey.get(doc.id)||'';
+  }
+  function skillKeyOf(ref){
+    const value=trim(typeof ref==='string'?ref:(ref&&(ref.id||ref.key||ref.settingId)||''));
+    if(!value) return '';
+    const direct=settingKeyOfType(value,'스킬');
+    if(direct) return direct;
+    const byKey=settingList.find(s=>trim(s.type)==='스킬'&&trim(s.key)===value);
+    return byKey?(maps.settingKey.get(byKey.id)||''):'';
+  }
+  function buildLinkedIds(raw){
+    const out=[];
+    for(const entry of arrOf(raw)){
+      const text=trim(entry);
+      const sep=text.indexOf(':');
+      if(sep<=0) continue;
+      const kind=text.slice(0,sep), id=text.slice(sep+1);
+      let key='';
+      if(kind==='settings') key=maps.settingKey.get(id)||'';
+      else if(kind==='characters') key=maps.charKey.get(id)||'';
+      else if(kind==='relations') key=maps.relationKey.get(id)||'';
+      else if(kind==='stories') key=maps.storyKey.get(id)||'';
+      else if(kind==='timeline') key=maps.timelineKey.get(id)||'';
+      if(!key) continue;
+      const ref=kind+':'+key;
+      if(!out.includes(ref)) out.push(ref);
+    }
+    return out;
+  }
+
+  /* PC 웹 검증: 같은 그룹명을 다른 설정 유형에서 쓰면 오류 → 앱 가져오기와 같은 방식으로 유형을 덧붙여 구분 */
+  const groupTypes=new Map();
+  function settingGroupName(raw, settingType){
+    const g=trim(raw);
+    if(!g) return '';
+    const current=groupTypes.get(g);
+    if(current===undefined){ groupTypes.set(g,settingType); return g; }
+    if(current===settingType) return g;
+    const base=g+' ('+settingType+')';
+    let name=base, n=2;
+    while(groupTypes.has(name)&&groupTypes.get(name)!==settingType){ name=base+' '+(n++); }
+    if(!groupTypes.has(name)) groupTypes.set(name,settingType);
+    return name;
+  }
+
+  /* ---------- 종류별 변환 ---------- */
+  function buildSetting(s){
+    const stype=SETTING_TYPES.includes(trim(s.type))?trim(s.type):'기타';
+    const out={kind:'settings', key:maps.settingKey.get(s.id), status:statusOf('draft',s.status), title:str(s.title), type:stype};
+    const group=settingGroupName(s.group, stype);
+    if(group) out.group=group;
+    if(stype==='스킬'){
+      const m=skillMeta(s);
+      out.skillKind=m.skillKind;
+      if(m.skillKindCustom) out.skillKindCustom=m.skillKindCustom;
+      if(m.skillLevel) out.skillLevel=m.skillLevel;
+      if(m.skillGrade) out.skillGrade=m.skillGrade;
+    }
+    out.body=str(s.body);
+    const tags=tagList(s.tags); if(tags.length) out.tags=tags;
+    const linked=buildLinkedIds(s.linkedIds); if(linked.length) out.linkedIds=linked;
+    // 연동 캐릭터 짧은 설명: 앱 { 캐릭터 id: 설명 } → ZIP { 캐릭터 key: 설명 }
+    const notes={};
+    if(s.linkedCharNotes&&typeof s.linkedCharNotes==='object'&&!Array.isArray(s.linkedCharNotes)){
+      for(const cid of Object.keys(s.linkedCharNotes)){
+        const ck=maps.charKey.get(cid);
+        const note=trim(s.linkedCharNotes[cid]);
+        if(ck&&note) notes[ck]=note;
+      }
+    }
+    if(Object.keys(notes).length) out.linkedCharNotes=notes;
+    // 문화↔지역 · 지역↔문화/법칙 양방향 참조 (같은 프로젝트의 해당 유형 설정만)
+    for(const [field, wantType, outField] of [['linkedRegionIds','지역','linkedRegionKeys'],['linkedCultureIds','문화','linkedCultureKeys'],['linkedLawIds','법칙','linkedLawKeys']]){
+      const keys=[...new Set(arrOf(s[field]).map(id=>settingKeyOfType(id,wantType)).filter(Boolean))];
+      if(keys.length) out[outField]=keys;
+    }
+    if(stype==='문화'){ const era=trim(s.era).slice(0,80); if(era) out.era=era; }
+    if(stype==='법칙'){ const articles=normLawArticles(s.lawArticles); if(articles.length) out.lawArticles=articles; }
+    if(stype==='특수'){ const grades=normSpecialGrades(s.specialGrades); if(grades.length) out.specialGrades=grades; }
+    if(stype==='직업'){ const stats=normStatGraph(s.baseStats); if(stats) out.baseStats=stats; }
+    return out;
+  }
+
+  function buildBranchProfiles(c){
+    if(!Array.isArray(c.branchProfiles)) return [];
+    const out=[];
+    for(const b of c.branchProfiles){
+      if(!b||typeof b!=='object') continue;
+      const bp={};
+      const id=trim(b.id); if(id) bp.id=id;
+      bp.title=trim(b.title).slice(0,80);
+      bp.period=trim(b.period).slice(0,80);
+      bp.statGraph=normStatGraph(b.statGraph);
+      bp.commonSkills=[...new Set(arrOf(b.commonSkills).map(skillKeyOf).filter(Boolean))];
+      bp.individualSkills=normIndividualSkills(b.individualSkills);
+      bp.body=str(b.body);
+      if(!bp.title&&!bp.period&&!bp.statGraph&&!bp.commonSkills.length&&!bp.individualSkills.length&&!bp.body.trim()) continue;
+      out.push(bp);
+    }
+    return out;
+  }
+
+  function buildCharacter(c){
+    const out={kind:'characters', key:maps.charKey.get(c.id), status:statusOf('idea',c.status), name:str(c.name)};
+    const group=trim(c.group); if(group) out.group=group;
+    if(trim(c.alias)) out.alias=str(c.alias);
+    if(trim(c.age)) out.age=str(c.age);
+    if(trim(c.role)) out.role=str(c.role);
+    const race=settingKeyOfType(c.raceId,'종족'); if(race) out.raceKey=race;
+    const region=settingKeyOfType(c.regionId,'지역'); if(region) out.regionKey=region;
+    const cls=settingKeyOfType(c.classificationId,'분류'); if(cls) out.classificationKey=cls;
+    const linked=buildLinkedIds(c.linkedIds); if(linked.length) out.linkedIds=linked;
+    const jobs=[...new Set(arrOf(c.jobIds).map(id=>settingKeyOfType(id,'직업')).filter(Boolean))];
+    if(jobs.length) out.jobKeys=jobs;
+    const specials=[...new Set(arrOf(c.specialIds).map(id=>settingKeyOfType(id,'특수')).filter(Boolean))];
+    if(specials.length) out.specialKeys=specials;
+    const gradeMap={};
+    if(c.specialGradeMap&&typeof c.specialGradeMap==='object'&&!Array.isArray(c.specialGradeMap)){
+      for(const sid of Object.keys(c.specialGradeMap)){
+        const grade=trim(c.specialGradeMap[sid]).slice(0,60);
+        const sk=settingKeyOfType(sid,'특수');
+        if(sk&&grade) gradeMap[sk]=grade;
+      }
+    }
+    if(Object.keys(gradeMap).length) out.specialGradeMap=gradeMap;
+    const stats=normStatGraph(c.statGraph); if(stats) out.statGraph=stats;
+    const commonSkills=[...new Set(arrOf(c.commonSkills).map(skillKeyOf).filter(Boolean))];
+    if(commonSkills.length) out.commonSkills=commonSkills;
+    const individual=normIndividualSkills(c.individualSkills);
+    if(individual.length) out.individualSkills=individual;
+    const branches=buildBranchProfiles(c);
+    if(branches.length) out.branchProfiles=branches;
+    out.body=str(c.body);
+    const tags=tagList(c.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+
+  function charKeyForToken(token){
+    const t=trim(token);
+    if(!t) return '';
+    const byName=charList.find(c=>trim(c.name)===t);
+    if(byName) return maps.charKey.get(byName.id)||'';
+    if(maps.charKey.has(t)) return maps.charKey.get(t);
+    const byKey=charList.find(c=>trim(c.key)===t);
+    if(byKey) return maps.charKey.get(byKey.id)||'';
+    return '';
+  }
+  function buildRelation(r){
+    const out={kind:'relations', key:maps.relationKey.get(r.id), status:statusOf('idea',r.status), title:str(r.title)};
+    const rk=trim(r.kind); if(rk) out.relationKind=rk;
+    const members=[];
+    for(const token of str(r.members!=null?r.members:(r.people||'')).split(/[,，、]/)){
+      const key=charKeyForToken(token);
+      if(key&&!members.includes(key)) members.push(key);
+    }
+    out.members=members;
+    out.body=str(r.body);
+    const tags=tagList(r.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildOrganization(r){
+    const out={kind:'organization', key:maps.relationKey.get(r.id), status:statusOf('idea',r.status), title:str(r.title)};
+    const ranks=arrOf(r.ranks), notes=arrOf(r.rankNotes);
+    const rankChars=Array.isArray(r.rankCharacterIds)?r.rankCharacterIds:[];
+    const pairs=[];
+    for(let i=0;i<ranks.length;i++){
+      if(!trim(ranks[i])) continue;
+      const chars=[...new Set(arrOf(rankChars[i]).map(id=>maps.charKey.get(id)||'').filter(Boolean))];
+      pairs.push([str(ranks[i]), str(notes[i]==null?'':notes[i]), chars]);
+    }
+    out.ranks=pairs.map(p=>p[0]);
+    out.rankNotes=pairs.map(p=>p[1]);
+    if(pairs.some(p=>p[2].length)) out.rankCharacterKeys=pairs.map(p=>p[2]);
+    out.body=str(r.body);
+    const tags=tagList(r.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildCharacterRelation(r){
+    const a=maps.charKey.get(r.a)||'', b=maps.charKey.get(r.b)||'';
+    if(!a||!b) return null;
+    return {kind:'characterRelations', label:trim(r.label)||'관계', a, b, direction:r.direction==='out'?'out':'both', lineStyle:r.lineStyle==='dashed'?'dashed':'solid', body:str(r.note!=null?r.note:(r.body||''))};
+  }
+  function buildTimeline(t){
+    const out={kind:'timeline', key:maps.timelineKey.get(t.id), status:statusOf('draft',t.status), title:str(t.title)};
+    const cat=timelineCategoryName(t.categoryId); if(cat) out.category=cat;
+    if(trim(t.dateLabel)) out.dateLabel=str(t.dateLabel);
+    const order=numOr(t.order); if(order!=null) out.order=order;
+    const rel=[], seen=new Set();
+    for(const item of arrOf(t.relatedCharacters)){
+      if(!item||typeof item!=='object') continue;
+      const ck=maps.charKey.get(trim(item.characterId||item.characterKey||''))||'';
+      if(!ck||seen.has(ck)) continue;
+      seen.add(ck);
+      rel.push({characterKey:ck, note:trim(item.note)});
+    }
+    if(rel.length) out.relatedCharacters=rel;
+    out.body=str(t.body);
+    const tags=tagList(t.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildCharacterTimeline(t){
+    const ck=maps.charKey.get(t.characterId)||'';
+    if(!ck) return null;
+    const out={kind:'characterTimelines', status:statusOf('draft',t.status), title:str(t.title), characterKey:ck};
+    if(trim(t.dateLabel)) out.dateLabel=str(t.dateLabel);
+    const order=numOr(t.order); if(order!=null) out.order=order;
+    const eventKey=maps.timelineKey.get(t.relatedEventId)||''; if(eventKey) out.relatedEventKey=eventKey;
+    const subs=[];
+    for(const s of arrOf(t.subEvents)){
+      if(!s||typeof s!=='object') continue;
+      const title=trim(s.title), body=str(s.body);
+      if(!title&&!body.trim()) continue;
+      subs.push({title:title||'세부 사건', body});
+    }
+    if(subs.length) out.subEvents=subs;
+    out.body=str(t.body);
+    const tags=tagList(t.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildStory(st){
+    const out={kind:'stories', key:maps.storyKey.get(st.id), status:statusOf('draft',st.status), title:str(st.title)};
+    const folder=folderNameOf('storyFolders', st.folderId, st.folder); if(folder) out.folder=folder;
+    out.body=str(st.body);
+    const tags=tagList(st.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildSerial(sr){
+    const out={kind:'serials', key:maps.serialKey.get(sr.id), status:statusOf('serial',sr.status), title:str(sr.title)};
+    const folder=folderNameOf('serialFolders', sr.folderId, sr.folder); if(folder) out.folder=folder;
+    if(trim(sr.episode)) out.episode=str(sr.episode);
+    out.body=str(sr.body);
+    const tags=tagList(sr.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildForeshadow(n){
+    const status=FORESHADOW_STATUSES.includes(n.status)?n.status:'open';
+    const importance=FORESHADOW_IMPORTANCES.includes(n.importance)?n.importance:'normal';
+    const out={kind:'foreshadows', title:str(n.title), content:str(n.content), status, importance};
+    const folder=safeFolder(n.folder); if(folder) out.folder=folder;
+    const planted=[...new Set(arrOf(n.plantedSerialIds).map(id=>maps.serialKey.get(id)||'').filter(Boolean))];
+    if(planted.length) out.plantedSerialKeys=planted;
+    const resolved=[...new Set(arrOf(n.resolvedSerialIds).map(id=>maps.serialKey.get(id)||'').filter(Boolean))];
+    if(resolved.length) out.resolvedSerialKeys=resolved;
+    const related=[...new Set(arrOf(n.relatedCharacterIds).map(id=>maps.charKey.get(id)||'').filter(Boolean))];
+    if(related.length) out.relatedCharacterKeys=related;
+    const tags=tagList(n.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildSentenceVault(v){
+    const out={kind:'sentenceVault', category:SENTENCE_CATEGORIES.includes(v.category)?v.category:'dialogue', text:str(v.text)};
+    const label=trim(v.label); if(label) out.label=label;
+    const storyKey=maps.storyKey.get(v.sourceStoryId)||''; if(storyKey) out.sourceStoryKey=storyKey;
+    if(trim(v.sourceExcerpt)) out.sourceExcerpt=str(v.sourceExcerpt);
+    const chars=[...new Set(arrOf(v.characterIds).map(id=>maps.charKey.get(id)||'').filter(Boolean))];
+    if(chars.length) out.characterKeys=chars;
+    if(trim(v.memo)) out.memo=str(v.memo);
+    const tags=tagList(v.tags); if(tags.length) out.tags=tags;
+    return out;
+  }
+  function buildSseol(thread){
+    const posts=postList.filter(p=>p.threadId===thread.id)
+      .slice().sort((a,b)=>(a.created||0)-(b.created||0))
+      .map(p=>str(p.text)).filter(t=>t.trim()!=='');
+    if(!posts.length) return null;
+    return {kind:'sseol', title:trim(thread.name)||'기본 타래', posts};
+  }
+
+  /* ---------- 조립 ---------- */
+  const items=[];
+  if(allowed('settings')) for(const s of settingList) items.push(buildSetting(s));
+  if(allowed('characters')) for(const c of charList) items.push(buildCharacter(c));
+  if(allowed('relations')) for(const r of relationList) items.push(buildRelation(r));
+  if(allowed('organization')) for(const r of orgList) items.push(buildOrganization(r));
+  if(allowed('characterRelations')) for(const r of characterRelationList){ const item=buildCharacterRelation(r); if(item) items.push(item); }
+  if(allowed('timeline')) for(const t of timelineList) items.push(buildTimeline(t));
+  if(allowed('characterTimelines')) for(const t of characterTimelineList){ const item=buildCharacterTimeline(t); if(item) items.push(item); }
+  if(allowed('stories')) for(const st of storyList) items.push(buildStory(st));
+  if(allowed('serials')) for(const sr of serialList) items.push(buildSerial(sr));
+  for(const n of foreshadowList) items.push(buildForeshadow(n));
+  for(const v of sentenceList) items.push(buildSentenceVault(v));
+  for(const thread of threadList){ const item=buildSseol(thread); if(item) items.push(item); }
+
+  const counts={};
+  for(const item of items) counts[item.kind]=(counts[item.kind]||0)+1;
+  const summary=KIND_ORDER.filter(k=>counts[k]).map(k=>(KIND_LABELS[k]||k)+' '+counts[k]).join(' · ');
+  const payload={format:FORMAT, version:FORMAT_VERSION, items};
+  return {ok:items.length>0, reason:items.length?'':'empty', items, counts, summary:summary+(items.length?' (총 '+items.length+'개)':''), payload, project:project};
+}
+
+function exportStamp(date){
+  const d=date instanceof Date?date:new Date();
+  return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+}
+function exportFileName(project, date){
+  const raw=trim(project&&(project.name||project.title))||'창작소';
+  const safe=typeof safeFileName==='function'?safeFileName(raw):raw.replace(/[\\/:*?"<>|]/g,'_').trim()||'창작소';
+  return safe+'_창작데이터_'+exportStamp(date)+'.zip';
+}
+
+/* ---------- 내보내기 실행 (버튼: 창작 데이터 내보내기) ---------- */
+async function studioCreativeExport(){
+  let built;
+  try{ built=buildCreativeExportPayload(); }
+  catch(err){ alert('내보내기 실패: '+(err&&err.message||err)); return {ok:false, reason:'error', error:String(err&&err.message||err)}; }
+  if(!built.ok){
+    if(built.reason==='empty') alert('내보낼 창작 데이터가 없습니다.');
+    return built;
+  }
+  const CZ=window.CreativeZip;
+  if(!CZ||typeof CZ.createZip!=='function'){ alert('ZIP 생성 기능을 불러오지 못했습니다.'); return {ok:false, reason:'no-zip'}; }
+  const date=new Date();
+  let bytes;
+  try{
+    const jsonText=JSON.stringify(built.payload,null,2);
+    bytes=CZ.createZip([{name:'data.json', data:jsonText}], {date});
+  }
+  catch(err){ alert('내보내기 실패: '+(err&&err.message||err)); return {ok:false, reason:'error', error:String(err&&err.message||err)}; }
+  const fileName=exportFileName(built.project, date);
+  const blob=new Blob([bytes], {type:'application/zip'});
+  if(typeof appSaveBlob==='function') await appSaveBlob(blob, fileName);
+  else if(window.Android&&typeof Android.saveDataUrl==='function'){
+    const reader=new FileReader();
+    reader.onload=()=>Android.saveDataUrl(fileName, reader.result);
+    reader.readAsDataURL(blob);
+  } else {
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=fileName;
+    a.click();
+    setTimeout(()=>{ try{URL.revokeObjectURL(a.href);}catch(_){} },700);
+  }
+  alert(built.summary+' 내보내기 완료');
+  return {ok:true, fileName, payload:built.payload, counts:built.counts, summary:built.summary, bytes};
+}
+
+window.studioCreativeExport=studioCreativeExport;
+window.csCreativeExport={buildCreativeExportPayload, exportFileName, studioCreativeExport};
+})();
