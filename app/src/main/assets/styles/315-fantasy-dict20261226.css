@@ -1,4 +1,4 @@
-/* v3.0.6: 판타지 사전 (도구함 카드 전용 · 더보기 중복 메뉴 제거) — 창작소 다크/라이트 토큰 사용 */
+/* v3.0.7: 판타지 사전 (도구함 카드 전용 · 랜덤 결과 ✕ 닫기 버튼) — 창작소 다크/라이트 토큰 사용 */
 #studioFantasyDict{max-width:820px;margin:auto;padding:5px 0 calc(var(--studio-bottom-nav-clearance,88px) + 22px);min-width:0}
 #studioFantasyDict.hidden{display:none!important}
 body:has(#studioFantasyDict:not(.hidden)) header{display:none!important}
@@ -18,18 +18,22 @@ body:has(#studioFantasyDict:not(.hidden)) header{display:none!important}
 #studioFantasyDict .fdRandomRow{display:flex;min-width:0}
 #studioFantasyDict #fdRandomBtn{width:100%;min-height:42px;margin:0;font-weight:760}
 
-#studioFantasyDict .fdRandomBox{padding:13px 14px;border:1px solid color-mix(in srgb,var(--theme) 45%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--theme) 7%,var(--card));min-width:0}
+#studioFantasyDict .fdRandomBox{position:relative;padding:13px 14px;border:1px solid color-mix(in srgb,var(--theme) 45%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--theme) 7%,var(--card));min-width:0}
 #studioFantasyDict .fdRandomBox.hidden{display:none!important}
-#studioFantasyDict .fdRandomHead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+#studioFantasyDict .fdRandomClose{position:absolute;top:8px;right:8px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;margin:0;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:14px;font-weight:800;line-height:1;display:grid;place-items:center;box-shadow:none;cursor:pointer;transition:color .15s ease,border-color .15s ease,background .15s ease}
+#studioFantasyDict .fdRandomClose:hover{color:var(--ink);border-color:color-mix(in srgb,var(--theme) 42%,var(--line));background:color-mix(in srgb,var(--theme) 10%,var(--card))}
+#studioFantasyDict .fdRandomClose:active{color:var(--theme);border-color:var(--theme);background:color-mix(in srgb,var(--theme) 16%,var(--card))}
+#studioFantasyDict .fdRandomClose:focus-visible{outline:2px solid var(--theme);outline-offset:2px;color:var(--ink)}
+#studioFantasyDict .fdRandomHead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px;padding-right:42px}
 #studioFantasyDict .fdRandomLabel{font-size:10.5px;font-weight:760;color:var(--muted);letter-spacing:.02em}
-#studioFantasyDict .fdRandomName{margin:0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+#studioFantasyDict .fdRandomName{margin:0;padding-right:42px;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
 #studioFantasyDict .fdRandomAlias{font-size:11.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 #studioFantasyDict .fdRandomSummary{margin:8px 0 0;font-size:13px;line-height:1.65;overflow-wrap:anywhere;word-break:break-word}
 #studioFantasyDict .fdRandomHook{margin:7px 0 0;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
 #studioFantasyDict .fdRandomHook b{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
 #studioFantasyDict .fdRandomActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 #studioFantasyDict .fdRandomActions button{flex:1 1 140px;min-width:0;min-height:38px;margin:0}
-#studioFantasyDict .fdRandomEmpty{font-size:12.5px;color:var(--muted);line-height:1.6}
+#studioFantasyDict .fdRandomEmpty{padding-right:42px;font-size:12.5px;color:var(--muted);line-height:1.6}
 
 #studioFantasyDict .fdList{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px;min-width:0}
 @media(min-width:680px){#studioFantasyDict .fdList{grid-template-columns:repeat(2,minmax(0,1fr))}}

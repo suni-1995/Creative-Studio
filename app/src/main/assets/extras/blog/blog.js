@@ -27,6 +27,7 @@
  const root=document.createElement('section');root.id='blogRoot';root.hidden=true;document.body.appendChild(root);
  const $=s=>root.querySelector(s);let page='home',filter='',query='',editor=null,editing=null,preview=false;
  let selecting=false,selected=new Set(),press=null,suppressClickUntil=0,zipBusy=false,zipName='',restoreTarget='',restoreState=null;
+ const AUTOSAVE_MS=120000;let autosaveTimer=0,editorDirty=false;
  const posts=()=>data(project()).posts,live=()=>posts().filter(x=>x.status==='published').sort((a,b)=>(b.published||b.updated)-(a.published||a.updated));
  const cats=()=>data(project()).categories,parents=()=>cats().filter(c=>!c.parentId||!cats().some(p=>p.id===c.parentId&&!p.parentId)),children=id=>cats().filter(c=>c.parentId===id),findCat=id=>cats().find(c=>c.id===id);
  const cat=id=>{const c=findCat(id);return c?(c.parentId&&findCat(c.parentId)?findCat(c.parentId).name+' / ':'')+c.name:'미분류'},opts=id=>'<option value="">미분류</option>'+parents().map(c=>`<option value="${esc(c.id)}" ${id===c.id?'selected':''}>${esc(c.name)}</option>${children(c.id).map(k=>`<option value="${esc(k.id)}" ${id===k.id?'selected':''}>　↳ ${esc(k.name)}</option>`).join('')}`).join('');
@@ -34,7 +35,8 @@
  function mediaIds(v){const out=new Set();const walk=x=>{if(!x||typeof x!=='object')return;if(x.blogMediaKind==='audio'&&x.internalMusicId)out.add(x.internalMusicId);if(x.blogMediaKind==='video'&&x.internalVideoId)out.add(x.internalVideoId);for(const y of Object.values(x))walk(y)};walk(v);return [...out]}
  window.cleanupBlogMedia=ids=>{const refs=collectReferencedInternalMusicIdsExp3();for(const id of ids||[])if(id&&!refs.has(id))try{Android.deleteInternalProjectMusic(id)}catch(_){}};
  function persistBlog(){project().updated=Date.now();persist()}
- function dispose(){editor?.dispose();editor=null;editing=null;preview=false}
+ function clearAutosave(){if(autosaveTimer){clearTimeout(autosaveTimer);autosaveTimer=0}}
+ function dispose(){clearAutosave();editor?.dispose();editor=null;editing=null;preview=false;editorDirty=false}
  function go(p){if(zipBusy)return;clearSelection();dispose();page=p;render()}
  function show(){root.hidden=false;document.body.classList.add('blogProjectActive');root.style.setProperty('--blog-accent',/^#[0-9a-f]{6}$/i.test(project().color||'')?project().color:'#7b61a8');filter='';query='';go('home')}
  function hide(){clearSelection();dispose();root.hidden=true;root.innerHTML='';activeBlogId='';document.body.classList.remove('blogProjectActive')}
@@ -55,8 +57,8 @@
    }catch(e){alert(e.message||'블로그를 열지 못했습니다.')}finally{opening=false}
  }
  window.studioOpenBlog=function(){if(opening||zipBusy||!root.hidden)return;return openBlog(blogs()[0]?.id)};
- const open=window.openProject;window.openProject=async function(){if(!root.hidden){if(zipBusy)return;if(editor)saveDraft();hide()}return open.apply(this,arguments)};
- const back=window.handleNativeBack;window.handleNativeBack=function(){if(!root.hidden&&isBlog(project())){const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden'))return back.apply(this,arguments);if(zipBusy)return'handled';if(editor)saveDraft();backPage();return'handled'}return back.apply(this,arguments)};
+ const open=window.openProject;window.openProject=async function(){if(!root.hidden){if(zipBusy)return;if(editor&&!leaveEditor())return;hide()}return open.apply(this,arguments)};
+ const back=window.handleNativeBack;window.handleNativeBack=function(){if(!root.hidden&&isBlog(project())){const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden'))return back.apply(this,arguments);if(zipBusy)return'handled';if(editor&&!leaveEditor())return'handled';backPage();return'handled'}return back.apply(this,arguments)};
  function backPage(){if(zipBusy)return;if(selecting){clearSelection();syncSelection();return}if(preview){const id=editing?.id;if(id)edit(id)}else if(page==='home'){hide();window.studioSwitchPage?.('home')}else if(['settings','trash'].includes(page))go('manage');else go('home')}
  const head=(t,action='')=>`<header class="blogHeader"><button data-act="back" aria-label="뒤로">‹</button><b>${esc(t)}</b>${action}</header>`;
  const navIcon=k=>{const paths={"home":"M3 10 12 3l9 7v11h-7v-7h-4v7H3z","music":"M9 5 21 2v15a4 4 0 1 1-2-3.46V7l-8 2v10a4 4 0 1 1-2-3.46z","categories":"M2 5h8l2 3h10v12H2z","drafts":"M4 3h14l3 3v15H3V3zm2 3v12h12V7l-2-2H6zm2 0h7v5H8zm0 8h8v4H8z"};if(k==='manage')return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M15 9v6M10 15v6"/></svg>';return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'};
@@ -81,7 +83,7 @@
    root.classList.add('blogResumePaint');void root.offsetHeight;
    requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('blogResumePaint')));
  };
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(editor&&isBlog(project()))try{saveDraft()}catch(e){console.error(e)};return}clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>window.refreshBlogViewport(),80)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>window.refreshBlogViewport(),80)});
  window.addEventListener('pageshow',()=>{if(!document.hidden)window.refreshBlogViewport()});
  function ensureNav(){if(!root.querySelector('.blogNav'))root.insertAdjacentHTML('beforeend',nav());const n=root.querySelector('.blogNav');if(n)root.style.setProperty('--blog-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px')}
  function filterChips(){return `<div class="blogChips"><button data-filter="" class="${!filter?'active':''}">전체</button>${parents().map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id||findCat(filter)?.parentId===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>${filter&&(children(findCat(filter)?.parentId||filter).length)?`<div class="blogChips blogSubChips"><button data-filter="${esc(findCat(filter)?.parentId||filter)}" class="${!findCat(filter)?.parentId?'active':''}">전체</button>${children(findCat(filter)?.parentId||filter).map(c=>`<button data-filter="${esc(c.id)}" class="${filter===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</div>`:''}`}
@@ -137,10 +139,52 @@
  else if(page==='categories')root.innerHTML=head('분류 관리')+`<main class="blogMain"><section class="blogPanel"><h3>대분류 추가</h3><div class="blogRow"><input id="blogNewCategory" placeholder="새 대분류 이름"><button data-act="category-add">추가</button></div></section>${parents().map(c=>`<section class="blogPanel"><small>대분류</small>${categoryRow(c)}<div class="blogSubCategories"><small>중분류</small>${children(c.id).map(categoryRow).join('')}<div class="blogRow"><input placeholder="새 중분류 이름"><button data-sub-add="${esc(c.id)}">추가</button></div></div></section>`).join('')}</main>`+nav();
  else if(page==='manage')root.innerHTML=head('관리')+`<main class="blogMain blogManageMain"><section class="blogPanel blogManageProfile"><h3>블로그 설정</h3><div class="blogManagePreview"><div class="blogManageProfileIcon" aria-hidden="true">✎</div><div class="blogManageProfileText"><small>블로그 이름</small><strong>${esc(blogName(p))}</strong><small>소개</small><p>${esc((b.intro??p.desc)||'등록된 소개가 없습니다.')}</p></div></div><div class="blogManageGrid"><button class="wide" data-act="settings-modal"><span>⚙️</span>블로그 설정</button></div></section><section class="blogPanel blogManageStorage"><h3>데이터 관리</h3><div class="blogManageNote">블로그 설정과 글, 첨부 이미지·음악·영상을 백업하거나 복원할 수 있습니다.</div><div class="blogManageGrid"><button class="wide" data-act="backup-modal"><span>💾</span>블로그 백업 &amp; 복원</button><button class="wide blogDanger" data-go="trash"><span>🗑️</span>휴지통</button></div></section></main>`+nav();
  else if(page==='settings')root.innerHTML=head('블로그 설정')+`<main class="blogMain"><label>블로그 이름<input id="blogName" value="${esc(blogName(p))}"></label><label>소개<textarea id="blogIntro">${esc(b.intro??p.desc??'')}</textarea></label><button data-act="settings-save">저장</button></main>`;
- else if(page==='trash'){const trashed=posts().filter(x=>x.status==='trash');root.innerHTML=head('휴지통')+`<main class="blogMain blogTrashMain"><div class="blogTrashToolbar"><button class="blogDanger" data-act="trash-all" ${trashed.length?'':'disabled'}>전체 삭제</button></div>${trashed.map(x=>`<div class="blogRow"><b>${esc(x.title||'제목 없음')}</b><button data-restore="${esc(x.id)}">복원</button><button data-delete="${esc(x.id)}">영구 삭제</button></div>`).join('')||'<div class="blogEmpty">휴지통이 비어 있습니다.</div>'}</main>`;}
- ensureNav();if(page==='drafts'){const n=root.querySelector('.blogNav');if(n)root.style.setProperty('--blog-draft-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px')}root.scrollTop=0}
- function edit(id){let x=posts().find(z=>z.id===id);if(!x){x={id:uid(),title:'',html:'',tags:'',category:'',status:'draft',created:Date.now(),updated:Date.now()};posts().push(x);persistBlog()}dispose();editing=x;page='editor';root.innerHTML=head('글 작성')+'<main class="blogMain blogEditorMain"><div id="blogEditorHost"></div><div class="blogActions"><button data-act="preview">미리보기</button><button data-act="draft">임시저장</button><button class="primary" data-act="publish">게시</button></div></main>'+nav();root.scrollTop=0;const n=$('.blogNav'),header=$('.blogHeader');root.style.setProperty('--blog-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px');root.style.setProperty('--blog-editor-head',Math.ceil(header.getBoundingClientRect().height)+'px');const h=$('#blogEditorHost');editor=E.mount(h,x.revision||x,opts((x.revision||x).category));h.addEventListener('blogchange',()=>{try{saveDraft();h.querySelector('#blogSaveStatus').textContent='자동 저장됨'}catch(e){h.querySelector('#blogSaveStatus').textContent='저장 실패: '+e.message}})}
- function saveDraft(){if(!editor||!editing)return;const old=mediaIds(editing);const v=editor.read();if(editing.status==='published')editing.revision=v;else Object.assign(editing,v);editing.updated=Date.now();persistBlog();window.cleanupBlogMedia(old)}
+ else if(page==='trash'){const trashed=posts().filter(x=>x.status==='trash');root.innerHTML=head('휴지통')+`<main class="blogMain blogTrashMain">${trashed.map(x=>`<div class="blogRow"><b>${esc(x.title||'제목 없음')}</b><button data-restore="${esc(x.id)}">복원</button><button data-delete="${esc(x.id)}">영구 삭제</button></div>`).join('')||'<div class="blogEmpty">휴지통이 비어 있습니다.</div>'}</main><div class="blogTrashFooter"><button class="blogDanger" data-act="trash-all" ${trashed.length?'':'disabled'}>전체 삭제</button></div>`;}
+ ensureNav();if(page==='drafts'||page==='trash'){const n=root.querySelector('.blogNav');if(n)root.style.setProperty('--blog-draft-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px')}root.scrollTop=0}
+ function edit(id){
+   let x=id?(editing&&editing.id===id?editing:posts().find(z=>z.id===id)):null;
+   if(!x){x={id:uid(),title:'',html:'',tags:'',category:'',status:'draft',created:Date.now(),updated:Date.now()};}
+   dispose();editing=x;page='editor';editorDirty=false;
+   root.innerHTML=head('글 작성')+'<main class="blogMain blogEditorMain"><div id="blogEditorHost"></div><div class="blogActions"><button data-act="preview">미리보기</button><button data-act="draft">임시저장</button><button class="primary" data-act="publish">게시하기</button></div></main>'+nav();
+   root.scrollTop=0;const n=$('.blogNav'),header=$('.blogHeader');root.style.setProperty('--blog-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px');root.style.setProperty('--blog-editor-head',Math.ceil(header.getBoundingClientRect().height)+'px');
+   const h=$('#blogEditorHost');editor=E.mount(h,x.revision||x,opts((x.revision||x).category));
+   setSaveStatus(isPersistedEditing()?'변경 후 2분 동안 그대로 두면 자동 저장됩니다':'작성한 뒤 2분 동안 변경이 없으면 자동 저장됩니다');
+   h.addEventListener('blogchange',()=>{editorDirty=true;scheduleAutosave()});
+ }
+ function setSaveStatus(text){const el=$('#blogSaveStatus');if(el)el.textContent=text}
+ function currentDraft(){try{return editor?editor.read():null}catch(_){return null}}
+ function isBlankDraft(v){if(!v)return true;const html=v.html||'';return !String(v.title||'').trim()&&!String(v.tags||'').trim()&&!String(E.plain(html)).trim()&&E.files(html).length===0&&!(v.media&&v.media.length)}
+ function isPersistedEditing(){return !!(editing&&posts().includes(editing))}
+ function saveDraft(mode){
+   if(!editor||!editing)return false;
+   const v=editor.read(),added=!isPersistedEditing();
+   if(added&&isBlankDraft(v)){clearAutosave();if(mode!=='auto')setSaveStatus('내용을 입력하면 임시저장할 수 있어요');return false;}
+   const old=mediaIds(editing);
+   if(editing.status==='published')editing.revision=v;else Object.assign(editing,v);
+   editing.updated=Date.now();
+   if(added)posts().push(editing);
+   try{persistBlog()}catch(e){if(added){const arr=posts(),k=arr.indexOf(editing);if(k>=0)arr.splice(k,1)}throw e}
+   window.cleanupBlogMedia(old);
+   clearAutosave();editorDirty=false;
+   setSaveStatus(mode==='auto'?'자동 저장됨':'임시저장됨');
+   return true;
+ }
+ function scheduleAutosave(){
+   if(!editor||!editing)return;
+   clearAutosave();
+   const v=currentDraft();
+   if(!isPersistedEditing()&&isBlankDraft(v)){setSaveStatus('내용을 입력하면 2분 후 자동 저장됩니다');return;}
+   setSaveStatus('수정됨 · 2분 후 자동 저장');
+   autosaveTimer=setTimeout(()=>{autosaveTimer=0;try{if(editor&&editing)saveDraft('auto')}catch(e){setSaveStatus('저장 실패: '+e.message)}},AUTOSAVE_MS);
+ }
+ function leaveEditor(){
+   if(!editor||!editing)return true;
+   if(!editorDirty)return true;
+   const v=currentDraft();
+   if(isBlankDraft(v)){clearAutosave();return true;}
+   if(confirm('저장하지 않은 내용이 있습니다. 임시저장할까요?'))return saveDraft('manual')!==false;
+   return confirm('저장하지 않고 나가면 지금까지 쓴 내용이 사라집니다. 나갈까요?');
+ }
  function article(x,pre=false){const arr=live(),i=arr.findIndex(z=>z.id===x.id);root.innerHTML=head(pre?'미리보기':'게시글',pre?'':'<button data-act="post-menu" aria-label="더보기">⋮</button>')+`<main class="blogMain blogArticle">${pre?'':`<button class="blogArticleEdit" data-edit="${esc(x.id)}">수정</button>`}<small>${esc(cat(x.category))}</small><h1>${esc(x.title||'제목 없음')}</h1><small>${esc(fmt(x.published||x.updated))} · ${count(x)}</small><div class="blogArticleBody">${E.clean(x.html)}</div><div class="blogTags">${String(x.tags||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span>#${esc(t)}</span>`).join('')}</div></main>${!pre?`<div class="blogReadFooter"><button ${i>0?`data-read="${esc(arr[i-1].id)}"`:'disabled'}>‹ 이전 글</button><button ${i>=0&&i<arr.length-1?`data-read="${esc(arr[i+1].id)}"`:'disabled'}>다음 글 ›</button></div>`:''}`;root.dataset.post=x.id;ensureNav();if(!pre){const footer=$('.blogReadFooter'),n=$('.blogNav'),dock=document.createElement('div');dock.className='blogReadDock';root.appendChild(dock);dock.append(footer,n);root.style.setProperty('--blog-read-dock-height',Math.ceil(dock.getBoundingClientRect().height)+'px')}E.hydrate(root);E.hydrateMedia(root,x.media);root.scrollTop=0}
  function read(id){const x=posts().find(z=>z.id===id&&z.status==='published');if(x){dispose();page='read';article(x)}}
  function trash(id,destination='home'){const x=posts().find(z=>z.id===id);if(x&&confirm('휴지통으로 이동할까요?')){x.previousStatus=x.status;x.status='trash';persistBlog();if(destination===page){const scroll=root.scrollTop;render();root.scrollTop=scroll}else go(destination)}}
@@ -181,7 +225,7 @@
  if(a==='bulk-cancel'){clearSelection();syncSelection();return}
  if(a==='bulk-all'){for(const x of visiblePosts())selected.add(x.id);syncSelection();return}
  if(a==='bulk-delete'){if(selected.size&&confirm('선택한 '+selected.size+'개 게시글을 휴지통으로 이동할까요?')){for(const x of posts())if(selected.has(x.id)&&x.status==='published'){x.previousStatus=x.status;x.status='trash'}persistBlog();clearSelection();list()}return}
- if(d.go){if(editor)saveDraft();go(d.go);return}if(d.filter!==undefined){filter=d.filter;$('#blogFilters').innerHTML=filterChips();list();return}
+ if(d.go){if(editor&&!leaveEditor())return;go(d.go);return}if(d.filter!==undefined){filter=d.filter;$('#blogFilters').innerHTML=filterChips();list();return}
  if(d.read){if(Date.now()<suppressClickUntil)return;if(selecting&&page==='home'){if(selected.has(d.read))selected.delete(d.read);else selected.add(d.read);syncSelection();return}read(d.read);return}if(d.edit){edit(d.edit);return}
  if(d.draftDelete){const x=posts().find(z=>z.id===d.draftDelete);if(x?.status==='published'){if(confirm('수정 중인 임시저장 내용을 삭제할까요?')){const old=mediaIds(x.revision);delete x.revision;persistBlog();window.cleanupBlogMedia(old);render()}}else trash(d.draftDelete,'drafts');return}
  if(d.restore){const x=posts().find(z=>z.id===d.restore);if(x){x.status=x.previousStatus==='published'?'published':'draft';persistBlog();render()}return}
@@ -190,13 +234,13 @@
  if(d.categorySave){const c=data(project()).categories.find(z=>z.id===d.categorySave),name=t.parentElement.querySelector('input').value.trim();if(c&&name){c.name=name;persistBlog();render()}return}
  if(d.categoryDelete){const c=findCat(d.categoryDelete);if(!c)return;const isParent=!c.parentId;if(confirm(isParent?'대분류와 하위 중분류를 삭제하고 해당 글을 미분류로 변경할까요?':'중분류를 삭제하고 해당 글을 대분류로 이동할까요?')){const b=data(project()),removed=new Set([c.id,...(isParent?children(c.id).map(k=>k.id):[])]),dest=isParent?'':c.parentId;b.categories=b.categories.filter(k=>!removed.has(k.id));for(const x of b.posts){if(removed.has(x.category))x.category=dest;if(removed.has(x.revision?.category))x.revision.category=dest}if(removed.has(filter))filter=dest;persistBlog();render()}return}
  if(d.subAdd){const name=t.parentElement.querySelector('input').value.trim();if(name){cats().push({id:uid(),name,parentId:d.subAdd});persistBlog();render()}return}
- if(a==='back'){if(editor)saveDraft();backPage()}if(a==='new')edit();
+ if(a==='back'){if(editor&&!leaveEditor())return;backPage()}if(a==='new')edit();
  if(a==='category-add'){const name=$('#blogNewCategory').value.trim();if(name){data(project()).categories.push({id:uid(),name});persistBlog();render()}}
  if(a==='settings-save'){const p=project(),b=data(p),name=$('#blogName').value.trim();if(!name)return alert('블로그 이름을 입력해 주세요.');b.name=p.name=name;b.intro=p.desc=$('#blogIntro').value;persistBlog();syncBlogEntranceName();go('manage')}
  if(a==='settings-modal')settingsModal();if(a==='backup-modal')backupModal();if(a==='backup')await backup();
- if(a==='preview'){saveDraft();const x={...editing,...(editing.revision||{})};editor.dispose();editor=null;preview=true;article(x,true)}
- if(a==='draft'){saveDraft();go('drafts')}
- if(a==='publish'){const v=editor.read();if(!v.title.trim())return alert('제목을 입력해 주세요.');const old=mediaIds(editing);Object.assign(editing,v,{status:'published',published:editing.published||Date.now(),updated:Date.now()});delete editing.revision;persistBlog();window.cleanupBlogMedia(old);read(editing.id)}
+ if(a==='preview'){saveDraft('manual');const x={...editing,...(editing.revision||{})};editor.dispose();editor=null;preview=true;article(x,true)}
+ if(a==='draft'){if(saveDraft('manual')===false)return;go('drafts')}
+ if(a==='publish'){const v=editor.read();if(!v.title.trim())return alert('제목을 입력해 주세요.');const old=mediaIds(editing),added=!isPersistedEditing();Object.assign(editing,v,{status:'published',published:editing.published||Date.now(),updated:Date.now()});delete editing.revision;if(added)posts().push(editing);try{persistBlog()}catch(e){if(added){const arr=posts(),k=arr.indexOf(editing);if(k>=0)arr.splice(k,1)}throw e}clearAutosave();editorDirty=false;window.cleanupBlogMedia(old);read(editing.id)}
  if(a==='post-menu'){const id=root.dataset.post;openModal(`<div class="stack"><h2>게시글 관리</h2><button class="danger" id="blogModalTrash">삭제</button><button onclick="closeModal()">닫기</button></div>`);document.getElementById('blogModalTrash').onclick=()=>{closeModal();trash(id)}}
  }catch(err){alert(err.message||'블로그 작업 중 오류가 발생했습니다.')}});
  syncBlogEntranceName();

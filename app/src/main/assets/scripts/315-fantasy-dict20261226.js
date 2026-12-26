@@ -1,6 +1,6 @@
-// ===== v3.0.5: 판타지 사전 UI/로직 (데이터는 314-fantasy-dict-data20261226.js) =====
+// ===== v3.0.7: 판타지 사전 UI/로직 (데이터는 314-fantasy-dict-data20261226.js) =====
 // - 도구함의 '판타지 사전' 카드에서만 연다(더보기 메뉴의 중복 버튼은 v3.0.6에서 제거).
-// - 통합 검색(이름·별칭·출처·태그·본문) · 분류 필터 칩 · 랜덤 소재 뽑기 · 즐겨찾기(localStorage)
+// - 통합 검색(이름·별칭·출처·태그·본문) · 분류 필터 칩 · 랜덤 소재 뽑기(결과 상자 ✕ 닫기 버튼 포함) · 즐겨찾기(localStorage)
 // - 상세 화면의 '연결된 소재'는 relatedIds(정방향) + 다른 항목이 이 id를 가리키는 역방향을 합쳐 자동 계산한다.
 // - 상세 → 연결 소재 이동은 히스토리(경로)를 쌓고, 상단 뒤로 버튼 · Android 뒤로가기 모두 한 단계씩 돌아간다.
 // - 창작소 다크/라이트 토큰(var(--card) · var(--line) · var(--theme) · var(--ink) · var(--muted)) 사용.
@@ -140,12 +140,18 @@
   }
 
   /* ---------- 랜덤 소재 뽑기 ---------- */
+  const randomCloseHtml=`<button type="button" class="fdRandomClose" id="fdRandomClose" aria-label="랜덤 소재 결과 닫기" title="닫기">✕</button>`;
+  function closeRandom(){
+    state.randomId=null;
+    renderRandomBox();
+    renderList();
+  }
   function renderRandomBox(){
     if(!state.randomId){ randomBox.classList.add('hidden'); randomBox.innerHTML=''; return; }
     const e=BY_ID.get(state.randomId);
     if(!e){ state.randomId=null; randomBox.classList.add('hidden'); randomBox.innerHTML=''; return; }
     randomBox.classList.remove('hidden');
-    randomBox.innerHTML=`<div class="fdRandomHead"><span class="fdCat" data-cat="${escp(e.category)}">${escp(catLabel(e.category))}</span><span class="fdRandomLabel">랜덤 소재</span></div>`
+    randomBox.innerHTML=randomCloseHtml+`<div class="fdRandomHead"><span class="fdCat" data-cat="${escp(e.category)}">${escp(catLabel(e.category))}</span><span class="fdRandomLabel">랜덤 소재</span></div>`
       +`<h3 class="fdRandomName">${escp(e.name)}</h3>`
       +`<div class="fdRandomAlias">${escp(e.alias||'')}${e.origin?` · ${escp(e.origin)}`:''}</div>`
       +`<p class="fdRandomSummary">${escp(e.summary)}</p>`
@@ -157,7 +163,7 @@
     if(!pool.length){
       state.randomId=null;
       randomBox.classList.remove('hidden');
-      randomBox.innerHTML='<div class="fdRandomEmpty">지금 조건에는 고를 소재가 없어요. 검색어나 분류를 바꿔 보세요.</div>';
+      randomBox.innerHTML=randomCloseHtml+'<div class="fdRandomEmpty">지금 조건에는 고를 소재가 없어요. 검색어나 분류를 바꿔 보세요.</div>';
       return null;
     }
     let choices=pool;
@@ -298,6 +304,7 @@
   });
   root.querySelector('#fdRandomBtn').addEventListener('click',()=>randomPick());
   randomBox.addEventListener('click',e=>{
+    if(e.target.closest('#fdRandomClose')){ closeRandom(); return; }
     if(e.target.closest('#fdRandomAgain')){ randomPick(); return; }
     const openBtn=e.target.closest('[data-fd-open-random]');
     if(openBtn) openDetail(openBtn.getAttribute('data-fd-open-random'),{fromList:true});
@@ -364,7 +371,7 @@
     root, entries:ENTRIES, categories:DATA.categories,
     open, close, isOpen:()=>!root.classList.contains('hidden'),
     openDetail, back:handleBack, stepDetailBack, showList,
-    randomPick, toggleFavorite, relatedOf, filtered,
+    randomPick, closeRandom, toggleFavorite, relatedOf, filtered,
     setQuery(q){ state.query=String(q==null?'':q); searchEl.value=state.query; state.randomId=null; renderList(); },
     setCategory(c){ state.cat=String(c||'all'); state.randomId=null; renderChips(); renderList(); },
     getState:()=>({ query:state.query, cat:state.cat, favorites:[...state.favs], detailId:state.detailId, history:state.history.slice(), trail:state.trail.slice(), randomId:state.randomId })

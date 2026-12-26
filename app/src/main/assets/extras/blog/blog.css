@@ -128,9 +128,13 @@ body.blogProjectActive #modalCard:has(#blogSettingsSave){max-height:85vh;margin:
 #blogRoot .blogReadDock{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:0;background:var(--card,#fff);box-shadow:0 -5px 24px #17223b10}
 #blogRoot .blogReadDock .blogReadFooter{position:static;width:100%;margin:0;bottom:auto;z-index:auto;background:var(--bg,#f5f5f5);padding:10px 16px 8px;border-top:1px solid var(--line)}
 #blogRoot .blogReadDock .blogNav{position:static;width:100%;margin:0;bottom:auto;z-index:auto;box-shadow:none}
-#blogRoot .blogTrashToolbar{display:flex;justify-content:flex-end;padding-bottom:10px;border-bottom:1px solid var(--line)}
-#blogRoot .blogTrashToolbar button{min-height:36px;padding:7px 16px;font-size:12px;border:1px solid color-mix(in srgb,var(--line) 75%,#d94b56);border-radius:10px;box-shadow:none}
-#blogRoot .blogTrashToolbar button:disabled{opacity:.4;pointer-events:none}
+/* 블로그 휴지통: 상단 툴바 없이 하단 고정 전체 너비 [전체 삭제] (앱 휴지통 .trashEmptyBottomBtn 스타일과 동일한 느낌) */
+#blogRoot:has(.blogTrashMain){padding-bottom:calc(var(--blog-draft-nav-height,66px) + 76px)}
+#blogRoot .blogTrashMain{width:100%;align-content:start}
+#blogRoot .blogTrashFooter{position:fixed;left:0;right:0;bottom:var(--blog-draft-nav-height,66px);z-index:2;padding:10px 16px 12px;background:var(--bg)}
+#blogRoot .blogTrashFooter button{display:block;width:100%;max-width:688px;min-height:50px;margin:0 auto;padding:12px 16px;border-radius:14px;font-size:15px;font-weight:780;letter-spacing:-.01em;border:1px solid color-mix(in srgb,var(--line) 75%,#d94b56)}
+#blogRoot .blogTrashFooter button:disabled{opacity:.4;pointer-events:none}
+#blogRoot .blogTrashMain .blogRow{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 
 /* Shared music page: keep the blog's five-item navigation and leave the existing player intact. */
 #blogRoot .blogNav{grid-template-columns:repeat(4,minmax(0,1fr))}
