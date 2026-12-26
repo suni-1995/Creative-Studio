@@ -204,7 +204,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   void setBusy(boolean value){busy=value;copying=value;if(addButton!=null)addButton.setEnabled(!value);if(exportAllButton!=null)exportAllButton.setEnabled(!value);}
   void importQueue(ArrayList<Uri> queue,int index){
     if(index>=queue.size()){finishTransfer();return;}
-    setBusy(true);Uri uri=queue.get(index);String name=display(uri);importIndex=index+1;
+    setBusy(true);Uri uri=queue.get(index);String name=display(uri);
     showTransfer("ZIP 등록 "+(index+1)+"/"+queue.size()+" · "+name+" · 준비 중",0);
     long total=-1;try(android.database.Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.SIZE},null,null,null)){if(c!=null&&c.moveToFirst()&&!c.isNull(0))total=c.getLong(0);}catch(Exception ignored){}
     final long expected=total;String id=UUID.randomUUID().toString();File dest=new File(folder(),id+".zip"),tmp=new File(folder(),id+".partial");
