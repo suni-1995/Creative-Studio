@@ -348,18 +348,23 @@
      justify-content:space-between·margin-bottom이 새지 않게 직접 자식으로 한정 */
   .field > label {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
+    align-items: baseline;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    font-size: 14px;
     font-weight: 700;
-    color: var(--ink-muted);
+    color: var(--ink);
     margin-bottom: 4px;
   }
-  .field > label code {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-size: 11px;
+  .field-desc {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
+  .editor-pane { scroll-margin-top: 110px; }
   .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea {
     width: 100%;
     padding: 9px 11px;
@@ -537,7 +542,33 @@
 .field .post-text { min-height:64px; }
 .export-info .export-ok { color:var(--ok); font-size:12px; }
 .export-info .export-error { color:var(--coral); font-size:12px; }
+.export-info .export-error-btn { background:transparent; border:0; padding:0; margin:0; font-family:inherit; font-weight:700; cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
 .export-disabled { opacity:0.55; }
+
+/* ===== v4.1.0: 내보내기 바 아래 검증 필요 목록 패널 ===== */
+.export-issue-panel { min-width:0; }
+.export-issue-panel[hidden] { display:none!important; }
+.export-issue-details { border:1px solid color-mix(in srgb, var(--coral) 40%, var(--border)); border-radius:var(--radius); background:var(--surface); overflow:hidden; }
+.export-issue-details > summary { list-style:none; cursor:pointer; display:flex; align-items:baseline; justify-content:flex-start; gap:8px 10px; flex-wrap:wrap; padding:12px 16px; background:color-mix(in srgb, var(--coral) 7%, var(--surface)); }
+.export-issue-details > summary::-webkit-details-marker { display:none; }
+.export-issue-details > summary:after { content:'⌄'; flex:0 0 auto; color:var(--ink-muted); font-size:15px; }
+.export-issue-count { margin-left:auto; }
+.export-issue-details[open] > summary:after { content:'⌃'; }
+.export-issue-heading { display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; min-width:0; }
+.export-issue-heading b { font-size:14px; font-weight:800; color:var(--coral); }
+.export-issue-count { flex:0 0 auto; font-size:11.5px; font-weight:800; color:var(--coral); padding:1px 8px; border:1px solid color-mix(in srgb, var(--coral) 40%, var(--border)); border-radius:999px; white-space:nowrap; }
+.export-issue-scroll { display:grid; gap:6px; max-height:260px; overflow-y:auto; overscroll-behavior:contain; padding:10px 12px 12px; border-top:1px solid var(--border); }
+.export-issue-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; width:100%; min-width:0; text-align:left; padding:9px 11px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:13px; line-height:1.45; cursor:pointer; }
+.export-issue-row:hover, .export-issue-row:focus-visible { border-color:var(--coral); background:color-mix(in srgb, var(--coral) 8%, var(--surface)); }
+.export-issue-row:disabled { cursor:default; opacity:.8; }
+.export-issue-row .kind-badge { flex:0 0 auto; }
+.export-issue-title { font-weight:800; color:var(--ink); overflow-wrap:anywhere; }
+.export-issue-reason { color:var(--coral); font-weight:600; overflow-wrap:anywhere; }
+.export-issue-reason:before { content:'— '; color:var(--ink-muted); }
+@media (max-width:600px) {
+  .export-issue-details > summary { padding:10px 12px; }
+  .export-issue-scroll { max-height:220px; padding:8px; }
+}
 
 /* Creative Studio shared visual language */
 .app-header { background:var(--surface); padding:16px 20px 10px; }
@@ -662,7 +693,8 @@
 .settingLinkedCharsField { margin-bottom: 12px; }
 .settingLinkedCharsSection { display: grid; gap: 8px; padding: 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
 .settingLinkedCharsHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.settingLinkedCharsTitle { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.settingLinkedCharsTitleWrap { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.settingLinkedCharsTitle { font-size: 14px; font-weight: 700; color: var(--ink); }
 .settingLinkedCharsCount { font-size: 11px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
 .settingLinkedCharsList { display: grid; gap: 6px; }
 .settingLinkedCharRow { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 6px 7px 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); }
@@ -683,7 +715,7 @@ details.settingCharSyncDetails > summary:after { content: '⌄'; flex: 0 0 auto;
 details.settingCharSyncDetails[open] > summary:after { content: '⌃'; }
 details.settingCharSyncDetails[open] > summary { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
 .settingCharSyncSummaryText { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
-.settingCharSyncSummaryText b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.settingCharSyncSummaryText b { font-size: 14px; font-weight: 800; color: var(--ink); }
 .settingCharSyncCount { font-size: 11px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
 .settingCharSyncHint { margin: 0; font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
 details.settingCharSyncDetails[open] .settingCharSyncHint { display: none; }
@@ -728,8 +760,7 @@ details.fsPickerField > summary:after { content: '⌄'; flex: 0 0 auto; color: v
 details.fsPickerField[open] > summary:after { content: '⌃'; }
 details.fsPickerField[open] > summary { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
 .fsPickerSummaryText { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
-.fsPickerSummaryText b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
-.fsPickerSummaryText b code { font-family: var(--font-mono); font-weight: 500; font-size: 11px; color: var(--ink-muted); }
+.fsPickerSummaryText b { font-size: 14px; font-weight: 800; color: var(--ink); }
 .fsPickerCount { font-size: 11px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
 .fsPickerHint { margin: 0; font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
 details.fsPickerField[open] .fsPickerHint { display: none; }
@@ -777,7 +808,7 @@ details.svPickerField > summary.svPickerSummary:after { content: '⌄'; flex: 0 
 details.svPickerField[open] > summary.svPickerSummary:after { content: '⌃'; }
 details.svPickerField[open] > summary.svPickerSummary { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
 .svPickerSummaryText { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
-.svPickerSummaryText b { font-size: 12.5px; font-weight: 820; color: var(--ink); }
+.svPickerSummaryText b { font-size: 14px; font-weight: 820; color: var(--ink); }
 .svPickerCount { font-size: 11px; font-weight: 750; color: var(--ink-muted); white-space: nowrap; }
 .svPickerHint { font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
 details.svPickerField[open] .svPickerHint { display: none; }
@@ -818,7 +849,9 @@ details.svPickGroup[open] > summary.svPickGroupHead { border-bottom: 1px solid v
 .settingTypeGroupLabel { flex: 0 0 100%; font-size: 11px; font-weight: 800; color: var(--ink-muted); margin: 2px 0 -2px; }
 .quick-chip.active { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 details.settingRelField { display: block; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, var(--surface-2)); min-width: 0; overflow: hidden; }
-details.settingRelField > summary { list-style: none; cursor: pointer; min-height: 44px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 820; color: var(--ink); }
+details.settingRelField > summary { list-style: none; cursor: pointer; min-height: 44px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 820; color: var(--ink); }
+.settingRelSummaryTitle { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.settingRelSummaryTitle b { font-weight: 800; color: var(--ink); }
 details.settingRelField > summary::-webkit-details-marker { display: none; }
 details.settingRelField > summary:after { content: '⌄'; flex: 0 0 auto; color: var(--ink-muted); font-size: 15px; }
 details.settingRelField[open] > summary:after { content: '⌃'; }
@@ -829,7 +862,6 @@ details.settingRelField > .hint { padding: 8px 12px 0; font-size: 11.5px; color:
 .settingRelRow:active { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .settingRelRow input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex: 0 0 17px; accent-color: var(--accent); }
 .settingRelRow span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.settingRelRow code { font-size: 10.5px; color: var(--ink-muted); }
 .settingMultiPickRow { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 7px; border-radius: 9px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
 .settingMultiPickRow input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex: 0 0 17px; accent-color: var(--accent); }
 .commonSkillPickRow input[type=checkbox] { accent-color: var(--accent); }

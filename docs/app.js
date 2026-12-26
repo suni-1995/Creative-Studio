@@ -45,7 +45,7 @@
     { value: 'sentenceVault', label: '문장 보관함', kind: 'sentenceVault' },
     { value: 'serials', label: '연재본', kind: 'serials' },
     { value: 'foreshadows', label: '떡밥 노트', kind: 'foreshadows' },
-    { value: 'sseol', label: '썰·썰타래', kind: 'sseol' }
+    { value: 'sseol', label: '썰 · 썰타래', kind: 'sseol' }
   ];
   const kindSelectValueOf = d => (d.kind === 'settings'
     ? (settingTabOf(d.type) === 'basic' ? 'settings_basic' : 'settings_world')
@@ -64,6 +64,7 @@
   let fsFolderFilter = 'all';
   let svCategoryFilter = 'all';
   let settingReturnContext = null; // v2.5.4: 설정 상세 [프로필]로 연 캐릭터 화면의 복귀 정보
+  let exportIssuePanelOpen = true; // v4.1.0: 내보내기 바 아래 검증 필요 목록 접기/펼치기 상태
 
   const $ = (id) => document.getElementById(id);
 
@@ -352,7 +353,7 @@
     return `<div class="field settingLinkedCharsField" data-setting-linked-field="${escapeAttr(settingItem.uid)}">
       <section class="settingLinkedCharsSection" data-setting-linked-chars="${escapeAttr(settingItem.uid)}">
         <div class="settingLinkedCharsHead">
-          <span class="settingLinkedCharsTitle">연동 캐릭터</span>
+          <span class="settingLinkedCharsTitleWrap"><span class="settingLinkedCharsTitle">연동 캐릭터</span><span class="field-desc">이 설정과 연결된 캐릭터 · 프로필로 바로 이동</span></span>
           <span class="settingLinkedCharsCount">${list.length}명</span>
         </div>
         <div class="settingLinkedCharsList">${rows}</div>
@@ -444,13 +445,13 @@
     return pcSettingCharDirectLinked(settingItem, charItem, type) || pcSettingCharPairLinked(settingItem, charItem);
   }
   function settingCharSyncNote(type) {
-    if (type === '종족') return '체크한 캐릭터의 종족(raceKey)을 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
-    if (type === '지역') return '체크한 캐릭터의 지역(regionKey)을 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
-    if (type === '분류') return '체크한 캐릭터의 분류(classificationKey)를 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
-    if (type === '스킬') return '체크하면 캐릭터의 공통 스킬(commonSkills)에 추가돼요. 분기별 프로필의 스킬은 그대로 보존해요.';
-    if (type === '직업') return '체크한 캐릭터의 직업(jobKeys · 복수)에 추가돼요. 체크를 풀면 이 설정을 가리키던 직업만 빠져요.';
-    if (type === '특수') return '체크한 캐릭터의 특수(specialKeys · 가호·패시브·버프)에 추가돼요. 스킬과 별도로 저장돼요.';
-    return '체크하면 설정과 캐릭터의 문서 링크(linkedIds)에 양방향으로 연결돼요.';
+    if (type === '종족') return '체크한 캐릭터의 종족을 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
+    if (type === '지역') return '체크한 캐릭터의 지역을 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
+    if (type === '분류') return '체크한 캐릭터의 분류를 이 설정으로 지정하고, 체크를 풀면 이 설정을 가리키던 캐릭터만 비워요.';
+    if (type === '스킬') return '체크하면 캐릭터의 공통 스킬에 추가돼요. 분기별 프로필의 스킬은 그대로 보존해요.';
+    if (type === '직업') return '체크한 캐릭터의 직업(여러 개 가능)에 추가돼요. 체크를 풀면 이 설정을 가리키던 직업만 빠져요.';
+    if (type === '특수') return '체크한 캐릭터의 특수(가호·패시브·버프)에 추가돼요. 스킬과 별도로 저장돼요.';
+    return '체크하면 설정과 캐릭터가 서로 연결돼요.';
   }
   /* -------- v2.5.6: PC 편집 피커 접기·그룹 공통 도우미 / v2.5.7: 그룹 2차 접기·고정 박스 안쪽 스크롤 -------- */
   const pcSettingSyncUiState = new Map();
@@ -547,7 +548,7 @@
     const selectedCount = chars.filter(cItem => settingCharSyncChecked(settingItem, cItem, type)).length;
     const search = chars.length > 4 ? `<input type="search" class="settingCharSyncSearch" placeholder="캐릭터 이름 검색" aria-label="연동 캐릭터 검색" value="${escapeAttr(ui.query || '')}">` : '';
     return `<details class="field settingCharSyncField settingCharSyncDetails" data-setting-char-sync-field="${escapeAttr(settingItem.uid)}"${ui.open ? ' open' : ''}>
-      <summary class="settingCharSyncSummary"><span class="settingCharSyncSummaryText"><b>연동 캐릭터</b><span class="settingCharSyncCount">${selectedCount}명 선택 · 전체 ${chars.length}명</span><span class="hint settingCharSyncHint">탭하여 열기</span></span></summary>
+      <summary class="settingCharSyncSummary"><span class="settingCharSyncSummaryText"><b>연동 캐릭터</b><span class="field-desc">이 설정을 쓰는 캐릭터를 체크해 연결</span><span class="settingCharSyncCount">${selectedCount}명 선택 · 전체 ${chars.length}명</span><span class="hint settingCharSyncHint">탭하여 열기</span></span></summary>
       <div class="settingCharSyncBody">
         <div class="settingCharSyncScroll" data-setting-char-sync-scroll>
           <div class="settingCharSyncSticky">
@@ -763,7 +764,7 @@
       return rkey ? (Array.isArray(d.data.linkedRegionKeys) ? d.data.linkedRegionKeys : []).map(pcLinkTrim).includes(rkey) : false;
     });
   }
-  function pcSettingRelPickerHtml(settingItem, field, type, label, note) {
+  function pcSettingRelPickerHtml(settingItem, field, type, label, note, desc) {
     const s = settingItem.data;
     const docs = pcSettingItemsOfType(type);
     const linked = field === 'linkedRegionKeys' ? pcSettingLinkedRegions(settingItem)
@@ -772,10 +773,10 @@
     const rows = docs.map(d => {
       const key = pcLinkTrim(d.data.key);
       const name = pcLinkTrim(d.data.title) || '(제목 없음)';
-      return `<label class="settingRelRow" data-setting-rel-row="${escapeAttr(d.uid)}"><input type="checkbox" data-setting-rel-check="${field}" data-setting-rel-target="${escapeAttr(d.uid)}" ${linkedUids.has(d.uid) ? 'checked' : ''}><span>${escapeHtml(name)}${key ? ` <code>${escapeHtml(key)}</code>` : ''}</span></label>`;
+      return `<label class="settingRelRow" data-setting-rel-row="${escapeAttr(d.uid)}"><input type="checkbox" data-setting-rel-check="${field}" data-setting-rel-target="${escapeAttr(d.uid)}" ${linkedUids.has(d.uid) ? 'checked' : ''}><span>${escapeHtml(name)}</span></label>`;
     }).join('');
     return `<details class="field settingRelField" data-setting-rel-picker="${field}" data-setting-rel-type="${escapeAttr(type)}">
-      <summary>${escapeHtml(label)} <span class="hint" data-setting-rel-count>${linked.length}개 연결 · 전체 ${docs.length}개</span></summary>
+      <summary><span class="settingRelSummaryTitle"><b>${escapeHtml(label)}</b>${desc ? `<span class="field-desc">${escapeHtml(desc)}</span>` : ''}</span> <span class="hint" data-setting-rel-count>${linked.length}개 연결 · 전체 ${docs.length}개</span></summary>
       <div class="hint">${escapeHtml(note)}</div>
       <div class="settingRelRows">${rows || `<div class="hint">설정의 '${escapeHtml(type)}' 문서를 만들면 여기서 연결할 수 있어요.</div>`}</div>
     </details>`;
@@ -786,10 +787,10 @@
     const type = pcLinkTrim(s.type);
     let inner = '';
     if (type === '문화' || type === '법칙') {
-      inner = pcSettingRelPickerHtml(settingItem, 'linkedRegionKeys', '지역', '연동 지역', `이 ${type}에 속한 지역을 체크하세요. 지역의 '연동 ${type}'에도 함께 반영돼요.`);
+      inner = pcSettingRelPickerHtml(settingItem, 'linkedRegionKeys', '지역', '연동 지역', `이 ${type}에 속한 지역을 체크하세요. 지역의 '연동 ${type}'에도 함께 반영돼요.`, type === '문화' ? '이 문화가 속한 지역 연결' : '이 법칙이 적용되는 지역 연결');
     } else if (type === '지역') {
-      inner = pcSettingRelPickerHtml(settingItem, 'linkedCultureKeys', '문화', '연동 문화', '이 지역에 속한 문화를 체크하세요. 문화의 연동 지역에도 함께 반영돼요.')
-        + pcSettingRelPickerHtml(settingItem, 'linkedLawKeys', '법칙', '연동 법칙', '이 지역에 적용되는 법칙을 체크하세요. 법칙의 연동 지역에도 함께 반영돼요.');
+      inner = pcSettingRelPickerHtml(settingItem, 'linkedCultureKeys', '문화', '연동 문화', '이 지역에 속한 문화를 체크하세요. 문화의 연동 지역에도 함께 반영돼요.', '이 지역에 속한 문화 연결')
+        + pcSettingRelPickerHtml(settingItem, 'linkedLawKeys', '법칙', '연동 법칙', '이 지역에 적용되는 법칙을 체크하세요. 법칙의 연동 지역에도 함께 반영돼요.', '이 지역에 적용되는 법칙 연결');
     }
     return `<div data-setting-rel-host>${inner}</div>`;
   }
@@ -1162,13 +1163,16 @@
 
   function validateExportPayload(payload) {
     const errors = [];
+    const selectedItems = items.filter(it => it.selected);
+    const issueMeta = new Map();
+    const genericIssues = (errList) => errList.map(raw => ({ uid: '', kind: '', kindLabel: '공통', title: '내보내기', reason: raw }));
     let jsonText = '';
     let parsed = null;
     try {
       jsonText = JSON.stringify(payload, null, 2);
       parsed = JSON.parse(jsonText);
     } catch (err) {
-      return { ok: false, errors: ['JSON 문법 오류가 발생했어요.'], summaryText: '', jsonText: '' };
+      return { ok: false, errors: ['JSON 문법 오류가 발생했어요.'], issues: genericIssues(['JSON 문법 오류가 발생했어요.']), summaryText: '', jsonText: '' };
     }
 
     if (!parsed || parsed.format !== 'creative-studio-import' || parsed.version !== 1) {
@@ -1176,7 +1180,7 @@
     }
     if (!Array.isArray(parsed.items) || parsed.items.length === 0) {
       errors.push('내보낼 항목이 0개예요. 최소 1개 이상 선택해 주세요.');
-      return { ok: false, errors, summaryText: '선택된 항목 없음', jsonText };
+      return { ok: false, errors, issues: genericIssues(errors), summaryText: '선택된 항목 없음', jsonText };
     }
 
     const VALID_SETTING_TYPES = SETTING_TYPES;
@@ -1202,6 +1206,7 @@
     const kindCounts = {};
 
     parsed.items.forEach((it, idx) => {
+      const errStartIdx = errors.length;
       const label = it.kind === 'sentenceVault' ? (String(it.text || '').trim().slice(0, 24) || '문장') : (it.title || it.name || it.label || `${idx + 1}번째 항목`);
       const kLabel = KIND_MAP[it.kind] || it.kind;
       kindCounts[kLabel] = (kindCounts[kLabel] || 0) + 1;
@@ -1446,11 +1451,32 @@
         if (!String(it.title || '').trim()) errors.push(`[${label}] 썰 제목(title)이 비어 있어요.`);
         if (!it.posts || !it.posts.length) errors.push(`[${label}] 타래(posts)가 최소 1개 이상 필요해요.`);
       }
+      // v4.1.0: 이 항목에서 새로 생긴 검증 오류를 "검증 필요 목록" 패널용 카드로도 기록한다.
+      if (errors.length > errStartIdx) {
+        const src = selectedItems[idx];
+        for (let ei = errStartIdx; ei < errors.length; ei++) {
+          const raw = errors[ei];
+          const stripped = raw.replace(/^\[[^\]]*\]\s*/, '');
+          // 목록 카드에는 필드 코드명(예: (body))을 뺀 짧은 한글 사유와, 제목이 비었을 때의 읽기 좋은 이름을 보여 준다.
+          const cleanReason = stripped.replace(/\s*\([A-Za-z][A-Za-z0-9_\[\]\/ ·]*\)/g, '').trim() || stripped;
+          const cleanTitle = it.kind === 'sentenceVault'
+            ? (String(it.text || '').trim().slice(0, 24) || '문장')
+            : (String(it.title || '').trim() || String(it.name || '').trim() || String(it.label || '').trim() || '(제목 없음)');
+          issueMeta.set(ei, {
+            uid: src ? src.uid : '',
+            kind: it.kind || '',
+            kindLabel: kLabel || '항목',
+            title: cleanTitle,
+            reason: cleanReason || raw
+          });
+        }
+      }
     });
 
+    const issues = errors.map((raw, ei) => issueMeta.get(ei) || { uid: '', kind: '', kindLabel: '공통', title: '내보내기', reason: raw });
     const summaryParts = Object.entries(kindCounts).map(([k, n]) => `${k} ${n}개`);
     const summaryText = `${summaryParts.join(', ')} (총 ${parsed.items.length}개)`;
-    return { ok: errors.length === 0, errors, summaryText, jsonText };
+    return { ok: errors.length === 0, errors, issues, summaryText, jsonText };
   }
 
   function findMissingDependencies() {
@@ -1798,18 +1824,18 @@
 
     const kindOptions = KIND_SELECT_OPTIONS.map(k => {
       const selected = kindSelectValueOf(d) === k.value ? 'selected' : '';
-      return `<option value="${k.value}" ${selected}>${escapeHtml(k.label)} (${k.kind})</option>`;
+      return `<option value="${k.value}" ${selected}>${escapeHtml(k.label)}</option>`;
     }).join('');
 
     let html = `
       <div class="field-row">
         <div class="field">
-          <label>항목 종류 <code>kind</code></label>
+          <label>항목 종류 <span class="field-desc">이 항목이 들어갈 창작소 영역</span></label>
           <select id="f_kind">${kindOptions}</select>
         </div>
         ${['settings', 'characters', 'relations', 'organization', 'timeline'].includes(d.kind) ? `
         <div class="field">
-          <label>연결 ID (자동 생성됨) <code>key</code></label>
+          <label>연결 ID (자동 생성됨) <span class="field-desc">다른 항목과 이어질 때 쓰는 고유 주소 · 비우면 자동 생성</span></label>
           <input type="text" id="f_key" value="${escapeAttr(d.key || '')}" placeholder="비워 두면 연결 시 자동 생성">
         </div>` : '<div></div>'}
       </div>
@@ -1841,39 +1867,39 @@
       const settingTypeTab = settingTabOf(d.type);
       html += `
         <div class="field-row">
-          <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 아르테 제국 / 엘프 / 마나"></div>
+          <div class="field"><label>제목 <span class="field-desc">설정 목록과 상세 맨 위에 보이는 이름</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 아르테 제국 / 엘프 / 마나"></div>
           <div class="field">
-            <label>설정 유형 <code>type</code></label>
+            <label>설정 유형 <span class="field-desc">세계관·지역·종족 등 설정의 갈래</span></label>
             <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 종족, 분류, 문화, 법칙 / 조직, 아이템, 스킬, 직업, 특수, 기타">
             ${SETTING_TABS.map(tab => `<div class="quick-chips settingTypeGroup" data-setting-type-tab="${tab.key}"${tab.key === settingTypeTab ? '' : ' hidden'}><span class="hint settingTypeGroupLabel">${tab.label}</span>${tab.types.map(t => `<button type="button" class="quick-chip${settingTypeList(d.type) === t ? ' active' : ''}" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}</div>`).join('')}
           </div>
         </div>
         <div class="field">
-          <label>그룹 <code>group</code></label>
+          <label>그룹 <span class="field-desc">설정 목록에서 묶어 보여 줄 그룹 이름</span></label>
           <input id="f_group" value="${escapeAttr(d.group || '')}" placeholder="예: 국가 설정 (필요 없으면 비워 두세요)">
           ${renderExistingChips('f_group', existingGroups)}
           <div class="hint">같은 그룹명을 쓰면 같은 그룹에 들어가요. 다른 설정 유형에서는 같은 그룹명을 피해주세요.</div>
         </div>
         ${settingRelationEditorHtml(item)}
         <div class="field" id="settingEraField" style="${d.type === '문화' ? '' : 'display:none'}">
-          <label>시대 <code>era</code></label>
+          <label>시대 <span class="field-desc">문화의 시대적 배경</span></label>
           <input id="f_era" value="${escapeAttr(d.era || '')}" placeholder="예: 중세, 제국력 300년">
           <div class="hint">문화 설정의 시대 배경을 적어 두면 목록·PDF에 함께 표시돼요.</div>
         </div>
         <div class="field" id="settingLawFields" style="${d.type === '법칙' ? '' : 'display:none'}">
-          <label>법칙 조항 <code>lawArticles[]</code></label>
+          <label>법칙 조항 <span class="field-desc">법칙에 담긴 조항 목록</span></label>
           <div class="array-box" id="settingLawRows"></div>
           <button type="button" class="btn btn-sm" id="settingLawAddBtn">+ 조항 추가</button>
           <div class="hint">조항은 1., 2., … 번호가 자동으로 붙어 상세와 PDF에 표시돼요.</div>
         </div>
         <div class="field" id="settingSpecialFields" style="${d.type === '특수' ? '' : 'display:none'}">
-          <label>특수 등급 <code>specialGrades[]</code></label>
+          <label>특수 등급 <span class="field-desc">특수의 등급별 요약과 설명</span></label>
           <div class="array-box" id="settingSpecialRows"></div>
           <button type="button" class="btn btn-sm" id="settingSpecialAddBtn">+ 등급 추가</button>
           <div class="hint">등급·요약·세부 설명은 <code>설정명 등급 : 요약</code> / <code>: 세부 설명</code> 형식으로 표시돼요.</div>
         </div>
         <div class="field" id="settingBaseStatsFields" style="${d.type === '직업' ? '' : 'display:none'}">
-          <label>기본 스탯 <code>baseStats</code></label>
+          <label>기본 스탯 <span class="field-desc">직업이 가진 기본 능력치 6각 그래프</span></label>
           <div id="settingBaseStatsPreview"></div>
           <div class="array-box" id="settingBaseStatsRows"></div>
           <button type="button" class="btn btn-sm" id="settingBaseStatsClearBtn">기본 스탯 비우기</button>
@@ -1881,15 +1907,15 @@
         </div>
         <div class="field-row" id="skillEditorFields" style="${d.type === '스킬' ? '' : 'display:none'}">
           <div class="field">
-            <label>스킬 세부 분류 <code>skillKind</code></label>
+            <label>스킬 세부 분류 <span class="field-desc">스킬의 갈래 (버프·스킬·기타)</span></label>
             <select id="f_skillKind">${SKILL_KINDS.map(k => `<option value="${k}" ${(d.skillKind || '스킬') === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
             <input id="f_skillKindCustom" value="${escapeAttr(d.skillKindCustom || '')}" placeholder="세부 분류 직접 입력 (기타)" style="${d.skillKind === '기타' ? '' : 'display:none'}">
             <div class="hint">설정 유형이 '스킬'일 때 캐릭터 공통 스킬로 연결할 수 있어요.</div>
           </div>
           <div class="field">
-            <label>레벨 <code>skillLevel</code></label>
+            <label>레벨 <span class="field-desc">스킬 레벨 표기</span></label>
             <input id="f_skillLevel" value="${escapeAttr(d.skillLevel || '')}" placeholder="예: Lv.3">
-            <label style="margin-top:8px">등급 <code>skillGrade</code></label>
+            <label style="margin-top:8px">등급 <span class="field-desc">스킬 등급 표기</span></label>
             <input id="f_skillGrade" value="${escapeAttr(d.skillGrade || '')}" placeholder="예: A급, 희귀">
           </div>
         </div>
@@ -1898,75 +1924,75 @@
       const existingCharGroups = existingValues(it => it.data.kind === 'characters', 'group');
       html += `
         <div class="field-row">
-          <div class="field"><label>이름 <code>name</code></label><input id="f_name" value="${escapeAttr(d.name || '')}" placeholder="캐릭터 이름"></div>
+          <div class="field"><label>이름 <span class="field-desc">캐릭터 프로필과 목록에 보이는 이름</span></label><input id="f_name" value="${escapeAttr(d.name || '')}" placeholder="캐릭터 이름"></div>
           <div class="field">
-            <label>그룹 <code>group</code></label>
+            <label>그룹 <span class="field-desc">캐릭터 목록에서 묶어 보여 줄 그룹</span></label>
             <input id="f_group" value="${escapeAttr(d.group || '')}" placeholder="예: 주요 등장인물 (선택)">
             ${renderExistingChips('f_group', existingCharGroups)}
           </div>
         </div>
         <div class="field-row">
-          <div class="field"><label>이명/별칭 <code>alias</code></label><input id="f_alias" value="${escapeAttr(d.alias || '')}" placeholder="예: 붉은 여명"></div>
-          <div class="field"><label>나이 <code>age</code></label><input id="f_age" value="${escapeAttr(d.age || '')}" placeholder="예: 24세"></div>
+          <div class="field"><label>이명/별칭 <span class="field-desc">이름 옆에 함께 보이는 다른 이름</span></label><input id="f_alias" value="${escapeAttr(d.alias || '')}" placeholder="예: 붉은 여명"></div>
+          <div class="field"><label>나이 <span class="field-desc">캐릭터의 나이 표기</span></label><input id="f_age" value="${escapeAttr(d.age || '')}" placeholder="예: 24세"></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>역할 <code>role</code></label><input id="f_role" value="${escapeAttr(d.role || '')}" placeholder="예: 주인공, 조력자"></div>
+          <div class="field"><label>역할 <span class="field-desc">주인공·조력자 같은 이야기 속 역할</span></label><input id="f_role" value="${escapeAttr(d.role || '')}" placeholder="예: 주인공, 조력자"></div>
           <div></div>
         </div>
         <div class="field-row">
           <div class="field">
-            <label>종족 선택 <code>raceKey</code></label>
+            <label>종족 선택 <span class="field-desc">설정의 '종족' 문서와 연결</span></label>
             <select id="f_raceSelect">${buildSettingOptions(raceSettings, d.raceKey)}</select>
             ${!settingItems.length ? '<div class="hint">설정·세계관에서 종족을 만들면 여기서 바로 고를 수 있어요.</div>' : ''}
           </div>
           <div class="field">
-            <label>소속 지역 선택 <code>regionKey</code></label>
+            <label>소속 지역 선택 <span class="field-desc">설정의 '지역' 문서와 연결</span></label>
             <select id="f_regionSelect">${buildSettingOptions(regionSettings, d.regionKey)}</select>
             ${!settingItems.length ? '<div class="hint">설정·세계관에서 지역을 만들면 여기서 바로 고를 수 있어요.</div>' : ''}
           </div>
         </div>
         <div class="field">
-          <label>능력치 그래프 <code>statGraph</code></label>
+          <label>능력치 그래프 <span class="field-desc">캐릭터 상세에 그려지는 6각 레이더</span></label>
           <div id="statGraphArea"></div>
           <div class="hint">100이 표준(MAX)입니다. 1~6개 항목을 넣을 수 있고, 총합으로 S~F 랭크를 계산해요. 비워 두면 그래프를 내보내지 않아요.</div>
         </div>
         <div class="field">
-          <label>공통 스킬 <code>commonSkills[]</code></label>
+          <label>공통 스킬 <span class="field-desc">설정의 '스킬' 문서 중 함께 쓰는 스킬</span></label>
           <div id="commonSkillsArea"></div>
-          <div class="hint">설정·세계관에서 유형이 '스킬'인 문서를 연결하면 연결 키(key)로 저장돼요. 같은 스킬을 여러 캐릭터가 공유합니다.</div>
+          <div class="hint">설정·세계관에서 유형이 '스킬'인 문서를 연결하면 여러 캐릭터가 같은 스킬을 함께 써요.</div>
         </div>
         <div class="field">
-          <label>개별 스킬 <code>individualSkills[]</code></label>
+          <label>개별 스킬 <span class="field-desc">이 캐릭터만 가진 스킬</span></label>
           <div class="array-box" id="individualSkillsArea"></div>
           <button type="button" class="btn btn-sm" id="addIndividualSkillBtn">+ 개별 스킬 추가</button>
         </div>
         <div class="field-row">
           <div class="field">
-            <label>직업 (복수 선택) <code>jobKeys[]</code></label>
+            <label>직업 (복수 선택) <span class="field-desc">설정의 '직업' 문서와 연결 · 여러 개 가능</span></label>
             <div id="jobKeysArea"></div>
             <div class="hint">설정의 '직업' 문서를 여러 개 연결할 수 있어요. 직업 설정의 '연동 캐릭터'에도 함께 반영됩니다.</div>
           </div>
           <div class="field">
-            <label>특수 (가호·패시브·버프) <code>specialKeys[]</code></label>
+            <label>특수 (가호·패시브·버프) <span class="field-desc">설정의 '특수' 문서와 연결 · 등급 선택</span></label>
             <div id="specialKeysArea"></div>
             <div class="hint">스킬과 별도로 저장되는 특수 능력입니다. 특수 설정의 '연동 캐릭터'에도 함께 반영됩니다.</div>
           </div>
         </div>
         <div class="field">
-          <label>분기별 프로필 <code>branchProfiles[]</code></label>
+          <label>분기별 프로필 <span class="field-desc">시기별로 달라지는 능력치·스킬·내용</span></label>
           <div class="array-box" id="branchProfilesArea"></div>
           <button type="button" class="btn btn-sm" id="addBranchProfileBtn">+ 분기 추가</button>
-          <div class="hint">시기별로 바뀐 능력치 그래프·스킬·내용을 분기 세트로 기록해요. 분기 공통 스킬은 설정 ‘스킬’의 key로 연결됩니다.</div>
+          <div class="hint">시기별로 바뀐 능력치 그래프·스킬·내용을 분기 세트로 기록해요. 분기 공통 스킬은 설정 ‘스킬’ 문서와 연결됩니다.</div>
         </div>
       `;
     } else if (d.kind === 'relations') {
       html += `
         <div class="field-row">
-          <div class="field"><label>관계도 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 왕립 아카데미 동기들"></div>
-          <div class="field"><label>관계 유형 <code>relationKind</code></label><input id="f_relationKind" value="${escapeAttr(d.relationKind || '')}" placeholder="예: 동료, 적대, 가족"></div>
+          <div class="field"><label>관계도 제목 <span class="field-desc">관계도 카드와 화면에 보이는 제목</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 왕립 아카데미 동기들"></div>
+          <div class="field"><label>관계 유형 <span class="field-desc">동료·적대·가족 같은 관계 갈래</span></label><input id="f_relationKind" value="${escapeAttr(d.relationKind || '')}" placeholder="예: 동료, 적대, 가족"></div>
         </div>
         <div class="field">
-          <label>참여 캐릭터 선택 <code>members[]</code></label>
+          <label>참여 캐릭터 선택 <span class="field-desc">이 관계도에 넣을 캐릭터를 눌러 추가</span></label>
           ${charItems.length ? `<div class="quick-chips member-chips">
             ${charItems.map(c => {
               const active = c.data.key && (d.members || []).includes(c.data.key);
@@ -1978,16 +2004,16 @@
     } else if (d.kind === 'characterRelations') {
       html += `
         <div class="field-row">
-          <div class="field"><label>관계 라벨 <code>label</code></label><input id="f_label" value="${escapeAttr(d.label || '')}" placeholder="예: 소꿉친구, 라이벌"></div>
+          <div class="field"><label>관계 라벨 <span class="field-desc">관계선 위에 표시되는 관계 이름</span></label><input id="f_label" value="${escapeAttr(d.label || '')}" placeholder="예: 소꿉친구, 라이벌"></div>
           <div class="field">
-            <label>방향 <code>direction</code></label>
+            <label>방향 <span class="field-desc">화살표 방향 (양방향 · A→B · B→A)</span></label>
             <input id="f_direction" value="${escapeAttr(d.direction || '')}" placeholder="예: 양방향, A→B">
             <div class="quick-chips">
               ${['양방향', 'A→B', 'B→A'].map(dir => `<button type="button" class="quick-chip" data-fill="f_direction" data-val="${dir}">${dir}</button>`).join('')}
             </div>
           </div>
           <div class="field">
-            <label>선 스타일 <code>lineStyle</code></label>
+            <label>선 스타일 <span class="field-desc">관계도에 그린 선의 모양</span></label>
             <select id="f_lineStyle">
               <option value="solid" ${(d.lineStyle || 'solid') !== 'dashed' ? 'selected' : ''}>― 실선</option>
               <option value="dashed" ${d.lineStyle === 'dashed' ? 'selected' : ''}>┄ 점선</option>
@@ -1996,20 +2022,20 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label>캐릭터 A <code>a</code></label>
+            <label>캐릭터 A <span class="field-desc">관계의 시작 쪽 캐릭터</span></label>
             <select id="f_aSelect">${buildCharOptions(d.a)}</select>
           </div>
           <div class="field">
-            <label>캐릭터 B <code>b</code></label>
+            <label>캐릭터 B <span class="field-desc">관계의 반대쪽 캐릭터</span></label>
             <select id="f_bSelect">${buildCharOptions(d.b)}</select>
           </div>
         </div>
       `;
     } else if (d.kind === 'organization') {
       html += `
-        <div class="field"><label>조직명 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 백은 기사단"></div>
+        <div class="field"><label>조직명 <span class="field-desc">조직도 카드와 화면에 보이는 이름</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 백은 기사단"></div>
         <div class="field">
-          <label>직급 및 비고 <code>ranks[] / rankNotes[]</code></label>
+          <label>직급 및 비고 <span class="field-desc">조직 직급과 설명 · 계급별 캐릭터</span></label>
           <div class="array-box" id="ranksBox"></div>
           <button type="button" class="btn btn-sm" id="addRankBtn">+ 직급 추가</button>
         </div>
@@ -2018,41 +2044,41 @@
       const existingCats = existingValues(it => it.data.kind === 'timeline', 'category');
       html += `
         <div class="field-row">
-          <div class="field"><label>사건 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 제국 건국"></div>
+          <div class="field"><label>사건 제목 <span class="field-desc">타임라인에 놓이는 사건 이름</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 제국 건국"></div>
           <div class="field">
-            <label>사건 분류 <code>category</code></label>
+            <label>사건 분류 <span class="field-desc">같은 분류끼리 묶어 보여 줄 이름</span></label>
             <input id="f_category" value="${escapeAttr(d.category || '')}" placeholder="예: 제국 역사 (선택)">
             ${renderExistingChips('f_category', existingCats)}
           </div>
         </div>
         <div class="field-row">
-          <div class="field"><label>시점 표기 <code>dateLabel</code></label><input id="f_dateLabel" value="${escapeAttr(d.dateLabel || '')}" placeholder="예: 제국력 1년"></div>
-          <div class="field"><label>정렬 순서 <code>order</code></label><input type="number" id="f_order" value="${escapeAttr(d.order ?? 1)}"></div>
+          <div class="field"><label>시점 표기 <span class="field-desc">사건이 일어난 시점 표기</span></label><input id="f_dateLabel" value="${escapeAttr(d.dateLabel || '')}" placeholder="예: 제국력 1년"></div>
+          <div class="field"><label>정렬 순서 <span class="field-desc">타임라인에서 앞뒤 순서를 정하는 숫자</span></label><input type="number" id="f_order" value="${escapeAttr(d.order ?? 1)}"></div>
         </div>
         <div class="field">
-          <label>관련 인물 <code>relatedCharacters[]</code></label>
+          <label>관련 인물 <span class="field-desc">이 사건과 엮인 캐릭터와 한 줄 설명</span></label>
           <div class="array-box" id="relatedCharsBox"></div>
           <button type="button" class="btn btn-sm" id="addRelatedCharBtn">+ 관련 인물 추가</button>
-          <div class="hint">캐릭터를 고르면 연결 키(characterKey)가 자동 생성되고, 이 사건에서의 한 줄 설명을 함께 적을 수 있어요.</div>
+          <div class="hint">캐릭터를 고르면 자동으로 연결되고, 이 사건에서의 한 줄 설명을 함께 적을 수 있어요.</div>
         </div>
       `;
     } else if (d.kind === 'characterTimelines') {
       html += `
         <div class="field-row">
-          <div class="field"><label>캐릭터 <code>characterKey</code></label><select id="f_characterSelect">${buildCharOptions(d.characterKey)}</select></div>
-          <div class="field"><label>시기 표기 <code>dateLabel</code></label><input id="f_dateLabel" value="${escapeAttr(d.dateLabel || '')}" placeholder="예: 왕력 203년 봄"></div>
+          <div class="field"><label>캐릭터 <span class="field-desc">이 타임라인의 주인공 캐릭터</span></label><select id="f_characterSelect">${buildCharOptions(d.characterKey)}</select></div>
+          <div class="field"><label>시기 표기 <span class="field-desc">캐릭터 시점의 시기 표기</span></label><input id="f_dateLabel" value="${escapeAttr(d.dateLabel || '')}" placeholder="예: 왕력 203년 봄"></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="이 캐릭터의 시점에서 본 사건 제목"></div>
-          <div class="field"><label>정렬 순서 <code>order</code></label><input type="number" id="f_order" value="${escapeAttr(d.order ?? 1)}"></div>
+          <div class="field"><label>제목 <span class="field-desc">캐릭터 시점에서 본 사건 제목</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="이 캐릭터의 시점에서 본 사건 제목"></div>
+          <div class="field"><label>정렬 순서 <span class="field-desc">개별 타임라인에서의 앞뒤 순서</span></label><input type="number" id="f_order" value="${escapeAttr(d.order ?? 1)}"></div>
         </div>
         <div class="field">
-          <label>관련 사건 <code>relatedEventKey</code></label>
+          <label>관련 사건 <span class="field-desc">전체 타임라인의 사건과 연결</span></label>
           <select id="f_relatedEventSelect">${buildEventOptions(d.relatedEventKey)}</select>
-          <div class="hint">전체 타임라인의 사건과 연결하면 앱 가져오기에서 relatedEventId로 이어집니다. (선택)</div>
+          <div class="hint">전체 타임라인의 사건과 연결해 두면 앱에서도 이어져요. (선택)</div>
         </div>
         <div class="field">
-          <label>세부 사건 <code>subEvents[]</code></label>
+          <label>세부 사건 <span class="field-desc">이 사건 아래 이어지는 작은 사건들</span></label>
           <div class="array-box" id="subEventsBox"></div>
           <button type="button" class="btn btn-sm" id="addSubEventBtn">+ 세부 사건 추가</button>
         </div>
@@ -2061,9 +2087,9 @@
       const existingFolders = existingValues(it => it.data.kind === 'stories', 'folder');
       html += `
         <div class="field-row">
-          <div class="field"><label>제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="장문 제목"></div>
+          <div class="field"><label>제목 <span class="field-desc">장문의 제목</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="장문 제목"></div>
           <div class="field">
-            <label>폴더·파일명 <code>folder</code></label>
+            <label>폴더·파일명 <span class="field-desc">장문 목록에서 묶어 보여 줄 폴더</span></label>
             <input id="f_folder" value="${escapeAttr(d.folder || '')}" placeholder="예: 본편 (중첩 폴더 불가)">
             ${renderExistingChips('f_folder', existingFolders)}
           </div>
@@ -2073,16 +2099,16 @@
       const existingSerialFolders = existingValues(it => it.data.kind === 'serials', 'folder');
       html += `
         <div class="field-row">
-          <div class="field"><label>작품/회차 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 1화. 새로운 시작"></div>
+          <div class="field"><label>작품/회차 제목 <span class="field-desc">연재본 목록에 보이는 회차 제목</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 1화. 새로운 시작"></div>
           <div class="field">
-            <label>폴더·파일명 <code>folder</code></label>
+            <label>폴더·파일명 <span class="field-desc">연재본 목록에서 묶어 보여 줄 폴더</span></label>
             <input id="f_folder" value="${escapeAttr(d.folder || '')}" placeholder="예: 시즌 1 (중첩 폴더 불가)">
             ${renderExistingChips('f_folder', existingSerialFolders)}
           </div>
         </div>
         <div class="field-row">
-          <div class="field"><label>회차 <code>episode</code></label><input id="f_episode" value="${escapeAttr(d.episode || '')}" placeholder="예: 1화"></div>
-          <div class="field"><label>상태 <code>status</code></label><select id="f_status">${[...SERIAL_STATUSES,...(d.status&&!SERIAL_STATUSES.includes(d.status)?[d.status]:[])].map(value => `<option value="${escapeAttr(value)}" ${value===(d.status||"초안")?"selected":""}>${escapeHtml(value)}</option>`).join("")}</select></div>
+          <div class="field"><label>회차 <span class="field-desc">몇 화인지 보여 주는 회차 표기</span></label><input id="f_episode" value="${escapeAttr(d.episode || '')}" placeholder="예: 1화"></div>
+          <div class="field"><label>상태 <span class="field-desc">초안·퇴고중·완성 같은 집필 상태</span></label><select id="f_status">${[...SERIAL_STATUSES,...(d.status&&!SERIAL_STATUSES.includes(d.status)?[d.status]:[])].map(value => `<option value="${escapeAttr(value)}" ${value===(d.status||"초안")?"selected":""}>${escapeHtml(value)}</option>`).join("")}</select></div>
         </div>
       `;
     } else if (d.kind === 'foreshadows') {
@@ -2154,38 +2180,38 @@
       };
       html += `
         <div class="field-row">
-          <div class="field"><label>떡밥 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 검은 검의 정체"></div>
+          <div class="field"><label>떡밥 제목 <span class="field-desc">떡밥 노트에 보이는 제목</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 검은 검의 정체"></div>
           <div class="field">
-            <label>폴더 <code>folder</code></label>
+            <label>폴더 <span class="field-desc">떡밥 목록과 연재본을 묶는 폴더 이름</span></label>
             <input id="f_folder" value="${escapeAttr(d.folder || '')}" placeholder="예: 시즌 1 (연재본 폴더와 같은 이름)">
             ${renderExistingChips('f_folder', existingFsFolders)}
           </div>
         </div>
         <div class="field-row">
           <div class="field">
-            <label>상태 <code>status</code></label>
+            <label>상태 <span class="field-desc">미회수·진행중·회수완료·폐기</span></label>
             <select id="f_status">${FORESHADOW_STATUSES.map(o => `<option value="${o.value}" ${(d.status || 'open') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>
           </div>
           <div class="field">
-            <label>중요도 <code>importance</code></label>
+            <label>중요도 <span class="field-desc">떡밥의 중요도</span></label>
             <select id="f_importance">${FORESHADOW_IMPORTANCES.map(o => `<option value="${o.value}" ${(d.importance || 'normal') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>
           </div>
         </div>
         <div class="field">
-          <label>뿌린 화 <code>plantedSerialKeys[]</code></label>
-          ${fsPicker('serial', 'plantedSerialKeys', serialPool, serialLabelOf, '뿌린 화 <code>plantedSerialKeys[]</code>', '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.')}
-          <div class="hint">복선을 심은 회차를 연결하면 앱 가져오기에서 화 id로 이어집니다. (선택)</div>
+          <label>뿌린 화 <span class="field-desc">복선을 심은 연재본 회차</span></label>
+          ${fsPicker('serial', 'plantedSerialKeys', serialPool, serialLabelOf, '뿌린 화', '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.')}
+          <div class="hint">복선을 심은 회차를 연결해요. 앱에서도 그 회차와 이어집니다. (선택)</div>
         </div>
         <div class="field">
-          <label>회수한 화 <code>resolvedSerialKeys[]</code></label>
-          ${fsPicker('serial', 'resolvedSerialKeys', serialPool, serialLabelOf, '회수한 화 <code>resolvedSerialKeys[]</code>', '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.')}
+          <label>회수한 화 <span class="field-desc">복선을 회수한 연재본 회차</span></label>
+          ${fsPicker('serial', 'resolvedSerialKeys', serialPool, serialLabelOf, '회수한 화', '연재본 탭에서 화를 먼저 만들면 여기서 고를 수 있어요.')}
         </div>
         <div class="field">
-          <label>관련 캐릭터 <code>relatedCharacterKeys[]</code></label>
-          ${fsPicker('char', 'relatedCharacterKeys', fsCharPool, c => c.data.name || '(이름 없음)', '관련 캐릭터 <code>relatedCharacterKeys[]</code>', '캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 고를 수 있어요.')}
+          <label>관련 캐릭터 <span class="field-desc">이 떡밥과 엮인 캐릭터</span></label>
+          ${fsPicker('char', 'relatedCharacterKeys', fsCharPool, c => c.data.name || '(이름 없음)', '관련 캐릭터', '캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 고를 수 있어요.')}
         </div>
         <div class="field">
-          <label>내용 <code>content</code></label>
+          <label>내용 <span class="field-desc">떡밥 설명과 메모</span></label>
           <textarea id="f_content" placeholder="떡밥 설명 / 메모">${escapeHtml(d.content || '')}</textarea>
         </div>
       `;
@@ -2259,27 +2285,27 @@
       };
       html += `
         <div class="field-row">
-          <div class="field"><label>분류 <code>category</code></label>
+          <div class="field"><label>분류 <span class="field-desc">대사·묘사·독백 같은 문장 종류</span></label>
             <select id="f_category">${SENTENCE_CATEGORIES.map(o => `<option value="${o.value}" ${(SENTENCE_CATEGORIES.some(x => x.value === d.category) ? d.category : 'dialogue') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>
           </div>
-          <div class="field"><label>보조 라벨 <code>label</code></label><input id="f_label" value="${escapeAttr(d.label || '')}" placeholder="예: 배경, 아카데미편, 캐릭터명"></div>
+          <div class="field"><label>보조 라벨 <span class="field-desc">문장 옆에 붙는 작은 꼬리표</span></label><input id="f_label" value="${escapeAttr(d.label || '')}" placeholder="예: 배경, 아카데미편, 캐릭터명"></div>
         </div>
-        <div class="field sv-editor-text"><label>문장 <code>text</code></label><textarea id="f_text" placeholder="보관할 대사 / 묘사 / 독백">${escapeHtml(d.text || '')}</textarea></div>
-        <div class="field"><label>원본 장문 <code>sourceStoryKey</code></label>
+        <div class="field sv-editor-text"><label>문장 <span class="field-desc">보관할 대사·묘사·독백 본문</span></label><textarea id="f_text" placeholder="보관할 대사 / 묘사 / 독백">${escapeHtml(d.text || '')}</textarea></div>
+        <div class="field"><label>원본 장문 <span class="field-desc">이 문장이 나온 장문 연결</span></label>
           ${svPicker('story', 'sourceStoryKey', storyPool, storyLabelOf, '원본 장문', '장문 탭에서 글을 먼저 만들면 여기서 고를 수 있어요.')}
-          <div class="hint">원본 장문을 연결하면 앱 가져오기에서 sourceStoryId로 이어집니다. (선택)</div>
+          <div class="hint">원본 장문을 연결해 두면 앱에서도 이어져요. (선택)</div>
         </div>
-        <div class="field"><label>관련 캐릭터 <code>characterKeys[]</code></label>
+        <div class="field"><label>관련 캐릭터 <span class="field-desc">이 문장과 엮인 캐릭터</span></label>
           ${svPicker('char', 'characterKeys', svCharPool, c => c.data.name || '(이름 없음)', '관련 캐릭터', '캐릭터 탭에서 캐릭터를 먼저 만들면 여기서 고를 수 있어요.')}
         </div>
-        <div class="field"><label>출처 맥락 <code>sourceExcerpt</code></label><input id="f_sourceExcerpt" value="${escapeAttr(d.sourceExcerpt || '')}" placeholder="원본 장문 앞뒤 맥락 (선택)"></div>
-        <div class="field"><label>작가 메모 <code>memo</code></label><textarea id="f_memo" class="svMemoInput" placeholder="메모 (선택)">${escapeHtml(d.memo || '')}</textarea></div>
+        <div class="field"><label>출처 맥락 <span class="field-desc">원본 장문 앞뒤 맥락</span></label><input id="f_sourceExcerpt" value="${escapeAttr(d.sourceExcerpt || '')}" placeholder="원본 장문 앞뒤 맥락 (선택)"></div>
+        <div class="field"><label>작가 메모 <span class="field-desc">문장에 대한 작가의 메모</span></label><textarea id="f_memo" class="svMemoInput" placeholder="메모 (선택)">${escapeHtml(d.memo || '')}</textarea></div>
       `;
     } else if (d.kind === 'sseol') {
       html += `
-        <div class="field"><label>썰 제목 <code>title</code></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 둘이 카페에서 마주친다면"></div>
+        <div class="field"><label>썰 제목 <span class="field-desc">썰 카드에 보이는 제목</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 둘이 카페에서 마주친다면"></div>
         <div class="field">
-          <label>타래 목록 <code>posts[]</code></label>
+          <label>타래 목록 <span class="field-desc">이어지는 썰을 순서대로 적는 곳</span></label>
           <div class="array-box" id="postsBox"></div>
           <button type="button" class="btn btn-sm" id="addPostBtn">+ 타래 추가</button>
         </div>
@@ -2287,12 +2313,12 @@
     }
 
     if (COMMON_STATUS_KINDS.has(d.kind)) {
-      html += `<div class="field"><label>상태 <code>status</code></label><select id="f_status">${statusesFor(d.kind).map(value => `<option value="${value}" ${commonStatus(d.kind,d.status) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>`;
+      html += `<div class="field"><label>상태 <span class="field-desc">항목의 진행 단계</span></label><select id="f_status">${statusesFor(d.kind).map(value => `<option value="${value}" ${commonStatus(d.kind,d.status) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>`;
     }
     if (d.kind !== 'sseol' && d.kind !== 'foreshadows' && d.kind !== 'sentenceVault') {
       html += `
         <div class="field">
-          <label>본문 <code>body</code></label>
+          <label>본문 <span class="field-desc">상세 화면에 보이는 본문</span></label>
           <textarea id="f_body" placeholder="원문의 줄바꿈과 문체를 그대로 유지해 입력해 주세요.">${escapeHtml(d.body || '')}</textarea>
         </div>
       `;
@@ -2313,7 +2339,7 @@
     if (!['characterRelations', 'sseol'].includes(d.kind)) {
       html += `
         <div class="field">
-          <label>태그 (쉼표로 구분) <code>tags</code></label>
+          <label>태그 (쉼표로 구분) <span class="field-desc">목록 검색과 분류에 쓰는 꼬리표</span></label>
           <input id="f_tags" value="${escapeAttr((d.tags || []).join(', '))}" placeholder="예: 판타지, 주연, 1부">
         </div>
       `;
@@ -3208,19 +3234,19 @@
 
           const statField = document.createElement('div');
           statField.className = 'field';
-          statField.innerHTML = '<label>능력치 그래프 <code>statGraph</code></label><div class="branchStatArea"></div>';
+          statField.innerHTML = '<label>능력치 그래프 <span class="field-desc">이 분기의 능력치 그래프</span></label><div class="branchStatArea"></div>';
           card.appendChild(statField);
           drawBranchStat(bp, statField.querySelector('.branchStatArea'));
 
           const commonField = document.createElement('div');
           commonField.className = 'field';
-          commonField.innerHTML = '<label>공통 스킬 <code>commonSkills[]</code></label><div class="branchCommonSkills"></div>';
+          commonField.innerHTML = '<label>공통 스킬 <span class="field-desc">이 분기에 함께 쓰는 스킬</span></label><div class="branchCommonSkills"></div>';
           card.appendChild(commonField);
           drawBranchCommon(bp, commonField.querySelector('.branchCommonSkills'));
 
           const indField = document.createElement('div');
           indField.className = 'field';
-          indField.innerHTML = '<label>개별 스킬 <code>individualSkills[]</code></label><div class="array-box branchIndividualSkills"></div><button type="button" class="btn btn-sm branchAddIndBtn">+ 개별 스킬 추가</button>';
+          indField.innerHTML = '<label>개별 스킬 <span class="field-desc">이 분기의 개별 스킬</span></label><div class="array-box branchIndividualSkills"></div><button type="button" class="btn btn-sm branchAddIndBtn">+ 개별 스킬 추가</button>';
           card.appendChild(indField);
           const indHost = indField.querySelector('.branchIndividualSkills');
           drawBranchIndividual(bp, indHost);
@@ -3235,7 +3261,7 @@
 
           const bodyField = document.createElement('div');
           bodyField.className = 'field';
-          bodyField.innerHTML = `<label>내용 <code>body</code></label><textarea class="branchBodyInput" placeholder="이 시기의 내용을 입력하세요.">${escapeHtml(bp.body || '')}</textarea>`;
+          bodyField.innerHTML = `<label>내용 <span class="field-desc">이 분기의 내용</span></label><textarea class="branchBodyInput" placeholder="이 시기의 내용을 입력하세요.">${escapeHtml(bp.body || '')}</textarea>`;
           bodyField.querySelector('.branchBodyInput').oninput = (e) => { bp.body = e.target.value; saveItem(item); updateExportBar(); };
           card.appendChild(bodyField);
           box.appendChild(card);
@@ -3518,6 +3544,56 @@
   }
 
   let currentBlobUrl = null;
+
+  /* v4.1.0: 검증 필요 목록 — 한 줄 카드를 누르면 바로 그 항목을 열어 고칠 수 있다. */
+  function openIssueItem(uid) {
+    const target = items.find(it => it.uid === uid);
+    if (!target) { showToast('해당 항목을 찾을 수 없어요'); return; }
+    editingUid = uid;
+    rightMode = 'edit';
+    confirmDeleteUid = null;
+    renderAll();
+    const pane = $('editorPane');
+    if (pane && typeof pane.scrollIntoView === 'function') {
+      try { pane.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { pane.scrollIntoView(); }
+    } else {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { window.scrollTo(0, 0); }
+    }
+  }
+
+  function renderExportIssuePanel(check) {
+    const panel = $('exportIssueList');
+    if (!panel) return;
+    const issues = Array.isArray(check.issues) ? check.issues : [];
+    if (check.ok || !issues.length) {
+      panel.hidden = true;
+      panel.innerHTML = '';
+      return;
+    }
+    panel.hidden = false;
+    panel.innerHTML = `<details class="export-issue-details"${exportIssuePanelOpen ? ' open' : ''}>
+      <summary class="export-issue-summary">
+        <span class="export-issue-heading"><b>검증이 필요한 항목</b><span class="field-desc">눌러서 바로 그 항목을 열어 고칠 수 있어요</span></span>
+        <span class="export-issue-count">${issues.length}건</span>
+      </summary>
+      <div class="export-issue-scroll">
+        ${issues.map(iss => {
+          const clickable = !!iss.uid && items.some(it => it.uid === iss.uid);
+          return `<button type="button" class="export-issue-row"${clickable ? ` data-issue-uid="${escapeAttr(iss.uid)}" title="눌러서 이 항목 편집하기"` : ' disabled'}>
+            <span class="kind-badge">${escapeHtml(iss.kindLabel || '항목')}</span>
+            <span class="export-issue-title">${escapeHtml(iss.title || '(제목 없음)')}</span>
+            <span class="export-issue-reason">${escapeHtml(iss.reason || '확인이 필요해요')}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </details>`;
+    panel.querySelectorAll('[data-issue-uid]').forEach(btn => {
+      btn.onclick = () => openIssueItem(btn.getAttribute('data-issue-uid'));
+    });
+    const det = panel.querySelector('details.export-issue-details');
+    if (det) det.addEventListener('toggle', () => { exportIssuePanelOpen = det.open; });
+  }
+
   function updateExportBar() {
     const payload = buildExportPayload();
     const check = validateExportPayload(payload);
@@ -3545,10 +3621,20 @@
         console.error('ZIP 생성 실패', err);
       }
     } else {
-      infoEl.innerHTML = `선택됨 <span id="selCount">${payload.items.length}</span>개 · <span class="export-error">검증 필요 (${check.errors.length}건)</span>`;
+      infoEl.innerHTML = `선택됨 <span id="selCount">${payload.items.length}</span>개 · <button type="button" class="export-error export-error-btn" id="exportIssueToggle" title="검증이 필요한 항목 보기">검증 필요 (${check.errors.length}건)</button>`;
       dl.href = '#';
       dl.classList.add('export-disabled');
     }
+    const issueToggle = $('exportIssueToggle');
+    if (issueToggle) issueToggle.onclick = () => {
+      const panel = $('exportIssueList');
+      if (!panel || panel.hidden) return;
+      const det = panel.querySelector('details.export-issue-details');
+      if (det) det.open = true;
+      exportIssuePanelOpen = true;
+      try { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    };
+    renderExportIssuePanel(check);
     updateSelectionButtons();
   }
 
