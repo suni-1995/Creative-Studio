@@ -81,6 +81,25 @@
     if(docLinked.some(v=>trim(v)==='characters:'+c.id)) add('연결 문서');
     return out;
   }
+  // v3.0.5: 연동 캐릭터별 짧은 설명(역할/메모) — 설정의 linkedCharNotes[charId]
+  function linkedCharNote(doc, c){
+    const map=doc&&doc.linkedCharNotes;
+    if(!map||typeof map!=='object'||Array.isArray(map)) return '';
+    return trim(map[c&&c.id]);
+  }
+  // 연결 문서 자리에 입력한 설명을 대신 표시(비어 있으면 기존 연결 문서 유지).
+  function applyLinkedCharNote(contexts, note){
+    const list=Array.isArray(contexts)?contexts.slice():[];
+    const text=trim(note);
+    if(!text) return list;
+    let replaced=false;
+    const out=list.map(ctx=>{
+      if(!replaced&&trim(ctx)==='연결 문서'){ replaced=true; return text; }
+      return ctx;
+    });
+    if(!replaced) out.push(text);
+    return out;
+  }
   function linkedCharactersForSetting(doc){
     if(!doc||typeof doc!=='object') return [];
     const projectId=projectIdOfSetting(doc);
@@ -89,7 +108,10 @@
       if(!c||typeof c!=='object') continue;
       if((c.project||'')!==projectId) continue;
       const contexts=contextsForCharacter(c, doc, projectId);
-      if(contexts.length) out.push({ character:c, contexts });
+      if(contexts.length){
+        const note=linkedCharNote(doc,c);
+        out.push({ character:c, contexts, note, displayContexts:applyLinkedCharNote(contexts,note) });
+      }
     }
     return out;
   }
@@ -99,10 +121,10 @@
    * ------------------------------------------------------------------ */
   function linkedCharactersSectionHtml(doc, list){
     const sid=escAttr(doc.id);
-    const rows=(list||[]).map(({character:c, contexts})=>{
+    const rows=(list||[]).map(({character:c, contexts, note, displayContexts})=>{
       const cid=escAttr(c.id);
       const name=trim(c.name)||'이름 없음';
-      const ctx=(contexts||[]).join(' · ');
+      const ctx=(displayContexts||applyLinkedCharNote(contexts,note)).join(' · ');
       return `<div class="settingLinkedCharRow" data-setting-linked-char="${cid}">
         <div class="settingLinkedCharMain">
           <span class="settingLinkedCharName">${esc(name)}</span>
@@ -284,10 +306,11 @@
   const PDF_COMMENT_MARKER='<section class="fix28PdfComments"';
   function pdfLinkedCharBlockHtml(doc, list){
     if(!doc||!list||!list.length) return '';
-    const rows=list.map(({character:c, contexts})=>{
+    const rows=list.map(({character:c, contexts, note, displayContexts})=>{
       const name=esc(trim(c.name)||'이름 없음');
-      const ctx=esc((contexts||[]).join(' · ')||'연결');
-      return `<tr data-pdf-linked-char="${esc(c.id||'')}"><th>${name}</th><td>${ctx}</td></tr>`;
+      const ctx=esc((displayContexts||applyLinkedCharNote(contexts,note)).join(' · ')||'연결');
+      const noteAttr=note?` data-pdf-linked-note="1"`:'';
+      return `<tr data-pdf-linked-char="${esc(c.id||'')}"${noteAttr}><th>${name}</th><td>${ctx}</td></tr>`;
     }).join('');
     return `<section class="settingLinkedPdfBlock" data-pdf-setting-linked="${esc(doc.id||'')}">`
       +`<h4>연동 캐릭터<span class="settingLinkedPdfCount">${list.length}명</span></h4>`
@@ -353,7 +376,7 @@
         if(kind==='settings'&&x&&typeof x==='object'&&typeof out==='string'){
           const list=linkedCharactersForSetting(x);
           if(list.length){
-            const lines=list.map(({character:c, contexts})=>`- ${trim(c.name)||'이름 없음'}${contexts.length?(' ('+contexts.join(' · ')+')'):''}`);
+            const lines=list.map(({character:c, contexts, note, displayContexts})=>{const shown=displayContexts||applyLinkedCharNote(contexts,note);return `- ${trim(c.name)||'이름 없음'}${shown.length?(' ('+shown.join(' · ')+')'):''}`});
             out+=`\n\n연동 캐릭터 (${list.length}명):\n`+lines.join('\n');
           }
         }
@@ -371,8 +394,8 @@
 .settingLinkedPdfBlock h4{display:flex;align-items:baseline;gap:8px;font-size:10.4pt;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #d8d6dc;font-weight:820;color:#202027}
 .settingLinkedPdfCount{font-size:8.4pt;font-weight:680;color:#777582}
 .settingLinkedPdfTable{margin:0!important;width:100%!important;font-size:9.2pt;table-layout:fixed!important;break-inside:avoid!important;page-break-inside:avoid!important}
-.settingLinkedPdfTable th{width:30%!important;background:#f3f2f5;text-align:left;font-weight:780;color:#202027;overflow-wrap:anywhere;vertical-align:top}
-.settingLinkedPdfTable td{width:70%!important;padding:5px 7px;vertical-align:top;background:#fff;color:#3f3d48;overflow-wrap:anywhere}
+.settingLinkedPdfTable th{width:28%!important;background:#f3f2f5;text-align:left;font-weight:780;color:#202027;overflow-wrap:anywhere;word-break:break-word;vertical-align:top}
+.settingLinkedPdfTable td{width:72%!important;padding:5px 7px;vertical-align:top;background:#fff;color:#3f3d48;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
 `;
     };
   }
@@ -382,6 +405,7 @@
     injectLinkedCharactersSection, ensureLinkedSection, isSettingDetailCard, findLinkedSection,
     openCharacterProfileFromSetting, returnToSettingFromProfile,
     pdfLinkedCharBlockHtml, insertSettingPdfBlock, insertSettingEntryBlock,
+    linkedCharNote, applyLinkedCharNote,
     getReturnContext:()=>returnContext
   };
 })();

@@ -151,19 +151,28 @@
     if(pairLinked(c, doc)) add('is-link','문서 연결');
     return out;
   }
+  function noteOf(doc,charId){
+    const map=doc&&doc.linkedCharNotes;
+    if(!map||typeof map!=='object'||Array.isArray(map)) return '';
+    return trim(map[charId]);
+  }
   function charRowHtml(c, doc, type, pid){
     const checked=baselineChecked(c, doc, type);
     const badges=badgesFor(c, doc, type, pid);
     const gradeSel=type==='특수'?charGradeSelectHtml(c, doc):'';
+    const noteVal=noteOf(doc,c.id);
     const rowLabel=`<label class="settingCharSyncRow" data-setting-char-sync-row="${escAttr(c.id)}" data-setting-char-sync-group-of="${escAttr(characterGroupName(c)||'__none__')}">`
       +`<input type="checkbox" class="settingCharSyncCheck" name="settingLinkedCharPick" value="${escAttr(c.id)}" data-setting-char-pick="${escAttr(c.id)}" ${checked?'checked':''} onchange="updateSettingCharSyncCount()">`
       +`<span class="settingCharSyncMain"><span class="settingCharSyncName">${esc(trim(c.name)||'이름 없음')}</span>`
       +(badges.length?`<span class="settingCharSyncMeta">${badges.map(b=>`<span class="settingCharSyncBadge ${b.cls}">${esc(b.text)}</span>`).join('')}</span>`:'')
       +`</span></label>`;
-    if(!gradeSel) return rowLabel;
+    // v3.0.5: 연동 캐릭터별 짧은 설명 — 체크한 캐릭터 아래에만 보이는 텍스트박스
+    const noteBox=`<div class="settingCharSyncNoteWrap${checked?'':' hidden'}" data-setting-char-note-wrap="${escAttr(c.id)}">`
+      +`<textarea class="settingCharSyncNoteInput" data-setting-char-note="${escAttr(c.id)}" rows="1" placeholder="연결 문서 자리에 표시할 짧은 설명 (예: 주인공의 스승 · 조직의 수장)" aria-label="${escAttr((trim(c.name)||'캐릭터')+' 연동 설명')}">${esc(noteVal)}</textarea></div>`;
+    if(!gradeSel) return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escAttr(c.id)}">${rowLabel}${noteBox}</div>`;
     // v3.0.2: 특수 등급 선택 — 체크된 캐릭터에만 보이고, 아래 드롭다운에서 등급을 고른다
     return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escAttr(c.id)}">${rowLabel}`
-      +`<div class="settingCharSyncGrade${checked?'':' hidden'}" data-setting-char-grade-wrap="${escAttr(c.id)}">${gradeSel}</div></div>`;
+      +`<div class="settingCharSyncGrade${checked?'':' hidden'}" data-setting-char-grade-wrap="${escAttr(c.id)}">${gradeSel}</div>${noteBox}</div>`;
   }
   function specialGradeListOf(doc){
     if(!doc||!Array.isArray(doc.specialGrades)) return [];
@@ -285,6 +294,11 @@
       const cb=sec.querySelector(`input[name="settingLinkedCharPick"][value="${cid}"]`);
       wrap.classList.toggle('hidden', !(cb&&cb.checked));
     });
+    sec.querySelectorAll('[data-setting-char-note-wrap]').forEach(wrap=>{
+      const cid=wrap.getAttribute('data-setting-char-note-wrap');
+      const cb=sec.querySelector(`input[name="settingLinkedCharPick"][value="${cid}"]`);
+      wrap.classList.toggle('hidden', !(cb&&cb.checked));
+    });
   };
   window.filterSettingCharSync=function(q){
     const sec=document.getElementById('settingCharSyncSection');
@@ -302,7 +316,9 @@
         row.classList.toggle('hidden', !show);
         const wrap=row.closest('.settingCharSyncRowWrap');
         const gradeWrap=wrap&&wrap.querySelector('[data-setting-char-grade-wrap]');
+        const noteWrap=wrap&&wrap.querySelector('[data-setting-char-note-wrap]');
         if(gradeWrap){ const cb=row.querySelector('input[name="settingLinkedCharPick"]'); gradeWrap.classList.toggle('hidden', !show || !(cb&&cb.checked)); }
+        if(noteWrap){ const cb=row.querySelector('input[name="settingLinkedCharPick"]'); noteWrap.classList.toggle('hidden', !show || !(cb&&cb.checked)); }
         if(show) visible++;
       });
       group.classList.toggle('hidden', visible===0);
@@ -354,7 +370,7 @@
     });
     return c.commonSkills.length!==beforeLen;
   }
-  function applySettingCharSync(doc, beforeDoc, selected, type, gradeMap){
+  function applySettingCharSync(doc, beforeDoc, selected, type, gradeMap, noteMap){
     if(!doc||!doc.id) return;
     const pid=doc.project||currentProjectId;
     const before=beforeDoc&&beforeDoc.id===doc.id?beforeDoc:{ id:doc.id, type, linkedIds:[], project:pid };
@@ -399,6 +415,22 @@
       }
       if(touched){ try{ c.updated=Date.now(); }catch(_){ } changed=true; }
     }
+    // v3.0.5: 연동 캐릭터별 짧은 설명 — 선택된 캐릭터만 linkedCharNotes[charId]에 보존(빈 값·해제는 제거)
+    try{
+      const beforeNotes=(doc.linkedCharNotes&&typeof doc.linkedCharNotes==='object'&&!Array.isArray(doc.linkedCharNotes))?doc.linkedCharNotes:{};
+      const nextNotes={};
+      for(const c of chars){
+        if(!selected.has(c.id)) continue;
+        const value=(noteMap&&Object.prototype.hasOwnProperty.call(noteMap,c.id))?trim(noteMap[c.id]):trim(beforeNotes[c.id]);
+        if(value) nextNotes[c.id]=value;
+      }
+      const same=Object.keys(beforeNotes).length===Object.keys(nextNotes).length&&Object.keys(nextNotes).every(k=>beforeNotes[k]===nextNotes[k]);
+      if(!same){
+        if(Object.keys(nextNotes).length) doc.linkedCharNotes=nextNotes;
+        else if(doc.linkedCharNotes) delete doc.linkedCharNotes;
+        changed=true;
+      }
+    }catch(_){ }
     if(changed){
       try{ doc.updated=Date.now(); }catch(_){ }
       try{ persist(); }catch(_){ }
@@ -433,10 +465,15 @@
     const sec=card?card.querySelector('#settingCharSyncSection'):null;
     const selected=sec?new Set([...sec.querySelectorAll('input[name="settingLinkedCharPick"]:checked')].map(b=>b.value)):null;
     const gradeMap={};
+    const noteMap={};
     try{
       if(sec) sec.querySelectorAll('[data-setting-char-grade]').forEach(sel=>{
         const cid=sel.getAttribute('data-setting-char-grade-char');
         if(cid) gradeMap[cid]=trim(sel.value);
+      });
+      if(sec) sec.querySelectorAll('[data-setting-char-note]').forEach(ta=>{
+        const cid=ta.getAttribute('data-setting-char-note');
+        if(cid) noteMap[cid]=trim(ta.value);
       });
     }catch(_){ }
     const stype=card?card.querySelector('#stype'):null;
@@ -449,7 +486,7 @@
       const closed=!modal||modal.classList.contains('hidden')||modal.classList.contains('closing');
       const doc=getDoc(KIND,id);
       if(closed && doc && trim(doc.title)===wantTitle && selected){
-        applySettingCharSync(doc, before, selected, trim(doc.type)||wantType, gradeMap);
+        applySettingCharSync(doc, before, selected, trim(doc.type)||wantType, gradeMap, noteMap);
       }
     }catch(_){ }
     return result;

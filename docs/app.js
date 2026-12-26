@@ -72,7 +72,7 @@
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedIds: [] };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedCharNotes: {}, linkedIds: [] };
       case 'characters':
         return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], specialGradeMap: {}, statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
@@ -279,24 +279,49 @@
     if (settingLinked.some(v => charRefs.includes(v))) add('연결 문서');
     return out;
   }
+  function pcLinkedCharNote(settingItem, charItem) {
+    const s = settingItem && settingItem.data;
+    const c = charItem && charItem.data;
+    const map = s && s.linkedCharNotes;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return '';
+    const uidKey = pcLinkTrim(charItem && charItem.uid);
+    const ckey = pcLinkTrim(c && c.key);
+    return (ckey ? pcLinkTrim(map[ckey]) : '') || (uidKey ? pcLinkTrim(map[uidKey]) : '');
+  }
+  function pcApplyLinkedCharNote(contexts, note) {
+    const list = Array.isArray(contexts) ? contexts.slice() : [];
+    const text = pcLinkTrim(note);
+    if (!text) return list;
+    let replaced = false;
+    const out = list.map(ctx => {
+      if (!replaced && pcLinkTrim(ctx) === '연결 문서') { replaced = true; return text; }
+      return ctx;
+    });
+    if (!replaced) out.push(text);
+    return out;
+  }
   function linkedCharactersForSetting(settingItem) {
     if (!settingItem || !settingItem.data || settingItem.data.kind !== 'settings') return [];
     const out = [];
     items.forEach(it => {
       if (!it || !it.data || it.data.kind !== 'characters') return;
       const contexts = settingLinkedContextsFor(settingItem, it);
-      if (contexts.length) out.push({ item: it, character: it.data, contexts });
+      if (contexts.length) {
+        const note = pcLinkedCharNote(settingItem, it);
+        out.push({ item: it, character: it.data, contexts, note, displayContexts: pcApplyLinkedCharNote(contexts, note) });
+      }
     });
     return out;
   }
   function settingLinkedCharsHtml(settingItem, list) {
     if (!settingItem || !list || !list.length) return '';
-    const rows = list.map(({ item: cItem, character: c, contexts }) => {
+    const rows = list.map(({ item: cItem, character: c, contexts, note, displayContexts }) => {
       const name = pcLinkTrim(c.name) || '이름 없음';
+      const shown = displayContexts || pcApplyLinkedCharNote(contexts, note);
       return `<div class="settingLinkedCharRow" data-setting-linked-char="${escapeAttr(cItem.uid)}">
         <div class="settingLinkedCharMain">
           <span class="settingLinkedCharName">${escapeHtml(name)}</span>
-          ${contexts.length ? `<span class="settingLinkedCharMeta">${escapeHtml(contexts.join(' · '))}</span>` : ''}
+          ${shown.length ? `<span class="settingLinkedCharMeta">${escapeHtml(shown.join(' · '))}</span>` : ''}
         </div>
         <button type="button" class="btn btn-sm settingLinkedCharProfileBtn" data-setting-profile-btn="${escapeAttr(cItem.uid)}" data-setting-id="${escapeAttr(settingItem.uid)}" aria-label="${escapeAttr(name)} 프로필 보기">프로필</button>
       </div>`;
@@ -464,6 +489,7 @@
       }
       if (pcSettingCharPairLinked(settingItem, cItem)) addBadge('is-link', '문서 연결');
       const name = pcLinkTrim(c.name) || '이름 없음';
+      const noteVal = pcLinkedCharNote(settingItem, cItem);
       const rowLabel = `<label class="settingCharSyncRow" data-setting-char-sync-row="${escapeAttr(cItem.uid)}" data-setting-char-sync-group-of="${escapeAttr(pcCharGroupName(cItem) || '__none__')}">
         <input type="checkbox" class="settingCharSyncCheck" data-setting-char-sync-check="${escapeAttr(cItem.uid)}" ${checked ? 'checked' : ''}>
         <span class="settingCharSyncMain">
@@ -471,15 +497,16 @@
           ${badges.length ? `<span class="settingCharSyncMeta">${badges.map(b => `<span class="settingCharSyncBadge ${b.cls}">${escapeHtml(b.text)}</span>`).join('')}</span>` : ''}
         </span>
       </label>`;
-      if (type !== '특수') return rowLabel;
+      const noteBox = `<div class="settingCharSyncNoteWrap${checked ? '' : ' hidden'}" data-setting-char-note-wrap="${escapeAttr(cItem.uid)}"><textarea class="settingCharSyncNoteInput" data-setting-char-note="${escapeAttr(cItem.uid)}" rows="1" placeholder="연결 문서 자리에 표시할 짧은 설명" aria-label="${escapeAttr(name + ' 연동 설명')}">${escapeHtml(noteVal)}</textarea></div>`;
+      if (type !== '특수') return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escapeAttr(cItem.uid)}">${rowLabel}${noteBox}</div>`;
       const gradeList = pcSpecialGradeList(d);
-      if (!gradeList.length) return rowLabel;
+      if (!gradeList.length) return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escapeAttr(cItem.uid)}">${rowLabel}${noteBox}</div>`;
       const skey = pcLinkTrim(d.key);
       const curGrade = skey ? pcSpecialGradeOfChar(c, skey) : '';
       let gradeOpts = gradeList.map(g => `<option value="${escapeAttr(g.value)}" ${g.value === curGrade ? 'selected' : ''}>${escapeHtml(g.value)}${g.label ? ' · ' + escapeHtml(g.label) : ''}</option>`).join('');
       if (curGrade && !gradeList.some(g => g.value === curGrade)) gradeOpts += `<option value="${escapeAttr(curGrade)}" selected>${escapeHtml(curGrade)}</option>`;
       return `<div class="settingCharSyncRowWrap" data-setting-char-sync-wrap="${escapeAttr(cItem.uid)}">${rowLabel}
-        <div class="settingCharSyncGrade${checked ? '' : ' hidden'}" data-setting-char-grade-wrap="${escapeAttr(cItem.uid)}"><select class="settingCharSyncGradeSelect" data-setting-char-grade="${escapeAttr(cItem.uid)}" aria-label="${escapeAttr(name)} 특수 등급 선택"><option value="">등급 미지정</option>${gradeOpts}</select></div>
+        <div class="settingCharSyncGrade${checked ? '' : ' hidden'}" data-setting-char-grade-wrap="${escapeAttr(cItem.uid)}"><select class="settingCharSyncGradeSelect" data-setting-char-grade="${escapeAttr(cItem.uid)}" aria-label="${escapeAttr(name)} 특수 등급 선택"><option value="">등급 미지정</option>${gradeOpts}</select></div>${noteBox}
       </div>`;
     };
     const groupsHtml = groups.map(g => {
@@ -627,12 +654,37 @@
         saveUi({ open: field.open, openGroups: [...set] });
       });
     });
+    const collectNotes = () => {
+      // v3.0.5: 연동 캐릭터 짧은 설명 — 체크된 캐릭터의 텍스트박스 값을 설정 linkedCharNotes에 보관
+      const checkedSet = new Set();
+      field.querySelectorAll('[data-setting-char-sync-check]').forEach(el => { if (el.checked) checkedSet.add(el.getAttribute('data-setting-char-sync-check')); });
+      const next = {};
+      field.querySelectorAll('[data-setting-char-note]').forEach(ta => {
+        const charUid = ta.getAttribute('data-setting-char-note');
+        if (!checkedSet.has(charUid)) return;
+        const val = pcLinkTrim(ta.value);
+        if (!val) return;
+        const charItem = items.find(it => it.uid === charUid && it.data.kind === 'characters');
+        const key = (charItem && pcLinkTrim(charItem.data.key)) || charUid;
+        next[key] = val;
+      });
+      const s = settingItem.data;
+      if (Object.keys(next).length) s.linkedCharNotes = next; else delete s.linkedCharNotes;
+    };
+    field.querySelectorAll('[data-setting-char-note]').forEach(ta => {
+      ta.onchange = () => {
+        saveUi({ open: field.open, query: search ? search.value : '' });
+        collectNotes();
+        saveItem(settingItem);
+      };
+    });
     field.querySelectorAll('[data-setting-char-sync-check]').forEach(cb => {
       cb.onchange = () => {
         saveUi({ open: field.open, query: search ? search.value : '' });
         const charUid = cb.getAttribute('data-setting-char-sync-check');
         const charItem = items.find(it => it.uid === charUid && it.data.kind === 'characters');
         if (!charItem) return;
+        collectNotes();
         applySettingCharSyncToggle(settingItem, charItem, cb.checked);
         if (!cb.checked) pcClearSpecialGrade(charItem, settingItem);
         saveItem(settingItem);
@@ -931,6 +983,11 @@
       if (d.tags && d.tags.length) out.tags = d.tags;
       const settingLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
       if (settingLinkedIds.length) out.linkedIds = settingLinkedIds;
+      // v3.0.5: 연동 캐릭터 짧은 설명
+      const charNotes = (d.linkedCharNotes && typeof d.linkedCharNotes === 'object' && !Array.isArray(d.linkedCharNotes)) ? d.linkedCharNotes : {};
+      const cleanCharNotes = {};
+      Object.keys(charNotes).forEach(k => { const kk = String(k).trim(), vv = String(charNotes[k] == null ? '' : charNotes[k]).trim(); if (kk && vv) cleanCharNotes[kk] = vv; });
+      if (Object.keys(cleanCharNotes).length) out.linkedCharNotes = cleanCharNotes;
       const relKeyList = (field) => (Array.isArray(d[field]) ? d[field] : []).map(v => String(v || '').trim()).filter(Boolean);
       if (relKeyList('linkedRegionKeys').length) out.linkedRegionKeys = relKeyList('linkedRegionKeys');
       if (relKeyList('linkedCultureKeys').length) out.linkedCultureKeys = relKeyList('linkedCultureKeys');
@@ -3684,7 +3741,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'specialGradeMap', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'lawArticles', 'baseStats', 'specialGrades']);
+    const STRUCTURED = new Set(['statGraph', 'specialGradeMap', 'linkedCharNotes', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'lawArticles', 'baseStats', 'specialGrades']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -3739,6 +3796,21 @@
           if (kk && vv) out[kk] = vv.slice(0, 60);
         });
         data.specialGradeMap = out;
+      }
+    }
+    if ('linkedCharNotes' in data) {
+      // v3.0.5: 연동 캐릭터 짧은 설명(앱 linkedCharNotes와 같은 필드) — { 캐릭터 키: 설명 }
+      if (raw.linkedCharNotes == null) data.linkedCharNotes = {};
+      else {
+        if (typeof raw.linkedCharNotes !== 'object' || Array.isArray(raw.linkedCharNotes)) throw new Error('연동 캐릭터 설명(linkedCharNotes)은 객체여야 해요.');
+        const out = {};
+        Object.keys(raw.linkedCharNotes).forEach(k => {
+          const v = raw.linkedCharNotes[k];
+          if (v != null && typeof v !== 'string') throw new Error('연동 캐릭터 설명(linkedCharNotes) 값은 문자열이어야 해요.');
+          const kk = String(k).trim(), vv = String(v == null ? '' : v).trim();
+          if (kk && vv) out[kk] = vv;
+        });
+        data.linkedCharNotes = out;
       }
     }
     if ('commonSkills' in data) {

@@ -2215,3 +2215,26 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - 기기 보관본 트랙(`internalMusicId`)은 기존대로 `checkNativeMedia()`가 기기 파일(`project_music/<sha256>.bin`)과 대조해 진짜 누락만 백업을 막고, 누락 시 안내에 다시 선택 안내를 덧붙임
 - 테스트: tests/backup-safety-v303.test.cjs 갱신 — musicTracks ID 구분(메타 ID 오탐 없음 · 기기 보관본/레거시 IDB 진짜 누락 실패 유지) · 블로그 백업 버튼 경로·문구 · 복원 전 안전 백업 문구 · 성공 후 안전 백업 0개 자동 정리 · 실패 시 보존 · 버전 54/3.0.4
 - versionCode 54, versionName 3.0.4으로 업데이트
+
+
+[v3.0.5 라이트 메모 색 대비·커스텀 색상·연동 캐릭터 설명·판타지 사전 (보드 카드 3건 일괄)]
+- 메모: 라이트 모드 색 대비/조화 + 커스텀 색상(무지개 원) + 밝기 기반 자동 글자색 (extras/standalone-memos.js · extras/standalone-memos.css)
+  - 프리셋(연분홍 등) 메모 카드의 본문·날짜·`수정` 버튼·테두리를 배경색 계열의 진한 톤으로 자동 선택(명암비 ≥ 4.5:1, 자동 대비 함수 `readableInk`·`autoInk`) — 라이트 모드 전용 `--memo-light-ink` 적용, 다크 모드 기존 디자인 유지
+  - 선택한 배경색(프리셋·커스텀 모두)의 WCAG 상대 휘도로 어두운 배경 → 밝은 글씨 / 밝은 배경 → 그 색 계열의 진한 글씨를 자동 결정
+  - 팔레트 맨 오른쪽에 무지개 원(`conic-gradient`, `standaloneMemoSwatchRainbow`) 추가 — 탭하면 프로젝트 색 지정과 같은 색상 팔레트/휠 피커(`input[type=color]` · 195-v63-color-picker)로 직접 색 지정, 선택한 커스텀 색은 무지개 원 안에 미리 보기
+  - 새 메모 작성 팔레트와 기존 메모 `수정` 창 팔레트 모두 지원 · 메모 `color`에 HEX 문자열 저장(ZIP/JSON 백업 그대로 보존)
+- 설정 연동 캐릭터 짧은 설명(역할/메모) — `linkedCharNotes: { [charId]: string }` (scripts/303-setting-linked-characters20261223.js · scripts/304-setting-character-sync20261224.js · styles/303 · 304 · docs/app.js · docs/style.css)
+  - 설정 편집 창 `연동 캐릭터` 피커: 체크한 캐릭터 행 아래에 짧은 설명 텍스트박스(모바일 폭에서 줄바꿈, 체크 해제 시 숨김·해제된 캐릭터의 설명은 저장 시 제거) · 기존 `linkedIds` 양방향 연동 규칙은 그대로
+  - 설정 상세 창 `연동 캐릭터` 목록의 `연결 문서` 자리에 입력한 설명을 대신 표시(비어 있으면 기존 `연결 문서` 유지, 다른 연결 맥락이 있으면 그 뒤에 표시)
+  - PDF·TXT 내보내기 `연동 캐릭터` 표/목록에도 같은 설명 반영 · PDF 표 `table-layout: fixed`(28/72%) · `overflow-wrap:anywhere` · `word-break:break-word` · `white-space:pre-wrap`으로 긴 글 줄바꿈 보호, 상세 카드 `[프로필]` 버튼 고정(`flex:0 0 auto`)·설명 줄바꿈 보호
+  - PC 웹(docs/) 설정 편집 피커·상세·내보내기(JSON/ZIP)에서 `linkedCharNotes` 보존(하위 호환 100%, 기존 데이터에 필드 없으면 그대로 동작) · docs 캐시 버스팅 `app.js?v=17` · `style.css?v=17`
+- 판타지 사전 (scripts/314-fantasy-dict-data20261226.js 데이터 · scripts/315-fantasy-dict20261226.js UI/로직 · styles/315-fantasy-dict20261226.css · extras/toolbox/toolbox.js)
+  - 더보기 `부가 기능`의 `판타지 사전` 버튼 + 도구함의 기존 `랜덤 메시지` 카드 자리를 `판타지 사전` 카드로 교체(랜덤 메시지 메뉴 제거)
+  - 1차 기본 시드 48개(6분류 × 8개: 신·신화 / 전승·전설 / 몬스터·환수 / 종족·민족 / 아이템·유물 / 마법·개념) — 그리스·북유럽·켈트·일본·한국·중국·중세 판타지 고루 구성, 항목마다 2~4개의 실제 id로 상호 연동
+  - 데이터/UI 분리 구조: 다음 차수에는 314 데이터 배열에 항목만 추가하면 검색·분류 필터·랜덤 뽑기·양방향 연동·즐겨찾기가 자동 동작
+  - 통합 검색(이름·별칭·출처·태그·본문, 다중 단어 AND) · 분류 필터 칩(개수 배지) · `✨ 랜덤 소재 뽑기`(결과 상자 + 다른 소재 뽑기 + 자세히 보기) · 즐겨찾기(`★`/`☆`, localStorage `creativeStudioFantasyDictFavorites_v1`, ★ 즐겨찾기 칩)
+  - 상세 화면 `연결된 소재`는 정방향 `relatedIds` + 다른 항목이 이 항목을 가리키는 역방향을 자동 합산(역방향은 `역참조` 표시) · 연결 소재 탭 시 상세 이동 + 이동 경로(히스토리)·뒤로가기 버튼·Android 뒤로가기(상세 → 이전 상세 → 목록 → 더보기/도구함) 지원
+  - 창작소 다크/라이트 토큰(`--card`·`--line`·`--theme`·`--ink`·`--muted`·`--soft`) 사용 · `.wrap > .tabsec` 구조로 302 복귀 검은 화면 보호 대상 포함 + 복귀 시 빈 화면 재렌더 보강
+- 버전 표기: `app/build.gradle` versionCode 55 / versionName 3.0.5 · `119-…js` `창작소 · v3.0.5`(2곳) · SPLIT_INDEX 신규 파일 문서화
+- 테스트: tests/v305-memo-pdf-dict.test.cjs 신규 · 기존 버전 단언 테스트 55/3.0.5 갱신
+- versionCode 55, versionName 3.0.5으로 업데이트

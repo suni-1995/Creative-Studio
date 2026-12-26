@@ -25,9 +25,13 @@ body:has(#studioStandaloneMemo:not(.hidden)) header{display:none!important}
 #studioStandaloneMemo .standaloneMemoFoot .meta{font-size:9px!important;line-height:1.35;margin:0!important;padding:0!important;min-width:0}
 #studioStandaloneMemo .standaloneMemoColored,#modalCard .standaloneMemoColored{background:var(--memo-color)!important;color:var(--memo-ink)!important;border-color:color-mix(in srgb,var(--memo-ink) 28%,var(--memo-color))!important}
 #studioStandaloneMemo .standaloneMemoColored .meta{color:inherit!important;opacity:.92}
-#studioStandaloneMemo .standaloneMemoPalette{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,14px);min-width:0;flex-wrap:wrap;padding:2px 0}
-#studioStandaloneMemo .standaloneMemoSwatch{background:var(--swatch)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:50%!important;width:23px!important;height:23px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:2px!important;flex:0 0 23px}
-#studioStandaloneMemo .standaloneMemoSwatch[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+#studioStandaloneMemo .standaloneMemoPalette,#modalCard .standaloneMemoPalette{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,14px);min-width:0;flex-wrap:wrap;padding:2px 0}
+#modalCard .standaloneMemoDialogPalette{justify-content:flex-start;padding:6px 0 2px}
+#studioStandaloneMemo .standaloneMemoSwatch,#modalCard .standaloneMemoSwatch{position:relative;background:var(--swatch)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:50%!important;width:23px!important;height:23px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:2px!important;flex:0 0 23px}
+#studioStandaloneMemo .standaloneMemoSwatch[aria-pressed="true"],#modalCard .standaloneMemoSwatch[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+#studioStandaloneMemo .standaloneMemoSwatchRainbow,#modalCard .standaloneMemoSwatchRainbow{background:conic-gradient(#ff6b6b,#ffb84d,#ffe45c,#6bd97a,#4fc3f7,#7c6bff,#e066ff,#ff6b9d,#ff6b6b)!important;border-color:color-mix(in srgb,var(--ink) 30%,transparent)!important}
+.standaloneMemoSwatchRainbow.has-custom:after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--custom-picked,#fff);border:1px solid #ffffffb3;pointer-events:none}
+.standaloneMemoColorInput{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;opacity:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;border:0!important;pointer-events:none!important}
 #studioStandaloneMemo .standaloneMemoInputRow{display:flex;align-items:flex-end;gap:8px;min-width:0}
 #studioStandaloneMemo #standaloneMemoInput{resize:none}
 body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visibility:hidden!important;pointer-events:none!important}
@@ -38,6 +42,7 @@ body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visi
 #modalCard .standaloneMemoDialogActions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;position:sticky;bottom:0;padding:8px 0 2px;background:var(--card);z-index:5}
 #modalCard .standaloneMemoDialogActions button{min-width:0!important;width:100%!important;min-height:40px!important;padding:8px 4px!important;margin:0!important}
 #modalCard #standaloneMemoEdit{min-height:100px!important;height:clamp(100px,calc(var(--visual-viewport-height, 100vh) * .32),220px)!important;max-height:220px!important;resize:none}
+#modalCard .standaloneMemoDialogPalette{margin:0;justify-content:center}
 
 /* A note card is an excerpt; the full note remains available in the preview. */
 #studioStandaloneMemo .standaloneMemoExcerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;max-height:9.3em;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:ellipsis}
@@ -67,12 +72,20 @@ body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visi
 html[data-mode="light"] #studioStandaloneMemo .standaloneMemoColored,
 html[data-mode="light"] #modalCard .standaloneMemoColored{
  background:var(--memo-light-color,var(--memo-color))!important;
- color:#292630!important;
- border-color:color-mix(in srgb,#292630 20%,var(--memo-light-color,var(--memo-color)))!important
+ color:var(--memo-light-ink,var(--ink))!important;
+ border-color:color-mix(in srgb,var(--memo-light-ink,var(--ink)) 24%,var(--memo-light-color,var(--memo-color)))!important
 }
-html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch{
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoColored .meta,
+html[data-mode="light"] #modalCard .standaloneMemoColored .meta{color:inherit!important;opacity:.88}
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch,
+html[data-mode="light"] #modalCard .standaloneMemoSwatch{
  background:var(--swatch-light,var(--swatch))!important;
- border-color:color-mix(in srgb,#292630 22%,var(--swatch-light,var(--swatch)))!important
+ border-color:color-mix(in srgb,var(--ink) 24%,var(--swatch-light,var(--swatch)))!important
+}
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch.standaloneMemoSwatchRainbow,
+html[data-mode="light"] #modalCard .standaloneMemoSwatch.standaloneMemoSwatchRainbow{
+ background:conic-gradient(#ff6b6b,#ffb84d,#ffe45c,#6bd97a,#4fc3f7,#7c6bff,#e066ff,#ff6b9d,#ff6b6b)!important;
+ border-color:color-mix(in srgb,var(--ink) 30%,transparent)!important
 }
 
 /* Standalone calendar subpage. */

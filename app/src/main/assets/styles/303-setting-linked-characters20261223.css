@@ -7,7 +7,7 @@
 .settingLinkedCharRow{display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;padding:6px 7px 6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .settingLinkedCharMain{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
 .settingLinkedCharName{font-size:12.5px;font-weight:800;line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.settingLinkedCharMeta{font-size:10.5px;font-weight:700;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.settingLinkedCharMeta{font-size:10.5px;font-weight:700;line-height:1.4;color:var(--muted);overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
 .settingLinkedCharProfileBtn{flex:0 0 auto;min-height:34px;padding:4px 10px;border:1px solid color-mix(in srgb,var(--theme) 45%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--theme) 14%,var(--card));color:var(--ink);font-size:11px;font-weight:800;line-height:1.3;white-space:nowrap}
 .settingLinkedCharProfileBtn:active{background:var(--soft)}
 .settingProfileReturnBtn{grid-column:1/-1!important;width:100%}
