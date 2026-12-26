@@ -626,6 +626,10 @@
 .commonSkillPickRow { display: flex; align-items: center; gap: 7px; padding: 7px 9px; margin: 4px 0 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
 .commonSkillPickRow input[type=checkbox] { width: 16px; height: 16px; margin: 0; flex: 0 0 16px; }
 .commonSkillLabel { min-width: 0; font-size: 13px; }
+/* 특수·직업 행: [체크박스] 이름 + (특수) 등급 드롭다운을 한 행에 나란히, 폭이 좁으면 드롭다운이 2줄째 전체 폭 */
+.settingMultiPickItem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 0; min-width: 0; }
+.settingMultiPickItem .settingMultiPickRow { flex: 1 1 150px; min-width: 0; margin: 0; }
+.settingMultiPickItem .settingMultiPickRow .commonSkillLabel { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: left; }
 .individualSkillRow { align-items: flex-start; flex-wrap: wrap; }
 .individualSkillRow .indSkillName { flex: 1 1 180px; min-width: 0; }
 .individualSkillRow .indSkillFields { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
@@ -845,8 +849,9 @@ details.settingRelField > .hint { padding: 8px 12px 0; font-size: 11.5px; color:
 .settingCharSyncGrade.hidden{display:none!important}
 .settingCharSyncGrade:not(.hidden)+.settingCharSyncNoteWrap{margin-top:0}
 .settingCharSyncGradeSelect{width:100%;min-height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}
-.settingMultiGradeWrap{padding:0 0 6px 28px;min-width:0}
-.settingMultiGradeSelect{width:100%;max-width:260px;min-height:36px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}
+.settingMultiGradeWrap{flex:1 1 200px;min-width:0;padding:0;display:flex;align-items:center}
+.settingMultiGradeWrap[hidden]{display:none!important}
+.field .settingMultiGradeSelect{width:100%;max-width:100%;min-width:0;min-height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;box-sizing:border-box}
 
 /* v3.0.5: 연동 캐릭터 짧은 설명(연결 문서 자리 대체 텍스트) — 상세 줄바꿈 보호 + 편집 입력칸 */
 .settingLinkedCharMeta{word-break:break-word;white-space:pre-wrap}

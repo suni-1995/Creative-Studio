@@ -2948,9 +2948,11 @@
             updateExportBar();
           };
           row.append(cb, label);
-          area.appendChild(row);
+          const itemWrap = document.createElement('div');
+          itemWrap.className = 'settingMultiPickItem';
+          itemWrap.appendChild(row);
           if (type === '특수') {
-            // v3.0.2: 특수별 선택 등급(캐릭터.specialGradeMap[특수 key]) — 체크된 항목 아래 드롭다운
+            // v3.0.2: 특수별 선택 등급(캐릭터.specialGradeMap[특수 key]) — 체크된 항목과 같은 행 오른쪽 드롭다운(좁으면 2줄째 전체 폭)
             if (!d.specialGradeMap || typeof d.specialGradeMap !== 'object' || Array.isArray(d.specialGradeMap)) d.specialGradeMap = {};
             const gradeList = pcSpecialGradeList(s.data);
             const skey = pcLinkTrim(s.data.key);
@@ -2958,6 +2960,7 @@
               const cur = pcSpecialGradeOfChar(d, skey);
               const gradeWrap = document.createElement('div');
               gradeWrap.className = 'settingMultiGradeWrap';
+              gradeWrap.hidden = !cb.checked;
               const sel = document.createElement('select');
               sel.className = 'settingMultiGradeSelect';
               sel.setAttribute('data-setting-multi-grade', skey);
@@ -2965,7 +2968,6 @@
               if (cur && !gradeList.some(g => g.value === cur)) opts += `<option value="${escapeAttr(cur)}" selected>${escapeHtml(cur)}</option>`;
               sel.innerHTML = opts;
               sel.value = cur;
-              sel.style.display = cb.checked ? '' : 'none';
               sel.onchange = () => {
                 const map = pcSpecialGradeMapOf(d);
                 if (pcLinkTrim(sel.value)) map[skey] = pcLinkTrim(sel.value); else delete map[skey];
@@ -2975,13 +2977,14 @@
               const prevOnChange = cb.onchange;
               cb.onchange = () => {
                 if (prevOnChange) prevOnChange();
-                sel.style.display = cb.checked ? '' : 'none';
+                gradeWrap.hidden = !cb.checked;
                 if (!cb.checked) { const map = pcSpecialGradeMapOf(d); if (Object.prototype.hasOwnProperty.call(map, skey)) { delete map[skey]; d.specialGradeMap = map; saveItem(item); } }
               };
               gradeWrap.appendChild(sel);
-              area.appendChild(gradeWrap);
+              itemWrap.appendChild(gradeWrap);
             }
           }
+          area.appendChild(itemWrap);
         });
       };
       drawSettingMultiPick('jobKeysArea', '직업', 'jobKeys');
