@@ -1,5 +1,7 @@
 /* ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
    Android 앱의 창작 프로젝트 내부(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork)에만 적용한다.
+   v3.1.2 핫픽스: 진입 컨테이너의 pmEnterUp은 transform(translateY 4px)만 쓰고 opacity는 1로 고정한다(번쩍임 차단).
+   컨테이너(pm-enter-up 등)와 자식(pm-stagger) 모션이 겹치면 한 쪽만 실행해 이중 흔들림을 막는다.
    v3.1.1 핫픽스: 진입·탭·순차 등장의 시작 opacity를 1에 가깝게(.94~.95) 올린다.
    콘텐츠가 먼저 그려진 프레임 뒤에 애니메이션 클래스가 붙는 경우에도(예: 표지 이미지 비동기 로드)
    화면이 55%/40%로 어두워졌다 밝아지는 깜박임이 생기지 않도록, 깊은 투명도 대신 미세한 이동(5~7px)으로 전환감을 준다.
@@ -27,7 +29,7 @@
   --pm-graph:320ms;
   --pm-save:180ms;
 }
-@keyframes pmEnterUp{from{opacity:.94;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes pmEnterUp{from{opacity:1;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes pmEnterFwd{from{opacity:.94;transform:translateX(7px)}to{opacity:1;transform:none}}
 @keyframes pmEnterBack{from{opacity:.94;transform:translateX(-7px)}to{opacity:1;transform:none}}
 @keyframes pmTabIn{from{opacity:.94;transform:translateY(3px)}to{opacity:1;transform:none}}
@@ -63,6 +65,11 @@ body.pm-scope #projectView [role="tab"]{
 
 /* ---------- 6. 목록 · 그룹 · 폴더 ---------- */
 body.pm-scope #projectView .pm-stagger{animation:pmStagger 240ms var(--pm-ease) var(--pm-d,0ms) backwards}
+/* v3.1.2: 컨테이너 진입/탭 전환 모션이 도는 동안에는 자식 pm-stagger를 실행하지 않는다(이중 translateY 흔들림 방지) */
+body.pm-scope #projectView .pm-enter-up .pm-stagger,
+body.pm-scope #projectView .pm-enter-fwd .pm-stagger,
+body.pm-scope #projectView .pm-enter-back .pm-stagger,
+body.pm-scope #projectView .pm-tab-in .pm-stagger{animation:none}
 body.pm-scope #projectView details[open] > *:not(summary){animation:pmRevealIn var(--pm-fold) var(--pm-ease) backwards}
 body.pm-scope #projectView .prFolder.open .prFolderBody{animation:pmRevealIn var(--pm-fold) var(--pm-ease) backwards}
 

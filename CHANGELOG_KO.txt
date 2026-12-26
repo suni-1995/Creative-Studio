@@ -2448,3 +2448,17 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 65 / versionName 3.1.1 · `119-…js` `창작소 · v3.1.1`(2곳)
 - 테스트: tests/v310-doc-guide-motion.test.cjs 갱신(버전 65/3.1.1 · 버그1 회귀 단언(스크롤 분리·이벤트 소비·경계 가드) · 버그2 회귀 단언(시작 opacity ≥ .92·강제 리플로우 제거·whenHubRendered 마이크로태스크 동작) · 12개 통과)
 - versionCode 65, versionName 3.1.1로 업데이트
+
+[v3.1.2 핫픽스: 문서뷰어 스와이프 버튼 고정 · 창작 프로젝트 첫 진입 흔들림/번쩍임 제거 (versionCode 66)]
+- 문서뷰어 스와이프 화면 흔들림 수정 (app/src/main/java/com/suni/creativestudio/storyhand/DocumentLibraryActivity.java)
+  - 원인: `installSwipe()`가 터치 이동량(`setTranslationX`)을 이미지·페이지 번호·[◀ 이전]/[다음 ▶] 버튼 행을 모두 품은 `reader`에 걸어, 스와이프 중 페이지와 함께 버튼 행까지 밀렸다.
+  - 수정: 페이지 이미지만 `pageHost`(FrameLayout, clipChildren/clipToPadding)에 담고 `pageImage` 필드로 추적해 `setTranslationX`·복귀 애니메이션을 이미지 뷰에만 적용. 버튼 행·페이지 번호·SeekBar는 스와이프 중에도 0px 고정. 48dp/플릭 이동·권 경계·분할 보기·`listScroll` 분리·안전 가드는 유지.
+- 창작 프로젝트 첫 진입 흔들림/번쩍임 제거 (scripts/119-studio-main-redesign2026-script.js · scripts/318-project-motion20261226.js · styles/318-project-motion20261226.css)
+  - 원인 1: 119 `renderHub()`가 `await cover(p)`(IndexedDB `getFile`) 뒤에야 `box.innerHTML`을 넣어, 첫 진입(개요가 빈 상태)에서 프로젝트 화면이 먼저 뜬 뒤 내용이 뒤늦게 채워지는 이중 페인트가 있었다(재진입은 이전 개요가 남아 있어 덜 보임).
+  - 원인 2: 318의 진입 모션이 `openProject` 프라미스 해석 뒤에야 시작돼 이미 그려진 개요 위에 늦게 `pm-enter-up`이 붙었고, 게다가 `#studioHub`(`pm-enter-up`, translateY)와 내부 카드(`pm-stagger`, translateY)가 동시에 실행돼 translateY가 겹쳐 흔들렸다.
+  - 수정 1: `renderHub()`를 표지 await 없이 즉시 그리도록 바꾸고, 표지 `<img>`는 같은 `.studioHubCover`(고정 170px) 안에 비동기로 채우며(data URL은 프로젝트별 캐시), `innerHTML` 재교체 없이 한 번만 페인트.
+  - 수정 2: `armEntryMotion()`으로 openProject 호출 시점부터 `#studioHub` childList를 감시해, innerHTML 교체와 같은 마이크로태스크(첫 페인트 전)에 `body.pm-scope`와 진입 모션을 적용. 진입은 컨테이너 한 곳만 `pm-enter-up`(translateY 4px, opacity 1 고정)으로 움직이고 내부 카드 stagger는 겹치지 않게 분리(stagger는 탭 전환에서만).
+  - 302 `studioResumePaintEl`/`position:fixed` 자손 금지(`safeTarget`)와 `prefers-reduced-motion` 유지.
+- 버전 표기: `app/build.gradle` versionCode 66 / versionName 3.1.2 · `119-…js` `창작소 · v3.1.2`(2곳)
+- 테스트: tests/v310-doc-guide-motion.test.cjs 갱신(버전 66/3.1.2 · 문서뷰어 setTranslationX 대상 단언 · 첫 진입 이중 모션/지연 렌더 제거 단언) · 13개 통과
+- versionCode 66, versionName 3.1.2로 업데이트

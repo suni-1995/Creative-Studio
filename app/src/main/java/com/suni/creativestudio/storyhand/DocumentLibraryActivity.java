@@ -54,6 +54,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   File currentZip;
   Button folderButton;
   LinearLayout reader;
+  ImageView pageImage; // v3.1.2: 좌우 스와이프 이동(setTranslationX)은 페이지 이미지 뷰에만 적용한다. ◀ 이전 / 다음 ▶ 버튼·SeekBar·페이지 번호는 고정.
   ScrollView scroll, listScroll; // scroll: 읽기 화면(세로 모드) 전용 · listScroll: 서재 목록 스크롤(v3.1.1 분리)
   int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
   GradientDrawable rounded(int color,int border,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(border!=Color.TRANSPARENT)d.setStroke(dp(1),border);return d;}
@@ -242,7 +243,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   void home(){loadGeneration++;pageBitmap=null;bitmapPage=-1;currentBook=null;currentZip=null;reading=false;
     screenTitle.setText("문서뷰어");topActions.setVisibility(View.VISIBLE);sortSpinner.setVisibility(View.VISIBLE);
     if(listScroll!=null)listScroll.setVisibility(View.VISIBLE);
-    readerArea.setVisibility(View.GONE);readerArea.removeAllViews();reader=null;scroll=null;
+    readerArea.setVisibility(View.GONE);readerArea.removeAllViews();reader=null;scroll=null;pageImage=null;
     render();
   }
   // A single wrapper directory around several stories is not itself a volume.
@@ -304,6 +305,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     }else{
       scroll=null;
       android.widget.FrameLayout viewport=new android.widget.FrameLayout(this);
+      viewport.setClipChildren(true);viewport.setClipToPadding(true);
       readerArea.addView(viewport,viewportParams);
       viewport.addView(reader,new android.widget.FrameLayout.LayoutParams(-1,-1));
       // v3.1.0: 이미지 뷰어처럼 좌우로 슬라이드하면 이전/다음 장으로 넘어간다.
@@ -328,7 +330,9 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   /** 읽기 화면 좌우 스와이프: 손가락을 따라 살짝 이동하고, 일정 거리(48dp) 또는 빠른 플릭이면 이전/다음 장.
    *  v3.1.1: ACTION_DOWN을 소비(return true)해야 뷰포트가 이 제스처의 터치 대상이 되어 ACTION_MOVE/ACTION_UP이 계속 이 리스너로 들어온다.
    *  (v3.1.0은 DOWN에서 false를 반환해 mFirstTouchTarget이 없었고, 이후 MOVE/UP이 리스너에 오지 않아 스와이프가 아예 동작하지 않았다.)
-   *  버튼은 ViewGroup이 자식에게 먼저 DOWN을 보내므로(자식이 소비) 그대로 눌린다. */
+   *  버튼은 ViewGroup이 자식에게 먼저 DOWN을 보내므로(자식이 소비) 그대로 눌린다.
+   *  v3.1.2: 이동(setTranslationX)은 페이지만 감싸는 pageImage(이미지 뷰)에만 건다. reader(이미지+페이지 번호+◀ 이전/다음 ▶ 버튼 행의 부모)를
+   *  움직이면 버튼 행까지 페이지와 함께 밀려 화면이 흔들리므로, 버튼 행·페이지 번호·SeekBar는 스와이프 중에도 0px 고정이다. */
   void installSwipe(View target){
     final float threshold=dp(48), flickDistance=dp(18), startSlack=dp(8), maxPull=dp(56);
     final float[] start=new float[4]; // downX, downY, downTime, tracking
@@ -337,12 +341,12 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
         case MotionEvent.ACTION_DOWN:
           start[0]=event.getX();start[1]=event.getY();start[2]=System.currentTimeMillis();start[3]=1;return true;
         case MotionEvent.ACTION_MOVE:
-          if(start[3]==1&&reader!=null){
+          if(start[3]==1&&pageImage!=null){
             float dx=event.getX()-start[0],dy=event.getY()-start[1];
             if(Math.abs(dx)>startSlack&&Math.abs(dx)>Math.abs(dy)*1.2f){
               float pull=Math.max(-maxPull,Math.min(maxPull,dx*0.28f));
-              reader.animate().cancel();
-              reader.setTranslationX(pull);
+              pageImage.animate().cancel();
+              pageImage.setTranslationX(pull);
             }
           }
           return true;
@@ -354,7 +358,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
             boolean horizontal=Math.abs(dx)>Math.abs(dy)*1.2f;
             boolean swipe=horizontal&&(Math.abs(dx)>=threshold||(Math.abs(dx)>=flickDistance&&dt>0&&dt<350));
             if(swipe){
-              if(reader!=null){reader.animate().cancel();reader.setTranslationX(0f);}
+              if(pageImage!=null){pageImage.animate().cancel();pageImage.setTranslationX(0f);}
               if(!busy&&pages.size()>1)movePage(dx<0?1:-1);
             }else resetReaderOffset();
           }
@@ -365,9 +369,10 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
       return true;
     });
   }
+  /** v3.1.2: 복귀 애니메이션도 페이지 이미지 뷰에만 적용한다(버튼 행·SeekBar·페이지 번호는 움직이지 않음). */
   void resetReaderOffset(){
-    if(reader==null)return;
-    if(reader.getTranslationX()!=0f)reader.animate().translationX(0f).setDuration(160).start();
+    if(pageImage==null)return;
+    if(pageImage.getTranslationX()!=0f)pageImage.animate().translationX(0f).setDuration(160).start();
   }
   void chooseFolder(JSONObject b,View anchor){
     ArrayList<String> folders=new ArrayList<>();
@@ -383,7 +388,8 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   void renderPages(){
     if(scroll!=null)scroll.setOnScrollChangeListener((View.OnScrollChangeListener)null);
     if(reader==null)return;
-    reader.animate().cancel();reader.setTranslationX(0f);
+    if(pageImage!=null){pageImage.animate().cancel();pageImage.setTranslationX(0f);}
+    pageImage=null;
     reader.removeAllViews();if(pages.isEmpty())return;
     if(!vertical&&pageSeek!=null&&seekLabel!=null){pageSeek.setProgress(Math.max(0,page-volumeStart));seekLabel.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));}
     reader.setPadding(0,vertical?dp(24):0,0,vertical?dp(20):0);
@@ -410,10 +416,15 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     }else{
       // Keep page mode within the available viewport, including the seek bar.
       // The image takes only the remaining height instead of expanding the ScrollView.
+      // v3.1.2: 페이지 이미지만 따로 감싸 clipChildren/clipToPadding으로 스와이프 중에도 이미지 컨테이너 밖(버튼 행·페이지 번호)으로 삐져나오지 않게 한다.
+      android.widget.FrameLayout pageHost=new android.widget.FrameLayout(this);
+      pageHost.setClipChildren(true);pageHost.setClipToPadding(true);
+      reader.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
       ImageView image=new ImageView(this);
       image.setAdjustViewBounds(false);
       image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-      reader.addView(image,new LinearLayout.LayoutParams(-1,0,1));
+      pageHost.addView(image,new android.widget.FrameLayout.LayoutParams(-1,-1));
+      pageImage=image;
       TextView info=text("",14,muted,false);reader.addView(info,new LinearLayout.LayoutParams(-1,dp(22)));
       LinearLayout bar=new LinearLayout(this);reader.addView(bar);
       Button prev=button("◀ 이전",()->movePage(-1)),next=button("다음 ▶",()->movePage(1));

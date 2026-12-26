@@ -291,9 +291,9 @@ function openStudioGuide(){
   const list=features=>`<ul>${features.map(f=>`<li>${safe(f)}</li>`).join('')}</ul>`;
   const group=([name,desc,features])=>`<section class="studioGuideSubItem"><h4>${safe(name)}</h4>${desc?`<p>${safe(desc)}</p>`:''}${list(features)}</section>`;
   const item=(section,i)=>`<details class="studioGuideItem"><summary><span class="studioGuideSummaryText"><span class="studioGuideTitle">${safe(section.title)}</span><span class="studioGuideHint">${safe(section.hint)}</span></span><span class="studioGuideChevron" aria-hidden="true"></span></summary><div class="studioGuideBody"><p>${safe(section.desc)}</p>${section.features?list(section.features):''}${section.groups?`<div class="studioGuideSubList">${section.groups.map(group).join('')}</div>`:''}${section.note?`<p class="studioGuideNote">${safe(section.note)}</p>`:''}</div></details>`;
-  openModal(`<div class="studioGuide"><div class="studioGuideHead"><h2>창작소 앱 가이드</h2><p>내 손안에 이야기, 나만의 창작과 기록 공간</p></div><div class="studioGuideList">${studioGuideSections.map(item).join('')}</div><div class="right"><button type="button" onclick="closeModal()">닫기</button></div><p class="studioGuideVersion">창작소 · v3.1.1</p></div>`);
+  openModal(`<div class="studioGuide"><div class="studioGuideHead"><h2>창작소 앱 가이드</h2><p>내 손안에 이야기, 나만의 창작과 기록 공간</p></div><div class="studioGuideList">${studioGuideSections.map(item).join('')}</div><div class="right"><button type="button" onclick="closeModal()">닫기</button></div><p class="studioGuideVersion">창작소 · v3.1.2</p></div>`);
 }
-function renderMore(){const mode=document.documentElement.dataset.mode==='dark'?'dark':'light';const font=localStorage.getItem(APP_FONT_KEY)||'system';more.innerHTML=`<h2>더보기</h2><div class="studioMoreGroup studioSettingsGroup studioSettingsCompact"><h3>화면 설정</h3><div class="studioSettingsTitle">◐　테마 설정</div><div class="studioThemeInline"><button type="button" data-studio-mode="light" aria-pressed="${mode==='light'}" class="${mode==='light'?'selected':''}">☀　라이트</button><button type="button" data-studio-mode="dark" aria-pressed="${mode==='dark'}" class="${mode==='dark'?'selected':''}">☾　다크</button></div><button type="button" class="studioFontToggle" id="studioFontToggle" aria-expanded="false"><span>Aa　글꼴 설정</span><span>⌄</span></button><div class="studioFontInline studioFontCollapsed" id="studioFontInline">${Object.entries(APP_FONTS).map(([k,f])=>`<button type="button" data-studio-font="${safe(k)}" aria-pressed="${font===k}" class="${font===k?'selected':''}"><span class="fontSample ${f.previewClass||''}" style="font-family:${f.css}">${safe(f.name)} <small>가나다 ABC</small></span><span class="studioGreenCheck">${font===k?'✓':''}</span></button>`).join('')}</div></div><div class="studioMoreGroup"><h3>데이터 관리</h3><button data-studio-action="backup">▣　ZIP / JSON 백업 · 복원 <span>›</span></button><button data-studio-action="trash">♧　휴지통 <span>›</span></button></div><div class="studioMoreGroup"><h3>플레이어</h3><button type="button" onclick="if(window.Android&&Android.openVideoLibrary)Android.openVideoLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▷　동영상 플레이어 <span>›</span></button><button type="button" onclick="if(window.Android&&Android.openDocumentLibrary)Android.openDocumentLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▤　문서뷰어 <span>›</span></button></div><div class="studioMoreGroup"><h3>안내</h3><button data-studio-action="info">ⓘ　앱 가이드 <span>›</span></button></div><p class="studioMoreVersion">창작소 · v3.1.1</p>`;const ft=more.querySelector('#studioFontToggle'),fi=more.querySelector('#studioFontInline');if(ft&&fi)ft.onclick=()=>{const open=fi.classList.toggle('studioFontOpen');fi.classList.toggle('studioFontCollapsed',!open);ft.setAttribute('aria-expanded',open?'true':'false');ft.lastElementChild.textContent=open?'⌃':'⌄'}}
+function renderMore(){const mode=document.documentElement.dataset.mode==='dark'?'dark':'light';const font=localStorage.getItem(APP_FONT_KEY)||'system';more.innerHTML=`<h2>더보기</h2><div class="studioMoreGroup studioSettingsGroup studioSettingsCompact"><h3>화면 설정</h3><div class="studioSettingsTitle">◐　테마 설정</div><div class="studioThemeInline"><button type="button" data-studio-mode="light" aria-pressed="${mode==='light'}" class="${mode==='light'?'selected':''}">☀　라이트</button><button type="button" data-studio-mode="dark" aria-pressed="${mode==='dark'}" class="${mode==='dark'?'selected':''}">☾　다크</button></div><button type="button" class="studioFontToggle" id="studioFontToggle" aria-expanded="false"><span>Aa　글꼴 설정</span><span>⌄</span></button><div class="studioFontInline studioFontCollapsed" id="studioFontInline">${Object.entries(APP_FONTS).map(([k,f])=>`<button type="button" data-studio-font="${safe(k)}" aria-pressed="${font===k}" class="${font===k?'selected':''}"><span class="fontSample ${f.previewClass||''}" style="font-family:${f.css}">${safe(f.name)} <small>가나다 ABC</small></span><span class="studioGreenCheck">${font===k?'✓':''}</span></button>`).join('')}</div></div><div class="studioMoreGroup"><h3>데이터 관리</h3><button data-studio-action="backup">▣　ZIP / JSON 백업 · 복원 <span>›</span></button><button data-studio-action="trash">♧　휴지통 <span>›</span></button></div><div class="studioMoreGroup"><h3>플레이어</h3><button type="button" onclick="if(window.Android&&Android.openVideoLibrary)Android.openVideoLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▷　동영상 플레이어 <span>›</span></button><button type="button" onclick="if(window.Android&&Android.openDocumentLibrary)Android.openDocumentLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▤　문서뷰어 <span>›</span></button></div><div class="studioMoreGroup"><h3>안내</h3><button data-studio-action="info">ⓘ　앱 가이드 <span>›</span></button></div><p class="studioMoreVersion">창작소 · v3.1.2</p>`;const ft=more.querySelector('#studioFontToggle'),fi=more.querySelector('#studioFontInline');if(ft&&fi)ft.onclick=()=>{const open=fi.classList.toggle('studioFontOpen');fi.classList.toggle('studioFontCollapsed',!open);ft.setAttribute('aria-expanded',open?'true':'false');ft.lastElementChild.textContent=open?'⌃':'⌄'}}
 
 // Keep the original additional-features menu intact except for its duplicate video entry.
 (function removeDuplicateVideoMoreEntry(){
@@ -347,10 +347,28 @@ function updateQuickMemoExpansion(){
  const more=document.getElementById('studioQuickMore');
  if(more){more.hidden=!!slot.querySelector('.quickMemoList');if(!more.hidden){const count=slot.querySelectorAll('.ledgerMemoList>.item').length;more.hidden=count<=3;more.textContent=quickMemoExpanded?'접기':'더보기 ('+(count-3)+')';}}
 }
-async function renderHub(){
+let hubRenderGeneration=0;
+const coverSrcCache=new Map(); // v3.1.2: 프로젝트별 표지 data URL 기억(같은 표지면 다음 진입부터 await 없이 즉시 표시)
+function coverKey(p){return p&&!p.secretMode?(p.specialCoverImageId||p.coverImageId||''):'';}
+function cachedCover(p){const key=coverKey(p);if(!key)return '';const hit=coverSrcCache.get(p.id);return hit&&hit.key===key?hit.src:'';}
+function fillHubCover(p,box,generation){
+ const key=coverKey(p);if(!key)return;
+ cover(p).then(src=>{
+   if(!src||generation!==hubRenderGeneration||currentProjectId!==p.id)return;
+   coverSrcCache.set(p.id,{key,src});
+   const hub=document.getElementById('studioHub');
+   const coverEl=hub&&hub.querySelector('.studioHubCover');
+   if(coverEl&&!coverEl.querySelector('img')){const img=document.createElement('img');img.alt='';img.src=src;coverEl.appendChild(img);}
+ }).catch(()=>{});
+}
+function renderHub(){
  const p=proj(currentProjectId),box=document.getElementById('studioHub');if(!p||!box)return;
- const src=await cover(p);if(currentProjectId!==p.id)return;
+ // v3.1.2: 표지 이미지 await(getFile/IndexedDB) 뒤로 innerHTML 교체를 미루지 않는다.
+ // 개요 전체를 같은 구조로 즉시 그려 첫 진입에서도 빈 화면·이전 내용이 먼저 보이는 이중 페인트를 없애고,
+ // 표지 <img>만 비동기로 그 자리에 채운다(커버 영역은 고정 높이 170px이라 레이아웃 이동 없음).
+ const generation=++hubRenderGeneration;
  restoreWorkspaceHost();
+ const src=cachedCover(p);
  const pic=src?`<img src="${src}" alt="">`:placeholder(p);
  const buttons=[...document.querySelectorAll('#projectView .subtabs button:not(.hidden)')].filter(b=>b.dataset.subtab!=='recent'||['sns','ledger'].includes(p.projectType));
  const labels={quickMemos:'빠른 메모',diaries:'일기',pictureDiaries:'그림일기',calendar:'캘린더',settings:'설정 문서',characters:'캐릭터',relations:'관계도',images:'이미지',videos:'동영상',sources:'소스파일',sseol:'썰',stories:'장문',serials:'연재본',timeline:'타임라인',creativeWorks:'창작물',recent:'SNS 기록'};
@@ -368,6 +386,7 @@ async function renderHub(){
  const embedded=direct||showQuick||ledgerQuick;
  box.innerHTML=`<div id="studioHubTabs"><button data-hub="overview" class="${hubTab==='overview'?'active':''}">개요</button><button data-hub="workspace" class="${hubTab==='workspace'?'active':''}">작업 공간</button></div>${hubTab==='overview'?overview:(embedded?`<div class="studioHubGroup studioHubDirect"><div id="studioHubEmbeddedSlot"></div>${(showQuick||ledgerQuick)?'<button id="studioQuickMore" type="button" data-studio-quick-toggle="1" hidden>더보기</button>':''}</div>`:'')+(direct?'':categories)}`;
  if(hubTab==='workspace'&&embedded)embedWorkspaceHost(direct||(ledgerQuick?'ledger':'quickMemos'));
+ if(!src)fillHubCover(p,box,generation);
 }
 
 function prepareHub(){const view=document.getElementById('projectView');if(!view||!currentProjectId)return;let box=document.getElementById('studioHub');if(!box){box=document.createElement('div');box.id='studioHub';view.querySelector('.hero')?.insertAdjacentElement('afterend',box)}hubTab='overview';view.classList.add('studioHubLanding');document.body.classList.add('studioDetail');renderHub()}

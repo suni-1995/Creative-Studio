@@ -1,5 +1,11 @@
 // ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
 // - Android 앱의 창작 프로젝트(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork) 내부 화면에만 적용한다.
+// v3.1.2 핫픽스: 첫 진입 흔들림/번쩍임(스파크) 제거 —
+//   · 진입 모션은 openProject를 부르는 바로 그 시점(armEntryMotion)부터 #studioHub의 innerHTML 교체를 감시해,
+//     innerHTML이 들어오는 같은 마이크로태스크(첫 페인트 전)에 body.pm-scope와 pm-enter-up을 붙인다.
+//     (v3.1.1은 openProject 프라미스가 다 풀린 뒤에 감시를 시작해, 이미 그려진 개요 위에 늦게 클래스가 붙었다.)
+//   · 진입 시 #studioHub(pm-enter-up)와 내부 카드(pm-stagger)를 동시에 움직이지 않는다 — 한 번에 한 곳(컨테이너)만
+//     translateY 4px 이동하고, pm-enter-up에는 opacity 변화를 넣지 않아(1 고정) 번쩍임이 없다.
 // v3.1.1 핫픽스: 프로젝트 진입 깜박임 제거 —
 //   · applyClass/stagger의 강제 리플로우(void el.offsetWidth)를 제거해 같은 클래스 재적용 시 애니메이션이 다시 튀지 않는다.
 //   · 진입 모션은 openProject 뒤 45ms 폴링이 아니라 whenHubRendered(MutationObserver 마이크로태스크)로
@@ -217,9 +223,9 @@ function enterOverview(dir){
   if(!motionAllowed()) return false;
   const hub=document.getElementById('studioHub');
   if(!hub) return false;
-  const ok=enter(hub, dir==='back'?'back':'up');
-  stagger(hub, 'hub-overview');
-  return ok;
+  // v3.1.2: 컨테이너(pm-enter-up)와 내부 카드(pm-stagger)를 겹쳐 움직이면 translateY가 두 번 더해져 첫 진입이 흔들린다.
+  // 진입/복귀는 컨테이너 한 곳만 4px 차분하게 이동한다(내부 카드 stagger는 탭 전환에서만).
+  return enter(hub, dir==='back'?'back':'up');
 }
 function runWhen(check, fn, timeout){
   const started=now();
@@ -250,6 +256,45 @@ function whenHubRendered(fn, timeout){
   }catch(_){ obs=null; }
   if(obs) timer=setTimeout(function(){ timer=0; if(!done){ done=true; stop(); } }, Math.max(120,Number(timeout)||900));
   return false;
+}
+/* v3.1.2: 프로젝트 진입 모션을 openProject 호출 시점부터 준비한다.
+   openProject 안에서 119의 renderHub()가 #studioHub의 innerHTML을 교체하는 순간이 이번 진입의 '첫 렌더'다.
+   이 MutationObserver는 그 교체와 같은 태스크의 마이크로태스크(첫 페인트 전)에서 body.pm-scope를 켜고 pm-enter-up을 붙인다.
+   (개요가 이미 이전 내용으로 차 있어도 교체되는 innerHTML을 기준으로 잡으므로 첫 진입·재진입 모두 같은 타이밍·같은 모션.) */
+let entryWatch=null;
+function stopEntryWatch(){
+  if(!entryWatch) return;
+  try{ entryWatch.obs.disconnect(); }catch(_){}
+  if(entryWatch.timer){ try{ clearTimeout(entryWatch.timer); }catch(_){} }
+  entryWatch=null;
+}
+function armEntryMotion(timeout){
+  stopEntryWatch();
+  const view=document.getElementById('projectView');
+  if(!view||!window.MutationObserver) return false;
+  const hubReady=function(){
+    try{ const h=document.getElementById('studioHub'); return !!(h&&h.children&&h.children.length>0&&document.getElementById('studioHubTabs')); }catch(_){ return false; }
+  };
+  const finish=function(){
+    if(!entryWatch) return;
+    stopEntryWatch();
+    try{ syncScope(); }catch(_){}
+    if(inCreativeProject()) enterOverview('up');
+  };
+  let obs=null;
+  try{
+    obs=new MutationObserver(function(muts){
+      if(!entryWatch) return;
+      for(const m of muts){
+        if(m.type!=='childList') continue;
+        if(m.target&&m.target.id==='studioHub'&&hubReady()){ finish(); return; }
+      }
+    });
+    obs.observe(view,{childList:true,subtree:true});
+  }catch(_){ return false; }
+  const timer=setTimeout(function(){ if(entryWatch&&entryWatch.obs===obs) stopEntryWatch(); }, Math.max(120,Number(timeout)||900));
+  entryWatch={obs,timer};
+  return true;
 }
 
 /* ---------- 스코프(창작 프로젝트 내부) 동기화 ---------- */
@@ -539,12 +584,12 @@ document.addEventListener('keydown', function(e){
   const orig=window.openProject;
   if(typeof orig!=='function') return;
   window.openProject=function(){
+    // v3.1.2: 프라미스가 풀리기 전에 감시를 걸어 둔다 — renderHub()의 innerHTML 교체 마이크로태스크에서 바로 모션을 붙인다.
+    try{ armEntryMotion(900); }catch(_){}
     const result=orig.apply(this,arguments);
     try{
       Promise.resolve(result).then(()=>{
-        if(!inCreativeProject()) { syncScope(); return; }
         syncScope();
-        whenHubRendered(()=>enterOverview('up'), 900);
       }).catch(()=>{});
     }catch(_){}
     return result;
@@ -620,6 +665,7 @@ window.csProjectMotion={
   safeTarget,
   enter, stagger, enterOverview, applyClass, clearMotionClass, clearMotionClasses,
   whenHubRendered,
+  armEntryMotion,
   flashGraph,
   syncModal,
   pause, resume, suppressFor,
