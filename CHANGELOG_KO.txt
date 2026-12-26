@@ -2513,3 +2513,16 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 69 / versionName 3.1.5 · 119-…js '창작소 · v3.1.5'(2곳)
 - 테스트: tests/creative-export-v315.test.cjs 신규(앱 내보내기 ZIP → PC 웹 docs/app.js 가져오기·검증 0건 → PC 편집 → PC ZIP 다시 내보내기 → 앱 studioCreativeImport 재가져오기 왕복 · 필드/링크 보존 · 버튼 배치/비창작 숨김 정적·동작) · tests/v310-doc-guide-motion.test.cjs 버전 기대값 69/3.1.5 갱신 · 전체 통과
 - versionCode 69, versionName 3.1.5로 업데이트
+
+[v3.1.6 창작 데이터 가져오기 '기존 항목 덮어쓰기 (PC 수정본 반영)' 모드 (versionCode 70)]
+- 프로젝트 개요 → '창작 데이터 가져오기' 창 상단에 가져오기 방식 선택(라디오 2개) 추가: '새 항목으로 추가'(기본 — 기존 동작 그대로) / '기존 항목 덮어쓰기 (PC 수정본 반영)'
+  - 안내 문구 전환: 새 항목으로 추가 → "기존 데이터는 변경하지 않습니다." · 덮어쓰기 → "같은 연결 ID 또는 같은 이름의 기존 항목을 수정합니다. 이미지·첨부파일은 유지됩니다."
+  - 덮어쓰기 매칭(현재 프로젝트·같은 항목 종류 안에서): 1순위는 ZIP 항목의 key와 기존 항목 key가 정확히 같은 경우, 2순위는 key 매칭이 없을 때 같은 이름(name/title/label — 문장 보관함은 text)의 기존 항목이 정확히 1개일 때 자동 매칭. 같은 이름이 2개 이상이면 '동명 다수 · 확인 필요'로 표시하고 기본 체크 해제(직접 체크해 가져오면 안내 오류로 중단)
+  - 배지·기본 선택: 덮어쓰기 모드에서 매칭된 항목은 '(업데이트)' + 기본 체크, 매칭 없는 항목은 '(신규)' + 기본 체크, 모호한 중복은 '(동명 다수 · 확인 필요)' + 미체크. '새 항목으로 추가' 모드는 기존처럼 '(중복 의심)' + 기본 미체크
+  - 덮어쓰기는 기존 항목을 제자리에서 갱신: 기존 id 유지, PC 포맷에 없는 앱 전용 필드(imageId·coverImageId·images·imageIds·audioId·musicId·portraitId·musicTracks·relationIds/Notes/Ranks·timelineImageId·visual·scope·created·createdAt·favorite·manualOrder·order 등)와 그 밖의 추가 필드는 보존. PC에서 비운 선택 필드(era·lawArticles·specialGrades·baseStats·statGraph·jobIds 등)만 정리. 개별 타임라인 subEvents는 같은 제목이면 기존 id·linkedIds·comments 보존, 썰 게시글은 순서대로 본문만 갱신하고 이미지가 있는 게시글은 보존. 타임라인 order는 PC에 값이 있을 때만 반영
+  - ZIP 안의 참조(raceKey/regionKey/members/relatedCharacters/relatedEventKey/plantedSerialKeys/relatedCharacterKeys 등)는 덮어쓰기 대상의 기존 id로 연결해 같은 ZIP의 신규·수정 항목이 함께 연결됨. ZIP에 없는 같은 프로젝트 기존 항목(선택 해제 포함)의 key/id 참조도 안전하게 해석. 가져온 항목의 key는 앱 항목에도 저장해 다음 왕복에서 '연결 ID'로 계속 매칭
+  - 완료 안내: 덮어쓰기 모드는 "N개 항목을 가져왔습니다. (업데이트 X · 신규 Y)"로 표시
+- 전체 백업(전체백업.zip)·블로그 백업(블로그백업.zip)·scripts/320-creative-export20261226.js·PC 웹 docs/는 변경 없음
+- 버전 표기: app/build.gradle versionCode 70 / versionName 3.1.6 · 119-…js '창작소 · v3.1.6'(2곳)
+- 테스트: tests/creative-import-overwrite-v316.test.cjs 신규(덮어쓰기 왕복 — 항목 수 유지·id/imageId/favorite/created 보존·key 매칭 제목 변경·혼합 ZIP 신규+수정+참조 링크·새 항목으로 추가 모드 복사본·동명 다수 모호함 보호·모드 전환 UI) · tests/creative-export-v315.test.cjs 버전 기대값 70/3.1.6 갱신 · tests/v310-doc-guide-motion.test.cjs 버전 기대값 70/3.1.6 갱신 · 전체 통과
+- versionCode 70, versionName 3.1.6로 업데이트

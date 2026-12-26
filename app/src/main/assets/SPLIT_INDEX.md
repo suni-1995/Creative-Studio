@@ -348,6 +348,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (추가) 318/319 — v3.1.0: 창작 프로젝트 전용 모션(318 CSS/JS) · 음악 검색창 단일 둥근 박스 수정(319 CSS) · 프로젝트 알림 탭 → 프로젝트 개요 이동(319 JS, Android ProjectAlarm/MainActivity 연동)
 - (수정) 281/282 `person-relation-viz` — v2.6.4: 중심 인물 중앙 카드 + 좌우 관계 카드 열(`이름 | 관계라벨`) + 직각(ㄱ자) 꺾임 연결선 · 실선/점선(`lineStyle`) · 카드가 많으면 그래프 컨테이너 안쪽 세로 스크롤
 - (추가) 320 `scripts/320-creative-export20261226.js` — v3.1.5: 프로젝트별 창작 데이터 ZIP 내보내기(PC 웹 ↔ 앱 왕복 편집, 전체 백업과 분리) · `extras/creative-import.js` 호환 필드 복원(linkedIds 키→id · linkedCharNotes · classificationKey)
+- (수정) `extras/creative-import.js` — v3.1.6: 창작 데이터 가져오기에 '기존 항목 덮어쓰기 (PC 수정본 반영)' 모드 추가(같은 프로젝트·같은 종류 안 key 1순위 → 같은 이름 1개일 때 2순위 매칭 · 기존 id·이미지·첨부·created·favorite·order 등 앱 전용 필드 보존 · 참조 키를 기존 id로 연결 · 동명 다수는 모호함 표시 후 기본 체크 해제)
 
 ## 기능별 파일 찾기 (파일명 키워드)
 
