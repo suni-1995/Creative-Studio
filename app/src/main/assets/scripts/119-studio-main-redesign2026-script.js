@@ -21,85 +21,183 @@ const studioGuideSections=[
   {
     "title": "창작 프로젝트",
     "hint": "작품 · 2차 창작",
-    "desc": "이야기와 세계관, 등장인물 및 창작 자료를 관리하는 공간입니다.",
+    "desc": "이야기와 세계관, 등장인물과 창작 자료를 관리하는 공간입니다.",
     "groups": [
       [
         "작품",
         "독자적인 세계관과 이야기 창작",
         [
-          "설정 문서, 캐릭터, 관계도, 타임라인",
-          "썰, 장문, 연재본 작성",
-          "이미지, 동영상, 소스파일 관리",
-          "캐릭터·설정 음악 지정 및 다운로드"
+          "개요·작업 공간 탭, 대표 이미지와 프로젝트 색상",
+          "설정 문서, 캐릭터, 관계도·조직도, 타임라인",
+          "장문·문장 보관함, 연재본·떡밥 노트, 썰·채팅소설",
+          "이미지·동영상·소스파일, 캐릭터·설정 음악 지정"
         ]
       ],
       [
         "2차 창작",
         "원작을 바탕으로 새로운 이야기를 구성하는 공간",
         [
-          "원작 정보, 설정 문서, 캐릭터, 관계도, 타임라인",
-          "썰, 연재본, 창작물 및 외부 자료 관리",
-          "캐릭터 음악 지정 및 다운로드"
+          "원작 정보, 설정 문서, 캐릭터, 관계도·조직도, 타임라인",
+          "썰, 연재본, 창작물(외부 작품) 및 외부 자료 관리",
+          "다른 프로젝트의 자료 인용, 채팅소설, 캐릭터 음악 지정"
         ]
       ],
       [
-        "공통 기능",
+        "작업 공간 공통",
         "",
         [
-          "다른 프로젝트 인용 및 채팅 소설",
-          "창작 데이터 가져오기 및 프로젝트 알림",
-          "비밀번호 잠금 및 비밀 모드"
+          "빠른 메모와 프로젝트 내 전체 검색",
+          "프로젝트 알림(한 번만·매일·특정 요일) — 상단 알림을 누르면 프로젝트 개요로 이동",
+          "창작 데이터 가져오기(ZIP/JSON), 프로젝트 PDF·TXT 내보내기",
+          "프로젝트 잠금 번호·시크릿 모드, 프로젝트 휴지통과 타래 관리"
         ]
       ]
     ]
   },
   {
-    "title": "썰과 SNS형 기록",
-    "hint": "썰 · 다른 프로젝트 인용 · 채팅 소설",
-    "desc": "짧은 글과 대화를 타래 형식으로 작성하고 관리할 수 있습니다.",
+    "title": "설정 문서",
+    "hint": "세계관 설정 | 기본 설정 · 문화·법칙·직업·특수",
+    "desc": "설정 문서는 [세계관 설정]과 [기본 설정] 두 탭으로 나뉘어 있고, 고른 탭의 분류만 추가할 수 있습니다.",
     "features": [
-      "썰타래 작성 및 다른 타래 연결",
-      "다른 창작 프로젝트의 자료와 글 인용",
-      "연결된 프로젝트의 캐릭터를 활용한 채팅 소설 작성 및 이미지 캡처",
-      "프로젝트의 타래 관리에서 썰타래·SNS타래·채팅 소설을 개별 관리"
+      "세계관 설정 탭: 세계관·지역·종족·분류·문화(시대)·법칙(조항 목록)",
+      "기본 설정 탭: 조직·아이템·스킬·직업(기본 능력치)·특수(등급)·기타",
+      "연동 캐릭터·연동 지역 접기 목록에서 골라 양방향 연결, 연동 캐릭터 짧은 설명",
+      "문화↔지역, 법칙↔지역, 직업(복수)·특수(등급)↔캐릭터 양방향 연동",
+      "분류 칩 필터·검색·그룹 접기, 직접 정렬(↑↓), 상태·즐겨찾기·태그·코멘트"
+    ],
+    "note": "설정 분류와 연동 정보는 프로젝트 PDF·TXT와 ZIP 가져오기·내보내기에도 담깁니다."
+  },
+  {
+    "title": "캐릭터",
+    "hint": "능력치 육각 그래프 · 분기별 프로필 · 스킬",
+    "desc": "캐릭터의 기본 정보와 관계, 능력치, 분기별 모습을 한곳에서 관리합니다.",
+    "features": [
+      "기본 정보·별칭·소속 그룹·태그·이미지·코멘트",
+      "능력치 육각 그래프 — 6개 능력치, 100 초과는 MAX 고정, 총합 랭크(S~F)",
+      "분기별 프로필(시기·본문·분기별 스킬·능력치 그래프)",
+      "공통 스킬·개인 스킬(등급·숙련도), 분기별 스킬",
+      "관계 관리(단방향·양방향, 관계명·설명, 실선/점선), 직업·특수 등급",
+      "캐릭터 타임라인, 캐릭터·설정 음악 지정"
+    ]
+  },
+  {
+    "title": "관계도와 조직도",
+    "hint": "인물관계 · 계급별 조직도",
+    "desc": "관계/조직도와 인물관계 화면을 오가며 인물 사이의 관계를 살펴봅니다.",
+    "features": [
+      "관계/조직도: 관계·소속 문서를 상태·태그·검색으로 관리",
+      "인물관계: 기준 인물 중심 카드와 좌우 관계 카드, 직각 꺾임 연결선·방향 화살표",
+      "관계별 실선/점선 구분, 노드를 누르면 그 인물을 기준으로 전환",
+      "조직도: 계급 구조를 만들고 계급마다 캐릭터 연결(프로필 버튼으로 이동)",
+      "직접 정렬(↑↓), 그룹 접기, 선택모드"
+    ]
+  },
+  {
+    "title": "타임라인",
+    "hint": "전체 타임라인 · 개별 타임라인 · 세부 사건",
+    "desc": "사건의 흐름과 캐릭터별 시간선을 정리합니다.",
+    "features": [
+      "전체 타임라인 ↔ 개별 타임라인 탭 전환",
+      "시기·순서·분류·관련 캐릭터·세부 사건",
+      "세부 사건 펼침, 연결 문서·관련 사건 이동",
+      "직접 정렬(↑↓), 타임라인 분류, 선택모드·PDF 내보내기"
+    ]
+  },
+  {
+    "title": "장문과 문장 보관함",
+    "hint": "장문 보관함 ↔ 문장 보관함",
+    "desc": "긴 글을 폴더로 정리하고, 글 속 문장을 모아 둘 수 있습니다.",
+    "features": [
+      "장문 보관함: 폴더·검색·정렬, 상태·즐겨찾기·태그·코멘트",
+      "읽기 모드·북마크·이전 글/다음 글 이동",
+      "문장 보관함: 대사·묘사·독백·삭제 원고 분류, 원본 장문·캐릭터 연결",
+      "본문에서 문장을 선택해 [문장 보관함에 담기]로 저장",
+      "선택모드 삭제(휴지통 경유)·PDF 내보내기"
+    ]
+  },
+  {
+    "title": "연재본과 떡밥 노트",
+    "hint": "회차 목록 ↔ 떡밥 노트",
+    "desc": "회차를 쓰고 복선·떡밥의 회수 계획을 관리합니다.",
+    "features": [
+      "연재본: 회차·폴더·상태·즐겨찾기·코멘트, 읽기·이전/다음 회차",
+      "떡밥 노트: 미회수·진행중·회수완료·폐기, 중요도, 폴더, 태그",
+      "뿌린 화 ↔ 회수한 화 연결과 관련 캐릭터",
+      "회차 목록 ↔ 떡밥 노트 탭 전환, 직접 정렬",
+      "선택모드 삭제(휴지통 경유)"
+    ]
+  },
+  {
+    "title": "썰과 채팅소설",
+    "hint": "썰 · 다른 프로젝트 인용 · 채팅소설",
+    "desc": "짧은 글과 대화를 타래 형식으로 쓰고 다른 프로젝트의 자료를 인용합니다.",
+    "features": [
+      "썰/기록 타래 작성, 타래 이동·새 타래",
+      "다른 프로젝트의 설정·캐릭터·장문 등을 골라 인용",
+      "연결한 프로젝트의 캐릭터로 채팅소설 작성(대사·나레이션·상황 설정)",
+      "채팅소설 캡처 — 최종 화면을 이미지로 저장",
+      "타래 관리에서 썰타래·SNS타래·채팅소설 개별 관리(휴지통)"
+    ]
+  },
+  {
+    "title": "이미지·동영상·소스파일",
+    "hint": "프로젝트 자료 보관",
+    "desc": "프로젝트에서 쓰는 이미지와 동영상, 원본 파일을 보관합니다.",
+    "features": [
+      "이미지: 확대 뷰어(핀치·더블탭 확대, 좌우 스와이프, 한 장 저장), 태그·메모",
+      "동영상: 3분·180MB 이내 등록, 항목을 누르면 자동 재생, 초반 화면 썸네일",
+      "소스파일: PDF·문서 등 원본 파일 보관과 다운로드",
+      "선택모드 일괄 삭제·저장"
+    ]
+  },
+  {
+    "title": "프로젝트 내 전체 검색",
+    "hint": "작업 공간 한 줄 검색",
+    "desc": "현재 프로젝트 안의 내용을 분류별로 한 번에 찾습니다.",
+    "features": [
+      "작업 공간의 빠른 메모와 문서 작업 사이 한 줄 검색란",
+      "설정·캐릭터·장문·썰·연재본·문장 보관함·떡밥 노트·관계/조직도·타임라인·개별 타임라인·빠른 메모·이미지·동영상·소스파일 14개 분류",
+      "여러 단어 AND 검색과 문맥 하이라이트",
+      "결과를 누르면 해당 상세 화면으로 이동(닫아도 검색어 유지)"
     ]
   },
   {
     "title": "나만의 블로그",
-    "hint": "게시글 · 임시저장 · 분류",
+    "hint": "게시글 · 임시저장 · 2분 간격 자동 저장",
     "desc": "블로그 형식으로 글과 일상을 기록하는 개인 공간입니다.",
     "features": [
-      "게시글 작성, 미리보기, 임시저장 및 게시",
-      "대분류·중분류, 태그 및 검색",
+      "게시글 작성·미리보기·임시저장·게시, 작성 중 2분 간격 자동 저장",
+      "대분류·중분류, 태그, 검색",
       "이미지·음악·동영상 첨부",
-      "블로그 설정, 전용 휴지통 및 백업·복원"
+      "블로그 전용 휴지통과 블로그 백업&복원(블로그 내부에서 따로)"
     ]
   },
   {
-    "title": "메모",
-    "hint": "빠른 기록 · 검색",
-    "desc": "프로젝트와 관계없이 자유롭게 생각과 일상을 기록할 수 있습니다.",
+    "title": "독립 메모",
+    "hint": "빠른 기록 · 색상 지정 · 검색",
+    "desc": "프로젝트와 관계없이 자유롭게 생각과 일상을 기록합니다.",
     "features": [
-      "빠른 메모 작성, 검색 및 수정",
-      "메모 색상 지정 및 다중 선택",
+      "빠른 메모 작성·수정·검색·다중 선택",
+      "메모 색상 지정 — 팔레트와 무지개 원 커스텀 색상",
+      "라이트·다크 모드에 맞춰 글자색 자동 대비(밝은 배경엔 진한 글씨)",
       "메모 화면에서 캘린더로 이동"
     ]
   },
   {
     "title": "캘린더",
     "hint": "일기 · 타임라인 · 스케줄",
-    "desc": "메모의 캘린더에서 날짜별 일상과 일정을 관리할 수 있습니다.",
+    "desc": "메모의 캘린더에서 날짜별 일상과 일정을 관리합니다.",
     "features": [
-      "일기 작성 및 타임라인 기록",
-      "스케줄 등록 및 분류",
-      "한 번만 또는 매일 같은 시간에 알림 설정",
-      "매일 반복 스케줄은 별도 목록에서 확인"
+      "일기·그림일기 작성, 타임라인 기록",
+      "스케줄 등록·분류·장소·링크, 한 번만 또는 매일 같은 시간 알림",
+      "매일 반복 스케줄은 별도 목록에서 확인",
+      "일정 알림을 누르면 해당 날짜 화면으로 이동"
     ]
   },
   {
     "title": "가계부",
     "hint": "수입 · 지출 · 금액 관리",
-    "desc": "캘린더에서 가계부 모드로 전환하여 금액을 관리할 수 있습니다.",
+    "desc": "캘린더에서 가계부 모드로 전환하여 금액을 관리합니다.",
     "features": [
       "수입·지출·신용카드 내역 관리",
       "적금 및 기타 사용 비용 관리",
@@ -109,63 +207,93 @@ const studioGuideSections=[
   },
   {
     "title": "음악 및 플레이어",
-    "hint": "음악 · 동영상 · 문서뷰어",
-    "desc": "기기에 저장된 다양한 미디어를 창작소에서 이용할 수 있습니다.",
+    "hint": "음악 · 동영상 플레이어 · 문서뷰어",
+    "desc": "기기에 저장된 미디어를 창작소에서 이용합니다.",
     "groups": [
       [
         "음악",
         "",
         [
           "기기 음악 재생 및 백그라운드 재생",
-          "음악 정렬, 선택 및 관리"
+          "제목·아티스트·길이·추가순 정렬, 검색, 숨긴 음악 관리"
         ]
       ],
       [
         "동영상 플레이어",
         "",
         [
-          "더보기에서 동영상 등록, 폴더 관리 및 재생"
+          "더보기에서 동영상 등록·폴더 생성/이동·전체 다운로드",
+          "최신/오래된 등록순·이름 오름/내림차순 — 목록 순서가 재생 순서",
+          "전체 화면 재생·10초 이동·처음부터·이어보기"
         ]
       ],
       [
         "문서뷰어",
         "",
         [
-          "더보기에서 이미지 ZIP 문서 열람 및 분할 보기"
+          "더보기에서 이미지 ZIP 등록 — ZIP 파일 이름만 항목 이름으로 표시",
+          "최신/오래된 등록순·이름 오름/내림차순 순서 설정(선택 유지)",
+          "일반 보기·분할 보기(좌→우/우→좌), 권 목록, 페이지 기억",
+          "읽기 화면 좌우 슬라이드로 이전/다음 장"
         ]
       ]
     ]
   },
   {
+    "title": "도구함과 휴게실",
+    "hint": "사다리 · 신장 차이 · 타자 연습 · 사전 · 이름 생성기 · 힐링 사운드",
+    "desc": "창작과 휴식에 쓰는 도구와 미니게임을 모았습니다.",
+    "features": [
+      "사다리타기 — 참가자와 결과 수를 같게 넣어 공정하게 추첨",
+      "캐릭터 신장 차이 — 최대 7명의 실제 cm 비율 비교",
+      "타자 연습 — 휴대폰 키보드로 문장 연습",
+      "판타지 사전 720개 — 신·신화, 전승·전설, 몬스터·환수, 종족·민족, 아이템·유물, 마법·개념 6분류(각 120개) 검색·분류·랜덤·즐겨찾기·상호 연동",
+      "이름 및 명칭 생성기 101,400조합 — 인물·국가·지역·조직·무기·스킬 6유형 × 4분위기, 뜻·찜·다시 생성",
+      "힐링 사운드 — 반복 재생 환경음·음악",
+      "휴게실 — 2048, 지뢰찾기, 스도쿠, 오목, 미니 슈팅, 블록 드롭, 체스, 연결 퍼즐, 60초 팡팡"
+    ]
+  },
+  {
     "title": "화면 설정",
     "hint": "테마 · 글꼴 · 프로젝트 표시",
-    "desc": "창작소의 화면을 원하는 방식으로 설정할 수 있습니다.",
+    "desc": "창작소의 화면을 원하는 방식으로 설정합니다.",
     "features": [
-      "라이트·다크 모드 및 앱 글꼴 변경",
-      "프로젝트별 대표 이미지 및 색상 설정",
-      "프로젝트 카드형·목록형 보기"
+      "라이트·다크 모드",
+      "앱 글꼴 설정(기본·명조·손글씨 등)",
+      "프로젝트 카드형·목록형 보기, 대표 이미지·색상"
     ]
   },
   {
     "title": "데이터 관리",
-    "hint": "백업 · 복원 · 휴지통",
-    "desc": "작성한 창작물과 기록을 보관하고 관리할 수 있습니다.",
+    "hint": "전체 백업 · 블로그 백업 · 휴지통",
+    "desc": "작성한 창작물과 기록을 보관하고 관리합니다.",
     "features": [
-      "ZIP·JSON 백업 및 복원",
-      "창작 프로젝트 TXT·PDF 내보내기",
-      "휴지통에서 복원 가능한 항목 확인 및 복원",
-      "블로그는 전체 앱 백업에서 제외되므로 블로그 관리에서 별도 ZIP 백업 및 복원"
+      "전체 백업 — 표준 저장소(Documents/창작소/전체 백업/전체백업.zip) 파일 1개만 유지, 임시 파일 검증 후 교체",
+      "모든 복원 경로에서 복원 전 안전 백업 자동 생성, ZIP 무결성 전수 검증·실패 시 롤백",
+      "블로그는 전체 백업에서 제외 — 블로그 내부의 블로그 백업&복원 사용",
+      "창작 프로젝트·블로그 PDF/TXT 내보내기",
+      "휴지통에서 복원 가능한 항목 확인·복원, 영구 삭제"
     ],
     "note": "타래 관리에서 삭제한 타래와 채팅 소설은 복원할 수 없습니다. 중요한 자료는 정기적으로 백업해 주세요."
+  },
+  {
+    "title": "첫 실행 권한 설정",
+    "hint": "음악·알림·백업 폴더",
+    "desc": "처음 설치하면 한 화면에서 필요한 권한을 안내합니다.",
+    "features": [
+      "음악·오디오 권한(기기 음악 재생)",
+      "알림 권한과 정확한 알람(프로젝트 알림·일정)",
+      "백업 폴더 지정(Documents/창작소)"
+    ]
   }
 ];
 function openStudioGuide(){
   const list=features=>`<ul>${features.map(f=>`<li>${safe(f)}</li>`).join('')}</ul>`;
   const group=([name,desc,features])=>`<section class="studioGuideSubItem"><h4>${safe(name)}</h4>${desc?`<p>${safe(desc)}</p>`:''}${list(features)}</section>`;
-  const item=(section,i)=>`<details class="studioGuideItem"${i===0?' open':''}><summary><span class="studioGuideSummaryText"><span class="studioGuideTitle">${safe(section.title)}</span><span class="studioGuideHint">${safe(section.hint)}</span></span><span class="studioGuideChevron" aria-hidden="true"></span></summary><div class="studioGuideBody"><p>${safe(section.desc)}</p>${section.features?list(section.features):''}${section.groups?`<div class="studioGuideSubList">${section.groups.map(group).join('')}</div>`:''}${section.note?`<p class="studioGuideNote">${safe(section.note)}</p>`:''}</div></details>`;
-  openModal(`<div class="studioGuide"><div class="studioGuideHead"><h2>창작소 앱 가이드</h2><p>내 손안에 이야기, 나만의 창작과 기록 공간</p></div><div class="studioGuideList">${studioGuideSections.map(item).join('')}</div><div class="right"><button type="button" onclick="closeModal()">닫기</button></div><p class="studioGuideVersion">창작소 · v3.0.13</p></div>`);
+  const item=(section,i)=>`<details class="studioGuideItem"><summary><span class="studioGuideSummaryText"><span class="studioGuideTitle">${safe(section.title)}</span><span class="studioGuideHint">${safe(section.hint)}</span></span><span class="studioGuideChevron" aria-hidden="true"></span></summary><div class="studioGuideBody"><p>${safe(section.desc)}</p>${section.features?list(section.features):''}${section.groups?`<div class="studioGuideSubList">${section.groups.map(group).join('')}</div>`:''}${section.note?`<p class="studioGuideNote">${safe(section.note)}</p>`:''}</div></details>`;
+  openModal(`<div class="studioGuide"><div class="studioGuideHead"><h2>창작소 앱 가이드</h2><p>내 손안에 이야기, 나만의 창작과 기록 공간</p></div><div class="studioGuideList">${studioGuideSections.map(item).join('')}</div><div class="right"><button type="button" onclick="closeModal()">닫기</button></div><p class="studioGuideVersion">창작소 · v3.1.0</p></div>`);
 }
-function renderMore(){const mode=document.documentElement.dataset.mode==='dark'?'dark':'light';const font=localStorage.getItem(APP_FONT_KEY)||'system';more.innerHTML=`<h2>더보기</h2><div class="studioMoreGroup studioSettingsGroup studioSettingsCompact"><h3>화면 설정</h3><div class="studioSettingsTitle">◐　테마 설정</div><div class="studioThemeInline"><button type="button" data-studio-mode="light" aria-pressed="${mode==='light'}" class="${mode==='light'?'selected':''}">☀　라이트</button><button type="button" data-studio-mode="dark" aria-pressed="${mode==='dark'}" class="${mode==='dark'?'selected':''}">☾　다크</button></div><button type="button" class="studioFontToggle" id="studioFontToggle" aria-expanded="false"><span>Aa　글꼴 설정</span><span>⌄</span></button><div class="studioFontInline studioFontCollapsed" id="studioFontInline">${Object.entries(APP_FONTS).map(([k,f])=>`<button type="button" data-studio-font="${safe(k)}" aria-pressed="${font===k}" class="${font===k?'selected':''}"><span class="fontSample ${f.previewClass||''}" style="font-family:${f.css}">${safe(f.name)} <small>가나다 ABC</small></span><span class="studioGreenCheck">${font===k?'✓':''}</span></button>`).join('')}</div></div><div class="studioMoreGroup"><h3>데이터 관리</h3><button data-studio-action="backup">▣　ZIP / JSON 백업 · 복원 <span>›</span></button><button data-studio-action="trash">♧　휴지통 <span>›</span></button></div><div class="studioMoreGroup"><h3>플레이어</h3><button type="button" onclick="if(window.Android&&Android.openVideoLibrary)Android.openVideoLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▷　동영상 플레이어 <span>›</span></button><button type="button" onclick="if(window.Android&&Android.openDocumentLibrary)Android.openDocumentLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▤　문서뷰어 <span>›</span></button></div><div class="studioMoreGroup"><h3>안내</h3><button data-studio-action="info">ⓘ　앱 가이드 <span>›</span></button></div><p class="studioMoreVersion">창작소 · v3.0.13</p>`;const ft=more.querySelector('#studioFontToggle'),fi=more.querySelector('#studioFontInline');if(ft&&fi)ft.onclick=()=>{const open=fi.classList.toggle('studioFontOpen');fi.classList.toggle('studioFontCollapsed',!open);ft.setAttribute('aria-expanded',open?'true':'false');ft.lastElementChild.textContent=open?'⌃':'⌄'}}
+function renderMore(){const mode=document.documentElement.dataset.mode==='dark'?'dark':'light';const font=localStorage.getItem(APP_FONT_KEY)||'system';more.innerHTML=`<h2>더보기</h2><div class="studioMoreGroup studioSettingsGroup studioSettingsCompact"><h3>화면 설정</h3><div class="studioSettingsTitle">◐　테마 설정</div><div class="studioThemeInline"><button type="button" data-studio-mode="light" aria-pressed="${mode==='light'}" class="${mode==='light'?'selected':''}">☀　라이트</button><button type="button" data-studio-mode="dark" aria-pressed="${mode==='dark'}" class="${mode==='dark'?'selected':''}">☾　다크</button></div><button type="button" class="studioFontToggle" id="studioFontToggle" aria-expanded="false"><span>Aa　글꼴 설정</span><span>⌄</span></button><div class="studioFontInline studioFontCollapsed" id="studioFontInline">${Object.entries(APP_FONTS).map(([k,f])=>`<button type="button" data-studio-font="${safe(k)}" aria-pressed="${font===k}" class="${font===k?'selected':''}"><span class="fontSample ${f.previewClass||''}" style="font-family:${f.css}">${safe(f.name)} <small>가나다 ABC</small></span><span class="studioGreenCheck">${font===k?'✓':''}</span></button>`).join('')}</div></div><div class="studioMoreGroup"><h3>데이터 관리</h3><button data-studio-action="backup">▣　ZIP / JSON 백업 · 복원 <span>›</span></button><button data-studio-action="trash">♧　휴지통 <span>›</span></button></div><div class="studioMoreGroup"><h3>플레이어</h3><button type="button" onclick="if(window.Android&&Android.openVideoLibrary)Android.openVideoLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▷　동영상 플레이어 <span>›</span></button><button type="button" onclick="if(window.Android&&Android.openDocumentLibrary)Android.openDocumentLibrary();else alert('Android 앱에서 사용할 수 있습니다.')">▤　문서뷰어 <span>›</span></button></div><div class="studioMoreGroup"><h3>안내</h3><button data-studio-action="info">ⓘ　앱 가이드 <span>›</span></button></div><p class="studioMoreVersion">창작소 · v3.1.0</p>`;const ft=more.querySelector('#studioFontToggle'),fi=more.querySelector('#studioFontInline');if(ft&&fi)ft.onclick=()=>{const open=fi.classList.toggle('studioFontOpen');fi.classList.toggle('studioFontCollapsed',!open);ft.setAttribute('aria-expanded',open?'true':'false');ft.lastElementChild.textContent=open?'⌃':'⌄'}}
 
 // Keep the original additional-features menu intact except for its duplicate video entry.
 (function removeDuplicateVideoMoreEntry(){

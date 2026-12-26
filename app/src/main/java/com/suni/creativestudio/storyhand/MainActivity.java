@@ -66,6 +66,7 @@ import org.json.JSONArray;
 public class MainActivity extends Activity {
     private static final int REQ_PROJECT_ALARM_NOTIFICATION = 1010;
     private String pendingAlarmProjectId = null;
+    private String pendingAlarmProjectTab = null;
     private boolean pendingOpenMusicPlayer = false;
     private String pendingMusicUri = "";
     private String pendingMusicTitle = "";
@@ -135,7 +136,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ProjectAlarm.channel(this);
-        pendingAlarmProjectId = getIntent().getStringExtra("alarm_project_id");
+        captureAlarmProjectIntent(getIntent());
         captureMusicNotificationIntent(getIntent());
 
         // Restore the last selected appearance before the splash is drawn.
@@ -504,10 +505,22 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        pendingAlarmProjectId = intent.getStringExtra("alarm_project_id");
+        captureAlarmProjectIntent(intent);
         captureMusicNotificationIntent(intent);
         openPendingAlarmProject();
         openPendingMusicPlayer();
+    }
+
+    /** v3.1.0: 프로젝트 알림 탭 → 해당 프로젝트 개요 이동에 필요한 projectId·탭 정보를 intent extra에서 읽는다. */
+    private void captureAlarmProjectIntent(Intent intent) {
+        if (intent == null) return;
+        String id = intent.getStringExtra("alarm_project_id");
+        if (id == null || id.isEmpty()) id = intent.getStringExtra("open_project_id");
+        if (id == null || id.isEmpty()) id = intent.getStringExtra("project_id");
+        if (id == null || id.isEmpty()) return;
+        pendingAlarmProjectId = id;
+        String tab = intent.getStringExtra("open_project_tab");
+        pendingAlarmProjectTab = (tab == null || tab.isEmpty()) ? "overview" : tab;
     }
 
     private void captureMusicNotificationIntent(Intent intent) {
@@ -536,11 +549,15 @@ public class MainActivity extends Activity {
     }
 
     private void openPendingAlarmProject() {
-        if (pendingAlarmProjectId == null || webView == null) return;
+        if (pendingAlarmProjectId == null || webView == null || !appPageLoaded) return;
         String id = pendingAlarmProjectId;
+        String tab = pendingAlarmProjectTab == null || pendingAlarmProjectTab.isEmpty() ? "overview" : pendingAlarmProjectTab;
         pendingAlarmProjectId = null;
+        pendingAlarmProjectTab = null;
         String quoted = JSONObject.quote(id);
-        evalJs("(function retryAlarmProject(n){if(window.openAlarmProjectFromNotification){window.openAlarmProjectFromNotification(" + quoted + ");}else if(n<30){setTimeout(function(){retryAlarmProject(n+1)},200)}})(0)");
+        String tabQuoted = JSONObject.quote(tab);
+        // v3.1.0: 프로젝트 알림이면 {tab:'overview', source:'notification'}을 함께 넘겨 창작 프로젝트 개요로 바로 이동한다.
+        evalJs("(function retryAlarmProject(n){if(window.openAlarmProjectFromNotification){try{window.openAlarmProjectFromNotification(" + quoted + ",{tab:" + tabQuoted + ",source:'notification'});}catch(e){}}else if(n<30){setTimeout(function(){retryAlarmProject(n+1)},200)}})(0)");
     }
 
     @Override

@@ -1,0 +1,616 @@
+// ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
+// - Android 앱의 창작 프로젝트(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork) 내부 화면에만 적용한다.
+// - 실제 표시 중인 화면과 프로젝트 유형을 함께 확인해 body.pm-scope / #modal.pm-modal 스코프를 붙이고, 범위를 벗어나면
+//   즉시 모든 전용 클래스와 타이머를 정리한다(다른 화면으로 이동해도 모션이 남지 않음).
+// - CSS(styles/318-project-motion20261226.css)의 pm- 클래스만 사용하며, transform은 position:fixed 자손이 없는
+//   안전한 대상(safeTarget)에만 붙인다(302 복귀 보호·safePaintTarget과 충돌 금지).
+// - 304·310·119·127·012 등 기존 동작을 바꾸지 않고 이벤트/관찰만 덧붙인다. 타이머가 실패해도 화면은 그대로 표시된다.
+(function(){
+'use strict';
+if(window.csProjectMotion) return;
+
+const PREFIX='pm-';
+const PM_CLASSES=['pm-enter-up','pm-enter-fwd','pm-enter-back','pm-tab-in','pm-stagger','pm-graph-in','pm-msg-in','pm-pop','pm-saved-pulse'];
+const STAGGER_SELECTOR='.item,.projectCard,.card,.characterCard,.storyCard,.serialCard,.foreshadowCard,.studioHubGroup,.studioHubGrid button';
+const ANIMATION_MS={ 'pm-enter-up':260,'pm-enter-fwd':260,'pm-enter-back':220,'pm-tab-in':210,'pm-stagger':380,'pm-graph-in':500,'pm-msg-in':300,'pm-pop':220,'pm-saved-pulse':240 };
+const CREATIVE_TYPES=['advanced','general','short','fanwork'];
+
+let scopeActive=false;
+let lastProjectId='';
+let suppressUntil=0;
+let paused=false;
+let lastActionAt=0;
+let lastGraphAt=0;
+const graphSigAt=new Map();
+const timers=new Map();      // element -> timeout id
+const staggerSeen=new Set(); // panel key already staggered (창작 프로젝트 세션 안에서 한 번만)
+let modalEl=null;
+let viewEl=null;
+let pendingShown=[];
+let pendingTabs=[];
+let flushTimer=0;
+const dbg={notes:0,charts:0,flashes:0,tabs:0,shown:0,enters:0,lastEnter:'',errors:[]};
+
+function now(){ return Date.now(); }
+function reducedMotion(){
+  try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(_){ return false; }
+}
+function docHidden(){
+  try{ return document.hidden===true || document.visibilityState==='hidden'; }catch(_){ return false; }
+}
+function suppressed(){ return paused || now()<suppressUntil || reducedMotion(); }
+function motionAllowed(){ return scopeActive && !suppressed() && !docHidden(); }
+function hasClass(el,c){ try{ return !!(el&&el.classList&&el.classList.contains(c)); }catch(_){ return false; } }
+function cap(s){ s=String(s||''); return s?s[0].toUpperCase()+s.slice(1):''; }
+
+/* 프로젝트 유형 + 현재 화면(창작 프로젝트 내부) 확인 */
+function currentProject(){
+  try{
+    const pid=typeof currentProjectId==='string'?currentProjectId:'';
+    if(!pid) return null;
+    return (db.projects||[]).find(p=>p&&p.id===pid)||null;
+  }catch(_){ return null; }
+}
+function isCreativeType(type){
+  try{ if(typeof studioCreativeType==='function') return !!studioCreativeType(type); }catch(_){}
+  return CREATIVE_TYPES.indexOf(type)>=0;
+}
+function inCreativeProject(){
+  try{
+    const p=currentProject();
+    if(!p||!isCreativeType(p.projectType)) return false;
+    const view=document.getElementById('projectView');
+    const tab=document.getElementById('projects');
+    if(!view||!tab) return false;
+    if(view.classList.contains('hidden')||tab.classList.contains('hidden')) return false;
+    // 하단 메뉴/모달 등 다른 화면 위에 떠 있는 상태(홈에서 projectView가 숨겨진 경우)는 제외한다.
+    return true;
+  }catch(_){ return false; }
+}
+
+const fixedCache=new WeakMap();
+function isFixedElement(el){
+  try{
+    const inline=el.style&&el.style.position;
+    if(inline==='fixed') return true;
+    if(inline&&inline!=='static') return false;
+    const nowMs=now(), cached=fixedCache.get(el);
+    if(cached&&nowMs-cached.t<80) return cached.v;
+    const v=window.getComputedStyle(el).position==='fixed';
+    fixedCache.set(el,{t:nowMs,v});
+    return v;
+  }catch(_){ return false; }
+}
+function hasFixedDescendant(el){
+  if(!el||!el.querySelectorAll) return false;
+  try{
+    const nodes=el.querySelectorAll('*');
+    for(let i=0;i<nodes.length;i++) if(isFixedElement(nodes[i])) return true;
+  }catch(_){}
+  return false;
+}
+/* transform을 걸어도 되는 대상: 고정 자손이 없으면 자기 자신, 있으면 고정 자손을 품지 않은 가장 큰 하위 컨테이너(없으면 null). */
+function safeTarget(el){
+  if(!el||!el.querySelectorAll) return null;
+  let nodes;
+  try{ nodes=el.querySelectorAll('*'); }catch(_){ return el; }
+  if(!nodes.length) return el;
+  const bad=new Set();
+  let anyFixed=false;
+  for(let i=0;i<nodes.length;i++){
+    if(isFixedElement(nodes[i])){
+      anyFixed=true; bad.add(nodes[i]);
+      let p=nodes[i].parentElement;
+      while(p&&p!==el.parentElement){ bad.add(p); p=p.parentElement; }
+    }
+  }
+  if(!anyFixed) return el;
+  let best=null,bestSize=-1;
+  const consider=n=>{
+    if(!n||bad.has(n)) return;
+    let size=0;
+    try{ size=n.getElementsByTagName('*').length; }catch(_){}
+    if(size>bestSize){ best=n; bestSize=size; }
+  };
+  for(const b of bad){
+    for(const c of (b.children||[])) consider(c);
+  }
+  return best;
+}
+function isVisible(el){
+  if(!el||!el.isConnected) return false;
+  try{
+    for(let n=el;n&&n!==document.body;n=n.parentElement){
+      if(n.classList&&n.classList.contains('hidden')) return false;
+      if(n.style&&n.style.display==='none') return false;
+      if(n.style&&n.style.visibility==='hidden') return false;
+      if(n.hasAttribute&&n.hasAttribute('hidden')) return false;
+    }
+  }catch(_){}
+  return true;
+}
+
+/* ---------- 모션 클래스 적용/정리 ---------- */
+function clearTimer(el){
+  const id=timers.get(el);
+  if(id){ try{ clearTimeout(id); }catch(_){} timers.delete(el); }
+}
+function clearMotionClass(el){
+  if(!el||!el.classList) return;
+  clearTimer(el);
+  for(const c of PM_CLASSES) if(el.classList.contains(c)) el.classList.remove(c);
+  try{ if(el.style&&el.style.getPropertyValue('--pm-d')) el.style.removeProperty('--pm-d'); }catch(_){}
+  if(el.dataset&&('pmMotion' in el.dataset)){ try{ delete el.dataset.pmMotion; }catch(_){} }
+}
+function applyClass(el, cls, ms){
+  if(!el||!el.classList) return false;
+  clearMotionClass(el);
+  try{ void el.offsetWidth; }catch(_){}
+  el.classList.add(cls);
+  el.dataset.pmMotion=cls;
+  const life=Math.max(40,Number(ms)||ANIMATION_MS[cls]||240);
+  const id=setTimeout(()=>{
+    try{ el.classList.remove(cls); }catch(_){}
+    try{ if(el.dataset&&el.dataset.pmMotion===cls) delete el.dataset.pmMotion; }catch(_){}
+    if(timers.get(el)===id) timers.delete(el);
+  }, life);
+  timers.set(el,id);
+  return true;
+}
+function clearMotionClasses(){
+  for(const [el,id] of [...timers]){ try{ clearTimeout(id); }catch(_){} }
+  timers.clear();
+  try{
+    document.querySelectorAll('[data-pm-motion]').forEach(el=>clearMotionClass(el));
+    document.querySelectorAll('[class*="pm-"]').forEach(el=>{
+      for(const c of PM_CLASSES) if(el.classList.contains(c)) el.classList.remove(c);
+      try{ if(el.style&&el.style.getPropertyValue('--pm-d')) el.style.removeProperty('--pm-d'); }catch(_){}
+    });
+  }catch(_){}
+  pendingShown=[]; pendingTabs=[];
+  if(flushTimer){ try{ clearTimeout(flushTimer); }catch(_){} flushTimer=0; }
+}
+
+/* ---------- 화면별 모션 ---------- */
+function enter(el, dir){
+  if(!motionAllowed()) return false;
+  const target=safeTarget(el);
+  if(!target) return false;
+  const cls=dir==='back'?'pm-enter-back':dir==='fwd'?'pm-enter-fwd':dir==='fade'?'pm-tab-in':'pm-enter-up';
+  const applied=applyClass(target, cls, ANIMATION_MS[cls]);
+  if(applied){ dbg.enters++; dbg.lastEnter=cls; }
+  return applied;
+}
+function stagger(panel, key){
+  if(!motionAllowed()) return 0;
+  if(!panel||!panel.querySelectorAll) return 0;
+  const k=String(key||panel.id||panel.className||'panel')+'|'+(typeof currentProjectId==='string'?currentProjectId:'');
+  if(staggerSeen.has(k)) return 0;
+  staggerSeen.add(k);
+  let items=[];
+  try{
+    items=[...panel.querySelectorAll(STAGGER_SELECTOR)]
+      .filter(el=>!el.closest('#modal')&&!hasClass(el,'bulkSelected')&&isVisible(el)&&!hasFixedDescendant(el))
+      .slice(0,8);
+  }catch(_){ items=[]; }
+  items.forEach((el,i)=>{
+    const delay=Math.min(i*20,120);
+    clearMotionClass(el);
+    try{ el.style.setProperty('--pm-d', delay+'ms'); }catch(_){}
+    try{ void el.offsetWidth; }catch(_){}
+    el.classList.add('pm-stagger');
+    el.dataset.pmMotion='pm-stagger';
+    const id=setTimeout(()=>{
+      try{ el.classList.remove('pm-stagger'); el.style.removeProperty('--pm-d'); }catch(_){}
+      try{ if(el.dataset.pmMotion==='pm-stagger') delete el.dataset.pmMotion; }catch(_){}
+      if(timers.get(el)===id) timers.delete(el);
+    }, 280+delay);
+    timers.set(el,id);
+  });
+  return items.length;
+}
+function enterOverview(dir){
+  if(!motionAllowed()) return false;
+  const hub=document.getElementById('studioHub');
+  if(!hub) return false;
+  const ok=enter(hub, dir==='back'?'back':'up');
+  stagger(hub, 'hub-overview');
+  return ok;
+}
+function runWhen(check, fn, timeout){
+  const started=now();
+  const limit=Number(timeout)||520;
+  (function attempt(){
+    let ok=false;
+    try{ ok=!!check(); }catch(_){ ok=false; }
+    if(ok){ try{ fn(); }catch(_){} return; }
+    if(now()-started<limit) setTimeout(attempt, 45);
+  })();
+}
+
+/* ---------- 스코프(창작 프로젝트 내부) 동기화 ---------- */
+function setScopeClasses(active){
+  const body=document.body;
+  if(!body) return;
+  if(active){
+    if(!body.classList.contains('pm-scope')) body.classList.add('pm-scope');
+    if(viewEl&&!viewEl.classList.contains('pm-host')) viewEl.classList.add('pm-host');
+  }else{
+    body.classList.remove('pm-scope','pm-host');
+    if(viewEl) viewEl.classList.remove('pm-host');
+  }
+}
+function syncScope(){
+  try{
+    viewEl=viewEl||document.getElementById('projectView');
+    modalEl=modalEl||document.getElementById('modal');
+    const active=inCreativeProject();
+    const was=scopeActive;
+    const pid=active&&typeof currentProjectId==='string'?currentProjectId:'';
+    if(pid&&pid!==lastProjectId){ lastProjectId=pid; staggerSeen.clear(); }
+    if(active!==was){
+      scopeActive=active;
+      setScopeClasses(active);
+      if(!active){
+        // 다른 화면으로 이동: 창작 프로젝트 전용 모션 상태(모달 표시 포함)를 반드시 해제한다.
+        clearMotionClasses();
+        if(modalEl) modalEl.classList.remove('pm-modal');
+        lastProjectId=''; staggerSeen.clear();
+      }
+    }else{
+      scopeActive=active;
+      if(active) setScopeClasses(true);
+    }
+    syncModal();
+    return active;
+  }catch(_){ return false; }
+}
+
+/* ---------- 공용 모달: 창작 프로젝트에서 연 모달만 #modal.pm-modal ---------- */
+function syncModal(){
+  if(!modalEl) modalEl=document.getElementById('modal');
+  if(!modalEl) return;
+  const visible=!modalEl.classList.contains('hidden');
+  if(visible && scopeActive && !suppressed()){
+    if(!modalEl.classList.contains('pm-modal')) modalEl.classList.add('pm-modal');
+  }else if(!visible || !scopeActive){
+    if(modalEl.classList.contains('pm-modal')) modalEl.classList.remove('pm-modal');
+  }
+}
+
+/* ---------- 내부 탭/패널 표시 감지 ---------- */
+function isPanelLike(el){
+  if(!el||el.nodeType!==1) return false;
+  if(hasClass(el,'subsec')) return true;
+  if(el.id&&/^project[A-Z]/.test(el.id)) return true;
+  if(el.id==='studioHub'||hasClass(el,'prPanel')) return true;
+  if(el.id==='svPanel'||el.id==='sfNotesPanel'||el.id==='personRelationVizPanel') return true;
+  return false;
+}
+function isTabLike(el){
+  if(!el||el.nodeType!==1) return false;
+  if(el.getAttribute&&el.getAttribute('role')==='tab') return true;
+  const cls=String(el.className||'');
+  return /(^|\s)(prModeTab|svModeTab|sfModeTab|settingsTab|settingsTabBar|settingsCategoryBar|subtabs|tabBtn|Tab)(\s|$)/.test(cls)||/Tab$/.test(cls);
+}
+function queueShown(el){ if(pendingShown.indexOf(el)<0) pendingShown.push(el); }
+function queueActiveTab(el){ if(pendingTabs.indexOf(el)<0) pendingTabs.push(el); }
+function flushShown(){
+  flushTimer=0;
+  const shown=pendingShown.filter(isVisible);
+  const tabs=pendingTabs;
+  pendingShown=[]; pendingTabs=[];
+  if(!scopeActive||suppressed()) return;
+  if(shown.length){
+    for(const p of shown.slice(0,3)){
+      const target=safeTarget(p);
+      if(target) applyClass(target,'pm-tab-in',ANIMATION_MS['pm-tab-in']);
+      stagger(p, p.id||('panel:'+String(p.className||'').split(/\s+/)[0]));
+    }
+    return;
+  }
+  if(tabs.length){
+    // 패널을 숨김으로 바꾸지 않고 내용만 다시 그리는 탭(설정 2탭 등): 현재 작업공간 내용에만 짧은 페이드
+    const tab=tabs[0];
+    const host=tab.closest?tab.closest('.subsec'):null;
+    if(host&&isVisible(host)){
+      const target=safeTarget(host);
+      if(target) applyClass(target,'pm-tab-in',150);
+    }
+  }
+}
+function scheduleFlush(){
+  if(flushTimer) return;
+  flushTimer=setTimeout(flushShown, 45);
+}
+function noteMutation(m){
+  if(!m||m.type!=='attributes') return;
+  const el=m.target;
+  if(!el||el.nodeType!==1) return;
+  if(m.attributeName==='class'){
+    const oldVal=' '+(m.oldValue||'')+' ';
+    const hadHidden=oldVal.indexOf(' hidden ')>=0;
+    const hasHidden=hasClass(el,'hidden');
+    if(hadHidden&&!hasHidden&&isPanelLike(el)){ queueShown(el); scheduleFlush(); return; }
+    if(!hadHidden&&hasHidden&&isPanelLike(el)){
+      // 숨겨진 패널에 남은 모션 클래스 정리(숨김 화면에서 모션 실행 금지)
+      clearMotionClass(el);
+      return;
+    }
+    const hadActive=/(^|\s)active(\s|$)/.test(String(m.oldValue||''));
+    const hasActive=hasClass(el,'active');
+    if(!hadActive&&hasActive&&isTabLike(el)&&el.closest&&el.closest('#projectView')){ queueActiveTab(el); scheduleFlush(); }
+    return;
+  }
+  if(m.attributeName==='style'&&el.style&&el.style.display!=='none'){
+    const oldStyle=String(m.oldValue||'');
+    if(/display\s*:\s*none/i.test(oldStyle)&&isPanelLike(el)){ queueShown(el); scheduleFlush(); }
+  }
+}
+
+/* ---------- 새로 그려진 그래프 · 새 글 감지 ---------- */
+function flashGraph(nodes){
+  if(!motionAllowed()) return 0;
+  let count=0;
+  for(const node of nodes){
+    if(!node||!node.closest) continue;
+    if(node.closest('.characterStatEditor')) continue; // 수치 편집 미리보기에서는 재생하지 않는다
+    let host=node.closest('.characterStatCard,.prGraphCard,.prPanel')||node.parentElement;
+    if(!host) continue;
+    if(host.closest&&host.closest('.characterStatEditor')) continue;
+    // 같은 모양의 그래프를 짧은 시간에 다시 그릴 때는 재생하지 않는다(반복 렌더링 금지). 분기/인물이 바뀌면 모양이 달라져 한 번 재생된다.
+    let sig='';
+    try{
+      const area=node.querySelector?node.querySelector('.characterStatArea'):null;
+      const center=node.getAttribute&&node.getAttribute('data-pr-graph-center');
+      sig=(center?'pr:'+center+'|':'stat:')+(area?String(area.getAttribute('points')||''):String(node.querySelectorAll?node.querySelectorAll('*').length:'')+'|'+(node.getAttribute?node.getAttribute('aria-label')||'':''));
+    }catch(_){ sig=''; }
+    if(sig&&now()-(graphSigAt.get(sig)||0)<300) continue;
+    const target=hasFixedDescendant(host)?node:host;
+    if(applyClass(target,'pm-graph-in',ANIMATION_MS['pm-graph-in'])){ count++; dbg.flashes++; if(sig) graphSigAt.set(sig,now()); }
+  }
+  if(count) lastGraphAt=now();
+  return count;
+}
+function noteAddedNode(node, hadPrevSibling){
+  if(!node||node.nodeType!==1) return;
+  dbg.notes++;
+  // 빠른 거르기: 관심 있는 노드가 하나도 없으면 바로 끝낸다(큰 목록 렌더링 때 비용 최소화).
+  try{
+    if(node.matches&&!node.matches('.characterStatChart,.prGraphSvg,.chatMessage,.snsPost')&&!(node.querySelector&&node.querySelector('.characterStatChart,.prGraphSvg,.chatMessage,.snsPost'))) return;
+  }catch(_){ return; }
+  let charts=[];
+  try{
+    if(node.matches&&node.matches('.characterStatChart')) charts.push(node);
+    if(node.querySelectorAll) charts=charts.concat([...node.querySelectorAll('.characterStatChart')]);
+  }catch(err){ dbg.errors.push(String(err&&err.message||err)); }
+  if(charts.length){ dbg.charts+=charts.length; flashGraph(charts); }
+  let graphs=[];
+  try{
+    if(node.matches&&node.matches('.prGraphSvg')) graphs.push(node);
+    if(node.querySelectorAll) graphs=graphs.concat([...node.querySelectorAll('.prGraphSvg')]);
+  }catch(_){}
+  if(graphs.length) flashGraph(graphs);
+  if(!hadPrevSibling) return;
+  if(now()-lastActionAt>900) return;
+  // 썰·채팅소설: 방금 추가된 글/대사에만 짧은 등장(기존 메시지 전체 반복 금지)
+  let msgs=[];
+  try{
+    if(node.matches&&node.matches('.chatMessage,.snsPost')) msgs.push(node);
+    if(node.querySelectorAll&&!msgs.length) msgs=msgs.concat([...node.querySelectorAll('.chatMessage,.snsPost')].slice(0,1));
+  }catch(_){}
+  if(msgs.length===1){
+    const msg=msgs[0];
+    if(!msg.closest('.snsChatCapturePreview,#modal')) applyClass(msg,'pm-msg-in',ANIMATION_MS['pm-msg-in']);
+  }
+}
+
+/* ---------- 관찰자 · 이벤트 ---------- */
+function setupObservers(){
+  try{
+    viewEl=document.getElementById('projectView');
+    modalEl=document.getElementById('modal');
+    if(window.MutationObserver&&viewEl){
+      const viewObs=new MutationObserver(muts=>{
+        if(suppressed()||!scopeActive) return;
+        for(const m of muts){
+          if(m.type==='attributes') noteMutation(m);
+        }
+      });
+      viewObs.observe(viewEl,{subtree:true,attributes:true,attributeFilter:['class','style'],attributeOldValue:true});
+    }
+    if(window.MutationObserver&&modalEl){
+      new MutationObserver(()=>{ try{ syncModal(); }catch(_){} }).observe(modalEl,{attributes:true,attributeFilter:['class']});
+    }
+    if(window.MutationObserver&&viewEl){
+      new MutationObserver(muts=>{
+        if(suppressed()||docHidden()) return;
+        if(!scopeActive) return;
+        for(const m of muts){
+          if(m.type!=='childList') continue;
+          const hadPrev=!!m.previousSibling;
+          for(const node of (m.addedNodes||[])) noteAddedNode(node, hadPrev);
+        }
+      }).observe(viewEl,{childList:true,subtree:true});
+    }
+    const card=document.getElementById('modalCard');
+    if(window.MutationObserver&&card){
+      new MutationObserver(muts=>{
+        if(suppressed()||docHidden()) return;
+        if(!scopeActive) return;
+        for(const m of muts){
+          if(m.type!=='childList') continue;
+          for(const node of (m.addedNodes||[])) noteAddedNode(node, false);
+        }
+      }).observe(card,{childList:true,subtree:true});
+    }
+  }catch(_){}
+}
+
+function capText(t){ return cap(t); }
+document.addEventListener('click', function(e){
+  const t=e.target&&e.target.closest?e.target:null;
+  if(!t) return;
+  const inProject=!!(t.closest&&t.closest('#projectView'));
+  const inModal=!!(t.closest&&t.closest('#modal'));
+  if(!inProject&&!inModal) return;
+  lastActionAt=now();
+  if(!scopeActive||suppressed()) return;
+  // 즐겨찾기 별 상태 변경은 아주 짧게 톡
+  const fav=t.closest('[class*="favorite"],[class*="Favorite"],[data-fav],[data-favorite],[data-fav-toggle]');
+  if(fav&&inProject){ const btn=fav.closest('button,[role="button"]')||fav; applyClass(btn,'pm-pop',ANIMATION_MS['pm-pop']); }
+  if(t.closest('#studioWorkspaceBack')){
+    runWhen(()=>{ const hub=document.getElementById('studioHub'); const v=document.getElementById('projectView'); return hub&&v&&!v.classList.contains('studioWorkspaceDetail')&&document.getElementById('studioHubTabs'); }, ()=>enterOverview('back'));
+    return;
+  }
+  const hubTabBtn=t.closest('#studioHubTabs [data-hub]');
+  if(hubTabBtn){
+    runWhen(()=>{ const hub=document.getElementById('studioHub'); return hub&&hub.children&&hub.children.length>0; }, ()=>{
+      const hub=document.getElementById('studioHub');
+      const target=safeTarget(hub);
+      if(target) applyClass(target,'pm-tab-in',ANIMATION_MS['pm-tab-in']);
+      stagger(hub, 'hub-'+(hubTabBtn.dataset.hub||'overview'));
+    }, 260);
+    return;
+  }
+  const hubOpen=t.closest('[data-hub-open]');
+  if(hubOpen){
+    const key=String(hubOpen.dataset.hubOpen||'');
+    runWhen(()=>{ const sub=document.querySelector('#projectView .subsec.studioWorkspaceActive'); return sub&&isVisible(sub); }, ()=>{
+      const sub=document.querySelector('#projectView .subsec.studioWorkspaceActive');
+      if(!sub) return;
+      enter(sub,'fwd');
+      stagger(sub, sub.id||('ws:'+key));
+    });
+    return;
+  }
+  const subTab=t.closest('#projectView .subtabs button[data-subtab]');
+  if(subTab){
+    const key=String(subTab.dataset.subtab||'');
+    const capKey=capText(key);
+    runWhen(()=>{ const sub=document.getElementById('project'+capKey); return sub&&isVisible(sub); }, ()=>{
+      const sub=document.getElementById('project'+capKey);
+      if(!sub) return;
+      enter(sub, subTab.prevDirection==='back'?'back':'up');
+      stagger(sub, sub.id);
+    }, 320);
+    return;
+  }
+  const primaryInModal=t.closest('#modal.pm-modal button.primary');
+  if(primaryInModal){
+    const card=document.getElementById('modalCard');
+    if(card) applyClass(card,'pm-saved-pulse',ANIMATION_MS['pm-saved-pulse']);
+  }
+}, true);
+document.addEventListener('keydown', function(e){
+  if(e&&(e.key==='Enter'||e.keyCode===13||e.key===' ')){
+    try{ if(e.target&&e.target.closest&&e.target.closest('#projectView')) lastActionAt=now(); }catch(_){}
+  }
+}, true);
+
+/* 프로젝트 진입(openProject)을 감싸 개요 콘텐츠에 짧은 페이드+이동을 준다. 지연 래퍼가 아니라 즉시 표시된 화면 위에만 얹는다. */
+(function(){
+  const orig=window.openProject;
+  if(typeof orig!=='function') return;
+  window.openProject=function(){
+    const result=orig.apply(this,arguments);
+    try{
+      Promise.resolve(result).then(()=>{
+        if(!inCreativeProject()) { syncScope(); return; }
+        syncScope();
+        runWhen(()=>{ const hub=document.getElementById('studioHub'); return hub&&hub.children&&hub.children.length>0&&document.getElementById('studioHubTabs'); }, ()=>enterOverview('up'), 700);
+      }).catch(()=>{});
+    }catch(_){}
+    return result;
+  };
+})();
+
+/* 채팅소설 캡처: 최종 상태의 정상 화면을 담을 수 있도록 캡처 동안 신규 모션을 잠시 멈춘다. */
+(function(){
+  const orig=window.captureSnsChatNovel;
+  if(typeof orig!=='function') return;
+  window.captureSnsChatNovel=function(){
+    pause();
+    let result;
+    try{ result=orig.apply(this,arguments); }
+    catch(err){ resume(); throw err; }
+    return Promise.resolve(result).then(v=>{ resume(); return v; },err=>{ resume(); throw err; });
+  };
+})();
+
+/* 화면 전환(하단 메뉴·프로젝트 닫기) 직후 스코프를 바로 갱신해 다른 화면에 전용 클래스가 남지 않게 한다. */
+(function(){
+  const origSwitch=window.studioSwitchPage;
+  if(typeof origSwitch==='function'){
+    window.studioSwitchPage=function(){ const r=origSwitch.apply(this,arguments); try{ syncScope(); }catch(_){} return r; };
+  }
+  const origClose=window.closeProject;
+  if(typeof origClose==='function'){
+    window.closeProject=function(){ const r=origClose.apply(this,arguments); try{ syncScope(); }catch(_){} return r; };
+  }
+})();
+
+/* 앱 백그라운드 이동: 실행 중인 신규 모션을 정리한다. 복귀 직후에는 302 복구/재렌더링이 일어나므로 잠시 모션을 억제한다. */
+try{
+  document.addEventListener('visibilitychange',function(){
+    if(docHidden()){ clearMotionClasses(); }
+    else { suppressFor(1200); syncScope(); }
+  });
+  window.addEventListener('pageshow',function(){ suppressFor(1200); });
+  window.addEventListener('focus',function(){ suppressFor(600); });
+}catch(_){}
+try{
+  const prevRecover=window.studioRecoverVisibleScreen;
+  if(typeof prevRecover==='function'){
+    window.studioRecoverVisibleScreen=function(){ suppressFor(1500); return prevRecover.apply(this,arguments); };
+  }
+  const prevRepair=window.studioResumeRepair;
+  if(typeof prevRepair==='function'){
+    window.studioResumeRepair=function(){ suppressFor(1500); try{ return prevRepair.apply(this,arguments); } finally { clearMotionClasses(); } };
+  }
+}catch(_){}
+
+function suppressFor(ms){ suppressUntil=Math.max(suppressUntil, now()+(Number(ms)||0)); }
+function pause(){ paused=true; try{ document.body&&document.body.classList.add('pm-paused'); }catch(_){} clearMotionClasses(); }
+function resume(){ paused=false; try{ document.body&&document.body.classList.remove('pm-paused'); }catch(_){} }
+
+function boot(){
+  try{
+    viewEl=document.getElementById('projectView');
+    modalEl=document.getElementById('modal');
+    setupObservers();
+    syncScope();
+    setInterval(syncScope, 300);
+  }catch(_){}
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true}); else boot();
+
+window.csProjectMotion={
+  PREFIX, PM_CLASSES, STAGGER_SELECTOR, CREATIVE_TYPES,
+  isActive: inCreativeProject,
+  currentProject,
+  syncScope,
+  hasFixedDescendant,
+  safeTarget,
+  enter, stagger, enterOverview, applyClass, clearMotionClass, clearMotionClasses,
+  flashGraph,
+  syncModal,
+  pause, resume, suppressFor,
+  isPaused: ()=>paused,
+  isSuppressed: suppressed,
+  _state: function(){
+    return {
+      active: scopeActive,
+      paused: paused,
+      suppressed: suppressed(),
+      modal: !!(modalEl&&modalEl.classList.contains('pm-modal')),
+      bodyScope: !!(document.body&&document.body.classList.contains('pm-scope')),
+      staggerKeys: [...staggerSeen],
+      running: timers.size,
+      dbg: {notes:dbg.notes,charts:dbg.charts,flashes:dbg.flashes,enters:dbg.enters,lastEnter:dbg.lastEnter,errors:dbg.errors.slice(0,3)}
+    };
+  },
+  _resetStagger: function(){ staggerSeen.clear(); lastGraphAt=0; graphSigAt.clear(); },
+  _noteAction: function(){ lastActionAt=now(); }
+};
+})();

@@ -1,0 +1,113 @@
+/* ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
+   Android 앱의 창작 프로젝트 내부(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork)에만 적용한다.
+   - JS(scripts/318-project-motion20261226.js)가 창작 프로젝트가 활성일 때만 body에 .pm-scope를 붙이고,
+     공용 모달에는 #modal.pm-modal을 붙인다. 다른 화면(홈·목록·독립 메모·캘린더·가계부·블로그·음악·동영상/문서뷰어·
+     도구함·판타지 사전·이름 생성기·휴게실·힐링 사운드·더보기/가이드·백업·전역 휴지통·스플래시/권한)에서는
+     .pm-scope가 없으므로 이 파일의 어떤 규칙도 적용되지 않는다.
+   - 모든 클래스·keyframes는 pm- 접두사를 사용한다. 공용 body/button/item/card/modal에 전역 모션을 직접 지정하지 않는다.
+   - opacity와 제한적인 transform(4~8px 이동 · modal 8px/0.985 확대 · 버튼 0.98 축소)만 사용한다.
+     과도한 이동·회전·튕김, 무한 반복, 무거운 블러/그림자 반복은 없다.
+   - position:fixed 자손을 포함하는 컨테이너에는 transform을 걸지 않는다(302 복귀 보호와 충돌 금지).
+     여기서 transform을 쓰는 선택자(.pm-enter-*/.pm-tab-in/.pm-stagger 등)는 JS가 safeTarget()을 통과한 요소에만 붙인다.
+   - prefers-reduced-motion: reduce면 모두 즉시 종료된다. */
+:root{
+  --pm-ease:cubic-bezier(.2,.8,.2,1);
+  --pm-ease-std:cubic-bezier(.2,0,0,1);
+  --pm-press:100ms;
+  --pm-state:140ms;
+  --pm-fold:190ms;
+  --pm-tab:170ms;
+  --pm-screen:220ms;
+  --pm-back:180ms;
+  --pm-modal:200ms;
+  --pm-modal-out:150ms;
+  --pm-graph:320ms;
+  --pm-save:180ms;
+}
+@keyframes pmEnterUp{from{opacity:.55;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pmEnterFwd{from{opacity:.55;transform:translateX(8px)}to{opacity:1;transform:none}}
+@keyframes pmEnterBack{from{opacity:.55;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes pmTabIn{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes pmStagger{from{opacity:.4;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes pmRevealIn{from{opacity:0}to{opacity:1}}
+@keyframes pmMsgIn{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes pmModalIn{from{opacity:.6;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes pmModalOut{from{opacity:1;transform:none}to{opacity:.4;transform:translateY(5px) scale(.99)}}
+@keyframes pmBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes pmGraphGrow{from{transform:scale(.08);opacity:.35}to{transform:scale(1);opacity:1}}
+@keyframes pmGraphDot{from{opacity:0}to{opacity:1}}
+@keyframes pmNodeIn{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes pmPop{0%{transform:scale(1)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes pmBarIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pmSavedPulse{0%{opacity:.7}100%{opacity:1}}
+
+/* ---------- 4. 화면 전환: 프로젝트 진입 · 개요 ↔ 작업 공간 · 작업 공간 내부 이동 ---------- */
+body.pm-scope #projectView .pm-enter-up{animation:pmEnterUp var(--pm-screen) var(--pm-ease) backwards}
+body.pm-scope #projectView .pm-enter-fwd{animation:pmEnterFwd var(--pm-screen) var(--pm-ease) backwards}
+body.pm-scope #projectView .pm-enter-back{animation:pmEnterBack var(--pm-back) var(--pm-ease) backwards}
+body.pm-scope #projectView .pm-tab-in{animation:pmTabIn var(--pm-tab) var(--pm-ease) backwards}
+
+/* ---------- 5. 내부 탭 전환: 선택 상태는 색만 부드럽게 ---------- */
+body.pm-scope #projectView .subtabs button,
+body.pm-scope #projectView .prModeTab,
+body.pm-scope #projectView .svModeTab,
+body.pm-scope #projectView .sfModeTab,
+body.pm-scope #projectView .settingsTabBar button,
+body.pm-scope #projectView .settingsCategoryBar button,
+body.pm-scope #projectView [role="tab"]{
+  transition:background-color var(--pm-state) ease,color var(--pm-state) ease,border-color var(--pm-state) ease,box-shadow var(--pm-state) ease;
+}
+
+/* ---------- 6. 목록 · 그룹 · 폴더 ---------- */
+body.pm-scope #projectView .pm-stagger{animation:pmStagger 240ms var(--pm-ease) var(--pm-d,0ms) backwards}
+body.pm-scope #projectView details[open] > *:not(summary){animation:pmRevealIn var(--pm-fold) var(--pm-ease) backwards}
+body.pm-scope #projectView .prFolder.open .prFolderBody{animation:pmRevealIn var(--pm-fold) var(--pm-ease) backwards}
+
+/* ---------- 7. 상세 창 · 편집 창(창작 프로젝트에서 연 공용 모달만 #modal.pm-modal) ---------- */
+#modal.pm-modal:not(.hidden):not(.closing){animation:pmBackdropIn 180ms ease backwards}
+#modal.pm-modal:not(.hidden):not(.closing) #modalCard{animation:pmModalIn var(--pm-modal) var(--pm-ease) backwards}
+#modal.pm-modal.closing #modalCard{animation:pmModalOut var(--pm-modal-out) var(--pm-ease-std) both}
+#modal.pm-modal #modalCard button:active,
+#modal.pm-modal #modalCard .item:active{transform:scale(.98)}
+
+/* ---------- 8. 선택모드 · 버튼 반응 ---------- */
+body.pm-scope #projectView button:active,
+body.pm-scope #projectView [role="button"]:active,
+body.pm-scope #projectView .item:active,
+body.pm-scope #projectView .projectCard:active{transform:scale(.98)}
+body.pm-scope #projectView [data-bulk-kind][data-bulk-id]{transition:border-color var(--pm-state) ease,background-color var(--pm-state) ease,box-shadow var(--pm-state) ease}
+body.pm-scope #bulkSelectBar.show{animation:pmBarIn var(--pm-back) var(--pm-ease) backwards}
+body.pm-scope #projectView .pm-pop{animation:pmPop 190ms var(--pm-ease)}
+body.pm-scope .pm-saved-pulse{animation:pmSavedPulse var(--pm-save) ease}
+
+/* ---------- 9. 창작 기능별 시각적 모션 ---------- */
+/* 9-1. 능력치 육각 그래프: 중심에서 실제 수치 위치까지 확장(외곽선·이름은 고정) */
+body.pm-scope .characterStatArea{transform-box:fill-box;transform-origin:center}
+body.pm-scope .pm-graph-in .characterStatArea{animation:pmGraphGrow var(--pm-graph) var(--pm-ease) backwards}
+body.pm-scope .pm-graph-in .characterStatDot{animation:pmGraphDot 220ms ease 170ms backwards}
+body.pm-scope .pm-graph-in .characterStatChart text,
+body.pm-scope .pm-graph-in .characterStatGridLine,
+body.pm-scope .pm-graph-in .characterStatAxis{animation:none}
+/* 9-2. 인물관계도 · 9-3. 조직도: 카드와 연결선의 짧은 등장(실선·점선 모양은 유지) */
+body.pm-scope .pm-graph-in .prNode{animation:pmNodeIn 210ms var(--pm-ease) backwards}
+body.pm-scope .pm-graph-in .prEdge{animation:pmRevealIn 260ms ease backwards}
+/* 9-6. 썰 · 채팅소설: 새로 추가된 글/대사에만 짧은 등장 */
+body.pm-scope #projectView .pm-msg-in{animation:pmMsgIn 240ms var(--pm-ease) backwards}
+
+/* ---------- 10. 성능 보호: 숨겨진 화면·모션 중지 상태에서는 실행하지 않는다 ---------- */
+body.pm-paused #projectView *,
+body.pm-paused #modal.pm-modal *,
+body.pm-paused #bulkSelectBar{animation:none!important;transition:none!important}
+body.pm-paused #projectView [class*="pm-"]{animation:none!important}
+
+/* ---------- prefers-reduced-motion: 모든 신규 모션 즉시 종료 ---------- */
+@media (prefers-reduced-motion: reduce){
+  body.pm-scope #projectView *,
+  body.pm-scope #modal.pm-modal,
+  body.pm-scope #modal.pm-modal *,
+  body.pm-scope #bulkSelectBar,
+  body.pm-scope #bulkSelectBar *{animation:none!important;transition:none!important}
+  body.pm-scope #projectView button:active,
+  body.pm-scope #projectView [role="button"]:active,
+  #modal.pm-modal #modalCard button:active{transform:none!important}
+}

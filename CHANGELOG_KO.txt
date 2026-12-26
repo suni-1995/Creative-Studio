@@ -2407,3 +2407,27 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 63 / versionName 3.0.13 · `119-…js` `창작소 · v3.0.13`(2곳) · SPLIT_INDEX 314(720개·v9)·316(칸당 65+65, 101,400조합) 갱신 · docs(PC 웹) 변경 없음 · 보드(`창작소 개발 보드`) 미접촉
 - 테스트: tests/name-gen-v309.test.cjs 갱신(칸당 65+65 · 총 101,400조합 · 같은 칸 표기 중복 0 · 1회차 4개 앞/뒤 어근 중복 0 · 10회 연속 다시 생성 40개 전체 이름 중복 0 · 직전 회차 어근 회피) · tests/v305-memo-pdf-dict.test.cjs 갱신(720개·분류별 120개·version 9·seed `2026-12-26-v9`·9차 96개 무결성·1~8차 교차 연동) · 버전 단언 63/3.0.13 갱신 · tests/toolbox-proto/toolbox.test.cjs 통과
 - versionCode 63, versionName 3.0.13로 업데이트
+
+
+[v3.1.0 문서뷰어·가이드·창작 프로젝트 모션 + 프로젝트 알림 탭 이동 · 음악 검색창 수정 (versionCode 64)]
+- 문서뷰어 (app/src/main/java/com/suni/creativestudio/storyhand/DocumentLibraryActivity.java)
+  - 읽기 화면 좌우 스와이프: 포인터를 따라 최대 56dp 살짝 이동하다가 48dp 이상(또는 18dp+ 빠른 플릭)이고 가로가 세로의 1.2배 이상이면 이전/다음 장(스프레드 반쪽 전환 포함), 미달이면 160ms 복귀, 버튼 터치는 소비하지 않아 방해 없음
+  - ZIP 항목 이름: 등록 시 `.zip`만 뗀 파일 이름이 그대로 항목 이름(작품/권 분리 입력 제거, 목록 평면 카드). 기존 저장본의 title은 그대로 읽어 유실 없이 표시하고 ⋮ 메뉴는 [이름 수정 · ZIP 다운로드 · 삭제]로 단순화
+  - 순서 설정: 동영상 플레이어와 같은 정렬 스피너(최신 등록순 · 오래된 등록순 · 이름 오름차순 · 이름 내림차순), 선택은 `document_library_v1/sort_mode`에 영구 저장, 전체 다운로드도 현재 순서대로
+  - 디자인 통일: 동영상 플레이어(VideoLibraryActivity)와 같은 헤더(20sp·40dp), 상단 [+ ZIP 등록](테마 채움 radius 14)|[전체 다운로드](표면+테두리), 카드(radius 16·padding 14/8/10/8·최소 64dp·아래 10dp), 읽기 버튼(65×42·radius 10), ⋮ 42×48, 선택 바(radius 16·12/10·48dp 버튼), 진행 라벨/바, 다크·라이트 토큰 동일
+- 앱 가이드 (scripts/119-studio-main-redesign2026-script.js)
+  - studioGuideSections 19개 섹션으로 전면 최신화: 창작 프로젝트(작품·2차 창작) · 설정 문서([세계관 설정]|[기본 설정]·문화·법칙·직업·특수 등급) · 캐릭터(육각 그래프·분기별 프로필·스킬) · 관계도/조직도 · 타임라인 · 장문/문장 보관함 · 연재본/떡밥 노트 · 썰/채팅소설 · 이미지·동영상·소스파일 · 프로젝트 내 전체 검색 · 블로그(2분 간격 자동 저장) · 독립 메모(색상 지정·라이트 대비) · 캘린더 · 가계부 · 음악/동영상 플레이어/문서뷰어(슬라이드·순서 설정) · 도구함(사다리·신장 차이·타자 연습·판타지 사전 720개·이름 생성기 101,400조합·힐링 사운드·휴게실) · 화면 설정 · 데이터 관리(표준 SAF 1개 유지·복원 전 안전 백업) · 첫 실행 권한 설정. 구버전 설명·삭제된 랜덤 메시지 등 제거
+  - 모든 아코디언(details.studioGuideItem)이 처음에 닫힌 상태로 열림(첫 번째 창작 프로젝트 섹션의 open 제거)
+- 창작 프로젝트 전용 모션 (styles/318-project-motion20261226.css · scripts/318-project-motion20261226.js)
+  - 창작 프로젝트(advanced/general/short/fanwork) 내부가 화면에 활성일 때만 body.pm-scope·#modal.pm-modal 부여, 홈·목록·독립 메모·캘린더·가계부·블로그·음악·동영상/문서뷰어·도구함·사전·이름 생성기·휴게실·힐링 사운드·더보기/가이드·백업·전역 휴지통·권한 화면에서는 미부여(이동 시 즉시 정리)
+  - 프로젝트 진입(페이드+6px 상승) · 개요↔작업 공간 · 작업 공간 진입/뒤로(방향성 8px) · 내부 탭 패널 페이드 · 최초 1회 카드 순차 등장(최대 8개·20ms 간격·120ms 이내) · details/폴더 펼침 · 상세/편집 모달(8px·0.985 상승, 150ms 종료) · 버튼 0.98 터치·즐겨찾기 팝·선택모드 바 등장 · 능력치 육각 그래프 중심→수치 확장 · 인물관계도·조직도 카드/연결선 등장 · 새 채팅/썰만 등장
+  - 무한 반복·회전·튕김·블러 없음, opacity+제한적 transform만, safeTarget으로 position:fixed 자손 컨테이너에 transform 금지(302 복귀 보호와 충돌 없음), 백그라운드 시 모션 정리·복귀 후 1.2초 억제·채팅소설 캡처 중 일시 중지, prefers-reduced-motion:reduce 즉시 종료
+- 프로젝트 알림 탭 → 프로젝트 개요 이동 (ProjectAlarm.java · MainActivity.java · scripts/319-project-notification-open20261226.js)
+  - 프로젝트 알림 예약(PendingIntent)·표시(Notification contentIntent)에 notification_type=project · project_id · open_project_id · open_project_tab=overview extra를 담음(일정 diary-schedule 알림은 기존 그대로)
+  - MainActivity onCreate(종료 후 실행)·onNewIntent(실행 중)·onPageFinished/onResume에서 window.openAlarmProjectFromNotification(id,{tab:'overview',source:'notification'}) 호출
+  - JS 핸들러가 프로젝트를 찾아 openProject(잠금 프로젝트는 기존 번호 확인 창에서 잠금 해제 후) → 개요 탭 활성화, 같은 프로젝트가 작업 공간에 열려 있으면 개요로 복귀, 삭제된 프로젝트는 모달·프로젝트를 닫고 홈으로 안전 폴백, 캘린더 스케줄·예전 메모/캘린더 소유 알림은 기존 처리로 위임
+- 음악 검색창 수정 (styles/319-music-search-field20261226.css)
+  - 음악 탭 [음악 검색] 내부 input[type=search]의 테두리·외곽선·그림자·배경·min-height(46px)를 제거해 바깥 44px 둥근 래퍼와 한 박스로 맞춤, 포커스 표시는 래퍼 :focus-within에만(다크·라이트 동일). 음악 화면에 신규 프로젝트 모션은 넣지 않음
+- 버전 표기: `app/build.gradle` versionCode 64 / versionName 3.1.0 · `119-…js` `창작소 · v3.1.0`(2곳) · SPLIT_INDEX 318·319 추가 · index.html에 318/319 스타일·스크립트 로드(307 선택모드 스타일은 마지막 link 유지) · docs(PC 웹) 변경 없음 · 보드(`창작소 개발 보드`) 3개 카드(291ee260815f · 6a5c1cfeacb3 · 3944afa174f4)만 완료 처리
+- 테스트: tests/v310-doc-guide-motion.test.cjs 신규(문서뷰어 정적 검사·가이드 전면 최신화/모두 닫힘·모션 스코프/제외 화면/고정 요소 안전/축소 모션·알림 딥링크 핸들러) · 기존 버전 단언 64/3.1.0 갱신 · backup-split-v290 문서 카드 단언 갱신 · node --check 전체 통과
+- versionCode 64, versionName 3.1.0로 업데이트

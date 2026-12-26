@@ -19,8 +19,11 @@ final class ProjectAlarm {
         }
     }
     static int code(String id){return id.hashCode() & 0x7fffffff;}
+    static boolean isProjectAlarm(String id){return id!=null&&!id.startsWith("diary-schedule:");}
     static PendingIntent pending(Context c,String id,int flags){
         Intent i=new Intent(c,ProjectAlarmReceiver.class).setAction(ACTION).setData(android.net.Uri.parse("creative-alarm://"+android.net.Uri.encode(id))).putExtra("id",id);
+        // v3.1.0: 프로젝트 알림이면 예약 시점부터 projectId·알림 유형·이동할 탭을 함께 담아 둔다.
+        if(isProjectAlarm(id))i.putExtra("notification_type","project").putExtra("project_id",id).putExtra("open_project_id",id).putExtra("open_project_tab","overview");
         return PendingIntent.getBroadcast(c,code(id),i,flags|PendingIntent.FLAG_IMMUTABLE);
     }
     static void cancel(Context c,String id){
@@ -100,6 +103,8 @@ final class ProjectAlarm {
         if(message.isEmpty())message="설정한 "+name+(name.contains("프로젝트")?"":" 프로젝트")+" 알람 시간입니다.";
         channel(c);
         Intent launch=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("alarm_project_id",id);
+        // v3.1.0: 프로젝트 알림을 탭하면 해당 프로젝트 개요로 바로 이동한다(알림 유형=project · projectId · open_project_tab=overview).
+        if(isProjectAlarm(id))launch.putExtra("notification_type","project").putExtra("project_id",id).putExtra("open_project_id",id).putExtra("open_project_tab","overview");
         PendingIntent open=PendingIntent.getActivity(c,code(id),launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
         b.setSmallIcon(com.suni.creativestudio.storyhand.R.mipmap.ic_launcher).setContentTitle(name).setContentText(message).setAutoCancel(false).setContentIntent(open).setOnlyAlertOnce("once".equals(x.optString("repeat")));
