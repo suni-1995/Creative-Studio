@@ -1,5 +1,14 @@
 // ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
 // - Android 앱의 창작 프로젝트(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork) 내부 화면에만 적용한다.
+// v3.1.3 핫픽스: 작업공간 하위 화면(설정·캐릭터·관계도 등) 진입 깜박임 제거 —
+//   · 원인: (1) 012-core-app.js의 하위 탭 클릭 onclick이 restartMotion()/animateStagger()로 붙이는 구형 클래스
+//     (.motion-section-enter = motionSectionIn opacity:0, .motion-stagger = motionFadeUp opacity:0)가 화면을 비웠다가 페이드 인했고,
+//     (2) 이 파일의 클릭 처리도 runWhen 45ms 폴링으로 화면이 보인 뒤에야 pm-enter-*/pm-stagger를 붙였으며,
+//     (3) 한 번의 탭에 pm-enter-fwd → pm-enter-up → pm-tab-in이 연달아 덮어써 모션이 처음부터 여러 번 다시 튀었다.
+//   · 수정: 진입 계열 클래스를 클릭 캡처 단계(패널이 보이기 전, 첫 페인트 전)에 한 번만 붙이고, 컨테이너 진입과 자식 stagger를 겹치지 않는다.
+//     패널 표시 감지(flushShown)도 45ms 지연 없이 MutationObserver 마이크로태스크에서 바로 적용하며, 이미 진입 모션이 붙은 패널은 덮어쓰지 않는다.
+//     구형 opacity:0 탭 모션은 CSS(318)에서 창작 프로젝트 안에서만 animation:none으로 무력화한다.
+//     항목 클릭·모달(pm-modal/pm-pop/pm-graph-in/pm-msg-in) 모션은 그대로 유지한다.
 // v3.1.2 핫픽스: 첫 진입 흔들림/번쩍임(스파크) 제거 —
 //   · 진입 모션은 openProject를 부르는 바로 그 시점(armEntryMotion)부터 #studioHub의 innerHTML 교체를 감시해,
 //     innerHTML이 들어오는 같은 마이크로태스크(첫 페인트 전)에 body.pm-scope와 pm-enter-up을 붙인다.
@@ -139,6 +148,18 @@ function isVisible(el){
     }
   }catch(_){}
   return true;
+}
+/* v3.1.3: 이번 탭 전환으로 진입 모션(pm-enter-*)이 이미 예약/적용된 패널인지 확인한다.
+   허브 타일 클릭([data-hub-open])이 내부적으로 subtabs 버튼의 click()을 다시 발생시켜 같은 패널에
+   진입 모션이 두 번 붙거나, 패널 표시 감지(flushShown)가 pm-enter-*를 pm-tab-in으로 덮어쓰며 모션이 재시작되는 것을 막는다. */
+function entryArmed(el){
+  if(!el) return false;
+  try{
+    if(el.dataset&&el.dataset.pmMotion&&el.dataset.pmMotion.indexOf('pm-enter-')===0) return true;
+    const t=safeTarget(el);
+    if(t&&t.dataset&&t.dataset.pmMotion&&t.dataset.pmMotion.indexOf('pm-enter-')===0) return true;
+  }catch(_){}
+  return false;
 }
 
 /* ---------- 모션 클래스 적용/정리 ---------- */
@@ -372,25 +393,31 @@ function flushShown(){
   if(!scopeActive||suppressed()) return;
   if(shown.length){
     for(const p of shown.slice(0,3)){
+      // v3.1.3: 허브 타일·탭 클릭에서 첫 페인트 전에 이미 pm-enter-*가 붙은 패널은 그대로 둔다.
+      // (예전에는 여기서 pm-tab-in을 덮어써 설정 진입 때 fwd → up → tab-in으로 모션이 연달아 재시작됐다.)
+      if(entryArmed(p)) continue;
       const target=safeTarget(p);
       if(target) applyClass(target,'pm-tab-in',ANIMATION_MS['pm-tab-in']);
-      stagger(p, p.id||('panel:'+String(p.className||'').split(/\s+/)[0]));
+      // v3.1.3: 컨테이너(pm-tab-in)와 자식 pm-stagger를 동시에 실행하지 않는다(이중 translateY·늦은 점프 방지).
     }
     return;
   }
   if(tabs.length){
-    // 패널을 숨김으로 바꾸지 않고 내용만 다시 그리는 탭(설정 2탭 등): 현재 작업공간 내용에만 짧은 페이드
+    // 패널을 숨김으로 바꾸지 않고 내용만 다시 그리는 탭(설정 2탭·분류 칩 등): 현재 작업공간 내용에만 짧은 이동
     const tab=tabs[0];
     const host=tab.closest?tab.closest('.subsec'):null;
-    if(host&&isVisible(host)){
+    if(host&&isVisible(host)&&!entryArmed(host)){
       const target=safeTarget(host);
-      if(target) applyClass(target,'pm-tab-in',150);
+      if(target&&!(target.dataset&&target.dataset.pmMotion==='pm-tab-in')) applyClass(target,'pm-tab-in',150);
     }
   }
 }
+/* v3.1.3: 45ms setTimeout 지연 제거 — MutationObserver 콜백(마이크로태스크) 안에서 다른 변경을 모두 처리한 뒤
+   바로 호출해, 패널이 표시되는 첫 프레임 전에 모션 클래스가 이미 붙어 있게 한다. */
 function scheduleFlush(){
   if(flushTimer) return;
-  flushTimer=setTimeout(flushShown, 45);
+  flushTimer=1;
+  try{ flushShown(); }catch(_){ flushTimer=0; }
 }
 function noteMutation(m){
   if(!m||m.type!=='attributes') return;
@@ -400,7 +427,7 @@ function noteMutation(m){
     const oldVal=' '+(m.oldValue||'')+' ';
     const hadHidden=oldVal.indexOf(' hidden ')>=0;
     const hasHidden=hasClass(el,'hidden');
-    if(hadHidden&&!hasHidden&&isPanelLike(el)){ queueShown(el); scheduleFlush(); return; }
+    if(hadHidden&&!hasHidden&&isPanelLike(el)){ queueShown(el); return; }
     if(!hadHidden&&hasHidden&&isPanelLike(el)){
       // 숨겨진 패널에 남은 모션 클래스 정리(숨김 화면에서 모션 실행 금지)
       clearMotionClass(el);
@@ -408,12 +435,12 @@ function noteMutation(m){
     }
     const hadActive=/(^|\s)active(\s|$)/.test(String(m.oldValue||''));
     const hasActive=hasClass(el,'active');
-    if(!hadActive&&hasActive&&isTabLike(el)&&el.closest&&el.closest('#projectView')){ queueActiveTab(el); scheduleFlush(); }
+    if(!hadActive&&hasActive&&isTabLike(el)&&el.closest&&el.closest('#projectView')){ queueActiveTab(el); }
     return;
   }
   if(m.attributeName==='style'&&el.style&&el.style.display!=='none'){
     const oldStyle=String(m.oldValue||'');
-    if(/display\s*:\s*none/i.test(oldStyle)&&isPanelLike(el)){ queueShown(el); scheduleFlush(); }
+    if(/display\s*:\s*none/i.test(oldStyle)&&isPanelLike(el)){ queueShown(el); }
   }
 }
 
@@ -485,6 +512,8 @@ function setupObservers(){
         for(const m of muts){
           if(m.type==='attributes') noteMutation(m);
         }
+        // v3.1.3: 이번 배치의 변경(패널 표시·탭 활성 등)을 모두 큐에 넣은 뒤 한 번에, 마이크로태스크 안에서 바로 적용한다.
+        if(pendingShown.length||pendingTabs.length) scheduleFlush();
       });
       viewObs.observe(viewEl,{subtree:true,attributes:true,attributeFilter:['class','style'],attributeOldValue:true});
     }
@@ -529,40 +558,34 @@ document.addEventListener('click', function(e){
   const fav=t.closest('[class*="favorite"],[class*="Favorite"],[data-fav],[data-favorite],[data-fav-toggle]');
   if(fav&&inProject){ const btn=fav.closest('button,[role="button"]')||fav; applyClass(btn,'pm-pop',ANIMATION_MS['pm-pop']); }
   if(t.closest('#studioWorkspaceBack')){
-    runWhen(()=>{ const hub=document.getElementById('studioHub'); const v=document.getElementById('projectView'); return hub&&v&&!v.classList.contains('studioWorkspaceDetail')&&document.getElementById('studioHubTabs'); }, ()=>enterOverview('back'));
+    // v3.1.3: 클릭 캡처 시점(허브가 다시 보이기 전, 첫 페인트 전)에 복귀 모션을 붙인다 — 화면이 그려진 뒤 폴링으로 늦게 붙이지 않는다.
+    enterOverview('back');
     return;
   }
-  const hubTabBtn=t.closest('#studioHubTabs [data-hub]');
+  const hubTabBtn=t.closest('#studioHub [data-hub]');
   if(hubTabBtn){
-    runWhen(()=>{ const hub=document.getElementById('studioHub'); return hub&&hub.children&&hub.children.length>0; }, ()=>{
-      const hub=document.getElementById('studioHub');
+    const hub=document.getElementById('studioHub');
+    if(hub&&!entryArmed(hub)){
       const target=safeTarget(hub);
       if(target) applyClass(target,'pm-tab-in',ANIMATION_MS['pm-tab-in']);
-      stagger(hub, 'hub-'+(hubTabBtn.dataset.hub||'overview'));
-    }, 260);
+    }
     return;
   }
   const hubOpen=t.closest('[data-hub-open]');
   if(hubOpen){
     const key=String(hubOpen.dataset.hubOpen||'');
-    runWhen(()=>{ const sub=document.querySelector('#projectView .subsec.studioWorkspaceActive'); return sub&&isVisible(sub); }, ()=>{
-      const sub=document.querySelector('#projectView .subsec.studioWorkspaceActive');
-      if(!sub) return;
-      enter(sub,'fwd');
-      stagger(sub, sub.id||('ws:'+key));
-    });
+    const sub=document.getElementById('project'+capText(key));
+    // 허브 타일 → 작업공간 하위 화면: 패널이 보이기 전(같은 클릭 캡처 단계)에 방향 슬라이드만 한 번 붙인다.
+    // (허브로 돌아갔다가 같은 화면에 다시 들어올 때는 hidden 클래스가 없고 CSS로만 숨어 있으므로 isVisible로 거르지 않는다.)
+    if(sub&&!entryArmed(sub)) enter(sub,'fwd');
     return;
   }
   const subTab=t.closest('#projectView .subtabs button[data-subtab]');
   if(subTab){
     const key=String(subTab.dataset.subtab||'');
-    const capKey=capText(key);
-    runWhen(()=>{ const sub=document.getElementById('project'+capKey); return sub&&isVisible(sub); }, ()=>{
-      const sub=document.getElementById('project'+capKey);
-      if(!sub) return;
-      enter(sub, subTab.prevDirection==='back'?'back':'up');
-      stagger(sub, sub.id);
-    }, 320);
+    const sub=document.getElementById('project'+capText(key));
+    // 허브 타일 클릭이 내부에서 tab.click()을 일으켜도 이미 예약된 진입 모션은 덮어쓰지 않는다.
+    if(sub&&!entryArmed(sub)&&!isVisible(sub)) enter(sub, subTab.prevDirection==='back'?'back':'up');
     return;
   }
   const primaryInModal=t.closest('#modal.pm-modal button.primary');

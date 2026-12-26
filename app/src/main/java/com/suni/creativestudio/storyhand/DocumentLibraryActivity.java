@@ -2,6 +2,7 @@ package com.suni.creativestudio.storyhand;
 
 import android.app.*;
 import android.os.*;
+import android.util.*;
 import android.content.*;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -49,12 +50,22 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   int bitmapPage=-1;
   File bitmapZip;
   int loadGeneration=0;
+  // v3.1.3: 책 넘김 전환 — 인접 페이지 프리로드 캐시(메모리 한도 내 LruCache) · 보조 슬라이드 뷰 · 전환 상태
+  LruCache<String,Bitmap> pageCache;
+  int cacheGeneration=0;
+  volatile int prefetchCenter=-1;
+  volatile boolean prefetchRunning=false;
+  FrameLayout pageHost;
+  ImageView pageImage; // v3.1.2: 좌우 스와이프 이동(setTranslationX)은 페이지 이미지 뷰에만 적용한다. ◀ 이전 / 다음 ▶ 버튼·SeekBar·페이지 번호는 고정.
+  ImageView pageSlide; // v3.1.3: 책 넘김 슬라이드 인 전용 보조 ImageView(pageHost 안에서 pageImage와 교대)
+  TextView pageInfo;
+  Button pagePrevButton, pageNextButton;
+  boolean pageTransitionRunning=false;
   SeekBar pageSeek;
   TextView seekLabel;
   File currentZip;
   Button folderButton;
   LinearLayout reader;
-  ImageView pageImage; // v3.1.2: 좌우 스와이프 이동(setTranslationX)은 페이지 이미지 뷰에만 적용한다. ◀ 이전 / 다음 ▶ 버튼·SeekBar·페이지 번호는 고정.
   ScrollView scroll, listScroll; // scroll: 읽기 화면(세로 모드) 전용 · listScroll: 서재 목록 스크롤(v3.1.1 분리)
   int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
   GradientDrawable rounded(int color,int border,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(border!=Color.TRANSPARENT)d.setStroke(dp(1),border);return d;}
@@ -241,9 +252,10 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   // v3.1.1: scroll 필드는 읽기 화면 전용이고 서재 목록 스크롤은 listScroll로 분리한다.
   // (v3.1.0은 페이지 모드에서 scroll=null로 덮어써, 뒤로가기 home()의 scroll.setVisibility에서 NPE로 앱이 중단됐다.)
   void home(){loadGeneration++;pageBitmap=null;bitmapPage=-1;currentBook=null;currentZip=null;reading=false;
+    clearPageCache();pageTransitionRunning=false;
     screenTitle.setText("문서뷰어");topActions.setVisibility(View.VISIBLE);sortSpinner.setVisibility(View.VISIBLE);
     if(listScroll!=null)listScroll.setVisibility(View.VISIBLE);
-    readerArea.setVisibility(View.GONE);readerArea.removeAllViews();reader=null;scroll=null;pageImage=null;
+    readerArea.setVisibility(View.GONE);readerArea.removeAllViews();reader=null;scroll=null;pageImage=null;pageSlide=null;pageHost=null;pageInfo=null;pagePrevButton=null;pageNextButton=null;
     render();
   }
   // A single wrapper directory around several stories is not itself a volume.
@@ -268,7 +280,9 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   String folderName(int index){String n=relativeVolumePath(pages.get(index));int slash=n.indexOf('/');return slash>0?n.substring(0,slash):"";}
   void setVolume(int index){
     if(pages.isEmpty()){volumeStart=volumeEnd=0;volumeName="";return;}
+    String previousVolume=volumeName;
     volumeName=folderName(Math.max(0,Math.min(index,pages.size()-1)));
+    if(!volumeName.equals(previousVolume))clearPageCache(); // v3.1.3: 권이 바뀌면 이전 권 페이지 캐시 정리
     volumeStart=0;volumeEnd=pages.size();
     if(!volumeName.isEmpty()){
       for(int i=0;i<pages.size();i++)if(folderName(i).equals(volumeName)){volumeStart=i;break;}
@@ -322,7 +336,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
       pageSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
         public void onStartTrackingTouch(SeekBar bar){}
         public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){if(fromUser)seekLabel.setText((progress+1)+" / "+(volumeEnd-volumeStart));}
-        public void onStopTrackingTouch(SeekBar bar){int target=volumeStart+bar.getProgress();if(target!=page||half!=0){page=target;half=0;lastHalf=false;remember();renderPages();}}
+        public void onStopTrackingTouch(SeekBar bar){int target=volumeStart+bar.getProgress();if(target!=page||half!=0){int dir=target>=page?1:-1;page=target;half=0;lastHalf=false;remember();turnPage(dir,false);}}
       });
     }
     renderPages();
@@ -342,6 +356,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
           start[0]=event.getX();start[1]=event.getY();start[2]=System.currentTimeMillis();start[3]=1;return true;
         case MotionEvent.ACTION_MOVE:
           if(start[3]==1&&pageImage!=null){
+            if(pageTransitionRunning)return true;
             float dx=event.getX()-start[0],dy=event.getY()-start[1];
             if(Math.abs(dx)>startSlack&&Math.abs(dx)>Math.abs(dy)*1.2f){
               float pull=Math.max(-maxPull,Math.min(maxPull,dx*0.28f));
@@ -358,8 +373,9 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
             boolean horizontal=Math.abs(dx)>Math.abs(dy)*1.2f;
             boolean swipe=horizontal&&(Math.abs(dx)>=threshold||(Math.abs(dx)>=flickDistance&&dt>0&&dt<350));
             if(swipe){
-              if(pageImage!=null){pageImage.animate().cancel();pageImage.setTranslationX(0f);}
-              if(!busy&&pages.size()>1)movePage(dx<0?1:-1);
+              if(pageImage!=null&&pageTransitionRunning){pageImage.animate().cancel();pageImage.setTranslationX(0f);}
+              if(!busy&&pages.size()>1&&!pageTransitionRunning)movePage(dx<0?1:-1);
+              else resetReaderOffset();
             }else resetReaderOffset();
           }
           return true;
@@ -369,9 +385,11 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
       return true;
     });
   }
-  /** v3.1.2: 복귀 애니메이션도 페이지 이미지 뷰에만 적용한다(버튼 행·SeekBar·페이지 번호는 움직이지 않음). */
+  /** v3.1.2: 복귀 애니메이션도 페이지 이미지 뷰에만 적용한다(버튼 행·SeekBar·페이지 번호는 움직이지 않음).
+   *  v3.1.3: 책 넘김 슬라이드가 진행 중이면 건드리지 않는다. */
   void resetReaderOffset(){
     if(pageImage==null)return;
+    if(pageTransitionRunning)return;
     if(pageImage.getTranslationX()!=0f)pageImage.animate().translationX(0f).setDuration(160).start();
   }
   void chooseFolder(JSONObject b,View anchor){
@@ -389,7 +407,8 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     if(scroll!=null)scroll.setOnScrollChangeListener((View.OnScrollChangeListener)null);
     if(reader==null)return;
     if(pageImage!=null){pageImage.animate().cancel();pageImage.setTranslationX(0f);}
-    pageImage=null;
+    if(pageSlide!=null){pageSlide.animate().cancel();pageSlide.setTranslationX(0f);}
+    pageTransitionRunning=false;pageImage=null;pageSlide=null;pageHost=null;pageInfo=null;pagePrevButton=null;pageNextButton=null;
     reader.removeAllViews();if(pages.isEmpty())return;
     if(!vertical&&pageSeek!=null&&seekLabel!=null){pageSeek.setProgress(Math.max(0,page-volumeStart));seekLabel.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));}
     reader.setPadding(0,vertical?dp(24):0,0,vertical?dp(20):0);
@@ -417,7 +436,9 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
       // Keep page mode within the available viewport, including the seek bar.
       // The image takes only the remaining height instead of expanding the ScrollView.
       // v3.1.2: 페이지 이미지만 따로 감싸 clipChildren/clipToPadding으로 스와이프 중에도 이미지 컨테이너 밖(버튼 행·페이지 번호)으로 삐져나오지 않게 한다.
-      android.widget.FrameLayout pageHost=new android.widget.FrameLayout(this);
+      // v3.1.3: 같은 pageHost 안에 보조 이미지 뷰(pageSlide)를 하나 더 둔다 — 페이지를 넘길 때 화면을 다시 만들지 않고
+      //         현재 이미지는 반대편으로 밀려 나가고 새 페이지는 이쪽에서 부드럽게 들어오는 책 넘김 전환을 하기 위해서다.
+      pageHost=new FrameLayout(this);
       pageHost.setClipChildren(true);pageHost.setClipToPadding(true);
       reader.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
       ImageView image=new ImageView(this);
@@ -425,24 +446,32 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
       image.setScaleType(ImageView.ScaleType.FIT_CENTER);
       pageHost.addView(image,new android.widget.FrameLayout.LayoutParams(-1,-1));
       pageImage=image;
+      ImageView slide=new ImageView(this);
+      slide.setAdjustViewBounds(false);
+      slide.setScaleType(ImageView.ScaleType.FIT_CENTER);
+      slide.setVisibility(View.INVISIBLE);
+      pageHost.addView(slide,new android.widget.FrameLayout.LayoutParams(-1,-1));
+      pageSlide=slide;
       TextView info=text("",14,muted,false);reader.addView(info,new LinearLayout.LayoutParams(-1,dp(22)));
+      pageInfo=info;
       LinearLayout bar=new LinearLayout(this);reader.addView(bar);
       Button prev=button("◀ 이전",()->movePage(-1)),next=button("다음 ▶",()->movePage(1));
       styleReaderButton(prev);styleReaderButton(next);
+      pagePrevButton=prev;pageNextButton=next;
       showPage(image,info,prev,next);
       LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);p.rightMargin=dp(8);bar.addView(prev,p);bar.addView(next,new LinearLayout.LayoutParams(0,dp(48),1));
     }
   }
   void movePage(int direction){
     if(pages.isEmpty()||currentBook==null)return;
-    if(spread&&viewMode!=0&&((direction>0&&half==0)||(direction<0&&half==1))){half=direction>0?1:0;renderPages();return;}
+    if(spread&&viewMode!=0&&((direction>0&&half==0)||(direction<0&&half==1))){half=direction>0?1:0;turnPage(direction,true);return;}
     int target=page+direction;
     if(target<volumeStart||target>=volumeEnd){
       int adjacent=direction>0?volumeEnd:volumeStart-1;
       if(adjacent<0||adjacent>=pages.size()){toast("더 이상 권이 없습니다.");return;}
       page=adjacent;setVolume(page);half=0;lastHalf=direction<0;remember();volumeScreen(book(currentBook));return;
     }
-    page=target;half=0;lastHalf=direction<0;remember();renderPages();
+    page=target;half=0;lastHalf=direction<0;remember();turnPage(direction,true);
   }
   void showPage(ImageView image,TextView info,Button prev,Button next){
     if(pages.isEmpty()||page<0||page>=pages.size())return;
@@ -452,29 +481,148 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     info.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));
     if(zip==null){info.setText("이미지를 읽지 못했습니다.");prev.setEnabled(true);next.setEnabled(true);return;}
     final String name=pages.get(index);
-    if(pageBitmap!=null&&bitmapPage==index&&zip.equals(bitmapZip)){displayPage(pageBitmap,image,info,prev,next);return;}
+    if(pageBitmap!=null&&bitmapPage==index&&zip.equals(bitmapZip)){displayPage(pageBitmap,image,info,prev,next);prefetchAround(index);return;}
+    // v3.1.3: 미리 디코딩해 둔 인접 페이지 캐시에 있으면 기다리지 않고 바로 표시한다.
+    Bitmap cached=getCachedPage(zip,name);
+    if(cached!=null&&!cached.isRecycled()){pageBitmap=cached;bitmapPage=index;bitmapZip=zip;displayPage(cached,image,info,prev,next);prefetchAround(index);return;}
     pageBitmap=null;bitmapPage=-1;
     new Thread(()->{
-      Bitmap bmp=null;
-      try(ZipFile z=openZip(zip)){
-        ZipEntry entry=z.getEntry(name);
-        if(entry!=null){
-          BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
-          try(InputStream in=z.getInputStream(entry)){BitmapFactory.decodeStream(in,null,o);}
-          o.inSampleSize=1;int maxWidth=3200;
-          while(o.outWidth/o.inSampleSize>maxWidth||o.outHeight/o.inSampleSize>3000)o.inSampleSize*=2;
-          o.inJustDecodeBounds=false;
-          try(InputStream in=z.getInputStream(entry)){bmp=BitmapFactory.decodeStream(in,null,o);}
-        }
-      }catch(Exception ignored){}
+      Bitmap bmp=decodePage(zip,name);
       final Bitmap result=bmp;
       runOnUiThread(()->{
         if(generation!=loadGeneration||currentBook==null){if(result!=null)result.recycle();return;}
         if(result==null){info.setText("이미지를 읽지 못했습니다.");prev.setEnabled(true);next.setEnabled(true);return;}
-        pageBitmap=result;bitmapPage=index;bitmapZip=zip;displayPage(result,image,info,prev,next);
+        putCachedPage(zip,name,result);
+        pageBitmap=result;bitmapPage=index;bitmapZip=zip;displayPage(result,image,info,prev,next);prefetchAround(index);
       });
     }).start();
   }
+  /* ---------- v3.1.3: 문서뷰어 책 넘김 전환 · 인접 페이지 캐시 ---------- */
+  LruCache<String,Bitmap> pageCache(){
+    if(pageCache==null){
+      int max=(int)Math.min(96L*1024*1024,Math.max(24L*1024*1024,Runtime.getRuntime().maxMemory()/8));
+      pageCache=new LruCache<String,Bitmap>(max){
+        @Override protected int sizeOf(String key,Bitmap value){return value==null?0:value.getByteCount();}
+      };
+    }
+    return pageCache;
+  }
+  String cacheKey(File zip,String name){return (zip==null?"":zip.getAbsolutePath())+"#"+name;}
+  Bitmap getCachedPage(File zip,String name){if(zip==null||name==null)return null;try{return pageCache().get(cacheKey(zip,name));}catch(Exception ignored){return null;}}
+  void putCachedPage(File zip,String name,Bitmap bmp){if(zip==null||name==null||bmp==null||bmp.isRecycled())return;try{pageCache().put(cacheKey(zip,name),bmp);}catch(Exception ignored){}}
+  void clearPageCache(){cacheGeneration++;prefetchCenter=-1;if(pageCache!=null){try{pageCache.evictAll();}catch(Exception ignored){}}}
+  Bitmap decodePage(File zip,String name){
+    Bitmap bmp=null;
+    try(ZipFile z=openZip(zip)){
+      ZipEntry entry=z.getEntry(name);
+      if(entry!=null){
+        BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+        try(InputStream in=z.getInputStream(entry)){BitmapFactory.decodeStream(in,null,o);}
+        o.inSampleSize=1;int maxWidth=3200;
+        while(o.outWidth/o.inSampleSize>maxWidth||o.outHeight/o.inSampleSize>3000)o.inSampleSize*=2;
+        o.inJustDecodeBounds=false;
+        try(InputStream in=z.getInputStream(entry)){bmp=BitmapFactory.decodeStream(in,null,o);}
+      }
+    }catch(Exception ignored){}
+    return bmp;
+  }
+  /* 현재 페이지 기준 이전·다음 5장 안팎(다음 1 → 이전 1 → 다음 2 …)을 백그라운드 한 스레드에서 미리 디코딩한다.
+     캐시는 바이트 한도(LruCache)로 자동 정리되고 책·권이 바뀌면(cacheGeneration) 늦게 끝난 결과를 버린다. */
+  void prefetchAround(int center){
+    if(vertical||currentBook==null||currentZip==null||pages.isEmpty()||!reading)return;
+    prefetchCenter=center;
+    if(prefetchRunning)return;
+    prefetchRunning=true;
+    final File zip=currentZip;final String bookId=currentBook;final int cg=cacheGeneration;final int vStart=volumeStart,vEnd=volumeEnd;
+    new Thread(()->{
+      try{
+        int done=-1;
+        while(true){
+          int c=prefetchCenter;
+          if(done==c)break;
+          done=c;
+          for(int offset:new int[]{1,-1,2,-2,3}){
+            if(!(reading&&currentBook!=null&&bookId.equals(currentBook)&&cg==cacheGeneration&&zip.equals(currentZip)))return;
+            int idx=c+offset;
+            if(idx<vStart||idx>=vEnd)continue;
+            String name=pages.get(idx),key=cacheKey(zip,name);
+            if(pageCache().get(key)!=null)continue;
+            Bitmap bmp=null;
+            try{bmp=decodePage(zip,name);}catch(Exception ignored){}
+            if(bmp==null)continue;
+            if(reading&&currentBook!=null&&bookId.equals(currentBook)&&cg==cacheGeneration&&zip.equals(currentZip))putCachedPage(zip,name,bmp);
+            else bmp.recycle();
+          }
+        }
+      }finally{prefetchRunning=false;}
+    },"document-page-prefetch").start();
+  }
+  void syncPageSeek(){if(!vertical&&pageSeek!=null&&seekLabel!=null){pageSeek.setProgress(Math.max(0,page-volumeStart));seekLabel.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));}}
+  /* v3.1.3: 페이지 전환 — 뷰를 다시 만들지 않는다.
+     · 캐시에 있으면 즉시(또는 180ms 슬라이드로) 교체한다.
+     · 아직 없으면 지금 보이는 이미지를 절대 비우지 않고, 백그라운드 디코딩이 끝나는 순간에만 교체한다(검은 화면 0).
+     · 새 페이지는 보조 뷰(pageSlide)에 준비한 뒤 현재 이미지는 반대편으로 밀려 나가고 새 이미지는 이쪽에서 들어온다(책 넘김). */
+  void turnPage(int direction,boolean animate){
+    if(reader==null||pages.isEmpty()||currentZip==null)return;
+    if(vertical||pageImage==null||pageSlide==null||pageHost==null){renderPages();return;}
+    finishPageSlide();
+    if(pageInfo!=null)pageInfo.setText((page-volumeStart+1)+" / "+(volumeEnd-volumeStart));
+    syncPageSeek();
+    final int index=page;
+    final File zip=currentZip;
+    if(index<0||index>=pages.size())return;
+    final String name=pages.get(index);
+    Bitmap full=null;
+    if(pageBitmap!=null&&bitmapPage==index&&zip.equals(bitmapZip)&&!pageBitmap.isRecycled())full=pageBitmap;
+    if(full==null)full=getCachedPage(zip,name);
+    if(full!=null&&!full.isRecycled()){showTurnedPage(full,index,zip,direction,animate);return;}
+    // 캐시 미스: 이전 이미지를 그대로 유지한 채 디코딩하고, 준비되는 순간 슬라이드로 교체한다.
+    spread=false;
+    resetReaderOffset();
+    final int generation=++loadGeneration;
+    if(pagePrevButton!=null)pagePrevButton.setEnabled(false);
+    if(pageNextButton!=null)pageNextButton.setEnabled(false);
+    new Thread(()->{
+      Bitmap bmp=decodePage(zip,name);
+      final Bitmap result=bmp;
+      runOnUiThread(()->{
+        if(generation!=loadGeneration||currentBook==null){if(result!=null)result.recycle();return;}
+        if(result==null){if(pageInfo!=null)pageInfo.setText("이미지를 읽지 못했습니다.");if(pagePrevButton!=null)pagePrevButton.setEnabled(true);if(pageNextButton!=null)pageNextButton.setEnabled(true);return;}
+        putCachedPage(zip,name,result);
+        showTurnedPage(result,index,zip,direction,animate);
+      });
+    }).start();
+  }
+  void showTurnedPage(Bitmap full,int index,File zip,int direction,boolean animate){
+    if(pageImage==null||pageSlide==null||pageHost==null){renderPages();return;}
+    pageBitmap=full;bitmapPage=index;bitmapZip=zip;
+    pageSlide.animate().cancel();
+    pageSlide.setTranslationX(0f);
+    pageSlide.setImageBitmap(null);
+    displayPage(full,pageSlide,pageInfo,pagePrevButton,pageNextButton);
+    syncPageSeek();
+    int width=pageHost.getWidth();if(width<=0)width=getResources().getDisplayMetrics().widthPixels;
+    if(!animate||width<=0){finishPageSwap();prefetchAround(index);return;} // 캐시 점프 등 즉시 교체
+    final float w=width;
+    final float inX=direction>0?w:-w; // 다음 장: 오른쪽에서 들어와 왼쪽으로 나감 · 이전 장: 왼쪽에서 들어와 오른쪽으로 나감
+    final float outX=direction>0?-w:w;
+    final ImageView outgoing=pageImage;
+    outgoing.animate().cancel();
+    pageSlide.setTranslationX(inX);
+    pageSlide.setVisibility(View.VISIBLE);
+    pageTransitionRunning=true;
+    outgoing.animate().translationX(outX).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).withEndAction(()->{if(pageTransitionRunning)finishPageSlide();}).start();
+    pageSlide.animate().translationX(0f).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    prefetchAround(index);
+  }
+  void finishPageSwap(){
+    ImageView old=pageImage;
+    ImageView arrived=pageSlide;
+    pageImage=arrived;pageSlide=old;
+    if(pageImage!=null){pageImage.animate().cancel();pageImage.setTranslationX(0f);pageImage.setVisibility(View.VISIBLE);}
+    if(pageSlide!=null){pageSlide.animate().cancel();pageSlide.setTranslationX(0f);pageSlide.setImageBitmap(null);pageSlide.setVisibility(View.INVISIBLE);}
+  }
+  void finishPageSlide(){if(!pageTransitionRunning)return;pageTransitionRunning=false;finishPageSwap();}
   void displayPage(Bitmap bmp,ImageView image,TextView info,Button prev,Button next){
     if(bmp==null||bmp.isRecycled()){prev.setEnabled(true);next.setEnabled(true);return;}
     // 폭 1px 이미지는 반으로 나누면 createBitmap 폭 0으로 IllegalArgumentException이 난다.
@@ -585,6 +733,6 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     }catch(Exception e){final int count=success;runOnUiThread(()->{toast(count+"개 완료 · 다운로드 중 오류: "+e.getMessage());finishTransfer();});}}).start();
   }
   void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
-  @Override protected void onDestroy(){loadGeneration++;currentBook=null;currentZip=null;pageBitmap=null;bitmapPage=-1;super.onDestroy();}
+  @Override protected void onDestroy(){loadGeneration++;currentBook=null;currentZip=null;pageBitmap=null;bitmapPage=-1;pageTransitionRunning=false;clearPageCache();super.onDestroy();}
   @Override public void onBackPressed(){if(busy){toast("파일 전송 중입니다.");return;}if(selectionMode){exitSelection();return;}if(reading||currentBook!=null){home();return;}super.onBackPressed();}
 }

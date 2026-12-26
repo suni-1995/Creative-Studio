@@ -2462,3 +2462,23 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 66 / versionName 3.1.2 · `119-…js` `창작소 · v3.1.2`(2곳)
 - 테스트: tests/v310-doc-guide-motion.test.cjs 갱신(버전 66/3.1.2 · 문서뷰어 setTranslationX 대상 단언 · 첫 진입 이중 모션/지연 렌더 제거 단언) · 13개 통과
 - versionCode 66, versionName 3.1.2로 업데이트
+
+[v3.1.3 핫픽스: 작업공간 하위 화면 진입 깜박임 제거 · 문서뷰어 책 넘김 전환 · 프로젝트 표지 겹침·홈 깜박임 수정 (versionCode 67)]
+- 작업공간 하위 화면(설정·캐릭터·관계도 등) 진입 깜박임 제거 (styles/318-project-motion20261226.css · scripts/318-project-motion20261226.js)
+  - 원인 1: `012-core-app.js:41` 하위 탭 onclick이 `restartMotion()`(38행)·`animateStagger()`(39행)로 `.motion-section-enter`/`.motion-stagger`를 붙이고, `index.html:69,89`의 motionSectionIn/motionFadeUp(70-73행)이 `from opacity:0 → 1` 페이드라 화면 전체와 목록 항목이 투명하게 비워졌다가 다시 나타났다.
+  - 원인 2: 318의 클릭 처리가 `runWhen` 45ms 폴링으로 화면이 그려진 뒤에야 `pm-enter-*`/`pm-tab-in`/`pm-stagger`를 붙였고, 한 번의 탭에 `pm-enter-fwd → pm-enter-up → pm-tab-in`이 연달아 덮어써 모션이 여러 번 재시작됐다(진입 keyframes 시작 opacity도 .94/.95).
+  - 수정: 진입 모션은 클릭 캡처 단계(패널이 보이기 전, 첫 페인트 전)에 한 번만 붙이고 같은 패널에 이미 진입 모션이 예약됐으면(`entryArmed`) 덮어쓰지 않는다. 패널 표시 감지(`flushShown`)는 45ms 지연 없이 MutationObserver 마이크로태스크에서 즉시 적용. 컨테이너 진입과 자식 stagger를 겹치지 않는다.
+  - 수정: pmEnterFwd/Back ±6px · pmTabIn 4px · pmStagger 5px로 모두 `opacity:1` 고정(이동만). 창작 프로젝트(pm-scope) 안에서는 구형 `.motion-section-enter`·`.motion-stagger`를 CSS로 `animation:none!important` 처리. 항목 클릭·모달(pm-modal/pm-pop/pm-graph-in/pm-msg-in) 모션·prefers-reduced-motion·safeTarget·302 복귀 보호는 유지.
+- 문서뷰어 스와이프 후 검은 화면 제거 + 책 넘김 전환 (app/src/main/java/com/suni/creativestudio/storyhand/DocumentLibraryActivity.java)
+  - 원인: `movePage()`(445행)가 매 장마다 `renderPages()`(388행)로 reader를 통째로 다시 만들며 `pageImage=null`(392행)·`pageBitmap=null`(456행)로 비운 뒤 백그라운드 디코딩이 끝날 때에야 이미지를 넣어, 그 사이 빈 pageHost(어두운 배경)가 잠깐 검게 보였다.
+  - 수정: 같은 pageHost 안에 보조 ImageView(`pageSlide`)를 두고 뷰를 다시 만들지 않고 전환한다. 이전·다음 5장 안팎(다음 1 → 이전 1 → 다음 2 → 이전 2 → 다음 3)을 백그라운드 한 스레드에서 미리 디코딩하는 `LruCache<String,Bitmap>`(바이트 한도 = maxMemory/8, 24~96MB)와 `prefetchAround()` 추가.
+  - 수정: 캐시에 있으면 즉시 교체(버튼·탭 전환은 180ms DecelerateInterpolator 슬라이드 인, 스와이프는 손가락이 끌어둔 위치에서 이어서 밀려 나감), 캐시에 없으면 이전 이미지를 절대 비우지 않고 디코딩이 끝나는 순간 교체한다. ◀ 이전/다음 ▶·SeekBar·페이지 번호는 0px 고정 유지, listScroll 분리·스와이프 이벤트 소비·권 경계·분할 보기·null/recycled 가드 유지. `home()`/`onDestroy()`/권 변경 시 캐시 정리 + loadGeneration/cacheGeneration 체크.
+- 프로젝트 표지 겹침 수정 (scripts/119-studio-main-redesign2026-script.js `fillHubCover()`)
+  - 원인: 비동기 표지 `<img>`를 만들면서 자리표시자(초승달 ☾)를 지우지 않고 `appendChild`해, `.studioHubCover`(grid) 안에 분홍 초승달 바 + 표지 이미지가 세로로 겹쳐 밀렸다(앱 종료 후 재진입해 표지가 비동기로 채워질 때 발생).
+  - 수정: `coverEl.replaceChildren(img)`로 자리표시자를 완전히 교체.
+- 홈 깜박임 수정 (scripts/119-studio-main-redesign2026-script.js `renderHome()`)
+  - 원인: 매번 `home.innerHTML`로 `#studioFavorites`·`#studioRecentProjects`를 비운 뒤 표지(IndexedDB getFile) await를 기다렸다가 다시 innerHTML로 채워 "비움 → 툭 뜸"이 홈 진입·renderProjects 호출마다 반복됐다.
+  - 수정: 홈 껍데기가 있으면 다시 만들지 않고, 카드 HTML을 먼저 모두 만든 뒤(표지 data URL은 `coverSrcCache`로 캐시해 2번째부터 await 없음) 이전 내용과 다를 때만(signature 비교) 한 번에 교체. 최근 프로젝트 스크롤·페이지 점 리스너는 한 번만 등록. 반복 호출·MutationObserver 없음.
+- 버전 표기: `app/build.gradle` versionCode 67 / versionName 3.1.3 · `119-…js` `창작소 · v3.1.3`(2곳)
+- 테스트: tests/v310-doc-guide-motion.test.cjs 갱신(버전 67/3.1.3 · 진입 keyframes 투명도 점프 없음(opacity:1) · 구형 opacity:0 탭 모션 차단 · 클릭 캡처 진입/entryArmed/flushShown 마이크로태스크 · 문서뷰어 인접 페이지 프리로드/캐시/슬라이드 인 + 전환 중 기존 비트맵 유지 · 표지 replaceChildren · 홈 renderHome 시그니처 스킵) · 13개 통과
+- versionCode 67, versionName 3.1.3로 업데이트
