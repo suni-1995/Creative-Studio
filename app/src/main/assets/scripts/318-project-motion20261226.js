@@ -1,5 +1,21 @@
 // ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
 // - Android 앱의 창작 프로젝트(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork) 내부 화면에만 적용한다.
+// v3.1.4 핫픽스: 작업공간 메뉴 진입 '진짜' 깜박임 원인 제거 —
+//   · 원인 1(1프레임 허브 깜박임): 121-studio-main-followup-script.js의 [data-hub-open] 클릭 처리가
+//     studioWorkspaceDetail·studioWorkspaceActive를 setTimeout(...,0)으로 다음 태스크에 붙였고, 같은 클릭에서 119가
+//     studioHubLanding을 먼저 떼어냈다. 그 결과 '허브도 상세도 아닌' 상태(히어로·개요·하위 패널이 함께 보이는)가
+//     한 프레임 그려진 뒤 상세 화면으로 바뀌었고, scrollTo(0,0)도 그 다음 태스크에야 실행돼 화면이 번쩍였다.
+//     → 121이 같은 클릭 안에서 동기로 전환(window.studioOpenWorkspaceSub)하고, 119도 그 함수를 먼저 부른 뒤 tab.click()을 실행한다.
+//   · 원인 2(WebView 합성 레이어 번쩍임): 318이 진입 대상 패널(#project….subsec)에 pm-enter-fwd/back·pm-tab-in
+//     (translateX/Y)을 걸었다. display:none → block으로 새로 보이는 큰 컨테이너에 transform 애니메이션을 걸면
+//     Android WebView가 합성 레이어를 만들고(애니메이션 끝에 해제) 그 순간 한 프레임 비거나 번쩍일 수 있다.
+//     → 작업공간 메뉴 진입·복귀·허브 탭·내부 탭 전환에는 컨테이너 모션을 아예 붙이지 않는다(같은 프레임에 즉시 전환).
+//       프로젝트 첫 진입 개요의 pm-enter-up(translateY 4px, opacity 1)은 그대로 유지한다.
+//   · 원인 3(구형 opacity:0 탭 모션 잔여): 012의 restartMotion()/animateStagger()는 318 CSS의 animation:none!important로
+//     페이드는 막혀 있었지만, 클래스를 붙이고 void el.offsetWidth로 강제 리플로우까지 일으켜 스타일·레이어를 다시 만들었다.
+//     → #projectView 안에서는 두 함수를 아예 호출하지 않도록 감싼다(클래스도 붙이지 않음).
+//   · 유지: 항목 클릭(pm-pop/pm-saved-pulse)·모달(pm-modal/pmModalIn/Out)·그래프(pm-graph-in)·새 글(pm-msg-in)·
+//     details/폴더 펼침(pmRevealIn)·prefers-reduced-motion·safeTarget·302 복귀 보호.
 // v3.1.3 핫픽스: 작업공간 하위 화면(설정·캐릭터·관계도 등) 진입 깜박임 제거 —
 //   · 원인: (1) 012-core-app.js의 하위 탭 클릭 onclick이 restartMotion()/animateStagger()로 붙이는 구형 클래스
 //     (.motion-section-enter = motionSectionIn opacity:0, .motion-stagger = motionFadeUp opacity:0)가 화면을 비웠다가 페이드 인했고,
@@ -32,7 +48,7 @@ if(window.csProjectMotion) return;
 const PREFIX='pm-';
 const PM_CLASSES=['pm-enter-up','pm-enter-fwd','pm-enter-back','pm-tab-in','pm-stagger','pm-graph-in','pm-msg-in','pm-pop','pm-saved-pulse'];
 const STAGGER_SELECTOR='.item,.projectCard,.card,.characterCard,.storyCard,.serialCard,.foreshadowCard,.studioHubGroup,.studioHubGrid button';
-const ANIMATION_MS={ 'pm-enter-up':260,'pm-enter-fwd':260,'pm-enter-back':220,'pm-tab-in':210,'pm-stagger':380,'pm-graph-in':500,'pm-msg-in':300,'pm-pop':220,'pm-saved-pulse':240 };
+const ANIMATION_MS={ 'pm-enter-up':260,'pm-stagger':380,'pm-graph-in':500,'pm-msg-in':300,'pm-pop':220,'pm-saved-pulse':240 };
 const CREATIVE_TYPES=['advanced','general','short','fanwork'];
 
 let scopeActive=false;
@@ -206,9 +222,12 @@ function clearMotionClasses(){
 /* ---------- 화면별 모션 ---------- */
 function enter(el, dir){
   if(!motionAllowed()) return false;
+  // v3.1.4: 작업공간 메뉴 진입/복귀에는 컨테이너 transform 모션을 쓰지 않는다(WebView 합성 레이어 번쩍임 제거).
+  //   프로젝트 첫 진입(개요 #studioHub의 pm-enter-up, translateY 4px·opacity 1)만 유지한다.
+  if(dir!=='up') return false;
   const target=safeTarget(el);
   if(!target) return false;
-  const cls=dir==='back'?'pm-enter-back':dir==='fwd'?'pm-enter-fwd':dir==='fade'?'pm-tab-in':'pm-enter-up';
+  const cls='pm-enter-up';
   const applied=applyClass(target, cls, ANIMATION_MS[cls]);
   if(applied){ dbg.enters++; dbg.lastEnter=cls; }
   return applied;
@@ -245,8 +264,10 @@ function enterOverview(dir){
   const hub=document.getElementById('studioHub');
   if(!hub) return false;
   // v3.1.2: 컨테이너(pm-enter-up)와 내부 카드(pm-stagger)를 겹쳐 움직이면 translateY가 두 번 더해져 첫 진입이 흔들린다.
-  // 진입/복귀는 컨테이너 한 곳만 4px 차분하게 이동한다(내부 카드 stagger는 탭 전환에서만).
-  return enter(hub, dir==='back'?'back':'up');
+  // 진입은 컨테이너 한 곳만 4px 차분하게 이동한다.
+  // v3.1.4: 작업공간에서 돌아올 때(back)는 모션을 붙이지 않는다(허브가 같은 프레임에 즉시 표시된다).
+  if(dir==='back') return false;
+  return enter(hub,'up');
 }
 function runWhen(check, fn, timeout){
   const started=now();
@@ -387,30 +408,9 @@ function queueShown(el){ if(pendingShown.indexOf(el)<0) pendingShown.push(el); }
 function queueActiveTab(el){ if(pendingTabs.indexOf(el)<0) pendingTabs.push(el); }
 function flushShown(){
   flushTimer=0;
-  const shown=pendingShown.filter(isVisible);
-  const tabs=pendingTabs;
   pendingShown=[]; pendingTabs=[];
-  if(!scopeActive||suppressed()) return;
-  if(shown.length){
-    for(const p of shown.slice(0,3)){
-      // v3.1.3: 허브 타일·탭 클릭에서 첫 페인트 전에 이미 pm-enter-*가 붙은 패널은 그대로 둔다.
-      // (예전에는 여기서 pm-tab-in을 덮어써 설정 진입 때 fwd → up → tab-in으로 모션이 연달아 재시작됐다.)
-      if(entryArmed(p)) continue;
-      const target=safeTarget(p);
-      if(target) applyClass(target,'pm-tab-in',ANIMATION_MS['pm-tab-in']);
-      // v3.1.3: 컨테이너(pm-tab-in)와 자식 pm-stagger를 동시에 실행하지 않는다(이중 translateY·늦은 점프 방지).
-    }
-    return;
-  }
-  if(tabs.length){
-    // 패널을 숨김으로 바꾸지 않고 내용만 다시 그리는 탭(설정 2탭·분류 칩 등): 현재 작업공간 내용에만 짧은 이동
-    const tab=tabs[0];
-    const host=tab.closest?tab.closest('.subsec'):null;
-    if(host&&isVisible(host)&&!entryArmed(host)){
-      const target=safeTarget(host);
-      if(target&&!(target.dataset&&target.dataset.pmMotion==='pm-tab-in')) applyClass(target,'pm-tab-in',150);
-    }
-  }
+  // v3.1.4: 패널이 hidden에서 보이거나 탭이 활성될 때도 컨테이너 모션(pm-tab-in 등)을 붙이지 않는다.
+  //   작업공간 메뉴 진입·탭 전환은 같은 프레임에서 표시만 바꾸고, transform/opacity 애니메이션으로 합성 레이어를 새로 만들지 않는다.
 }
 /* v3.1.3: 45ms setTimeout 지연 제거 — MutationObserver 콜백(마이크로태스크) 안에서 다른 변경을 모두 처리한 뒤
    바로 호출해, 패널이 표시되는 첫 프레임 전에 모션 클래스가 이미 붙어 있게 한다. */
@@ -558,34 +558,21 @@ document.addEventListener('click', function(e){
   const fav=t.closest('[class*="favorite"],[class*="Favorite"],[data-fav],[data-favorite],[data-fav-toggle]');
   if(fav&&inProject){ const btn=fav.closest('button,[role="button"]')||fav; applyClass(btn,'pm-pop',ANIMATION_MS['pm-pop']); }
   if(t.closest('#studioWorkspaceBack')){
-    // v3.1.3: 클릭 캡처 시점(허브가 다시 보이기 전, 첫 페인트 전)에 복귀 모션을 붙인다 — 화면이 그려진 뒤 폴링으로 늦게 붙이지 않는다.
-    enterOverview('back');
+    // v3.1.4: 작업공간 복귀도 컨테이너 transform 모션 없이 같은 프레임에서 즉시 전환한다(레이어 승격/해제 번쩍임 제거).
     return;
   }
-  const hubTabBtn=t.closest('#studioHub [data-hub]');
-  if(hubTabBtn){
-    const hub=document.getElementById('studioHub');
-    if(hub&&!entryArmed(hub)){
-      const target=safeTarget(hub);
-      if(target) applyClass(target,'pm-tab-in',ANIMATION_MS['pm-tab-in']);
-    }
+  if(t.closest('#studioHub [data-hub]')){
+    // v3.1.4: 허브 탭(개요 ↔ 작업 공간) 전환에도 컨테이너 모션을 붙이지 않는다.
     return;
   }
-  const hubOpen=t.closest('[data-hub-open]');
-  if(hubOpen){
-    const key=String(hubOpen.dataset.hubOpen||'');
-    const sub=document.getElementById('project'+capText(key));
-    // 허브 타일 → 작업공간 하위 화면: 패널이 보이기 전(같은 클릭 캡처 단계)에 방향 슬라이드만 한 번 붙인다.
-    // (허브로 돌아갔다가 같은 화면에 다시 들어올 때는 hidden 클래스가 없고 CSS로만 숨어 있으므로 isVisible로 거르지 않는다.)
-    if(sub&&!entryArmed(sub)) enter(sub,'fwd');
+  if(t.closest('[data-hub-open]')){
+    // v3.1.4: 허브 타일 → 작업공간 하위 화면 진입은 모션 없이 한 프레임에 딱 전환한다.
+    //   (v3.1.3까지 붙이던 pm-enter-fwd(translateX 6px)는 display:none→block으로 새로 보이는 큰 패널에
+    //    transform 애니메이션을 걸어 Android WebView에서 합성 레이어 생성/해제 순간 번쩍임을 만들었다.)
     return;
   }
-  const subTab=t.closest('#projectView .subtabs button[data-subtab]');
-  if(subTab){
-    const key=String(subTab.dataset.subtab||'');
-    const sub=document.getElementById('project'+capText(key));
-    // 허브 타일 클릭이 내부에서 tab.click()을 일으켜도 이미 예약된 진입 모션은 덮어쓰지 않는다.
-    if(sub&&!entryArmed(sub)&&!isVisible(sub)) enter(sub, subTab.prevDirection==='back'?'back':'up');
+  if(t.closest('#projectView .subtabs button[data-subtab]')){
+    // v3.1.4: 하위 탭 버튼 클릭(허브 타일의 tab.click() 포함)에도 컨테이너 진입 모션을 붙이지 않는다.
     return;
   }
   const primaryInModal=t.closest('#modal.pm-modal button.primary');
@@ -667,6 +654,30 @@ try{
 function suppressFor(ms){ suppressUntil=Math.max(suppressUntil, now()+(Number(ms)||0)); }
 function pause(){ paused=true; try{ document.body&&document.body.classList.add('pm-paused'); }catch(_){} clearMotionClasses(); }
 function resume(){ paused=false; try{ document.body&&document.body.classList.remove('pm-paused'); }catch(_){} }
+
+/* v3.1.4: 012-core-app.js의 구형 탭 모션(restartMotion → .motion-section-enter, animateStagger → .motion-stagger)을
+   프로젝트 화면(#projectView) 안에서는 아예 호출하지 않는다.
+   - restartMotion(012:38)은 .motion-section-enter(index.html의 motionSectionIn, from opacity:0)를 붙이며 void el.offsetWidth로
+     강제 리플로우까지 일으켰다. 318 CSS의 animation:none!important로 페이드는 막았지만, 클래스 교체와 강제 리플로우가
+     그대로 남아 하위 화면(.subsec)을 보여 줄 때마다 스타일·레이어를 다시 만들었다.
+   - animateStagger(012:39)도 30ms 뒤에 .item.motion-stagger(from opacity:0 motionFadeUp)를 붙여 같은 일을 반복했다.
+   이제 #projectView 안의 대상이면 두 함수 모두 클래스를 붙이지 않고 바로 돌아간다(318 자체 모션은 유지). */
+(function(){
+  const legacyRestart=window.restartMotion;
+  if(typeof legacyRestart==='function'){
+    window.restartMotion=function(el){
+      try{ if(el&&el.closest&&el.closest('#projectView')) return; }catch(_){}
+      return legacyRestart.apply(this,arguments);
+    };
+  }
+  const legacyStagger=window.animateStagger;
+  if(typeof legacyStagger==='function'){
+    window.animateStagger=function(root){
+      try{ if(root&&root.nodeType===1&&root.closest&&root.closest('#projectView')) return; }catch(_){}
+      return legacyStagger.apply(this,arguments);
+    };
+  }
+})();
 
 function boot(){
   try{

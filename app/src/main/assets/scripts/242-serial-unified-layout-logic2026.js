@@ -76,8 +76,9 @@
  if(view)view.addEventListener('click',e=>{
   if(!e.target.closest('[data-hub-open="stories"]'))return;
   setTimeout(()=>{
+   // v3.1.4: 121이 이미 '장문'으로 맞춰 두므로 바뀔 때만 고친다(textContent 재대입은 텍스트 노드를 다시 만들어 10ms 뒤 깜박임).
    const back=document.getElementById('studioWorkspaceBack');
-   if(back)back.textContent=back.textContent.replace('썰 / 장문','장문');
+   if(back&&back.textContent.includes('썰 / 장문'))back.textContent=back.textContent.replace('썰 / 장문','장문');
   },10);
  });
 })();

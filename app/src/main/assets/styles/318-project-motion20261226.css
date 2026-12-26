@@ -1,5 +1,12 @@
 /* ===== v3.1.0: 창작 프로젝트 전용 모션 (318) =====
    Android 앱의 창작 프로젝트 내부(작품·2차 창작·기존 호환 유형 advanced/general/short/fanwork)에만 적용한다.
+   v3.1.4 핫픽스: 작업공간 메뉴 진입 깜박임의 실제 원인 제거 —
+   · 컨테이너 진입/복귀/탭 전환 모션(pmEnterFwd/pmEnterBack/pmTabIn)을 없앴다. display:none → block으로 새로 보이는
+     큰 .subsec 컨테이너에 transform 애니메이션을 걸면 Android WebView가 합성 레이어를 새로 만들고 해제하며
+     한 프레임 비거나 번쩍일 수 있어, 작업공간 메뉴 전환은 같은 프레임에 즉시 표시만 바꾼다.
+   · 프로젝트 첫 진입 개요의 pmEnterUp(translateY 4px, opacity 1)과 항목 클릭·모달·그래프·새 글·펼침 모션은 유지.
+   · 프로젝트 화면 안의 button/.item/.card 등에 걸린 will-change:transform,opacity(index.html 인라인 규칙)를 해제해
+     하위 화면이 보일 때 항목마다 합성 레이어를 새로 만들지 않게 한다.
    v3.1.3 핫픽스: 진입 계열(pmEnterUp/pmEnterFwd/pmEnterBack/pmTabIn/pmStagger)의 투명도 점프를 모두 제거하고 opacity는 1로 고정,
    차분한 translateX/Y 4~6px 이동만 쓴다. 작업공간 하위 화면(설정·캐릭터·관계도 등) 진입 때 012-core-app/index.html의
    구형 탭 모션(.motion-section-enter · .motion-stagger, from opacity:0)이 화면을 비웠다가 페이드 인하던 깜박임도 함께 차단한다.
@@ -33,9 +40,6 @@
   --pm-save:180ms;
 }
 @keyframes pmEnterUp{from{opacity:1;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes pmEnterFwd{from{opacity:1;transform:translateX(6px)}to{opacity:1;transform:none}}
-@keyframes pmEnterBack{from{opacity:1;transform:translateX(-6px)}to{opacity:1;transform:none}}
-@keyframes pmTabIn{from{opacity:1;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes pmStagger{from{opacity:1;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes pmRevealIn{from{opacity:0}to{opacity:1}}
 @keyframes pmMsgIn{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}
@@ -50,10 +54,9 @@
 @keyframes pmSavedPulse{0%{opacity:.7}100%{opacity:1}}
 
 /* ---------- 4. 화면 전환: 프로젝트 진입 · 개요 ↔ 작업 공간 · 작업 공간 내부 이동 ---------- */
+/* v3.1.4: 작업공간 메뉴 진입·복귀·탭 전환에는 컨테이너 transform 모션(pmEnterFwd/Back, pmTabIn)을 쓰지 않는다.
+   프로젝트 첫 진입 개요(#studioHub)의 pm-enter-up만 유지한다. */
 body.pm-scope #projectView .pm-enter-up{animation:pmEnterUp var(--pm-screen) var(--pm-ease) backwards}
-body.pm-scope #projectView .pm-enter-fwd{animation:pmEnterFwd var(--pm-screen) var(--pm-ease) backwards}
-body.pm-scope #projectView .pm-enter-back{animation:pmEnterBack var(--pm-back) var(--pm-ease) backwards}
-body.pm-scope #projectView .pm-tab-in{animation:pmTabIn var(--pm-tab) var(--pm-ease) backwards}
 
 /* ---------- 5. 내부 탭 전환: 선택 상태는 색만 부드럽게 ---------- */
 body.pm-scope #projectView .subtabs button,
@@ -69,19 +72,30 @@ body.pm-scope #projectView [role="tab"]{
 /* ---------- 6. 목록 · 그룹 · 폴더 ---------- */
 body.pm-scope #projectView .pm-stagger{animation:pmStagger 240ms var(--pm-ease) var(--pm-d,0ms) backwards}
 
+/* v3.1.4: 작업공간 메뉴 진입 시 항목·버튼마다 합성 레이어를 새로 만들지 않는다.
+   index.html 인라인 규칙(button,.btn,.item,.card,...{will-change:transform,opacity})을 프로젝트 화면 안에서만 해제한다. */
+body.pm-scope #projectView button,
+body.pm-scope #projectView .btn,
+body.pm-scope #projectView .item,
+body.pm-scope #projectView .card,
+body.pm-scope #projectView .projectCard,
+body.pm-scope #projectView .appSelectButton,
+body.pm-scope #projectView .tag,
+body.pm-scope #projectView .pill,
+body.pm-scope #projectView .typeBadge,
+body.pm-scope #projectView .status{will-change:auto}
+
 /* v3.1.3: 작업공간 하위 화면 진입 깜박임 제거 — 창작 프로젝트 안에서는 구형 탭 전환 모션을 끈다.
    012-core-app.js의 탭 클릭 onclick이 restartMotion()/animateStagger()로 붙이는 .motion-section-enter와 .motion-stagger는
    index.html에서 opacity:0 → 1 페이드(motionSectionIn/motionFadeUp)라, 설정·캐릭터·관계도 등으로 들어올 때마다
-   화면 전체와 목록 항목이 투명하게 비워졌다가 다시 나타났다. 이제 318의 이동 전용(pm-enter-*/pm-tab-in) 모션만 쓴다. */
+   화면 전체와 목록 항목이 투명하게 비워졌다가 다시 나타났다. v3.1.4부터는 012의 두 함수를 #projectView 안에서 아예 호출하지 않고(318 JS),
+   작업공간 메뉴 전환에는 컨테이너 모션도 붙이지 않는다. */
 body.pm-scope #projectView .motion-section-enter,
 body.pm-scope #projectView .motion-page-enter,
 body.pm-scope #projectView .item.motion-stagger,
 body.pm-scope #projectView .projectCard.motion-stagger{animation:none!important}
-/* v3.1.2: 컨테이너 진입/탭 전환 모션이 도는 동안에는 자식 pm-stagger를 실행하지 않는다(이중 translateY 흔들림 방지) */
-body.pm-scope #projectView .pm-enter-up .pm-stagger,
-body.pm-scope #projectView .pm-enter-fwd .pm-stagger,
-body.pm-scope #projectView .pm-enter-back .pm-stagger,
-body.pm-scope #projectView .pm-tab-in .pm-stagger{animation:none}
+/* v3.1.2: 컨테이너 진입 모션이 도는 동안에는 자식 pm-stagger를 실행하지 않는다(이중 translateY 흔들림 방지) */
+body.pm-scope #projectView .pm-enter-up .pm-stagger{animation:none}
 body.pm-scope #projectView details[open] > *:not(summary){animation:pmRevealIn var(--pm-fold) var(--pm-ease) backwards}
 body.pm-scope #projectView .prFolder.open .prFolderBody{animation:pmRevealIn var(--pm-fold) var(--pm-ease) backwards}
 
