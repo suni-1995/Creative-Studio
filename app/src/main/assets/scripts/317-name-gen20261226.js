@@ -1,7 +1,9 @@
-// ===== v3.0.9: 이름 및 명칭 생성기 UI/로직 (데이터는 316-name-gen-data20261226.js) =====
+// ===== v3.0.10: 이름 및 명칭 생성기 UI/로직 (데이터는 316-name-gen-data20261226.js) =====
 // - 도구함의 '이름 및 명칭 생성기' 카드에서만 연다(더보기 메뉴 없음).
 // - 생성 유형 6개(인물·국가·지역·조직·무기·스킬) × 분위기 4개(동양풍·서양풍·판타지풍·SF풍) = 24칸.
-// - 결과 4개: 이름 + 뜻(어원) 보조 줄 · 복사(클립보드+상태 문구) · 찜(별, localStorage) · 이름 다시 생성(직전 4개와 겹치지 않게).
+// - 결과 4개: 이름 + 뜻(어원) 보조 줄 · 복사(클립보드+상태 문구) · 찜(별, localStorage) · 이름 다시 생성.
+// - 중복 방지(v3.0.10): (유형:분위기)별 최근 전체 이름 최대 40개 롤링 이력 제외 · 한 회차 4개 안에서 앞/뒤 어근 중복 금지 ·
+//   직전 회차에 쓴 앞/뒤 어근 회피(후보 부족 시 단계적 완화, 풀 부족 시 오래된 이력부터 비움).
 // - 찜한 이름 보기: 저장한 이름+뜻+유형/분위기 배지, 개별 복사/삭제/전체 비우기, 빈 상태 안내.
 // - 창작소 다크/라이트 토큰(var(--bg) · var(--card) · var(--soft) · var(--line) · var(--ink) · var(--muted) · var(--theme) · var(--themeInk)) 사용.
 // - 302 복귀 검은 화면 보호 대상: .wrap > .tabsec 으로 두고, 복귀 시 결과가 비어 있으면 다시 뽑는다.
@@ -21,7 +23,8 @@
   function moodLabel(id){ const m=MOODS.find(x=>x.id===id); return m?m.label:String(id||''); }
   function poolOf(type,mood){ return POOLS[type+':'+mood]||null; }
 
-  const state={ type:TYPES[0].id, mood:MOODS[0].id, results:[], favs:[], view:'gen', prevSection:null, statusTimer:0, lastKeys:[] };
+  const HISTORY_LIMIT=40;
+  const state={ type:TYPES[0].id, mood:MOODS[0].id, results:[], favs:[], view:'gen', prevSection:null, statusTimer:0, history:{}, lastRoots:{} };
 
   /* ---------- 찜 저장 ---------- */
   function favId(type,mood,name){ return type+':'+mood+':'+name; }
@@ -145,32 +148,81 @@
   }
 
   /* ---------- 생성 ---------- */
-  function makeResults(excludeKeys){
+  function historyOf(key){
+    if(!Array.isArray(state.history[key])) state.history[key]=[];
+    return state.history[key];
+  }
+  function pickByTier(pairs, tier){
+    const shuffled=pairs.slice();
+    for(let i=shuffled.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      const tmp=shuffled[i]; shuffled[i]=shuffled[j]; shuffled[j]=tmp;
+    }
+    const usedF=new Set(), usedS=new Set(), picked=[];
+    let steps=0;
+    function dfs(start){
+      if(picked.length>=RESULT_COUNT) return true;
+      if(steps++>4000) return false;
+      for(let i=start;i<shuffled.length;i++){
+        const p=shuffled[i];
+        if(tier.unique&&(usedF.has(p.fi)||usedS.has(p.si))) continue;
+        picked.push(p); usedF.add(p.fi); usedS.add(p.si);
+        if(dfs(i+1)) return true;
+        picked.pop(); usedF.delete(p.fi); usedS.delete(p.si);
+        if(steps>4000) return false;
+      }
+      return false;
+    }
+    return dfs(0)?picked.slice():null;
+  }
+  function makeResults(){
     const pool=poolOf(state.type,state.mood);
     if(!pool||!pool.first.length||!pool.second.length) return [];
     const type=TYPES.find(t=>t.id===state.type);
     const sep=pool.sep!=null?pool.sep:(type&&type.sep!=null?type.sep:' ');
-    const nf=pool.first.length, ns=pool.second.length;
-    const total=nf*ns;
-    const excluded=new Set(excludeKeys||[]);
-    const used=new Set();
-    const out=[];
-    let guard=0;
-    while(out.length<RESULT_COUNT&&guard<2000){
-      guard++;
-      const fi=Math.floor(Math.random()*nf), si=Math.floor(Math.random()*ns);
-      const key=fi+'-'+si;
-      if(used.has(key)) continue;
-      if(excluded.has(key)&&(total-excluded.size)>=(RESULT_COUNT-out.length)&&guard<1500) continue;
-      used.add(key);
+    const key=state.type+':'+state.mood;
+    const all=[];
+    for(let fi=0;fi<pool.first.length;fi++) for(let si=0;si<pool.second.length;si++){
       const a=pool.first[fi], b=pool.second[si];
-      out.push({ key, name:a.t+sep+b.t, meaning:a.m+' · '+b.m });
+      all.push({ key:fi+'-'+si, fi, si, name:a.t+sep+b.t, meaning:a.m+' · '+b.m });
     }
-    return out;
+    const hist=historyOf(key);
+    const prev=state.lastRoots[key]||{ first:[], second:[] };
+    const prevF=new Set(prev.first), prevS=new Set(prev.second);
+    // 단계적 완화: ① 직전 앞·뒤 어근 모두 회피 + 어근 중복 금지 → ② 한쪽만 회피 → ③ 둘 다 회피 안 함(어근 중복 금지) → ④ 어근 중복도 허용
+    const tiers=[
+      { avoidF:true, avoidS:true, unique:true },
+      { avoidF:true, avoidS:false, unique:true },
+      { avoidF:false, avoidS:true, unique:true },
+      { avoidF:false, avoidS:false, unique:true },
+      { avoidF:false, avoidS:false, unique:false }
+    ];
+    const blocked=new Set(hist);
+    let picked=null, dropped=0;
+    while(true){
+      const base=all.filter(p=>!blocked.has(p.name));
+      for(const tier of tiers){
+        const cand=base.filter(p=>!(tier.avoidF&&prevF.has(pool.first[p.fi].t))&&!(tier.avoidS&&prevS.has(pool.second[p.si].t)));
+        if(cand.length<RESULT_COUNT) continue;
+        picked=pickByTier(cand,tier);
+        if(picked) break;
+      }
+      if(picked) break;
+      // 후보가 부족하면 오래된 이력부터 비운다.
+      if(!hist.length||dropped>=hist.length) break;
+      const dropCount=Math.min(4,hist.length-dropped);
+      for(let i=0;i<dropCount;i++) blocked.delete(hist[dropped+i]);
+      dropped+=dropCount;
+    }
+    if(dropped>0) hist.splice(0,dropped);
+    if(!picked) return [];
+    state.lastRoots[key]={ first:picked.map(p=>pool.first[p.fi].t), second:picked.map(p=>pool.second[p.si].t) };
+    for(const p of picked){ if(hist.indexOf(p.name)<0) hist.push(p.name); }
+    while(hist.length>HISTORY_LIMIT) hist.shift();
+    return picked.map(p=>({ key:p.key, name:p.name, meaning:p.meaning }));
   }
-  function regenerate(avoidPrevious){
-    const prev=avoidPrevious===false?[]:(state.results||[]).map(r=>r.key);
-    state.results=makeResults(prev);
+  function regenerate(){
+    state.results=makeResults();
     renderResults();
     return state.results;
   }
