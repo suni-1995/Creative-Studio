@@ -148,7 +148,7 @@
    root.innerHTML=head('글 작성')+'<main class="blogMain blogEditorMain"><div id="blogEditorHost"></div><div class="blogActions"><button data-act="preview">미리보기</button><button data-act="draft">임시저장</button><button class="primary" data-act="publish">게시하기</button></div></main>'+nav();
    root.scrollTop=0;const n=$('.blogNav'),header=$('.blogHeader');root.style.setProperty('--blog-nav-height',Math.ceil(n.getBoundingClientRect().height)+'px');root.style.setProperty('--blog-editor-head',Math.ceil(header.getBoundingClientRect().height)+'px');
    const h=$('#blogEditorHost');editor=E.mount(h,x.revision||x,opts((x.revision||x).category));
-   setSaveStatus(isPersistedEditing()?'변경 후 2분 동안 그대로 두면 자동 저장됩니다':'작성한 뒤 2분 동안 변경이 없으면 자동 저장됩니다');
+   setSaveStatus(isPersistedEditing()?'변경 후 2분 간격으로 자동 저장됩니다':'작성하면 2분 간격으로 자동 저장됩니다');
    h.addEventListener('blogchange',()=>{editorDirty=true;scheduleAutosave()});
  }
  function setSaveStatus(text){const el=$('#blogSaveStatus');if(el)el.textContent=text}
@@ -171,11 +171,11 @@
  }
  function scheduleAutosave(){
    if(!editor||!editing)return;
-   clearAutosave();
    const v=currentDraft();
-   if(!isPersistedEditing()&&isBlankDraft(v)){setSaveStatus('내용을 입력하면 2분 후 자동 저장됩니다');return;}
-   setSaveStatus('수정됨 · 2분 후 자동 저장');
-   autosaveTimer=setTimeout(()=>{autosaveTimer=0;try{if(editor&&editing)saveDraft('auto')}catch(e){setSaveStatus('저장 실패: '+e.message)}},AUTOSAVE_MS);
+   if(!isPersistedEditing()&&isBlankDraft(v)){setSaveStatus('내용을 입력하면 2분 간격으로 자동 저장됩니다');return;}
+   setSaveStatus('수정됨 · 2분 간격 자동 저장');
+   if(autosaveTimer)return;
+   autosaveTimer=setTimeout(()=>{autosaveTimer=0;try{if(editorDirty&&editor&&editing)saveDraft('auto')}catch(e){setSaveStatus('저장 실패: '+e.message)}},AUTOSAVE_MS);
  }
  function leaveEditor(){
    if(!editor||!editing)return true;
