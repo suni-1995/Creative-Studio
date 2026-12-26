@@ -3565,7 +3565,9 @@
     const panel = $('exportIssueList');
     if (!panel) return;
     const issues = Array.isArray(check.issues) ? check.issues : [];
-    if (check.ok || !issues.length) {
+    // 항목에 직접 연결된 검증 오류가 있을 때만 목록을 띄운다. (선택 0개 같은 전체 오류만 있으면 하단 바 표시만 유지)
+    const hasItemIssue = issues.some(iss => iss.uid && items.some(it => it.uid === iss.uid));
+    if (check.ok || !hasItemIssue) {
       panel.hidden = true;
       panel.innerHTML = '';
       return;
