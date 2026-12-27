@@ -2632,3 +2632,19 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 77 / versionName 3.1.13 · 119-…js '창작소 · v3.1.13'(2곳)
 - 테스트: tests/v3113-ledger-select-shift.test.cjs 신규(정적 + 캘린더 가계부·하루내역·계산기 3곳 선택 동작) · tests/v3112-saving-carryover.test.cjs · tests/v3111-blog-ledger.test.cjs · tests/blog-v3110.test.cjs · tests/blog-v319.test.cjs 버전 단언 77/3.1.13 갱신 · 통과
 - versionCode 77, versionName 3.1.13로 업데이트
+
+[v3.1.14 조직도 내부 관계도 제작 기능 (versionCode 78)]
+- 조직도 상세 '내부 관계도' 신규 (scripts/322-org-relation-chart20261227.js · styles/322-org-relation-chart20261227.css · index.html)
+  - 위치: 조직도(kind '소속') 상세 화면 '구조' 아래·'코멘트' 위에 '내부 관계도' 영역을 붙인다(viewDoc 훅 · 구조 섹션 바로 아래 · 코멘트 섹션 바로 위).
+  - 데이터: r.relationCharts = [{ id, title, members:[{id,name,charId?}], arrows:[{id,from,to,style:'solid'|'dashed',dir:'forward'|'backward'|'both',color:'red'|'blue'|'green',label}] }]
+    기존 relationCharts가 없는 조직도 100% 호환(빈 배열로 취급, 보기만 해서는 필드를 만들지 않음) · 저장(persist)·수정(saveRelation의 {...old})·JSON 복사·전체 ZIP/JSON 백업·복원에 자동 보존.
+  - 복수 관계도: 상단 탭으로 팀·그룹별 여러 관계도(추가 · 이름 변경 · ↑↓ 순서 유지 · 삭제).
+  - 인물 배치(최대 14명): 프로젝트 캐릭터 선택 또는 직접 이름 입력 · 순서(↑↓) · 삭제 · 이름 HTML 이스케이프.
+    8명 기준(상2 / 좌3·5 / 우4·6 / 하2)에서 인원이 늘면 좌·우 중간 행에 대칭으로 추가(14명 = 상2 + 좌5 + 우5 + 하2). 360px 고정 폭 viewBox, 높이는 인원에 따라 10명 279 → 11~12명 315 → 13~14명 343로 동적 확장 — 캡슐 겹침·잘림 없음.
+  - 관계 화살표 추가: 서로 다른 두 인물 선택 · 직선/점선 · 한쪽(→/←)/양쪽(↔) · 빨강/파랑/초록(다크·라이트 모두 선명) · 짧은 관계 설명.
+    설명은 SVG 위에 글자로 그리지 않고 하단 목록에만 표시 · 같은 두 인물 사이 여러 화살표는 quadratic Bézier 곡선 오프셋(±7/±14…)으로 겹치지 않게 표시 · 색상별 <marker> 화살촉이 노드 경계(2.5px 바깥)에서 멈춰 노드 중앙까지 들어가지 않음.
+  - 하단 관계 목록: '인물1 ← 인물2 : 질투대상  [수정] [삭제]' 한 줄 · 색 점·왼쪽 색 띠로 표시 연결 · [관계 화살표 추가] 버튼 · 수정 폼 프리필·검증 안내·삭제 반영.
+  - 디자인: 개별 인물관계 그래프(281·282)와 같은 비율 — 선 1.3px · 점선 6 4 · 화살촉 markerWidth 6(refX 9, viewBox 10×10, M0,1.2 L10,5 L0,8.8 Z) · 캡슐 테두리 1.2px·rx 8·높이 27/35 · 이름 10px(최소 8.5)/800. 모션·애니메이션·will-change 없음.
+- 버전 표기: app/build.gradle versionCode 78 / versionName 3.1.14 · 119-…js '창작소 · v3.1.14'(2곳)
+- 테스트: tests/v3114-org-relation-chart.test.cjs 신규(정적 3건 + 동작 ①~⑤ + 재시작 복원) · 최신 테스트 버전 단언 78/3.1.14 갱신 · 통과
+- versionCode 78, versionName 3.1.14로 업데이트
