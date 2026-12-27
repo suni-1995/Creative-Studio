@@ -37,7 +37,7 @@
 
   /* -------- v3.0.0: 설정 2탭([세계관 설정] | [기본 설정]) · 신규 4종(문화·법칙·직업·특수) -------- */
   const SETTING_TABS = [
-    { key: 'world', label: '세계관 설정', types: ['세계관', '지역', '종족', '분류', '문화', '법칙'] },
+    { key: 'world', label: '세계관 설정', types: ['세계관', '지역', '종족', '분류', '문화', '법칙', '계급'] },
     { key: 'basic', label: '기본 설정', types: ['조직', '아이템', '스킬', '직업', '특수', '기타'] }
   ];
   const SETTING_TYPES = SETTING_TABS.reduce((acc, t) => acc.concat(t.types), []);
@@ -119,9 +119,9 @@
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedCharNotes: {}, linkedIds: [] };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], rankName: '', rankTiers: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedCharNotes: {}, linkedIds: [] };
       case 'characters':
-        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], specialGradeMap: {}, statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
+        return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], specialGradeMap: {}, linkedRanks: [], statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
         return { kind, status: '아이디어', key: '', title: '', relationKind: '', members: [], body: '', tags: [], linkedIds: [] };
       case 'characterRelations':
@@ -205,6 +205,7 @@
       if (d.type === '문화' && String(d.era || '').trim()) extras.push('시대 ' + String(d.era).trim());
       if (d.type === '법칙' && cleanLawArticles(d.lawArticles).length) extras.push('조항 ' + cleanLawArticles(d.lawArticles).length + '개');
       if (d.type === '특수' && cleanSpecialGrades(d.specialGrades).length) extras.push('등급 ' + cleanSpecialGrades(d.specialGrades).length + '개');
+      if (d.type === '계급' && cleanRankTiers(d.rankTiers).length) extras.push('등급 ' + cleanRankTiers(d.rankTiers).length + '개');
       if (d.type === '직업' && cleanSettingBaseStats(d.baseStats)) {
         const items = cleanSettingBaseStats(d.baseStats).items;
         extras.push('기본 스탯 ' + statRankForTotal(statTotalOf(items)));
@@ -940,6 +941,148 @@
     const items = cleanStatItems(raw);
     return items.length ? { items: items.map(it => ({ name: it.name, value: it.value })) } : null;
   }
+  /* -------- v3.3.0: 설정 · 세계관 [계급] (rankName · rankTiers · linkedRanks) -------- */
+  function pcRankNameOf(doc) { return pcLinkTrim(doc && doc.rankName).slice(0, 40); }
+  function pcRankLabelOf(doc) { return pcRankNameOf(doc) || '계급'; }
+  function cleanRankTiers(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = []; const seen = new Set();
+    raw.forEach((t, i) => {
+      if (!t || typeof t !== 'object') return;
+      const name = pcLinkTrim(t.name).slice(0, 60);
+      const desc = String(t.desc == null ? '' : t.desc).slice(0, 300);
+      if (!name && !desc.trim()) return;
+      let id = pcLinkTrim(t.id).slice(0, 80) || ('rt_' + (i + 1));
+      while (seen.has(id)) id = id + '_' + (out.length + 1);
+      seen.add(id);
+      out.push({ id, name, desc });
+    });
+    return out;
+  }
+  /* 선택 시 캐릭터가 직접 적는 짧은 설명(note) — 같은 등급이라도 캐릭터마다 다르다. */
+  function cleanLinkedRanks(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = []; const seen = new Set();
+    for (const r of raw) {
+      if (!r || typeof r !== 'object') continue;
+      const rankKey = pcLinkTrim(r.rankKey), tierId = pcLinkTrim(r.tierId).slice(0, 80);
+      if (!rankKey || !tierId) continue;
+      const key = rankKey + '::' + tierId;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const item = { rankKey, tierId };
+      const tierName = pcLinkTrim(r.tierName).slice(0, 60); if (tierName) item.tierName = tierName;
+      const note = pcLinkTrim(r.note).slice(0, 120); if (note) item.note = note;
+      out.push(item);
+    }
+    return out;
+  }
+  function normalizeLinkedRanksImport(raw, label) {
+    if (!Array.isArray(raw)) throw new Error((label || '계급 연결') + '은(는) 목록이어야 해요.');
+    const out = []; const seen = new Set();
+    raw.forEach((r, i) => {
+      if (!r || typeof r !== 'object') throw new Error((label || '계급 연결') + ' ' + (i + 1) + ' 형식이 올바르지 않아요.');
+      for (const f of ['rankKey', 'tierId', 'tierName', 'note']) if (r[f] != null && typeof r[f] !== 'string') throw new Error((label || '계급 연결') + ' ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
+      const rankKey = pcLinkTrim(r.rankKey), tierId = pcLinkTrim(r.tierId).slice(0, 80);
+      if (!rankKey) throw new Error((label || '계급 연결') + ' ' + (i + 1) + '의 계급(rankKey)이 비어 있어요.');
+      if (!tierId) throw new Error((label || '계급 연결') + ' ' + (i + 1) + '의 등급(tierId)이 비어 있어요.');
+      const key = rankKey + '::' + tierId;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const o = { rankKey, tierId };
+      const tierName = pcLinkTrim(r.tierName).slice(0, 60); if (tierName) o.tierName = tierName;
+      const note = pcLinkTrim(r.note).slice(0, 120); if (note) o.note = note;
+      out.push(o);
+    });
+    return out;
+  }
+  function pcRankDocByKey(key) {
+    return items.find(it => it.data.kind === 'settings' && it.data.type === '계급' && it.data.key === key) || null;
+  }
+  /* 계급 등급별 관련 캐릭터 — 현재 프로필 + 분기별 프로필(배지) + 선택 시 짧은 설명(note) */
+  function pcRankRelatedFor(rankItem, tierId) {
+    const out = [];
+    if (!rankItem || !tierId) return out;
+    const rankKey = pcLinkTrim(rankItem.data.key);
+    if (!rankKey) return out;
+    const charItems = items.filter(it => it.data.kind === 'characters');
+    for (const ci of charItems) {
+      const c = ci.data;
+      const cur = cleanLinkedRanks(c.linkedRanks).find(r => r.rankKey === rankKey && r.tierId === tierId) || null;
+      const branches = [];
+      (Array.isArray(c.branchProfiles) ? c.branchProfiles : []).forEach((bp, bi) => {
+        const ref = cleanLinkedRanks(bp && bp.linkedRanks).find(r => r.rankKey === rankKey && r.tierId === tierId);
+        if (ref) branches.push({ title: pcLinkTrim(bp.title) || ('분기 ' + (bi + 1)), note: ref.note || '' });
+      });
+      if (cur || branches.length) {
+        const note = (cur && cur.note) || ((branches.find(b => b.note) || {}).note) || '';
+        out.push({ character: c, note, branches });
+      }
+    }
+    return out;
+  }
+  function drawPcRankPicker(ownerItem, target, area) {
+    if (!area || !target) return;
+    target.linkedRanks = cleanLinkedRanks(target.linkedRanks);
+    area.innerHTML = '';
+    const docs = items.filter(it => it.data.kind === 'settings' && it.data.type === '계급');
+    if (!docs.length) { area.innerHTML = '<div class="hint">설정 · 세계관에 유형이 \'계급\'인 항목을 만들면 여기서 선택할 수 있어요.</div>'; return; }
+    const list = document.createElement('div');
+    list.className = 'wrPcRankList';
+    docs.forEach(s => {
+      const rk = ensureKey(s, 'set');
+      const tiers = cleanRankTiers(s.data.rankTiers);
+      const group = document.createElement('details');
+      group.className = 'wrPcRankGroup';
+      group.dataset.pcRankGroup = rk;
+      const pickedCount = () => tiers.filter(t => target.linkedRanks.some(r => r.rankKey === rk && r.tierId === t.id)).length;
+      const head = document.createElement('summary');
+      head.className = 'wrPcRankGroupHead';
+      head.innerHTML = `<span class="wrPcRankGroupName"><b>${escapeHtml(s.data.title || '(제목 없음)')}</b>${pcRankNameOf(s.data) ? ` <span class="hint-inline">${escapeHtml(pcRankNameOf(s.data))}</span>` : ''}</span><span class="wrPcRankGroupCount" data-pc-rank-count>${pickedCount() ? pickedCount() + '개 선택' : tiers.length + '개 등급'}</span>`;
+      group.appendChild(head);
+      const rows = document.createElement('div');
+      rows.className = 'wrPcRankGroupRows';
+      if (!tiers.length) rows.innerHTML = '<div class="hint">이 계급에 등록된 등급이 없습니다. 먼저 계급 설정에서 등급을 추가해 주세요.</div>';
+      tiers.forEach(t => {
+        const cur = target.linkedRanks.find(r => r.rankKey === rk && r.tierId === t.id) || null;
+        const item = document.createElement('div');
+        item.className = 'wrPcRankItem';
+        item.dataset.tierId = t.id;
+        item.innerHTML = `<label class="wrPcRankPickRow"><input type="checkbox" class="wrPcRankCheck" ${cur ? 'checked' : ''}><span class="wrPcRankPickMain"><span class="wrPcRankTierName">${escapeHtml(t.name || '(등급 이름 없음)')}</span>${t.desc.trim() ? `<span class="wrPcRankTierDesc">${escapeHtml(t.desc)}</span>` : ''}</span></label><div class="wrPcRankNoteWrap"${cur ? '' : ' hidden'}><input type="text" class="wrPcRankNoteInput" maxlength="120" placeholder="짧은 설명 (예: 황태자의 조력자)" value="${escapeAttr((cur && cur.note) || '')}"></div>`;
+        const cb = item.querySelector('.wrPcRankCheck');
+        const noteWrap = item.querySelector('.wrPcRankNoteWrap');
+        const noteInput = item.querySelector('.wrPcRankNoteInput');
+        const refreshCount = () => {
+          const badge = head.querySelector('[data-pc-rank-count]');
+          if (badge) badge.textContent = pickedCount() ? pickedCount() + '개 선택' : tiers.length + '개 등급';
+        };
+        cb.onchange = () => {
+          target.linkedRanks = cleanLinkedRanks(target.linkedRanks);
+          if (cb.checked) {
+            const note = pcLinkTrim(noteInput.value).slice(0, 120);
+            if (!target.linkedRanks.some(r => r.rankKey === rk && r.tierId === t.id)) {
+              target.linkedRanks.push(Object.assign({ rankKey: rk, tierId: t.id }, t.name ? { tierName: t.name } : {}, note ? { note } : {}));
+            }
+            noteWrap.hidden = false;
+          } else {
+            target.linkedRanks = target.linkedRanks.filter(r => !(r.rankKey === rk && r.tierId === t.id));
+            noteWrap.hidden = true;
+          }
+          refreshCount();
+          saveItem(ownerItem); renderList(); updateExportBar();
+        };
+        noteInput.oninput = () => {
+          const ref = target.linkedRanks.find(r => r.rankKey === rk && r.tierId === t.id);
+          if (ref) { const nv = pcLinkTrim(noteInput.value).slice(0, 120); if (nv) ref.note = nv; else delete ref.note; }
+          saveItem(ownerItem); updateExportBar();
+        };
+        rows.appendChild(item);
+      });
+      group.appendChild(rows);
+      list.appendChild(group);
+    });
+    area.appendChild(list);
+  }
   function statShortName(name) {
     const chars = Array.from(String(name || ''));
     return chars.length > 5 ? chars.slice(0, 4).join('') + '…' : chars.join('');
@@ -1027,6 +1170,8 @@
       const body = String(b.body == null ? '' : b.body);
       const id = pcSkillTrim(b.id);
       const branch = { title, period, statGraph: stat.length ? { items: stat.map(it => ({ name: it.name, value: it.value })) } : null, commonSkills, individualSkills, body };
+      const linkedRanks = cleanLinkedRanks(b.linkedRanks);
+      if (linkedRanks.length) branch.linkedRanks = linkedRanks;
       if (id) branch.id = id;
       /* v3.2.0: 분기별 프로필의 앱 전용 필드(HTML 본문 등)를 그대로 돌려준다 */
       if (b._extra && typeof b._extra === 'object' && !Array.isArray(b._extra)) branch._extra = b._extra;
@@ -1074,6 +1219,10 @@
       if (specialGrades.length) out.specialGrades = specialGrades;
       const baseStats = cleanSettingBaseStats(d.baseStats);
       if (baseStats) out.baseStats = baseStats;
+      const rankName = pcRankNameOf(d);
+      if (rankName) out.rankName = rankName;
+      const rankTiers = cleanRankTiers(d.rankTiers);
+      if (rankTiers.length) out.rankTiers = rankTiers;
     } else if (d.kind === 'characters') {
       out.name = d.name || '';
       if (d.group && String(d.group).trim()) out.group = String(d.group).trim();
@@ -1091,6 +1240,8 @@
       if (specialKeys.length) out.specialKeys = specialKeys;
       const gradeMap = pcSpecialGradeMapOf(d);
       if (Object.keys(gradeMap).length) out.specialGradeMap = gradeMap;
+      const linkedRanks = cleanLinkedRanks(d.linkedRanks);
+      if (linkedRanks.length) out.linkedRanks = linkedRanks;
       const stat = cleanStatItems(d.statGraph);
       if (stat.length) out.statGraph = { items: stat.map(it => ({ name: it.name, value: it.value })) };
       const commonSkills = cleanCommonSkills(d.commonSkills);
@@ -1301,7 +1452,7 @@
         if (!String(it.title || '').trim()) errors.push(`[${label}] 설정 제목(title)이 비어 있어요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 설정 본문(body)이 비어 있어요.`);
         if (it.type && !VALID_SETTING_TYPES.includes(it.type)) {
-          errors.push(`[${label}] 설정 유형(${it.type})은 세계관·지역·종족·분류·문화·법칙·조직·아이템·스킬·직업·특수·기타 중 하나여야 해요.`);
+          errors.push(`[${label}] 설정 유형(${it.type})은 세계관·지역·종족·분류·문화·법칙·계급·조직·아이템·스킬·직업·특수·기타 중 하나여야 해요.`);
         }
         if (it.linkedRegionKeys != null) {
           if (!Array.isArray(it.linkedRegionKeys)) errors.push(`[${label}] 연동 지역(linkedRegionKeys)은 목록이어야 해요.`);
@@ -1314,6 +1465,22 @@
         if (it.linkedLawKeys != null) {
           if (!Array.isArray(it.linkedLawKeys)) errors.push(`[${label}] 연동 법칙(linkedLawKeys)은 목록이어야 해요.`);
           else it.linkedLawKeys.forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '법칙'); });
+        }
+        if (it.rankName != null && typeof it.rankName !== 'string') errors.push(`[${label}] 계급 명칭(rankName)은 문자열이어야 해요.`);
+        if (it.rankTiers != null) {
+          if (!Array.isArray(it.rankTiers)) errors.push(`[${label}] 계급 등급(rankTiers)은 목록이어야 해요.`);
+          else {
+            const seenTierIds = new Set();
+            it.rankTiers.forEach((t, ti) => {
+              if (!t || typeof t !== 'object') { errors.push(`[${label}] 계급 등급 ${ti + 1} 형식이 올바르지 않아요.`); return; }
+              for (const f of ['id', 'name', 'desc']) if (t[f] != null && typeof t[f] !== 'string') errors.push(`[${label}] 계급 등급 ${ti + 1} ${f} 형식이 올바르지 않아요.`);
+              const tid = String(t.id == null ? '' : t.id).trim();
+              if (!tid) errors.push(`[${label}] 계급 등급 ${ti + 1} id가 비어 있어요.`);
+              else if (seenTierIds.has(tid)) errors.push(`[${label}] 계급 등급 id(${tid})가 중복돼 있어요.`);
+              seenTierIds.add(tid);
+              if (!String(t.name == null ? '' : t.name).trim() && !String(t.desc == null ? '' : t.desc).trim()) errors.push(`[${label}] 계급 등급 ${ti + 1} 이름이 비어 있어요.`);
+            });
+          }
         }
         if (it.type === '스킬' && it.skillKind != null && String(it.skillKind).trim() && !SKILL_KINDS.includes(String(it.skillKind).trim())) {
           errors.push(`[${label}] 스킬 세부 분류(skillKind)는 버프·스킬·기타 중 하나여야 해요.`);
@@ -1344,6 +1511,17 @@
         if (it.specialGradeMap != null) {
           if (typeof it.specialGradeMap !== 'object' || Array.isArray(it.specialGradeMap)) errors.push(`[${label}] 특수 등급 매핑(specialGradeMap)은 객체여야 해요.`);
           else Object.keys(it.specialGradeMap).forEach(k => { if (k) checkRef(String(k).trim(), 'settings', label, '특수'); });
+        }
+        if (it.linkedRanks != null) {
+          if (!Array.isArray(it.linkedRanks)) errors.push(`[${label}] 계급 연결(linkedRanks)은 목록이어야 해요.`);
+          else it.linkedRanks.forEach((r, ri) => {
+            if (!r || typeof r !== 'object') { errors.push(`[${label}] 계급 연결 ${ri + 1} 형식이 올바르지 않아요.`); return; }
+            const rk = String(r.rankKey == null ? '' : r.rankKey).trim();
+            if (!rk) errors.push(`[${label}] 계급 연결 ${ri + 1}의 계급(rankKey)이 비어 있어요.`);
+            else checkRef(rk, 'settings', label, '계급');
+            if (!String(r.tierId == null ? '' : r.tierId).trim()) errors.push(`[${label}] 계급 연결 ${ri + 1}의 등급(tierId)이 비어 있어요.`);
+            if (r.note != null && typeof r.note !== 'string') errors.push(`[${label}] 계급 연결 ${ri + 1} 짧은 설명(note)은 문자열이어야 해요.`);
+          });
         }
         if (it.statGraph != null) {
           const statItems = it.statGraph && Array.isArray(it.statGraph.items) ? it.statGraph.items : null;
@@ -1417,6 +1595,17 @@
                 if (!String(sk.name || '').trim()) errors.push(`${bl} 개별 스킬 ${si + 1} 이름이 비어 있어요.`);
                 if (sk.skillKind != null && String(sk.skillKind).trim() && !SKILL_KINDS.includes(String(sk.skillKind).trim())) errors.push(`${bl} 개별 스킬 ${si + 1} 세부 분류(skillKind)는 버프·스킬·기타 중 하나여야 해요.`);
                 if (sk.description != null && typeof sk.description !== 'string') errors.push(`${bl} 개별 스킬 ${si + 1} 설명 형식이 올바르지 않아요.`);
+              });
+            }
+            if (bp.linkedRanks != null) {
+              if (!Array.isArray(bp.linkedRanks)) errors.push(`${bl} 계급 연결(linkedRanks)은 목록이어야 해요.`);
+              else bp.linkedRanks.forEach((r, ri) => {
+                if (!r || typeof r !== 'object') { errors.push(`${bl} 계급 연결 ${ri + 1} 형식이 올바르지 않아요.`); return; }
+                const rk = String(r.rankKey == null ? '' : r.rankKey).trim();
+                if (!rk) errors.push(`${bl} 계급 연결 ${ri + 1}의 계급(rankKey)이 비어 있어요.`);
+                else checkRef(rk, 'settings', bl, '계급');
+                if (!String(r.tierId == null ? '' : r.tierId).trim()) errors.push(`${bl} 계급 연결 ${ri + 1}의 등급(tierId)이 비어 있어요.`);
+                if (r.note != null && typeof r.note !== 'string') errors.push(`${bl} 계급 연결 ${ri + 1} 짧은 설명(note)은 문자열이어야 해요.`);
               });
             }
           });
@@ -1596,8 +1785,9 @@
         (d.jobKeys || []).forEach(k => { if (k) neededKeys.add(k); });
         (d.specialKeys || []).forEach(k => { if (k) neededKeys.add(k); });
         Object.keys(pcSpecialGradeMapOf(d)).forEach(k => { if (k) neededKeys.add(k); });
+        cleanLinkedRanks(d.linkedRanks).forEach(r => { if (r.rankKey) neededKeys.add(r.rankKey); });
         (d.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); });
-        (d.branchProfiles || []).forEach(bp => { (bp && bp.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); }); });
+        (d.branchProfiles || []).forEach(bp => { (bp && bp.commonSkills || []).forEach(k => { if (k) neededKeys.add(k); }); cleanLinkedRanks(bp && bp.linkedRanks).forEach(r => { if (r.rankKey) neededKeys.add(r.rankKey); }); });
       } else if (d.kind === 'relations') {
         (d.members || []).forEach(k => k && neededKeys.add(k));
       } else if (d.kind === 'organization') {
@@ -2119,7 +2309,7 @@
           <div class="field"><label>제목 <span class="field-desc">설정 목록과 상세 맨 위에 보이는 이름</span></label><input id="f_title" value="${escapeAttr(d.title || '')}" placeholder="예: 아르테 제국 / 엘프 / 마나"></div>
           <div class="field">
             <label>설정 유형 <span class="field-desc">세계관·지역·종족 등 설정의 갈래</span></label>
-            <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 종족, 분류, 문화, 법칙 / 조직, 아이템, 스킬, 직업, 특수, 기타">
+            <input id="f_type" value="${escapeAttr(d.type || '')}" placeholder="세계관, 지역, 종족, 분류, 문화, 법칙, 계급 / 조직, 아이템, 스킬, 직업, 특수, 기타">
             ${SETTING_TABS.map(tab => `<div class="quick-chips settingTypeGroup" data-setting-type-tab="${tab.key}"${tab.key === settingTypeTab ? '' : ' hidden'}><span class="hint settingTypeGroupLabel">${tab.label}</span>${tab.types.map(t => `<button type="button" class="quick-chip${settingTypeList(d.type) === t ? ' active' : ''}" data-fill="f_type" data-val="${t}">${t}</button>`).join('')}</div>`).join('')}
           </div>
         </div>
@@ -2146,6 +2336,19 @@
           <div class="array-box" id="settingSpecialRows"></div>
           <button type="button" class="btn btn-sm" id="settingSpecialAddBtn">+ 등급 추가</button>
           <div class="hint">등급·요약·세부 설명은 <code>설정명 등급 : 요약</code> / <code>: 세부 설명</code> 형식으로 표시돼요.</div>
+        </div>
+        <div class="field" id="settingRankFields" style="${d.type === '계급' ? '' : 'display:none'}">
+          <label>계급 명칭 <span class="field-desc">작가가 정하는 계급 이름 (예: 아틀란티스 작위, 마법사 랭크)</span></label>
+          <input id="f_rankName" maxlength="40" value="${escapeAttr(d.rankName || '')}" placeholder="예: 아틀란티스 작위, 마법사 랭크">
+          <div class="hint">비워 두면 화면에 '계급'으로 표시돼요.</div>
+          <label style="margin-top:8px">등급 목록 <span class="field-desc">등급(단계)별 이름과 설명 — 등급 이름이 캐릭터에 표시돼요</span></label>
+          <div class="array-box" id="settingRankRows"></div>
+          <button type="button" class="btn btn-sm" id="settingRankAddBtn">+ 등급 추가</button>
+          <div class="hint">등급마다 그 등급에 속한 캐릭터가 미리보기와 상세의 '관련 캐릭터'에 표시돼요. 캐릭터가 적은 짧은 설명은 캐릭터 편집에서 적어요.</div>
+          <div class="field" style="margin-top:8px">
+            <label>미리보기 <span class="field-desc">등급별 관련 캐릭터</span></label>
+            <div id="settingRankPreview" class="wrPcRankPreview"></div>
+          </div>
         </div>
         <div class="field" id="settingBaseStatsFields" style="${d.type === '직업' ? '' : 'display:none'}">
           <label>기본 스탯 <span class="field-desc">직업이 가진 기본 능력치 6각 그래프</span></label>
@@ -2226,6 +2429,11 @@
             <div id="specialKeysArea"></div>
             <div class="hint">스킬과 별도로 저장되는 특수 능력입니다. 특수 설정의 '연동 캐릭터'에도 함께 반영됩니다.</div>
           </div>
+        </div>
+        <div class="field">
+          <label>계급 (복수 선택) <span class="field-desc">설정의 '계급' 문서와 연결 · 등급 · 짧은 설명</span></label>
+          <div id="rankKeysArea"></div>
+          <div class="hint">등급을 체크하면 그 아래 칸에 이 캐릭터만의 짧은 설명(예: 황태자의 조력자)을 적을 수 있어요. 같은 등급이라도 캐릭터마다 다르게 적을 수 있어요.</div>
         </div>
         <div class="field">
           <label>분기별 프로필 <span class="field-desc">시기별로 달라지는 능력치·스킬·내용</span></label>
@@ -2733,6 +2941,7 @@
         show('settingLawFields', type === '법칙');
         show('settingSpecialFields', type === '특수');
         show('settingBaseStatsFields', type === '직업');
+        show('settingRankFields', type === '계급');
       };
       if ($('f_type')) $('f_type').addEventListener('input', toggleSettingTypeFields);
       toggleSettingTypeFields();
@@ -2803,6 +3012,46 @@
       };
       renderBaseStatsEditor();
       if ($('settingBaseStatsClearBtn')) $('settingBaseStatsClearBtn').onclick = () => { d.baseStats = null; renderBaseStatsEditor(); saveItem(item); renderList(); updateExportBar(); };
+      /* ----- v3.3.0: 계급 설정 — 계급 명칭 · 등급 목록(추가/수정/삭제) · 등급별 관련 캐릭터 미리보기 ----- */
+      const rankRowsEl = $('settingRankRows');
+      const renderRankPreview = () => {
+        const pv = $('settingRankPreview'); if (!pv) return;
+        const tiers = cleanRankTiers(d.rankTiers);
+        if (!tiers.length) { pv.innerHTML = '<div class="hint">등급을 추가하면 여기에 등급별 관련 캐릭터가 표시돼요.</div>'; return; }
+        const rk = pcLinkTrim(d.key) || ensureKey(item, 'set');
+        const cards = tiers.map((t, idx) => {
+          const rel = pcRankRelatedFor(item, t.id);
+          const rows = rel.length ? rel.map(({ character: c, note, branches }) => {
+            const badges = branches.map(b => `<span class="wrPcRankBranchBadge">${escapeHtml(b.title)}</span>`).join(' ');
+            return `<div class="wrPcRankPreviewChar" data-pc-rank-char="${escapeAttr(c.key || '')}"><span class="wrPcRankPreviewName">${escapeHtml(c.name || '이름 없음')}</span>${badges ? ' ' + badges : ''}${note ? ` <span class="wrPcRankPreviewNote">${escapeHtml(note)}</span>` : ''}</div>`;
+          }).join('') : '<div class="wrPcRankPreviewNone">등록된 캐릭터 없음</div>';
+          return `<div class="wrPcRankPreviewTier" data-pc-rank-tier="${escapeAttr(t.id)}"><div class="wrPcRankPreviewHead"><b>${escapeHtml(t.name || ('(등급 ' + (idx + 1) + ')'))}</b>${t.desc.trim() ? ' : ' + escapeHtml(t.desc) : ''}</div><div class="wrPcRankPreviewDivider"></div><div class="wrPcRankPreviewLabel">관련 캐릭터</div><div class="wrPcRankPreviewChars">${rows}</div></div>`;
+        }).join('');
+        pv.innerHTML = `<div class="wrPcRankPreviewList" data-pc-rank-preview-list>${cards}</div>`;
+      };
+      const renderRankRows = () => {
+        if (!rankRowsEl) return;
+        if (!Array.isArray(d.rankTiers)) d.rankTiers = [];
+        rankRowsEl.innerHTML = d.rankTiers.map((t, i) => `<div class="array-row settingRankRow" data-rank-row="${i}">
+          <div class="settingLawHead"><b>${i + 1}.</b><button type="button" class="btn btn-sm settingRankDel" data-rank-del="${i}">삭제</button></div>
+          <input type="text" class="settingRankName" maxlength="60" placeholder="등급 이름 (예: 황가, 백작, S)" value="${escapeAttr(t.name || '')}">
+          <textarea class="settingRankDesc" maxlength="300" placeholder="등급 설명 (예: 아틀라티스 고국의 황가)">${escapeHtml(t.desc || '')}</textarea>
+        </div>`).join('');
+        rankRowsEl.querySelectorAll('.settingRankRow').forEach((row, i) => {
+          row.querySelector('.settingRankName').oninput = e => { d.rankTiers[i].name = e.target.value; saveItem(item); renderRankPreview(); updateExportBar(); };
+          row.querySelector('.settingRankDesc').oninput = e => { d.rankTiers[i].desc = e.target.value; saveItem(item); renderRankPreview(); updateExportBar(); };
+          row.querySelector('.settingRankDel').onclick = () => { d.rankTiers.splice(i, 1); renderRankRows(); renderRankPreview(); saveItem(item); renderList(); updateExportBar(); };
+        });
+      };
+      renderRankRows();
+      renderRankPreview();
+      const rankNameInput = $('f_rankName');
+      if (rankNameInput) rankNameInput.oninput = () => { d.rankName = rankNameInput.value; saveItem(item); renderList(); updateExportBar(); };
+      if ($('settingRankAddBtn')) $('settingRankAddBtn').onclick = () => {
+        if (!Array.isArray(d.rankTiers)) d.rankTiers = [];
+        d.rankTiers.push({ id: 'rt_' + makeUid(), name: '', desc: '' });
+        renderRankRows(); renderRankPreview(); saveItem(item); updateExportBar();
+      };
     }
 
     const bindSettingSelect = (selectId, fieldName) => {
@@ -3272,6 +3521,7 @@
       };
       drawSettingMultiPick('jobKeysArea', '직업', 'jobKeys');
       drawSettingMultiPick('specialKeysArea', '특수', 'specialKeys');
+      if ($('rankKeysArea')) drawPcRankPicker(item, d, $('rankKeysArea'));
     }
 
     /* 캐릭터 개별 스킬: 이름·세부 분류·레벨·등급·설명 */
@@ -3516,6 +3766,12 @@
             updateExportBar();
           };
 
+          const rankField = document.createElement('div');
+          rankField.className = 'field';
+          rankField.innerHTML = '<label>계급 (복수 선택) <span class="field-desc">이 분기에 해당하는 계급 · 등급 · 짧은 설명</span></label><div class="branchRankArea"></div>';
+          card.appendChild(rankField);
+          drawPcRankPicker(item, bp, rankField.querySelector('.branchRankArea'));
+
           const bodyField = document.createElement('div');
           bodyField.className = 'field';
           bodyField.innerHTML = `<label>내용 <span class="field-desc">이 분기의 내용</span></label><textarea class="branchBodyInput" placeholder="이 시기의 내용을 입력하세요.">${escapeHtml(bp.body || '')}</textarea>`;
@@ -3527,7 +3783,7 @@
       drawBranchProfiles();
       $('addBranchProfileBtn').onclick = () => {
         d.branchProfiles = Array.isArray(d.branchProfiles) ? d.branchProfiles : [];
-        d.branchProfiles.push({ id: makeUid(), title: '', period: '', statGraph: null, commonSkills: [], individualSkills: [], body: '' });
+        d.branchProfiles.push({ id: makeUid(), title: '', period: '', statGraph: null, commonSkills: [], individualSkills: [], linkedRanks: [], body: '' });
         saveItem(item);
         drawBranchProfiles();
         renderList();
@@ -4277,7 +4533,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'specialGradeMap', 'linkedCharNotes', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'relationCharts', 'lawArticles', 'baseStats', 'specialGrades']);
+    const STRUCTURED = new Set(['statGraph', 'specialGradeMap', 'linkedCharNotes', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'relationCharts', 'lawArticles', 'baseStats', 'specialGrades', 'rankTiers', 'linkedRanks']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -4347,6 +4603,9 @@
         });
         data.specialGradeMap = out;
       }
+    }
+    if ('linkedRanks' in data) {
+      data.linkedRanks = raw.linkedRanks == null ? [] : normalizeLinkedRanksImport(raw.linkedRanks, '계급 연결(linkedRanks)');
     }
     if ('linkedCharNotes' in data) {
       // v3.0.5: 연동 캐릭터 짧은 설명(앱 linkedCharNotes와 같은 필드) — { 캐릭터 키: 설명 }
@@ -4465,8 +4724,10 @@
               return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(sk.description || '') };
             });
           }
+          let linkedRanks = [];
+          if (bp.linkedRanks != null) linkedRanks = normalizeLinkedRanksImport(bp.linkedRanks, '분기 ' + (bi + 1) + ' 계급 연결(linkedRanks)');
           const id = String(bp.id == null ? '' : bp.id).trim() || makeUid();
-          const branchOut = { id, title, period, statGraph, commonSkills, individualSkills, body };
+          const branchOut = { id, title, period, statGraph, commonSkills, individualSkills, ...(linkedRanks.length ? { linkedRanks } : {}), body };
           /* v3.2.0: 분기별 프로필의 앱 전용 필드(_extra: HTML 본문 등)를 그대로 보존 */
           if (bp._extra != null && typeof bp._extra === 'object' && !Array.isArray(bp._extra)) branchOut._extra = JSON.parse(JSON.stringify(bp._extra));
           return branchOut;
@@ -4511,6 +4772,22 @@
           if (!Number.isFinite(n) || n < 0 || n > STAT_MAX) throw new Error('기본 스탯 ' + (i + 1) + ' 수치는 0~99999 사이여야 해요.');
           return { name, value: Math.round(n) };
         }) };
+      }
+      data.rankName = String(data.rankName == null ? '' : data.rankName).trim().slice(0, 40);
+      if (raw.rankTiers == null) data.rankTiers = [];
+      else {
+        if (!Array.isArray(raw.rankTiers)) throw new Error('계급 등급(rankTiers)은 목록이어야 해요.');
+        const seenTierIds = new Set();
+        data.rankTiers = raw.rankTiers.map((t, i) => {
+          if (!t || typeof t !== 'object') throw new Error('계급 등급 ' + (i + 1) + ' 형식이 올바르지 않아요.');
+          for (const f of ['id', 'name', 'desc']) if (t[f] != null && typeof t[f] !== 'string') throw new Error('계급 등급 ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
+          const name = String(t.name == null ? '' : t.name).trim().slice(0, 60);
+          const desc = String(t.desc == null ? '' : t.desc).slice(0, 300);
+          let id = String(t.id == null ? '' : t.id).trim().slice(0, 80) || ('rt_' + (i + 1));
+          while (seenTierIds.has(id)) id = id + '_' + (data.rankTiers.length + 1);
+          seenTierIds.add(id);
+          return { id, name, desc };
+        }).filter(t => t.name || t.desc.trim());
       }
     }
     if (data.kind === 'foreshadows') {

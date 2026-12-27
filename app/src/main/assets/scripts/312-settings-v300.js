@@ -11,7 +11,7 @@
   'use strict';
   if(window.csSettingsV300Extra) return;
 
-  const WORLD_TYPES=['세계관','지역','종족','분류','문화','법칙'];
+  const WORLD_TYPES=['세계관','지역','종족','분류','문화','법칙','계급']; // v3.3.0: 계급 추가
   const BASIC_TYPES=['조직','아이템','스킬','직업','특수','기타'];
   const ALL_TYPES=WORLD_TYPES.concat(BASIC_TYPES);
   const KIND='settings';

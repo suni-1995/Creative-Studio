@@ -2762,3 +2762,19 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 85 / versionName 3.2.2 · 119-…js '창작소 · v3.2.2'(2곳)
 - 테스트: tests/v322-more-fit-and-import-overflow.test.cjs 신규(가져오기 모달 가로 넘침 방지 CSS 정적 검사 + 더보기 압축 CSS 스코프·수치·합산 높이 검사 + 앱 동작 회귀) · tests/v320-data-safety-roundtrip.test.cjs · tests/v321-import-modal-layout.test.cjs · tests/creative-export-v315.test.cjs 버전 단언 85/3.2.2 갱신 · node --check(creative-import.js) 통과
 - versionCode 85, versionName 3.2.2로 업데이트
+========================================================================
+[v3.3.0 설정 · 세계관 [계급] 시스템 (앱 · PC · PDF)]
+- (신규) `scripts/324-world-rank-system20261227.js` · `styles/324-world-rank-system20261227.css` — 설정 문서 유형 '계급' 추가(세계관 설정 탭)
+  - 계급 편집 창: 계급 명칭(작가 자유 지정, 예: 아틀란티스 작위 · 마법사 랭크) + 등급 목록 `rankTiers[{id,name,desc}]` 추가·수정·삭제·순서 이동(↑↓)
+  - 캐릭터 [현재 프로필] · [분기별 프로필] 편집: 계급 복수 선택 피커(계급별 그룹 2차 접기 기본 닫힘 · 등급 체크 시 짧은 설명 입력칸) → `linkedRanks[{rankId,tierId,tierName,note}]` 영구 참조 저장(등급명 변경 시 자동 반영 · 캐릭터마다 다른 짧은 설명)
+  - 캐릭터 상세 [현재 프로필]/[분기별 프로필] '내용' 바로 위: `계급 : 백작   황태자의 조력자` (복수 줄별 · 탭하면 계급 설정으로 이동)
+  - 계급 설정 상세: 등급마다 `황가 : 아틀라티스 고국의 황가` + 구분선 + '관련 캐릭터' 이름 · 선택한 짧은 설명 · 분기 배지(1부) · [프로필](분기 연결만 있으면 분기별 프로필 탭으로 이동 · '← 설정으로 돌아가기')
+  - 관련 캐릭터가 없으면 은은하게 '등록된 캐릭터 없음'
+- (수정) `scripts/238-settings-category-ui-corrected-logic.js`·`scripts/312-settings-v300.js` — 설정 2탭 분류에 계급 추가(세계관 설정 7종)
+- (수정) `scripts/320-creative-export20261226.js` · `extras/creative-import.js` — 계급 rankName/rankTiers/linkedRanks(rankKey/tierId/tierName/note, 현재·분기 프로필) ZIP 왕복 무손실(영구 키·해시·fieldPresence·덮어쓰기 정리 규칙 유지)
+- (수정) `docs/app.js`·`docs/style.css`·`docs/index.html` — PC 웹 계급 유형·계급 명칭·등급 목록 편집 + 등급별 관련 캐릭터 미리보기 · 캐릭터/분기별 계급 복수 선택 + 짧은 설명 입력 · ZIP 왕복(app.js?v=27, style.css?v=25)
+- (수정) PDF/TXT: 계급 설정(등급별 `이름 : 설명` + 구분선 + 관련 캐릭터 · break-inside:avoid · 강제 페이지 나눔 없음) · 캐릭터 현재/분기 프로필 '내용' 바로 위 계급 줄(짧은 설명 포함)
+- (수정) `extras/creative-import.js` 가져오기 깜박임 최소 수정 — 모달 첫 프레임 전 커스텀 셀렉트 선(先)생성 · 저장 확인 뒤 renderAll로 모달 닫힘 중 배경 재렌더링 겹침 제거
+- 버전 표기: app/build.gradle versionCode 86 / versionName 3.3.0 · 119-…js '창작소 · v3.3.0'(2곳)
+- 테스트: tests/v330-world-rank-system.test.cjs 신규 · 기존 핵심 회귀 버전 단언 86/3.3.0 갱신
+- versionCode 86, versionName 3.3.0로 업데이트

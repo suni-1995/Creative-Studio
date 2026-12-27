@@ -12,7 +12,7 @@ if(window.csCreativeExport) return;
 const FORMAT='creative-studio-import';
 const FORMAT_VERSION=1;
 const CREATIVE_TYPES=['advanced','general','short','fanwork'];
-const SETTING_TYPES=['세계관','지역','종족','분류','문화','법칙','조직','아이템','스킬','직업','특수','기타'];
+const SETTING_TYPES=['세계관','지역','종족','분류','문화','법칙','계급','조직','아이템','스킬','직업','특수','기타'];
 const SKILL_KINDS=['버프','스킬','기타'];
 const SENTENCE_CATEGORIES=['dialogue','description','monologue','deleted'];
 const FORESHADOW_STATUSES=['open','progress','resolved','dropped'];
@@ -25,8 +25,8 @@ const KIND_ORDER=['settings','characters','relations','organization','characterR
 const SYNC_META_KEYS=['appId','baseUpdatedAt','baseHash','_appPreserve','presentFields'];
 /* 앱 항목에서 PC 항목 필드로 변환해 내보내는 필드(나머지는 _appPreserve 로 그대로 보존) */
 const HANDLED_FIELDS={
-  settings:['title','type','group','skillKind','skillKindCustom','skillLevel','skillGrade','body','tags','status','linkedIds','linkedCharNotes','linkedRegionIds','linkedCultureIds','linkedLawIds','era','lawArticles','specialGrades','baseStats'],
-  characters:['name','group','alias','age','role','raceId','regionId','classificationId','linkedIds','jobIds','specialIds','specialGradeMap','statGraph','commonSkills','individualSkills','branchProfiles','body','tags','status'],
+  settings:['title','type','group','skillKind','skillKindCustom','skillLevel','skillGrade','body','tags','status','linkedIds','linkedCharNotes','linkedRegionIds','linkedCultureIds','linkedLawIds','era','lawArticles','specialGrades','baseStats','rankName','rankTiers'],
+  characters:['name','group','alias','age','role','raceId','regionId','classificationId','linkedIds','jobIds','specialIds','specialGradeMap','linkedRanks','statGraph','commonSkills','individualSkills','branchProfiles','body','tags','status'],
   relations:['title','kind','status','members','people','body','tags','linkedIds'],
   organization:['title','kind','status','ranks','rankNotes','rankCharacterIds','relationCharts','body','tags','linkedIds'],
   characterRelations:['label','a','b','direction','lineStyle','note','body'],
@@ -181,6 +181,21 @@ function normSpecialGrades(raw){
     .map(g=>({grade:trim(g.grade).slice(0,60), label:trim(g.label).slice(0,120), detail:str(g.detail)}))
     .filter(g=>g.grade||g.label||g.detail.trim());
 }
+/* v3.3.0: 계급 등급 목록 rankTiers[{id,name,desc}] */
+function normRankTiers(raw){
+  if(!Array.isArray(raw)) return [];
+  const out=[]; const seen=new Set();
+  raw.forEach((t,i)=>{
+    if(!t||typeof t!=='object') return;
+    const name=trim(t.name).slice(0,60), desc=str(t.desc).slice(0,300);
+    if(!name&&!desc.trim()) return;
+    let id=trim(t.id).slice(0,80)||('rt_'+(i+1));
+    while(seen.has(id)) id=id+'_'+(out.length+1);
+    seen.add(id);
+    out.push({id,name,desc});
+  });
+  return out;
+}
 function statusOf(family, raw){
   const v=trim(raw);
   if(family==='draft'){ if(DRAFT_STATUSES.includes(v)) return v; if(v==='확정'||v==='완료') return '완성'; return '초안'; }
@@ -269,6 +284,26 @@ function buildCreativeExportPayload(projectId){
     if(wantType&&trim(doc.type)!==wantType) return '';
     return maps.settingKey.get(doc.id)||'';
   }
+  /* v3.3.0: 캐릭터/분기별 계급 참조 → [{rankKey,tierId,tierName}] (같은 프로젝트의 '계급' 설정만) */
+  function buildRankRefs(raw){
+    const out=[]; const seen=new Set();
+    for(const r of arrOf(raw)){
+      if(!r||typeof r!=='object') continue;
+      const rankKey=settingKeyOfType(r.rankId,'계급');
+      const tierId=trim(r.tierId).slice(0,80);
+      if(!rankKey||!tierId) continue;
+      const key=rankKey+'::'+tierId;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      const item={rankKey,tierId};
+      const tierName=trim(r.tierName).slice(0,60);
+      if(tierName) item.tierName=tierName;
+      const note=trim(r.note).slice(0,120);
+      if(note) item.note=note;
+      out.push(item);
+    }
+    return out;
+  }
   function skillKeyOf(ref){
     const value=trim(typeof ref==='string'?ref:(ref&&(ref.id||ref.key||ref.settingId)||''));
     if(!value) return '';
@@ -347,6 +382,10 @@ function buildCreativeExportPayload(projectId){
     if(stype==='법칙'){ const articles=normLawArticles(s.lawArticles); if(articles.length) out.lawArticles=articles; }
     if(stype==='특수'){ const grades=normSpecialGrades(s.specialGrades); if(grades.length) out.specialGrades=grades; }
     if(stype==='직업'){ const stats=normStatGraph(s.baseStats); if(stats) out.baseStats=stats; }
+    if(stype==='계급'){
+      const rn=trim(s.rankName).slice(0,40); if(rn) out.rankName=rn;
+      const tiers=normRankTiers(s.rankTiers); if(tiers.length) out.rankTiers=tiers;
+    }
     return attachSyncMeta(out,'settings',s);
   }
 
@@ -362,10 +401,12 @@ function buildCreativeExportPayload(projectId){
       bp.statGraph=normStatGraph(b.statGraph);
       bp.commonSkills=[...new Set(arrOf(b.commonSkills).map(skillKeyOf).filter(Boolean))];
       bp.individualSkills=normIndividualSkills(b.individualSkills);
+      const bpRanks=buildRankRefs(b.linkedRanks);
+      if(bpRanks.length) bp.linkedRanks=bpRanks;
       bp.body=str(b.body);
-      if(!bp.title&&!bp.period&&!bp.statGraph&&!bp.commonSkills.length&&!bp.individualSkills.length&&!bp.body.trim()) continue;
+      if(!bp.title&&!bp.period&&!bp.statGraph&&!bp.commonSkills.length&&!bp.individualSkills.length&&!bpRanks.length&&!bp.body.trim()) continue;
       /* v3.2.0: 분기별 프로필의 앱 전용 필드(HTML 본문 등)를 잃지 않게 _extra 로 함께 싣는다 */
-      const handled=new Set(['id','title','period','statGraph','commonSkills','individualSkills','body']);
+      const handled=new Set(['id','title','period','statGraph','commonSkills','individualSkills','linkedRanks','body']);
       const extra={}; for(const k of Object.keys(b)){ if(!handled.has(k)&&b[k]!==undefined) extra[k]=b[k]; }
       if(Object.keys(extra).length) bp._extra=extra;
       out.push(bp);
@@ -396,6 +437,8 @@ function buildCreativeExportPayload(projectId){
       }
     }
     if(Object.keys(gradeMap).length) out.specialGradeMap=gradeMap;
+    const linkedRanks=buildRankRefs(c.linkedRanks);
+    if(linkedRanks.length) out.linkedRanks=linkedRanks;
     const stats=normStatGraph(c.statGraph); if(stats) out.statGraph=stats;
     const commonSkills=[...new Set(arrOf(c.commonSkills).map(skillKeyOf).filter(Boolean))];
     if(commonSkills.length) out.commonSkills=commonSkills;

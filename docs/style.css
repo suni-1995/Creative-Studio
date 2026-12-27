@@ -940,3 +940,44 @@ details.settingRelField > .hint { padding: 8px 12px 0; font-size: 11.5px; color:
   .relChartHead { grid-template-columns: 1fr; }
   .relChartHead .btn { justify-self: start; }
 }
+
+/* ===== v3.3.0: 계급(세계관 설정) — 편집 · 미리보기 · 캐릭터/분기별 계급 선택(짧은 설명) ===== */
+.wrPcRankList { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+details.wrPcRankGroup { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; min-width: 0; }
+details.wrPcRankGroup > summary.wrPcRankGroupHead { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 8px 11px; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+details.wrPcRankGroup > summary.wrPcRankGroupHead::-webkit-details-marker { display: none; }
+details.wrPcRankGroup > summary.wrPcRankGroupHead::after { content: '+'; flex: 0 0 auto; width: 16px; text-align: center; font-weight: 800; color: var(--ink-muted); }
+details.wrPcRankGroup[open] > summary.wrPcRankGroupHead::after { content: '^'; }
+details.wrPcRankGroup[open] > summary.wrPcRankGroupHead { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.wrPcRankGroupName { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.wrPcRankGroupName b { font-size: 13px; font-weight: 800; color: var(--ink); }
+.wrPcRankGroupCount { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.wrPcRankGroupRows { display: grid; gap: 6px; padding: 7px; }
+.wrPcRankItem { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.wrPcRankPickRow { display: flex; align-items: flex-start; justify-content: flex-start; gap: 9px; min-height: 42px; padding: 7px 10px; margin: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-width: 0; }
+.wrPcRankPickRow:has(.wrPcRankCheck:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.wrPcRankPickRow input[type="checkbox"].wrPcRankCheck { flex: 0 0 auto; width: 18px !important; height: 18px !important; min-width: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+.wrPcRankPickMain { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.wrPcRankTierName { font-size: 13px; font-weight: 800; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.wrPcRankTierDesc { font-size: 11.5px; line-height: 1.5; color: var(--ink-muted); overflow-wrap: anywhere; }
+.wrPcRankNoteWrap { padding: 0 2px 0 32px; min-width: 0; }
+.wrPcRankNoteWrap[hidden] { display: none !important; }
+.wrPcRankNoteInput { width: 100% !important; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 600; }
+/* 계급 설정 편집 — 등급 목록 */
+.settingRankHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.settingRankName { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 700; }
+.settingRankDesc { width: 100%; min-height: 54px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--ink); resize: vertical; line-height: 1.5; }
+/* 계급 설정 — 등급별 관련 캐릭터 미리보기 */
+.wrPcRankPreview { min-width: 0; }
+.wrPcRankPreviewList { display: grid; gap: 9px; }
+.wrPcRankPreviewTier { padding: 10px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-width: 0; }
+.wrPcRankPreviewHead { font-size: 13.5px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.wrPcRankPreviewHead b { font-weight: 820; }
+.wrPcRankPreviewDivider { height: 1px; margin: 5px 0 6px; background: var(--border); }
+.wrPcRankPreviewLabel { font-size: 11.5px; font-weight: 800; color: var(--ink-muted); margin-bottom: 3px; }
+.wrPcRankPreviewChars { display: grid; gap: 3px; }
+.wrPcRankPreviewChar { font-size: 12.5px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.wrPcRankPreviewName { font-weight: 800; }
+.wrPcRankPreviewNote { margin-left: 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); }
+.wrPcRankBranchBadge { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: 999px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--ink); font-size: 10.5px; font-weight: 750; white-space: nowrap; }
+.wrPcRankPreviewNone { font-size: 11.5px; color: var(--ink-muted); opacity: .85; }
