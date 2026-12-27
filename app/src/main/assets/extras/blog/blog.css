@@ -204,13 +204,14 @@ body.blogProjectActive #blogRoot > .blogHeader::before{content:"";position:absol
 /* v3.1.8: 더보기(접기/펼치기) 블록 · 상단 목차 · 미디어 개수 표시 */
 #blogRoot .blogMediaCounts{display:block;text-align:right;font-size:11px;color:var(--muted);margin:-4px 2px -4px;min-height:14px;line-height:1.4}
 #blogRoot .blogMoreBlock{display:block;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--card) 92%,var(--blog-accent));overflow:hidden}
-#blogRoot .blogMoreHead{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
+#blogRoot .blogMoreHead{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #blogRoot .blogMoreBlock.blogMoreFolded .blogMoreHead{border-bottom:0}
 #blogRoot .blogMoreToggle{display:grid;place-items:center;flex:none;width:28px;min-width:28px;height:28px;min-height:28px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:14px;line-height:1;color:var(--muted)!important}
 #blogRoot .blogMoreTitle{flex:1;min-width:0;font-size:13px;font-weight:600;outline:none;padding:2px 4px;border-radius:6px;overflow-wrap:anywhere}
 #blogRoot .blogMoreTitle:empty:before{content:attr(data-placeholder);color:var(--muted);font-weight:400}
 #blogRoot .blogMoreTitle:focus{background:var(--card)}
-#blogRoot .blogMoreBody{padding:8px 10px;min-height:44px}
+#blogRoot .blogMoreHandle{flex:none;display:grid;place-items:center;min-width:34px;height:30px;padding:0 6px;border-radius:6px;color:var(--muted);font-size:15px;letter-spacing:-2px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#blogRoot .blogMoreBody{padding:12px 16px 16px;min-height:44px;overflow-wrap:anywhere;box-sizing:border-box}
 #blogRoot .blogMoreBody>:first-child{margin-top:0}
 #blogRoot .blogMoreBlock.blogMoreFolded .blogMoreBody{display:none}
 #blogRoot .blogMore{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--card) 94%,var(--blog-accent));overflow:hidden}
@@ -220,9 +221,11 @@ body.blogProjectActive #blogRoot > .blogHeader::before{content:"";position:absol
 #blogRoot .blogMoreContent{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
 #blogRoot .blogMore.open .blogMoreContent{grid-template-rows:1fr}
 #blogRoot .blogMoreInner{overflow:hidden;min-height:0}
-#blogRoot .blogMoreInner>*{margin-left:14px;margin-right:14px}
-#blogRoot .blogMoreInner>:first-child{margin-top:10px}
-#blogRoot .blogMoreInner>:last-child{margin-bottom:12px}
+/* v3.1.9: 펼친 본문에 충분한 좌우/상하 여백. 접힘 애니메이션(0fr)에서는 padding 없는 inner만 남아 잔상이 없다. */
+#blogRoot .blogMoreInner>.blogMorePad{padding:12px 16px 16px;overflow-wrap:anywhere;box-sizing:border-box;min-width:0}
+#blogRoot .blogMorePad>*{margin-left:0;margin-right:0}
+#blogRoot .blogMorePad>:first-child{margin-top:0}
+#blogRoot .blogMorePad>:last-child{margin-bottom:0}
 #blogRoot .blogToc{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;display:grid;gap:6px}
 #blogRoot .blogTocTitle{font-size:13px;letter-spacing:.04em;color:var(--blog-accent)}
 #blogRoot .blogTocList{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -235,3 +238,26 @@ body.blogProjectActive #blogRoot > .blogHeader::before{content:"";position:absol
 #blogRoot .blogBody h3,#blogRoot .blogArticleBody h3{font-size:16px;font-weight:700;margin:14px 0 4px;line-height:1.45}
 #blogRoot .blogArticleBody h2,#blogRoot .blogArticleBody h3{scroll-margin-top:60px}
 #blogRoot .blogBody h2:first-child,#blogRoot .blogArticleBody h2:first-child{margin-top:4px}
+
+/* v3.1.9: 더보기 블록 길게 탭 이동 · 대분류 즐겨찾기 · 별표 표시 */
+#blogRoot .blogMoreTitle{user-select:text;-webkit-user-select:text}
+#blogRoot .blogMoreBlock.blogMoreMoving{border-color:var(--blog-accent);box-shadow:0 8px 20px #0003;opacity:.97}
+#blogRoot .blogMoreBlock.blogMoreMoving .blogMoreHandle{color:var(--blog-accent)}
+#blogRoot .blogMoreBlock.blogMoreFolded.blogMoreMoving .blogMoreHead{border-bottom:0}
+#blogRoot .blogMoreDragActive{user-select:none;-webkit-user-select:none}
+#blogRoot .blogMoveIndicator{height:3px;margin:6px 2px;border-radius:99px;background:var(--blog-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--blog-accent) 24%,transparent);pointer-events:none}
+#blogRoot .blogMoveToast{position:fixed;left:50%;bottom:calc(var(--blog-nav-height,66px) + 16px);transform:translateX(-50%);z-index:7;width:max-content;max-width:calc(100% - 32px);padding:9px 14px;border-radius:999px;background:#16141be6;color:#fff;font-size:12px;line-height:1.35;text-align:center;pointer-events:none;box-shadow:0 4px 16px #0004}
+#blogRoot .blogFavoriteChip{color:#c58b1a!important;border:1px solid color-mix(in srgb,#f5b83d 55%,var(--line))!important;font-weight:600}
+#blogRoot .blogPostTitleLine{display:flex;align-items:flex-start;gap:6px;min-width:0}
+#blogRoot .blogPostTitleLine strong{flex:1;min-width:0}
+#blogRoot .blogFavStar{flex:none;display:inline-block;color:#f5b83d;font-size:16px;line-height:1.35;text-shadow:0 0 6px #f5b83d55;vertical-align:-1px}
+#blogRoot h1 .blogFavStar{font-size:20px;vertical-align:0}
+#blogRoot .blogCategoryRow{display:flex;align-items:center;gap:8px;min-width:0}
+#blogRoot .blogCategoryRow #blogCategory{flex:1;min-width:0}
+#blogRoot .blogFavoriteToggle{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:36px;height:auto;padding:6px 12px!important;border-radius:9px;border:1px solid var(--line);background:var(--card)!important;color:var(--muted)!important;font-size:12px;font-weight:600;box-shadow:none!important;white-space:nowrap}
+#blogRoot .blogFavoriteToggle.on{border-color:#f5b83d;color:#c58b1a!important;background:color-mix(in srgb,var(--card) 86%,#f5b83d)!important}
+#blogRoot .blogPinnedRow{align-items:center}
+#blogRoot .blogPinnedRow input[disabled]{opacity:1;color:var(--text,var(--fg));font-weight:600}
+#blogRoot .blogPinnedTag{flex:none;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+#blogRoot .blogPinnedNote{line-height:1.55;overflow-wrap:anywhere}
+html[data-mode="dark"] #blogRoot .blogFavoriteChip,html[data-mode="dark"] #blogRoot .blogFavoriteToggle.on{color:#f5b83d!important}

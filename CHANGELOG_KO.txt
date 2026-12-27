@@ -2565,3 +2565,21 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 72 / versionName 3.1.8 · 119-…js '창작소 · v3.1.8'(2곳)
 - 테스트: tests/blog-v318.test.cjs 신규(정적 4건 + 동작 A~D) 통과
 - versionCode 72, versionName 3.1.8로 업데이트
+
+[v3.1.9 블로그 더보기 여백 · 길게 탭 이동 · 즐겨찾기 기본 분류 (versionCode 73)]
+- 더보기 본문 여백 (extras/blog/blog.css · blog-editor.js)
+  - 미리보기·게시글 상세의 펼쳐진 더보기 본문을 `.blogMoreInner > .blogMorePad` 래퍼로 감싸 좌우 16px·위 12px·아래 16px 패딩을 줬다. 기존에는 요소가 아닌 일반 텍스트 노드(예: `저ㅓ중`)가 `.blogMoreInner`의 자식 margin 규칙을 받지 못해 왼쪽 테두리에 바짝 붙었다.
+  - 패딩은 접힘 애니메이션(0fr)에 쓰이는 overflow-hidden `.blogMoreInner`가 아니라 그 안쪽 `.blogMorePad`에 있어 접힌 상태에서 빈 공간 잔상이 남지 않는다. 작성 화면 `.blogMoreBody`도 같은 여백(12px 16px 16px)으로 맞추고 긴 글자는 `overflow-wrap:anywhere`로 줄바꿈.
+- 작성 화면 더보기 박스 길게 탭 이동 (extras/blog/blog-editor.js · blog.css)
+  - 더보기 헤더 오른쪽에 `⋮⋮` 손잡이를 추가하고, 손잡이(또는 헤더의 버튼·제목이 아닌 영역)를 약 420ms(이동 허용치 8px) 길게 탭하면 이동 모드에 들어간다.
+  - 이동 모드: 블록 테두리 강조(살짝 들림) · 짧은 햅틱 · 하단 안내(`이동 중 · 손을 떼면 표시된 위치로 옮겨요`) · 손가락 y 위치에 따라 다른 블록 위/아래에 삽입 위치 표시선(강조선). 손을 떼면 표시선 위치로 실제 DOM 순서를 옮기고 자동 저장 대상으로 표시한다.
+  - 짧은 탭(접기/펼치기·제목 편집), 8px 넘는 스크롤 이동, 제목·토글 버튼 길게 탭, pointercancel에서는 이동 모드가 켜지지 않거나 취소된다. 화면 위/아래 가장자리에서 자동 스크롤.
+- 대분류 `즐겨찾기` 기본 분류 · 글 즐겨찾기 · 별표 (extras/blog/blog.js · blog-editor.js · blog.css)
+  - 홈 분류 칩에서 `전체` 바로 다음에 고정 `★ 즐겨찾기` 칩을 표시. 분류 관리의 `기본 분류` 패널에 비활성(이름 변경·삭제 불가) 항목으로 안내.
+  - 글 데이터에 `favorite`(기본 false) 추가 — 임시저장·게시·수정·JSON/ZIP 백업·복원에 보존.
+  - 작성/수정 화면의 분류 선택 오른쪽에 `☆ 즐겨찾기` ↔ `★ 즐겨찾기` 토글 버튼 추가.
+  - `즐겨찾기` 필터는 favorite 글만, 원래 대분류·중분류 필터에서도 그 글이 그대로 함께 표시(원래 category는 덮어쓰지 않음).
+  - 즐겨찾기 글은 홈 목록 카드 제목 왼쪽에 골드 별(`★`, #f5b83d)이 표시되고 게시글 제목에도 표시.
+- 버전 표기: app/build.gradle versionCode 73 / versionName 3.1.9 · 119-…js '창작소 · v3.1.9'(2곳)
+- 테스트: tests/blog-v319.test.cjs 신규(정적 4건 + 동작 A~D) 통과
+- versionCode 73, versionName 3.1.9로 업데이트
