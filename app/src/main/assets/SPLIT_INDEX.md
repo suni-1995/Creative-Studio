@@ -362,6 +362,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (신규) 324 `styles/324-world-rank-system20261227.css` (id: `worldRankSystemStyles20261227`) — v3.3.0: 설정 · 세계관 [계급] 시스템 스타일 — 계급 편집 등급 목록(↑↓ 이동) · 캐릭터 계급 복수 선택 피커(그룹 2차 접기·짧은 설명 입력칸) · 계급 상세 등급 카드(구분선·관련 캐릭터·분기 배지·[프로필]) · 캐릭터 프로필 '내용' 위 계급 줄 · 다크/라이트 테마 규칙
 - (신규) 324 `scripts/324-world-rank-system20261227.js` (id: `worldRankSystemScript20261227`) — v3.3.0: 설정 유형 '계급' — `rankName`(계급 명칭) · `rankTiers[{id,name,desc}]` 등급 목록(추가/수정/삭제/순서 이동) · 캐릭터 현재/분기 프로필 `linkedRanks[{rankId,tierId,tierName,note}]` 복수 선택(등급명 변경 자동 반영 · 캐릭터별 짧은 설명 note) · 계급 상세 등급별 관련 캐릭터 + [프로필](분기 탭 이동) · 캐릭터 상세 [현재/분기별] '내용' 위 `계급 : 등급  짧은 설명` · PDF/TXT(계급 설정·캐릭터 현재/분기)
 - (수정) v3.3.0 계급 연결 패치: `scripts/238-settings-category-ui-corrected-logic.js`(세계관 설정 탭에 계급) · `scripts/312-settings-v300.js`(WORLD_TYPES 계급) · `scripts/320-creative-export20261226.js`·`extras/creative-import.js`(rankName·rankTiers·linkedRanks rankKey/note 왕복 + 가져오기 모달 깜박임 최소 수정) · `docs/app.js`·`docs/style.css`·`docs/index.html`(PC 계급 편집·미리보기·캐릭터/분기 계급 선택 + 짧은 설명 · app.js?v=27 · style.css?v=25)
+- (수정) v3.3.1: `styles/324-world-rank-system20261227.css`·`scripts/324-world-rank-system20261227.js`(캐릭터 상세 계급 박스 2열 grid 정렬 · 캐릭터 PDF 계급 박스를 메타 표 아래/능력치 그래프 위로 이동 · 설정 계급 PDF 등급별 테두리 카드 · 캐릭터 편집 계급 선택을 분류 바로 위로) · `scripts/318-project-motion20261226.js`(복귀 억제 중 열린 모달에 pm-modal이 뒤늦게 붙어 입장 애니메이션이 재생되는 깜박임 수정)
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

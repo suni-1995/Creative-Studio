@@ -62,6 +62,7 @@ const timers=new Map();      // element -> timeout id
 const staggerSeen=new Set(); // panel key already staggered (창작 프로젝트 세션 안에서 한 번만)
 let modalEl=null;
 let viewEl=null;
+let modalMotionPending=true; // v3.3.1: 모달이 막 열린 첫 sync에서만 pm-modal 허용(이미 열린 모달에 뒤늦게 붙여 pmModalIn 재생 금지)
 let pendingShown=[];
 let pendingTabs=[];
 let flushTimer=0;
@@ -377,16 +378,29 @@ function syncScope(){
   }catch(_){ return false; }
 }
 
-/* ---------- 공용 모달: 창작 프로젝트에서 연 모달만 #modal.pm-modal ---------- */
+/* ---------- 공용 모달: 창작 프로젝트에서 연 모달만 #modal.pm-modal ----------
+   v3.3.1: 파일 선택기 등에서 돌아와 복귀 억제(suppressUntil 1.5초)가 풀린 뒤, 이미 열려 있던 모달에
+   pm-modal이 뒤늦게 붙으면서 pmModalIn/pmBackdropIn 애니메이션이 한 번 더 재생돼 창이 깜박이던 문제 수정.
+   → 모달이 hidden에서 보이는 그 첫 순간에만(억제 중이 아니면) pm-modal을 붙이고,
+     억제 중 열린 모달은 억제가 풀려도 나중에 붙이지 않는다. */
 function syncModal(){
   if(!modalEl) modalEl=document.getElementById('modal');
   if(!modalEl) return;
   const visible=!modalEl.classList.contains('hidden');
-  if(visible && scopeActive && !suppressed()){
-    if(!modalEl.classList.contains('pm-modal')) modalEl.classList.add('pm-modal');
-  }else if(!visible || !scopeActive){
+  if(!visible){
     if(modalEl.classList.contains('pm-modal')) modalEl.classList.remove('pm-modal');
+    modalMotionPending=true;
+    return;
   }
+  if(!scopeActive){
+    if(modalEl.classList.contains('pm-modal')) modalEl.classList.remove('pm-modal');
+    modalMotionPending=false;
+    return;
+  }
+  if(!modalMotionPending) return;
+  modalMotionPending=false;
+  if(suppressed()) return;
+  if(!modalEl.classList.contains('pm-modal')) modalEl.classList.add('pm-modal');
 }
 
 /* ---------- 내부 탭/패널 표시 감지 ---------- */
@@ -710,6 +724,8 @@ window.csProjectMotion={
       active: scopeActive,
       paused: paused,
       suppressed: suppressed(),
+      suppressUntil: suppressUntil,
+      modalPending: modalMotionPending,
       modal: !!(modalEl&&modalEl.classList.contains('pm-modal')),
       bodyScope: !!(document.body&&document.body.classList.contains('pm-scope')),
       staggerKeys: [...staggerSeen],

@@ -86,19 +86,26 @@ details.wrRankGroup[open]>summary.wrRankGroupHead{border-bottom:1px solid var(--
 .wrRankCharProfileBtn:active{background:var(--soft)}
 .wrRankNoChars{font-size:12px;font-weight:600;line-height:1.5;color:var(--muted);opacity:.82;padding:2px 2px 3px}
 
-/* ── 캐릭터 상세 [현재 프로필]/[분기별 프로필]: '내용' 바로 위 계급 줄 ── */
-.wrProfileRanks{display:flex;flex-direction:column;gap:3px;margin:0 0 10px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--theme) 6%,var(--card));min-width:0}
-.wrProfileRankRow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 3px;width:100%;min-height:34px;padding:3px 4px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font-size:13.5px;line-height:1.5;cursor:pointer;min-width:0}
+/* ── 캐릭터 상세 [현재 프로필]/[분기별 프로필]: '내용' 바로 위 계급 줄 ──
+   v3.3.1: 2열 grid(왼쪽 `계급 : 등급` / 오른쪽 짧은 설명) · 좌우 균형 패딩(10px 14px) · 행 간격 일정 · 다크/라이트 대비 보강 */
+.wrProfileRanks{display:flex;flex-direction:column;gap:2px;margin:0 0 10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--theme) 6%,var(--card));min-width:0}
+.wrProfileRankRow{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);align-items:baseline;column-gap:12px;width:100%;min-height:0;padding:8px 2px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font-size:13.5px;line-height:1.5;cursor:pointer;min-width:0}
+.wrProfileRankRow+.wrProfileRankRow{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .wrProfileRankRow:active{background:color-mix(in srgb,var(--theme) 12%,transparent)}
+.wrProfileRankMain{display:inline-flex;align-items:baseline;min-width:0;white-space:nowrap}
 .wrProfileRankLabel{font-weight:850;color:color-mix(in srgb,var(--theme) 62%,var(--ink));white-space:nowrap}
 .wrProfileRankColon{font-weight:800;color:var(--muted)}
 .wrProfileRankTier{font-weight:850;color:var(--ink);overflow-wrap:anywhere}
-.wrProfileRankDesc{margin-left:16px;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
+.wrProfileRankDesc{margin-left:0;font-weight:600;color:var(--muted);overflow-wrap:anywhere;min-width:0}
 :root[data-mode="dark"] .wrProfileRanks{background:color-mix(in srgb,var(--theme) 10%,#1b1923)}
 :root[data-mode="light"] .wrProfileRanks{background:color-mix(in srgb,var(--theme) 7%,#ffffff)}
+:root[data-mode="dark"] .wrProfileRankDesc{color:#cfcbd9}
+:root[data-mode="light"] .wrProfileRankDesc{color:#5d5a69}
+:root[data-mode="dark"] .wrProfileRankColon{color:#c5c1d0}
+:root[data-mode="light"] .wrProfileRankColon{color:#6a6775}
 .wrProfileRankRow.is-missing .wrProfileRankTier{color:var(--muted);text-decoration:line-through}
 .wrBranchFocus{outline:2px solid color-mix(in srgb,var(--theme) 65%,var(--line));outline-offset:2px;transition:outline-color .4s ease}
 @media (max-width:380px){
-  .wrProfileRankDesc{margin-left:8px}
+  .wrProfileRankRow{column-gap:8px}
   .wrRankTierCard{padding:10px}
 }

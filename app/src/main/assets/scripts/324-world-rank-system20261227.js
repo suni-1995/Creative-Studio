@@ -1,10 +1,11 @@
 
 // ===== v3.3.0: 설정 · 세계관 [계급] 시스템 (앱) =====
+// v3.3.1: 캐릭터 상세 계급 박스 2열 정렬(좌 계급 : 등급 / 우 짧은 설명) · 캐릭터 PDF 계급 박스를 상단 메타 표 바로 아래(능력치 그래프 위)로 이동 · 설정 계급 PDF 등급별 테두리 카드 · 캐릭터 편집 창 계급 선택을 분류 바로 위로 이동
 // - 설정 문서 type '계급' — rankName(계급 명칭, 작가 자유 지정) + rankTiers[{id,name,desc}](등급 목록 · 추가/수정/삭제/순서 이동)
 // - 캐릭터 [현재 프로필] · [분기별 프로필] 에 linkedRanks[{rankId,tierId,tierName}] 복수 선택 (rankId/tierId 영구 참조 → 등급명을 바꿔도 자동 반영)
 // - 캐릭터 상세 [현재 프로필]/[분기별 프로필] '내용' 바로 위:  계급 : 백작   황태자의 조력자  (복수는 줄별 · 탭하면 계급 설정으로)
 // - 계급 설정 상세: 등급마다 `황가 : 아틀라티스 고국의 황가` + 구분선 + `관련 캐릭터` 이름 + 분기 배지(1부) + [프로필] (분기 연결이면 분기별 프로필 탭으로 이동)
-// - PDF/TXT: 계급 설정(등급별 관련 캐릭터 · 미니멀 인쇄 · break-inside:avoid · 강제 페이지 나눔 없음) · 캐릭터 현재/분기 프로필 '내용' 바로 위 계급 줄
+// - PDF/TXT: 계급 설정(등급별 테두리 카드 · 관련 캐릭터 · break-inside:avoid · 강제 페이지 나눔 없음) · 캐릭터 현재/분기 프로필 메타 표 아래(능력치 그래프 위) 계급 박스
 // - 새 전용 모듈 + 최소 연결 패치 (기존 312 특수/직업 · 308 조직도 계급별 캐릭터 패턴과 동일한 UX)
 (function(){
   'use strict';
@@ -209,9 +210,10 @@
       const rid=escAttr(e.rankId);
       const label=esc(e.label);
       const tier=esc(e.tierName||'(등급 이름 없음)');
+      // v3.3.1: 왼쪽 `계급 : 등급` / 오른쪽 짧은 설명 2열 grid (설명이 없으면 왼쪽 열만) — 탭하면 계급 설정으로 이동
       const desc=e.note?` <span class="wrProfileRankDesc" data-wr-profile-rank-note>${esc(e.note)}</span>`:'';
-      return `<button type="button" class="wrProfileRankRow${e.missing?' is-missing':''}" data-wr-profile-rank data-rank-id="${rid}" data-tier-id="${escAttr(e.tierId)}" aria-label="${escAttr((e.label||'계급')+' '+(e.tierName||'')+' 설정 열기')}" onclick="openRankSettingFromCharacter('${cid}','${rid}')">`
-        +`<span class="wrProfileRankLabel">${label}</span><span class="wrProfileRankColon"> : </span><span class="wrProfileRankTier">${tier}</span>${desc}</button>`;
+      return `<button type="button" class="wrProfileRankRow${e.missing?' is-missing':''}${e.note?' has-note':''}" data-wr-profile-rank data-rank-id="${rid}" data-tier-id="${escAttr(e.tierId)}" aria-label="${escAttr((e.label||'계급')+' '+(e.tierName||'')+' 설정 열기')}" onclick="openRankSettingFromCharacter('${cid}','${rid}')">`
+        +`<span class="wrProfileRankMain"><span class="wrProfileRankLabel">${label}</span><span class="wrProfileRankColon"> : </span><span class="wrProfileRankTier">${tier}</span></span>${desc}</button>`;
     }).join('');
     return `<div class="wrProfileRanks" data-wr-profile-ranks="${escAttr(attrs||cid)}">${rows}</div>`;
   }
@@ -561,6 +563,7 @@
   }
 
   /* ---------- 캐릭터 현재 프로필 편집 창 ---------- */
+  /* v3.3.1: `계급 (복수 선택)` 을 `분류` 필드 바로 위로 배치 (분류 → [계급] → 직업·특수) */
   function injectCharacterRankPicker(character){
     if(!creative()) return false;
     const card=document.getElementById('modalCard'); if(!card||!card.querySelector('#cname')) return false;
@@ -573,16 +576,20 @@
       id:'csCharRankPicker', field:'linkedRanks',
       note:'이 캐릭터의 계급·신분·랭크를 여러 개 선택할 수 있습니다. 계급 설정 상세의 등급별 관련 캐릭터에도 함께 표시됩니다.'
     }).trim();
-    const anchor=card.querySelector('#csCharEditorPickers');
-    if(anchor) anchor.insertAdjacentElement('afterend',holder);
+    const classification=card.querySelector('#cclassification');
+    const clsBlock=classification?(classification.closest('.stack')||classification):null;
+    if(clsBlock) clsBlock.insertAdjacentElement('beforebegin',holder);
     else{
-      const classification=card.querySelector('#cclassification');
-      const anchor2=classification?(classification.closest('.stack')||classification):(card.querySelector('#crace')?.closest('.row'));
-      if(anchor2) anchor2.insertAdjacentElement('afterend',holder);
+      const pickers=card.querySelector('#csCharEditorPickers');
+      if(pickers) pickers.insertAdjacentElement('beforebegin',holder);
       else{
-        const right=[...card.querySelectorAll('.right')].pop();
-        if(right) right.insertAdjacentElement('beforebegin',holder);
-        else (card.querySelector('.stack')||card).appendChild(holder);
+        const anchor2=card.querySelector('#crace')?.closest('.row');
+        if(anchor2) anchor2.insertAdjacentElement('afterend',holder);
+        else{
+          const right=[...card.querySelectorAll('.right')].pop();
+          if(right) right.insertAdjacentElement('beforebegin',holder);
+          else (card.querySelector('.stack')||card).appendChild(holder);
+        }
       }
     }
     try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
@@ -761,6 +768,7 @@
     if(!doc||doc.type!==RANK_TYPE) return '';
     const tiers=rankTiersOf(doc);
     if(!tiers.length) return '';
+    // v3.3.1: 등급별 깔끔한 테두리 카드 — 상단 연회색 틴트 헤더(`A급 : 설명`) + 하단 흰 배경 패딩 영역(`관련 캐릭터` + 목록)
     const cards=tiers.map((t,idx)=>{
       const entries=charactersForTier(doc, t.id);
       const charsHtml=entries.length
@@ -771,51 +779,78 @@
           }).join('')
         : '<div class="wrPdfRankNoChars">등록된 캐릭터 없음</div>';
       return `<div class="wrPdfRankTier" data-pdf-rank-tier="${escAttr(t.id)}">`
-        +`<div class="wrPdfRankTierHead"><b class="wrPdfRankTierName">${esc(t.name||('등급 '+(idx+1)))}</b>${t.desc.trim()?` : <span class="wrPdfRankTierDesc">${esc(t.desc)}</span>`:''}</div>`
-        +`<div class="wrPdfRankDivider" aria-hidden="true"></div>`
+        +`<div class="wrPdfRankTierHead"><b class="wrPdfRankTierName">${esc(t.name||('등급 '+(idx+1)))}</b>${t.desc.trim()?`<span class="wrPdfRankTierSep"> : </span><span class="wrPdfRankTierDesc">${esc(t.desc)}</span>`:''}</div>`
+        +`<div class="wrPdfRankTierBody">`
         +`<div class="wrPdfRankCharsLabel">관련 캐릭터</div>`
         +`<div class="wrPdfRankChars">${charsHtml}</div>`
-        +`</div>`;
+        +`</div></div>`;
     }).join('');
     return `<section class="wrPdfRankBlock" data-pdf-rank-setting="${escAttr(doc.id||'')}">`
       +`<h4>${esc(rankNameOf(doc)||'계급')}<span class="csSettingRelPdfCount">등급 ${tiers.length}개</span></h4>`
       +`<div class="wrPdfRankTierList">${cards}</div></section>`;
   }
+  /* v3.3.1: 캐릭터 프로필 계급 박스 — 위 메타 표와 톤을 맞춘 표 형식(왼쪽 헤더셀 `계급` + 오른쪽 줄별 `A급  짧은 설명`) */
   function charPdfRankLinesHtml(refs, pid, attrs){
     const list=checkRankRefs(refs, pid).map(r=>resolveRankRef(r, pid)).filter(Boolean);
     if(!list.length) return '';
-    const lines=list.map(e=>{
+    const rows=list.map(e=>{
       const desc=e.note?` <span class="wrPdfRankLineDesc">${esc(e.note)}</span>`:'';
-      return `<div class="wrPdfRankLine" data-pdf-rank-line="${escAttr(e.rankId)}"><span class="wrPdfRankLineLabel">${esc(e.label)}</span> : <b class="wrPdfRankLineTier">${esc(e.tierName||'')}</b>${desc}</div>`;
+      return `<tr data-pdf-rank-line="${escAttr(e.rankId)}"><th>${esc(e.label)}</th><td><b class="wrPdfRankLineTier">${esc(e.tierName||'')}</b>${desc}</td></tr>`;
     }).join('');
-    return `<section class="wrPdfRankLines" data-pdf-char-ranks="${escAttr(attrs||'1')}">${lines}</section>`;
+    return `<section class="wrPdfRankBox" data-pdf-char-ranks="${escAttr(attrs||'1')}"><table class="wrPdfRankTable"><tbody>${rows}</tbody></table></section>`;
+  }
+  /* 현재 프로필: 상단 메타 표(분류 행) 바로 아래 = `능력치 그래프` 바로 위에 계급 박스를 둔다. */
+  function charRankCurrentAnchor(html, entryMode){
+    const markers=['<section class="pdfStatGraphBlock"','<section class="pdfCharacterSkillBlock','<section class="pdfCharacterJobBlock', entryMode?'<section class="entryBody">':'<section class="pdfBody">'];
+    let best=-1;
+    for(const mk of markers){
+      const i=html.indexOf(mk);
+      if(i>=0&&(best<0||i<best)) best=i;
+    }
+    if(best>=0) return best;
+    for(const heroEnd of ['</tbody></table></div></section>','</tbody></table></section>']){
+      const hi=html.indexOf(heroEnd);
+      if(hi>=0) return hi+heroEnd.length;
+    }
+    return -1;
+  }
+  /* 분기별 프로필: 각 분기 카드 머리글 바로 아래(첫 블록인 능력치 그래프 바로 위)에 계급 박스를 둔다. */
+  function insertBranchRankBox(html, bpId, block){
+    const bpMarker='data-pdf-branch-id="'+escAttr(bpId)+'"';
+    const bpAt=html.indexOf(bpMarker);
+    if(bpAt<0) return html;
+    const nextBp=html.indexOf('data-pdf-branch-id="', bpAt+bpMarker.length);
+    const end=nextBp>0?nextBp:html.length;
+    let best=-1;
+    for(const mk of ['<section class="pdfStatGraphBlock"','<section class="pdfCharacterSkillBlock','<section class="entryBody pdfBranchBody">']){
+      const i=html.indexOf(mk, bpAt);
+      if(i>=0&&i<end&&(best<0||i<best)) best=i;
+    }
+    if(best<0){
+      const headAt=html.indexOf('<div class="pdfBranchHead">', bpAt);
+      if(headAt>=0&&headAt<end){
+        const close=html.indexOf('</div>', headAt);
+        if(close>=0&&close<end) best=close+'</div>'.length;
+      }
+    }
+    if(best<0) return html;
+    return html.slice(0,best)+block+html.slice(best);
   }
   function insertCharRankPdf(html, character, entryMode){
     if(!html||!character) return html;
     const pid=pidOf(character);
-    // 현재 프로필: '내용' 바로 위
+    // 현재 프로필: 상단 메타 표 바로 아래 — 능력치 그래프 바로 위
     const curBlock=charPdfRankLinesHtml(character.linkedRanks, pid, 'current');
     if(curBlock){
-      const marker=entryMode?'<section class="entryBody"><h4>내용</h4>':'<section class="pdfBody"><h2>내용</h2>';
-      const at=html.indexOf(marker);
+      const at=charRankCurrentAnchor(html, entryMode);
       if(at>=0) html=html.slice(0,at)+curBlock+html.slice(at);
-      else{
-        const h4=entryMode?'<h4>내용</h4>':'<h2>내용</h2>';
-        const at2=html.indexOf(h4);
-        if(at2>=0) html=html.slice(0,at2)+curBlock+html.slice(at2);
-      }
     }
-    // 분기별 프로필: 각 분기 카드의 '내용' 바로 위
+    // 분기별 프로필: 각 분기 카드 머리글 바로 아래 — 분기 능력치 그래프 바로 위
     (Array.isArray(character.branchProfiles)?character.branchProfiles:[]).forEach(bp=>{
       if(!bp||typeof bp!=='object'||!trim(bp.id)) return;
       const block=charPdfRankLinesHtml(bp.linkedRanks, pid, 'branch:'+bp.id);
       if(!block) return;
-      const bpMarker='data-pdf-branch-id="'+escAttr(bp.id)+'"';
-      const bpAt=html.indexOf(bpMarker);
-      if(bpAt<0) return;
-      const bodyMarker='<section class="entryBody pdfBranchBody"><h4>내용</h4>';
-      const j=html.indexOf(bodyMarker, bpAt);
-      if(j>=0) html=html.slice(0,j)+block+html.slice(j);
+      html=insertBranchRankBox(html, bp.id, block);
     });
     return html;
   }
@@ -882,23 +917,28 @@
 .wrPdfRankBlock{margin-top:14px;break-inside:auto!important;page-break-inside:auto!important}
 .wrPdfRankBlock h4{display:flex;align-items:baseline;gap:8px;font-size:10.4pt;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #d8d6dc;font-weight:820;color:#202027}
 .wrPdfRankTierList{display:block}
-.wrPdfRankTier{margin:0 0 11px;break-inside:avoid!important;page-break-inside:avoid!important}
+/* v3.3.1: 등급별 테두리 카드 — 상단 연회색 틴트 헤더 + 하단 흰 배경 패딩 영역 · 카드 간 여유 간격 · break-inside:avoid */
+.wrPdfRankTier{margin:0 0 10px;border:1px solid #d8d5e0;border-radius:7px;overflow:hidden;background:#fff;break-inside:avoid!important;page-break-inside:avoid!important}
 .wrPdfRankTier:last-child{margin-bottom:0}
-.wrPdfRankTierHead{font-size:10pt;line-height:1.45;color:#202027;font-weight:700}
-.wrPdfRankTierName{font-weight:820}
-.wrPdfRankTierDesc{color:#55535e}
-.wrPdfRankDivider{border-top:1px solid #c9c7d0;margin:5px 0 6px}
+.wrPdfRankTierHead{padding:6px 10px;background:#f3f2f5;border-bottom:1px solid #e2e0e6;font-size:10pt;line-height:1.45;color:#202027;font-weight:700}
+.wrPdfRankTierName{font-weight:850;color:#202027}
+.wrPdfRankTierSep{color:#55535e;font-weight:700}
+.wrPdfRankTierDesc{color:#55535e;font-weight:600}
+.wrPdfRankTierBody{padding:7px 10px 8px;background:#fff}
 .wrPdfRankCharsLabel{font-size:8.8pt;font-weight:780;color:#55535e;margin:0 0 3px}
 .wrPdfRankChars{display:block}
 .wrPdfRankChar{font-size:9.4pt;line-height:1.55;color:#202027;padding:1px 0}
 .wrPdfRankCharNote{font-size:8.8pt;color:#66636d;font-weight:600}
 .wrPdfBranchBadge{font-size:8.4pt;color:#6a6875;font-weight:680}
 .wrPdfRankNoChars{font-size:9pt;color:#8b8894}
-.wrPdfRankLines{margin:0 0 8px;break-inside:avoid!important;page-break-inside:avoid!important}
-.wrPdfRankLine{font-size:9.8pt;line-height:1.55;color:#202027;padding:1px 0}
-.wrPdfRankLineLabel{font-weight:800}
-.wrPdfRankLineTier{font-weight:820}
-.wrPdfRankLineDesc{color:#55535e;margin-left:16px}
+/* v3.3.1: 캐릭터 프로필 계급 박스 — 메타 표와 같은 톤(얇은 #d8d5e0 테두리 + 은은한 #f5f4f8 배경 · 왼쪽 헤더셀 '계급' + 오른쪽 줄별 'A급  설명') */
+.wrPdfRankBox{margin:0 0 14px;border:1px solid #d8d5e0;border-radius:6px;background:#f5f4f8;break-inside:avoid!important;page-break-inside:avoid!important;overflow:hidden}
+.wrPdfRankTable{width:100%;border-collapse:collapse;margin:0!important;font-size:9.4pt}
+.wrPdfRankTable th{width:16%;padding:6px 9px;background:#efeef3;border-right:1px solid #e2e0e6;border-bottom:1px solid #e2e0e6;text-align:left;font-weight:780;color:#55535e;vertical-align:top;white-space:nowrap}
+.wrPdfRankTable td{padding:6px 9px;background:#f9f8fb;border-bottom:1px solid #e2e0e6;color:#202027;line-height:1.5;vertical-align:top;overflow-wrap:anywhere}
+.wrPdfRankTable tr:last-child th,.wrPdfRankTable tr:last-child td{border-bottom:0}
+.wrPdfRankLineTier{font-weight:850;color:#202027}
+.wrPdfRankLineDesc{font-weight:600;color:#55535e}
 `;
     };
   }
