@@ -2688,3 +2688,14 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 81 / versionName 3.1.17 · 119-…js '창작소 · v3.1.17'(2곳)
 - 테스트: tests/v3117-org-relation-pdf.test.cjs 신규(정적 + ①~④ PDF 경로별 카드 생성·고유 marker id·인쇄 팔레트·컴팩트 크기·break-inside avoid·강제 페이지 나눔 없음·빈 관계도 무변경) · v3114/v3115 버전 단언 81/3.1.17 갱신 · node --check 통과
 - versionCode 81, versionName 3.1.17로 업데이트
+
+[v3.1.18 조직도 내부 관계도 PDF 관계 화살표 1·2·3열 균등 배치 · 최대 30개 표시 · 하단 안내 문구 (versionCode 82)]
+- 조직도 내부 관계도 PDF 하단 관계 목록 배치 개선 (scripts/323-org-relation-pdf20261227.js)
+  - 1~10개: 1열 · 11~20개: 2열 · 21~30개: 3열(최대 10개씩 균등) · 30개 초과: 앞 30개까지만 표시하고 바로 아래 작고 은은한 회색 안내 '외 N개는 앱에서 확인' (SVG 그림은 전체 화살표 그대로 표시).
+  - CSS column-count 대신 grid(repeat(N, minmax(0,1fr)))에 Math.ceil(n/cols) 기준 좌→우 균등 분할(11개 6/5 · 21개 7/7/7 · 30개 10/10/10). 표 테두리/구분선 없는 기존 미니멀 텍스트 열 유지.
+  - 기존 기준(7개 초과 2단 · 24개 초과 3단 · 30개 초과 is-xdense)을 새 기준으로 교체 · 밀도 클래스(is-dense: 표시 15개 이상).
+- 앱 조직도 '내부 관계도' 섹션 맨 하단(코멘트 바로 위) 안내 문구 추가 (scripts/322-org-relation-chart20261227.js · styles/322-org-relation-chart20261227.css)
+  - '최대 14명 · PDF 시 관계 화살표 최대 30개(3열) 표시' — 다크/라이트 모두 --muted 11px 보조 글씨.
+- 버전 표기: app/build.gradle versionCode 82 / versionName 3.1.18 · 119-…js '창작소 · v3.1.18'(2곳)
+- 테스트: tests/v3117-org-relation-pdf.test.cjs 갱신(경계값 10=1열 · 11=2열 · 20=2열 · 21=3열 · 30=3열 · 35=3열+30개 표시+'외 5개는 앱에서 확인' · 322 하단 안내 문구) · v3114/v3115 버전 단언 82/3.1.18 갱신 · node --check 통과
+- versionCode 82, versionName 3.1.18로 업데이트

@@ -1,4 +1,7 @@
-// ===== v3.1.17: 조직도 내부 관계도 PDF 내보내기 (컴팩트 카드 · 글씨와 화살표만) =====
+// ===== v3.1.18: 조직도 내부 관계도 PDF 내보내기 (컴팩트 카드 · 글씨와 화살표만 · 관계 목록 1·2·3열 균등 배치) =====
+// v3.1.18: 하단 관계 목록을 개수 기준 1·2·3열 균등 배치로 바꿨다(표 테두리/구분선 없이 미니멀 텍스트 열 그대로).
+//   - 1~10개: 1열 · 11~20개: 2열(균등 분할) · 21~30개: 3열(최대 10개씩 균등) · 30개 초과: 앞 30개만 표시 + 바로 아래 '외 N개는 앱에서 확인' 작은 회색 안내(SVG 그림은 전체 그대로 표시).
+//   - CSS 다단 대신 grid(repeat(N, minmax(0,1fr))) + Math.ceil(n/cols) 기준 좌→우 균등 열 채움(열 감싸개 .rcPdfArrowCol).
 // - 조직도(kind==='소속')의 relationCharts를 모든 PDF 내보내기 경로에 인쇄용 흰 배경 카드로 출력한다.
 //   경로: 프로젝트 전체 PDF(projectPdfHtml→projectEntryHtml) · 선택 항목 모음(selectedEntryHtml→projectEntryHtml) ·
 //         항목 선택 모드 일괄 PDF(selectedEntryHtml→projectEntryHtml) · 프로젝트 전체 내보내기 exportFullPdfV37(selectedEntryHtml→projectEntryHtml) ·
@@ -17,6 +20,9 @@
   const KIND='relations';
   const SVG_MAX_WIDTH=320;
   const SVG_MAX_HEIGHT=260;
+  const ARROW_MAX=30;        /* PDF 관계 목록에 표시하는 최대 화살표 수 */
+  const ARROW_2COL_OVER=10;  /* 10개 초과 → 2열 */
+  const ARROW_3COL_OVER=20;  /* 20개 초과 → 3열 */
   const PALETTE={ red:'#d63649', blue:'#2563eb', green:'#16a34a' };
   let markerSeq=0;
 
@@ -42,6 +48,38 @@
   }
 
   /* ------------------------------------------------------------------ *
+   *  관계 목록 — 1~10개 1열 · 11~20개 2열 · 21~30개 3열(균등) · 30개 초과는 앞 30개 + 안내
+   * ------------------------------------------------------------------ */
+  function arrowColsFor(count){
+    return count>ARROW_3COL_OVER?3:(count>ARROW_2COL_OVER?2:1);
+  }
+  function arrowListHtml(arrows, chart, r, api){
+    const total=arrows.length;
+    if(!total) return '<div class="rcPdfArrowEmpty">관계 화살표 없음</div>';
+    const shown=arrows.slice(0, ARROW_MAX);
+    const shownCount=shown.length;
+    const cols=arrowColsFor(shownCount);
+    const density=shownCount>14?' is-dense':'';
+    let list;
+    if(cols===1){
+      list=`<div class="rcPdfArrowList rcPdfCols1${density}" data-rc-pdf-arrow-list data-rc-pdf-arrow-cols="1" data-rc-pdf-arrow-shown="${shownCount}">${shown.map(a=>arrowItemHtml(a, chart, r, api)).join('')}</div>`;
+    }else{
+      /* 좌→우 균등 분할: 한 열에 Math.ceil(n/cols)개씩 (11개→6/5 · 21개→7/7/7 · 30개→10/10/10) */
+      const perCol=Math.ceil(shownCount/cols);
+      const colHtml=[];
+      for(let i=0;i<cols;i++){
+        const part=shown.slice(i*perCol, (i+1)*perCol);
+        if(!part.length) continue;
+        colHtml.push(`<div class="rcPdfArrowCol" data-rc-pdf-arrow-col="${i+1}">${part.map(a=>arrowItemHtml(a, chart, r, api)).join('')}</div>`);
+      }
+      list=`<div class="rcPdfArrowList rcPdfCols${cols}${density}" data-rc-pdf-arrow-list data-rc-pdf-arrow-cols="${cols}" data-rc-pdf-arrow-shown="${shownCount}">${colHtml.join('')}</div>`;
+    }
+    const hiddenCount=total-ARROW_MAX;
+    const more=hiddenCount>0?`<div class="rcPdfArrowMore" data-rc-pdf-arrow-more data-rc-pdf-arrow-hidden="${hiddenCount}">외 ${hiddenCount}개는 앱에서 확인</div>`:'';
+    return list+more;
+  }
+
+  /* ------------------------------------------------------------------ *
    *  관계도 1개 = 컴팩트 카드 1개 (제목·요약 + 인라인 SVG + 관계 목록)
    * ------------------------------------------------------------------ */
   function chartCardHtml(chart, r, api){
@@ -53,12 +91,8 @@
     let svg=api.svgForChart(chart, r, { markerPrefix });
     if(!svg) return '';
     svg=svg.replace('class="rcGraphSvg"', 'class="rcGraphSvg rcPdfSvg"').replace(/\sstyle="max-width:[^"]*"/, '');
-    const cols=arrowCount>24?3:(arrowCount>6?2:1);
-    const density=arrowCount>30?' is-xdense':(arrowCount>14?' is-dense':'');
-    const list=arrowCount
-      ?`<div class="rcPdfArrowList rcPdfCols${cols}${density}" data-rc-pdf-arrow-list>${arrows.map(a=>arrowItemHtml(a, chart, r, api)).join('')}</div>`
-      :'<div class="rcPdfArrowEmpty">관계 화살표 없음</div>';
-    return `<section class="rcPdfCard" data-rc-pdf-chart="${escAttr(chart.id)}" data-rc-pdf-relation="${escAttr(r.id)}" data-rc-pdf-members="${memberCount}" data-rc-pdf-arrows="${arrowCount}" data-rc-marker-prefix="${escAttr(markerPrefix)}">`
+    const list=arrowListHtml(arrows, chart, r, api);
+    return `<section class="rcPdfCard" data-rc-pdf-chart="${escAttr(chart.id)}" data-rc-pdf-relation="${escAttr(r.id)}" data-rc-pdf-members="${memberCount}" data-rc-pdf-arrows="${arrowCount}" data-rc-pdf-arrow-cols="${arrowCount?arrowColsFor(Math.min(arrowCount, ARROW_MAX)):0}" data-rc-marker-prefix="${escAttr(markerPrefix)}">`
       +`<div class="rcPdfCardHead"><h4 class="rcPdfCardTitle">${esc(chart.title)}</h4><span class="rcPdfCardSummary">인물 ${memberCount}명 · 화살표 ${arrowCount}개</span></div>`
       +`<div class="rcPdfGraph">${svg}</div>`
       +list
@@ -147,7 +181,7 @@
    *  PDF 전용 인쇄 CSS (흰 배경 · 미니멀 · 컴팩트 · break-inside:avoid)
    * ------------------------------------------------------------------ */
   const PDF_CSS=`
-/* ===== v3.1.17: 조직도 내부 관계도 PDF (컴팩트 카드 · 글씨와 화살표만 · 강제 페이지 나눔 없음) ===== */
+/* ===== v3.1.18: 조직도 내부 관계도 PDF (컴팩트 카드 · 글씨와 화살표만 · 강제 페이지 나눔 없음 · 관계 목록 1·2·3열) ===== */
 .rcPdfSection{display:block;margin:12px 0 2px;break-inside:auto;page-break-inside:auto}
 .rcPdfSectionHead{font-size:11pt;font-weight:800;color:#202027;margin:0 0 6px;padding:0 0 5px;border-bottom:1px solid #d8d6dc;break-after:avoid;page-break-after:avoid}
 .rcPdfSectionHead span{font-size:8.4pt;font-weight:600;color:#777582;margin-left:6px}
@@ -168,11 +202,13 @@
 .rcPdfCard .rcArrowHead.is-red{fill:${PALETTE.red}}
 .rcPdfCard .rcArrowHead.is-blue{fill:${PALETTE.blue}}
 .rcPdfCard .rcArrowHead.is-green{fill:${PALETTE.green}}
-.rcPdfArrowList{margin:2px 0 0;padding:0;font-size:8.4pt;line-height:1.42;color:#202027;column-gap:14px;break-inside:avoid!important;page-break-inside:avoid!important}
-.rcPdfArrowList.rcPdfCols2{column-count:2}
-.rcPdfArrowList.rcPdfCols3{column-count:3;column-gap:10px}
+.rcPdfArrowList{display:grid;grid-template-columns:minmax(0,1fr);row-gap:0;margin:2px 0 0;padding:0;font-size:8.4pt;line-height:1.42;color:#202027;break-inside:avoid!important;page-break-inside:avoid!important}
+/* v3.1.18: 표 테두리/구분선 없이 grid 균등 열(1~10개 1열 · 11~20개 2열 · 21~30개 3열) */
+.rcPdfArrowList.rcPdfCols2{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+.rcPdfArrowList.rcPdfCols3{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px}
+.rcPdfArrowCol{display:block;min-width:0}
 .rcPdfArrowList.is-dense{font-size:7.8pt;line-height:1.38}
-.rcPdfArrowList.is-xdense{font-size:7.2pt;line-height:1.34}
+.rcPdfArrowMore{margin:3px 0 0;padding:0;font-size:7.4pt;font-weight:600;line-height:1.35;color:#777582}
 .rcPdfArrowItem{display:flex;align-items:flex-start;gap:4px;margin:0 0 2px;break-inside:avoid;page-break-inside:avoid}
 .rcPdfArrowDot{flex:0 0 auto;width:1.7mm;height:1.7mm;line-height:0;margin-top:1.25mm;border-radius:50%;background:#d63649}
 .rcPdfArrowDot.is-red{background:${PALETTE.red}}
@@ -199,8 +235,8 @@
   }
 
   window.csOrgRelationPdf={
-    KIND, PALETTE, SVG_MAX_WIDTH, SVG_MAX_HEIGHT,
-    sectionHtmlFor, chartCardHtml, arrowItemHtml, PDF_CSS,
+    KIND, PALETTE, SVG_MAX_WIDTH, SVG_MAX_HEIGHT, ARROW_MAX, ARROW_2COL_OVER, ARROW_3COL_OVER,
+    sectionHtmlFor, chartCardHtml, arrowItemHtml, arrowListHtml, arrowColsFor, PDF_CSS,
     nextMarkerSeq:()=>markerSeq
   };
 })();

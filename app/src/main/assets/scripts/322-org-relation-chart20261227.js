@@ -1,4 +1,6 @@
-// ===== v3.1.16: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// ===== v3.1.18: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// v3.1.18: '내부 관계도' 섹션 맨 하단(코멘트 바로 위)에 작고 은은한 안내 문구 한 줄 추가 —
+//          '최대 14명 · PDF 시 관계 화살표 최대 30개(3열) 표시' (다크/라이트 모두 --muted 11px 보조 글씨).
 // v3.1.16: ① 같은 열 비인접 우회 곡선을 타이트한 괄호형 C 곡선으로 고정 — 노드 바깥 변에서 1차선 14px·차선당 +10px·최대 +44px,
 //             보정 루프 반복 상한(6회)·최대 돌출 상한으로 제어점이 과하게 밀려나 viewBox가 폭주하던 문제 수정
 //          ② 프로젝트 캐릭터 선택 모달(rcCharPickerLayer) 그룹 아코디언 기본 닫힘 · 헤더 탭으로 열기 · 검색 시 일치 그룹 자동 펼침 · 검색어 지우면 닫힘(사용자 토글 상태) 복원
@@ -23,6 +25,7 @@
 
   const KIND='relations';
   const MAX_MEMBERS=14;
+  const PDF_ARROW_MAX=30; /* v3.1.18: PDF 관계 화살표 목록 최대 표시 수(안내 문구와 323 표시 상한이 같다) */
   const COLORS=['red','blue','green'];
   const COLOR_NAMES={red:'빨간색', blue:'파란색', green:'초록색'};
   const DIR_SYMBOL={forward:'→', backward:'←', both:'↔'};
@@ -665,6 +668,7 @@
       +`<button type="button" class="rcAddArrowBtn" data-rc-add-arrow onclick="rcOpenArrowForm(${jsAttr(rid)},${jsAttr(cid)},'')">관계 화살표 추가</button>`
       +(form?arrowFormHtml(r, chart, form):'')
       +`</div>`
+      +`</div>`
       +`</div>`;
   }
   function sectionHtml(r){
@@ -681,6 +685,7 @@
       +(active
         ? chartPanelHtml(r, active)
         : `<div class="rcEmpty" data-rc-empty>아직 내부 관계도가 없습니다. [+ 관계도 추가]로 팀·그룹별 관계도를 만들어 보세요.</div>`)
+      +`<div class="rcHint" data-rc-hint>최대 ${MAX_MEMBERS}명 · PDF 시 관계 화살표 최대 ${PDF_ARROW_MAX}개(3열) 표시</div>`
       +`</section>`;
   }
 
@@ -1139,7 +1144,7 @@
   }
 
   window.csOrgRelationChart={
-    KIND, MAX_MEMBERS, COLORS, DIR_SYMBOL, COLOR_NAMES,
+    KIND, MAX_MEMBERS, PDF_ARROW_MAX, COLORS, DIR_SYMBOL, COLOR_NAMES,
     layoutForCount, fitLabel, measureText,
     normalizedCharts, ensureCharts, memberName, projectCharacters,
     buildNodesFor, computeArrowGeometry, svgForChart, sectionHtml, arrowRowHtml, chartPanelHtml,

@@ -1,4 +1,4 @@
-/* ===== v3.1.15: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+/* ===== v3.1.15: 조직도 내부 관계도 (인물 배치 + 관계 화살표) — v3.1.18: 하단 안내 문구(.rcHint) 추가 =====
    개별 인물관계 그래프(281)와 같은 톤앤매너: 선 1.3px · 작은 화살촉(6) · 캡슐 테두리 1.2px · 이름 10px/800.
    모션/애니메이션 없음(창작 프로젝트 모션 수정을 건드리지 않는다). 다크·라이트 토큰(--card·--ink·--line·--theme) 사용. */
 .rcSection{
@@ -21,6 +21,8 @@
 .rcSection .rcChartTab.active{background:var(--theme);border-color:var(--theme);color:var(--themeInk)}
 .rcSection .rcChartAddBtn{display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border:1px dashed color-mix(in srgb,var(--theme) 55%,var(--line));border-radius:999px;background:transparent;color:color-mix(in srgb,var(--theme) 78%,var(--ink));font-size:12.5px;font-weight:800;line-height:1.3;white-space:nowrap;box-shadow:none}
 .rcSection .rcEmpty{padding:14px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--card);color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;overflow-wrap:anywhere}
+/* v3.1.18: 내부 관계도 섹션 맨 하단(코멘트 바로 위) 작고 은은한 안내 문구 — 다크/라이트 모두 --muted 11px */
+.rcSection .rcHint{margin:2px 0 0;padding:0 2px;font-size:11px;font-weight:600;line-height:1.45;letter-spacing:-.01em;color:var(--muted);text-align:center;overflow-wrap:anywhere}
 .rcSection .rcChartPanel{display:grid;gap:10px;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 10px 12px}
 .rcSection .rcChartTitleRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;min-width:0}
 .rcSection .rcChartTitleInput{width:100%;min-width:0;min-height:40px;padding:8px 10px;border-radius:10px;font-size:13.5px;font-weight:800;color:var(--ink)}
