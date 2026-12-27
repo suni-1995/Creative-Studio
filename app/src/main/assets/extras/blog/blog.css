@@ -261,3 +261,26 @@ body.blogProjectActive #blogRoot > .blogHeader::before{content:"";position:absol
 #blogRoot .blogPinnedTag{flex:none;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
 #blogRoot .blogPinnedNote{line-height:1.55;overflow-wrap:anywhere}
 html[data-mode="dark"] #blogRoot .blogFavoriteChip,html[data-mode="dark"] #blogRoot .blogFavoriteToggle.on{color:#f5b83d!important}
+
+/* v3.1.10: 홈 게시글 목록 — 즐겨찾기 상단 구역·구분선, 대분류/중분류 왼쪽 선·중분류 들여쓰기 */
+#blogRoot .blogFavSection{display:grid;gap:8px;min-width:0}
+#blogRoot .blogFavSection .blogPost{margin-top:0}
+#blogRoot .blogFavSectionLabel{display:flex;align-items:center;gap:5px;margin:0 2px;font-size:12px;font-weight:700;line-height:1.4;color:#c58b1a}
+#blogRoot .blogFavSectionLabel .blogFavStar{font-size:13px;margin:0}
+#blogRoot .blogFavSectionLabel small{display:inline;flex:none;font-weight:600;color:var(--muted)}
+#blogRoot .blogFavDivider{height:2px;margin:14px 2px;border:0;border-radius:99px;background:linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 35%,transparent))}
+html[data-mode="dark"] #blogRoot .blogFavSectionLabel{color:#f5b83d}
+#blogRoot .blogCatList{display:grid;gap:14px;min-width:0}
+#blogRoot .blogCatGroup{display:grid;gap:6px;min-width:0}
+#blogRoot .blogCatGroupHead{display:flex;align-items:baseline;gap:6px;min-width:0;margin:0 2px}
+#blogRoot .blogCatGroupName{font-size:13px;font-weight:700;line-height:1.4;color:var(--text,var(--fg));overflow-wrap:anywhere}
+#blogRoot .blogCatGroupNone .blogCatGroupName{font-weight:600;color:var(--muted)}
+#blogRoot .blogCatGroupCount{flex:none;font-size:11px;color:var(--muted)}
+#blogRoot .blogCatGroupBody{display:grid;gap:8px;min-width:0}
+#blogRoot .blogCatGroupBody .blogPost{margin-top:0}
+#blogRoot .blogCatGroupBody.blogCatGroupLine{margin-left:2px;padding-left:10px;border-left:2px solid var(--line)}
+#blogRoot .blogSubGroup{display:grid;gap:6px;min-width:0}
+#blogRoot .blogSubGroupLabel{display:flex;align-items:center;gap:6px;min-width:0;margin:2px 0 0 2px;font-size:12px;font-weight:600;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+#blogRoot .blogSubGroupLabel::before{content:'';flex:none;width:10px;height:0;border-top:2px solid var(--line);border-radius:2px}
+#blogRoot .blogSubGroupPosts{display:grid;gap:8px;min-width:0}
+#blogRoot .blogPost.blogSubPost{width:auto;margin-left:12px}
