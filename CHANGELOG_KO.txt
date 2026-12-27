@@ -2612,3 +2612,14 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 75 / versionName 3.1.11 · 119-…js '창작소 · v3.1.11'(2곳)
 - 테스트: tests/v3111-blog-ledger.test.cjs 신규(정적 + 블로그 이전/다음 동작 + 가계부 출금 동작) · tests/blog-v3110.test.cjs · tests/blog-v319.test.cjs 버전 단언 75/3.1.11 갱신 · 통과
 - versionCode 75, versionName 3.1.11로 업데이트
+
+[v3.1.12 가계부 적금 합계 전월·전일 이월(carry-over) 반영 (versionCode 76)]
+- 가계부 적금 합계 전월·전일 이월 반영 (extras/ledger-extension.js · styles/273-studio-light-palette-v200.css)
+  - 원인: `적금 합계`가 선택 기간 안의 입금·이자·출금만 더해, 전월에 적금으로 들어간 돈을 잡지 못해 출금한 달에 마이너스로 보였다(예: 150만원 출금 시 `-1,500,000원`).
+  - 규칙: `savingCarry`(기간 시작일 이전의 모든 유효 적금 내역 `입금 + 이자 − 출금`)를 기타 비용 잔여의 이월(`budgetOpening`)과 같은 방식으로 계산(`ledgerSavingBalanceThrough`)하고, `적금 합계 = 이월 + 기간 내 입금 + 이자 − 출금`으로 표시한다. 해지(`close`)는 기존처럼 금액 합산에 영향 없음(0).
+  - 반영 지점: 캘린더·하루내역 상단 월간 요약 카드의 `적금 합계`(월말 기준 누적 = 이월 반영), 캘린더 상세 '월초부터 선택일까지 누적'·'선택일 당일 합계'의 `적금 합계`(이월 반영)와 보조 줄 `이월 X원 · 입금 Y원 · 이자 Z원 · 출금 W원` 추가(기존 `기타 비용` 보조 줄과 같은 스타일).
+  - 하루내역 상단 요약 줄의 `적금`은 기존처럼 그날 하루 순증감(입금 + 이자 − 출금)이며, 옆의 `기타 비용 사용`(그날 사용액)과 같은 당일 기준을 유지한다. 캘린더 날짜 셀의 `적금 ±금액`도 그날 하루 순증감 그대로다.
+  - `잔액`은 기존 규칙 유지(기간 내 `수입 − 지출 − 적금 입금 + 적금 출금 − 기타 비용 입금`). 전월 적금 이월은 잔액에 섞지 않는다. 하루내역 상세 적금 섹션의 `누적 (이자·출금 반영)`은 이월을 포함한 누적과 같은 값이다.
+- 버전 표기: app/build.gradle versionCode 76 / versionName 3.1.12 · 119-…js '창작소 · v3.1.12'(2곳)
+- 테스트: tests/v3112-saving-carryover.test.cjs 신규(정적 + 전월 이월 시나리오 동작) · tests/v3111-blog-ledger.test.cjs · tests/blog-v3110.test.cjs · tests/blog-v319.test.cjs 버전 단언 76/3.1.12 갱신 · 통과
+- versionCode 76, versionName 3.1.12로 업데이트

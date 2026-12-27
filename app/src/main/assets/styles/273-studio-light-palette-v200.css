@@ -17,4 +17,4 @@
 :root:not([data-mode="dark"]) #studioLedgerSlot .studioLedgerLegend .ledgerExpense{color:#a45c6d!important}
 :root:not([data-mode="dark"]) #studioLedgerSlot .ledgerSavingColor{color:#4e739e!important}
 :root:not([data-mode="dark"]) #studioLedgerSlot .ledgerBudgetColor{color:#8c6b29!important}
-.ledgerBudgetBreakdown{justify-content:flex-start;flex-wrap:wrap;color:var(--muted);font-size:11px;line-height:1.55}
+.ledgerBudgetBreakdown,.ledgerSavingBreakdown{justify-content:flex-start;flex-wrap:wrap;color:var(--muted);font-size:11px;line-height:1.55}

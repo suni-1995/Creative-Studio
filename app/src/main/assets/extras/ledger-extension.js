@@ -114,6 +114,10 @@ function ledgerBudgetBalanceThrough(cutoff){
  const ids=new Set(items('ledgerBudgets').map(b=>b.id));
  return entries().filter(x=>x.type==='budget'&&ids.has(x.targetId)&&x.date<=cutoff).reduce((n,x)=>n+(x.action==='deposit'?1:-1)*(Number(x.amount)||0),0);
 }
+// 적금 누적 잔액(이월 포함): cutoff 이하 모든 유효 적금 내역의 입금 + 이자 − 출금. 해지(close)는 금액 합산에 영향 없음(0).
+function ledgerSavingBalanceThrough(cutoff){
+ return entries().filter(x=>x.type==='saving'&&x.date<=cutoff).reduce((n,x)=>n+(x.action==='deposit'||x.action==='interest'?1:x.action==='withdraw'?-1:0)*(Number(x.amount)||0),0);
+}
 function ledgerBudgetPeriod(rows,cutoff){
  const t=ledgerFourTotals(rows);
  const ids=new Set(items('ledgerBudgets').map(b=>b.id));
@@ -121,17 +125,20 @@ function ledgerBudgetPeriod(rows,cutoff){
  const deposit=budgetRows.filter(x=>x.action==='deposit').reduce((n,x)=>n+(Number(x.amount)||0),0);
  const spent=budgetRows.filter(x=>x.action!=='deposit').reduce((n,x)=>n+(Number(x.amount)||0),0);
  const remaining=ledgerBudgetBalanceThrough(cutoff);
- return {...t,budget:spent,budgetDeposit:deposit,budgetRemaining:remaining,budgetOpening:remaining-deposit+spent};
+ const savingRemaining=ledgerSavingBalanceThrough(cutoff);
+ // 적금 합계도 기타 비용 잔여와 같은 이월 규칙: 이월(savingCarry, 기간 시작 전 누적) + 기간 내 입금 + 이자 − 출금. 잔액(t.balance)에는 이월을 섞지 않는다.
+ return {...t,savingTotal:savingRemaining,savingCarry:savingRemaining-t.savingTotal,budget:spent,budgetDeposit:deposit,budgetRemaining:remaining,budgetOpening:remaining-deposit+spent};
 }
 function ledgerMonthToDate(m,day){const rows=entries().filter(x=>month(x.date)===m&&x.date<=day);return ledgerBudgetPeriod(rows,day)}
-function ledgerFourGrid(t,title){return '<div class="ledgerDayFourGroup"><h4>'+title+'</h4><div class="ledgerDayFourGrid"><div><small>수입</small><strong class="ledgerIncome">'+money(t.income)+'</strong></div><div><small>지출 (카드 입금 포함)</small><strong class="ledgerExpense">'+money(t.expense)+'</strong></div><div><small>적금 합계</small><strong class="ledgerSavingColor">'+money(t.savingTotal)+'</strong></div><div><small>기타 비용 잔여</small><strong class="ledgerBudgetColor">'+money(t.budgetRemaining)+'</strong></div></div><div class="ledgerDayExtra ledgerBudgetBreakdown"><small>이월 '+money(t.budgetOpening)+' · 입금 '+money(t.budgetDeposit)+' · 사용 '+money(t.budget)+'</small></div>'+'<div class="ledgerDayBalance">잔액 <strong>'+money(t.balance)+'</strong></div></div>'}
+function ledgerFourGrid(t,title){return '<div class="ledgerDayFourGroup"><h4>'+title+'</h4><div class="ledgerDayFourGrid"><div><small>수입</small><strong class="ledgerIncome">'+money(t.income)+'</strong></div><div><small>지출 (카드 입금 포함)</small><strong class="ledgerExpense">'+money(t.expense)+'</strong></div><div><small>적금 합계</small><strong class="ledgerSavingColor">'+money(t.savingTotal)+'</strong></div><div><small>기타 비용 잔여</small><strong class="ledgerBudgetColor">'+money(t.budgetRemaining)+'</strong></div></div><div class="ledgerDayExtra ledgerSavingBreakdown"><small>이월 '+money(t.savingCarry)+' · 입금 '+money(t.saving)+' · 이자 '+money(t.savingInterest)+' · 출금 '+money(t.savingWithdraw)+'</small></div><div class="ledgerDayExtra ledgerBudgetBreakdown"><small>이월 '+money(t.budgetOpening)+' · 입금 '+money(t.budgetDeposit)+' · 사용 '+money(t.budget)+'</small></div>'+'<div class="ledgerDayBalance">잔액 <strong>'+money(t.balance)+'</strong></div></div>'}
 function ledgerSummaryFour(m){
  const t=ledgerMonthSummary(m);
  const budgetRemaining=ledgerBudgetBalanceThrough(m+'-31');
+ const savingRemaining=ledgerSavingBalanceThrough(m+'-31');
  return '<div class="ledgerSummary ledgerSummaryFour">'+
  '<div class="ledgerSumCard"><span>총 수입</span><b class="ledgerIncome">'+money(t.income)+'</b></div>'+
  '<div class="ledgerSumCard"><span>총 지출</span><b class="ledgerExpense">'+money(t.expense)+'</b></div>'+
- '<div class="ledgerSumCard"><span>적금 합계</span><b class="ledgerSavingColor">'+money(t.savingTotal)+'</b></div>'+
+ '<div class="ledgerSumCard"><span>적금 합계</span><b class="ledgerSavingColor">'+money(savingRemaining)+'</b></div>'+
  '<div class="ledgerSumCard"><span>기타 비용 잔여</span><b class="ledgerBudgetColor">'+money(budgetRemaining)+'</b></div>'+
  '<div class="ledgerSumCard ledgerBalanceCard"><span>잔액</span><b>'+money(t.balance)+'</b></div></div>';
 }
