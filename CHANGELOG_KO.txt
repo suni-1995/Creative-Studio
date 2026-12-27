@@ -2747,3 +2747,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 84 / versionName 3.2.1 · 119-…js '창작소 · v3.2.1'(2곳) · docs/index.html app.js?v=26
 - 테스트: tests/v321-import-modal-layout.test.cjs 신규(정적 4 + 동작: 충돌 구역 최상단·빨간 강조 클래스·일괄 상태 변경 details 기본 닫힘·하단 고정 바/목록 분리·선택 요약 갱신·충돌 선택/덮어쓰기/롤백 로직 유지) · tests/pc-settings-chips.test.cjs 신규(PC 헤드 '설정·기본' 칩 위치·카운트·필터·선택·새 항목·종류 전환) · tests/v320-data-safety-roundtrip.test.cjs · tests/creative-export-v315.test.cjs 버전·캐시버스트 단언 84/3.2.1·app.js?v=26 갱신 · 회귀 테스트 통과 · node --check(creative-import.js·docs/app.js) 통과
 - versionCode 84, versionName 3.2.1로 업데이트
+
+[v3.2.2 가져오기 모달 가로 넘침 수정 · 더보기 한 화면 맞춤 (versionCode 85)]
+- 창작 데이터 가져오기 모달 상단 가로 넘침 수정 (extras/creative-import.js)
+  - 원인: 다른 프로젝트 파일 경고 배지(.creativeImportMismatch)가 width:max-content 로 한 줄 최대 폭을 차지하면서, 이를 담은 헤더 그리드(.creativeImportHead)가 flex 열 자식 기본 min-width:auto 로 줄어들지 못해 헤더·모드 라디오 카드가 모달 오른쪽 밖으로 삐져나가 잘렸음.
+  - 수정: `.creativeImportShell`·헤더·목록(#creativeImportRows)·하단 바(.creativeImportFooter)·모드 라디오·충돌 구역·항목 카드·필드 그리드까지 `box-sizing:border-box; max-width:100%; min-width:0; overflow-x:hidden` 를 적용하고, 헤더와 하단 바 그리드를 `grid-template-columns:minmax(0,1fr)` 로 고정.
+  - 주황 경고 배지는 `width:auto; max-width:100%; white-space:normal; word-break:keep-all; overflow-wrap:break-word; line-height:1.4` 로 문장이 자연스럽게 1~2줄 줄바꿈되며 모달 안쪽에 머뭄. 모드 라디오 라벨·메타 줄도 같은 줄바꿈 규칙 적용.
+  - v3.2.1의 충돌 최상단 빨간 구역·하단 고정 액션 바·일괄 상태 변경 기본 닫힘·컴팩트 카드·가져오기 데이터 로직은 변경 없음.
+- 더보기 화면 한 화면 맞춤 압축 (styles/323-studio-more-compact20261227.css 신규 · index.html 로드 · #studioMore 전용 스코프)
+  - 더보기 제목 여백 축소(24px/18px 여백 → 20px/1px·6px), 카드 간격 13px → 6px, 카드 패딩 5px 12px → 2px 10px, 섹션 제목(h3) 11px·여백 2px/1px.
+  - 화면 설정 카드: '테마 설정' 라벨 패딩 16px/10px → 1px/3px(13px), 라이트/다크 버튼 43px → 36px, 글꼴 설정 토글 41px → 36px, 글꼴 목록 행 50px → 40px.
+  - 메뉴 행(도구함·휴게실·ZIP/JSON 백업·복원·휴지통·동영상 플레이어·문서뷰어·앱 가이드) 높이 51px → 38px(최소 터치 38px 유지), 버전 표기 여백 축소.
+  - 360px 폭 스마트폰(가용 세로 약 600px)에서 5개 카드(화면 설정·부가 기능·데이터 관리·플레이어·안내)와 버전 표기가 하단 탭 바 위에 스크롤 없이 모두 표시(정적 합산 약 559px). 모든 규칙이 #studioMore 전용이라 다른 탭·설정 화면 영향 없음.
+- 버전 표기: app/build.gradle versionCode 85 / versionName 3.2.2 · 119-…js '창작소 · v3.2.2'(2곳)
+- 테스트: tests/v322-more-fit-and-import-overflow.test.cjs 신규(가져오기 모달 가로 넘침 방지 CSS 정적 검사 + 더보기 압축 CSS 스코프·수치·합산 높이 검사 + 앱 동작 회귀) · tests/v320-data-safety-roundtrip.test.cjs · tests/v321-import-modal-layout.test.cjs · tests/creative-export-v315.test.cjs 버전 단언 85/3.2.2 갱신 · node --check(creative-import.js) 통과
+- versionCode 85, versionName 3.2.2로 업데이트
