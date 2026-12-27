@@ -126,7 +126,9 @@ html[data-mode="light"] #modalCard .standaloneMemoSwatch.standaloneMemoSwatchRai
 /* Standalone ledger uses the same markers in its legend and date cells. */
 #studioLedgerSlot .studioLedgerLegend>span{display:inline-flex;align-items:center;gap:4px}
 #studioLedgerSlot .studioLedgerLegend .studioLedgerDot{width:7px;height:7px;flex:0 0 7px}
-body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelectable{padding-left:52px!important}
-body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelected:after{left:12px!important;top:50%!important;transform:translateY(-50%)!important}
+/* v3.1.13: 선택 모드에서도 체크 배지 자리(52px)를 예약하지 않는다. 307 통일 선택모드가 ✓ 배지를 숨기므로
+   좌우 여백을 미선택(.ledgerEntry padding 11px 12px)과 똑같이 고정해 제목·부제·금액이 밀리지 않게 한다. */
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelectable{padding-left:12px!important}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelected:after{content:none!important;display:none!important}
 body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelectable>div:first-child{min-width:0;overflow-wrap:anywhere}
 body.bulkSelecting #studioLedgerSlot .ledgerEntry .ledgerAmount{flex-shrink:0}
