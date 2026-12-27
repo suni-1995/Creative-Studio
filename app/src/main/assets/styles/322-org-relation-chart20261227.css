@@ -1,4 +1,4 @@
-/* ===== v3.1.14: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+/* ===== v3.1.15: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
    개별 인물관계 그래프(281)와 같은 톤앤매너: 선 1.3px · 작은 화살촉(6) · 캡슐 테두리 1.2px · 이름 10px/800.
    모션/애니메이션 없음(창작 프로젝트 모션 수정을 건드리지 않는다). 다크·라이트 토큰(--card·--ink·--line·--theme) 사용. */
 .rcSection{
@@ -31,6 +31,14 @@
 .rcSection .rcBlockHead b{font-size:12.5px;font-weight:760;color:var(--muted)}
 .rcSection .rcBlockMeta{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
 .rcSection .rcMemberList{display:grid;gap:6px;min-width:0}
+/* v3.1.15: 인물 목록 접기/펼치기 헤더 버튼(기본 닫힘) */
+.rcSection .rcMemberBlock{gap:7px}
+.rcSection .rcMemberToggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;min-height:42px;margin:0;padding:8px 11px;border:1px solid var(--line);border-radius:11px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;box-shadow:none;cursor:pointer}
+.rcSection .rcMemberToggleTitle{display:flex;align-items:baseline;gap:7px;min-width:0}
+.rcSection .rcMemberToggleTitle b{font-size:12.5px;font-weight:820;color:var(--ink)}
+.rcSection .rcMemberToggleState{flex:0 0 auto;font-size:11.5px;font-weight:750;color:var(--muted);white-space:nowrap}
+.rcSection .rcMemberBody{display:grid;gap:8px;min-width:0}
+.rcSection .rcMemberBody.hidden{display:none!important}
 .rcSection .rcMemberEmpty,.rcSection .rcArrowEmpty{padding:4px 2px;font-size:12px}
 .rcSection .rcMemberRow{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto auto auto;gap:5px;align-items:center;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:5px 6px 5px 8px}
 .rcSection .rcMemberIdx{font-size:11px;font-weight:800;color:var(--muted);text-align:center}
@@ -39,7 +47,11 @@
 .rcSection .rcRowBtn{min-width:34px;min-height:34px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:12px;font-weight:750;white-space:nowrap;box-shadow:none}
 .rcSection .rcAddBtn{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-weight:800;box-shadow:none}
 .rcSection .rcMemberAdd{display:grid;gap:6px;min-width:0}
-.rcSection .rcCharSelect{width:100%;min-width:0;min-height:40px}
+/* v3.1.15: 프로젝트 캐릭터 선택 → 그룹형 커스텀 피커 모달 버튼 */
+.rcSection .rcCharPickBtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;min-height:42px;margin:0;padding:0 12px;border:1px solid color-mix(in srgb,var(--theme) 45%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--theme) 8%,var(--soft));color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;text-align:left;box-shadow:none;cursor:pointer}
+.rcSection .rcCharPickBtn:disabled{opacity:.45;cursor:default}
+.rcSection .rcCharPickBtnLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcSection .rcCharPickBtnMeta{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
 .rcSection .rcDirectAdd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;min-width:0}
 .rcSection .rcMemberNameInput{width:100%;min-width:0;min-height:40px}
 .rcSection .rcNotice{font-size:12px;font-weight:700;line-height:1.45;color:color-mix(in srgb,var(--theme) 70%,var(--ink));background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:7px 10px;overflow-wrap:anywhere}
@@ -86,18 +98,59 @@
 .rcSection .rcFormField{display:grid;gap:4px;min-width:0}
 .rcSection .rcFormField>span{font-size:11.5px;font-weight:750;color:var(--muted);line-height:1.35}
 .rcSection .rcFormField select,.rcSection .rcFormField>input{width:100%;min-width:0;min-height:40px}
+/* v3.1.15: 화살표 색상 3열 스와치 버튼(네이티브 radio 제거 · 360px에서도 균등 3칸, 글자 잘림 없음) */
 .rcSection .rcColorOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
-.rcSection .rcColorOpt{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
-.rcSection .rcColorOpt:has(input:checked){border-color:var(--theme);background:color-mix(in srgb,var(--theme) 12%,var(--card))}
-.rcSection .rcColorOpt input{flex:0 0 auto;margin:0;accent-color:var(--theme)}
-.rcSection .rcColorDot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.rcSection .rcColorOpt{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;min-height:40px;margin:0;padding:0 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:11.5px;font-weight:750;line-height:1.2;white-space:nowrap;box-shadow:none;cursor:pointer;overflow:hidden}
+.rcSection .rcColorOpt[aria-pressed="true"]{border-color:var(--theme);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 62%,transparent);background:color-mix(in srgb,var(--theme) 14%,var(--card))}
+.rcSection .rcColorOpt .rcColorDot{flex:0 0 auto;display:inline-block;width:11px;height:11px;border-radius:50%}
+.rcSection .rcColorName{min-width:0;white-space:nowrap;overflow:visible}
 .rcSection .rcFormActions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;min-width:0}
 .rcSection .rcPrimaryBtn{min-height:40px;padding:0 14px;border:1px solid var(--theme);border-radius:10px;background:var(--theme);color:var(--themeInk);font-size:13px;font-weight:800;box-shadow:none}
+
+/* v3.1.15: 프로젝트 캐릭터 선택 피커 모달(그룹 아코디언 · 검색 · 추가됨 체크) — 설정 '연동 캐릭터'·조직도 계급 피커와 같은 톤 */
+.rcPickLayer{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(22,20,28,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.rcPickDialog{width:min(460px,100%);max-height:min(84vh,660px);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:8px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.rcPickHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.rcPickTitleWrap{display:grid;gap:2px;min-width:0}
+.rcPickTitleWrap b{font-size:15px;font-weight:850;color:var(--ink)}
+.rcPickSub{font-size:11.5px;font-weight:700;color:var(--muted)}
+.rcPickClose{flex:0 0 auto;min-width:38px;min-height:38px;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:800;box-shadow:none;cursor:pointer}
+.rcPickNote{font-size:11.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.rcPickSearch{width:100%;min-width:0;min-height:40px;max-width:none}
+.rcPickScroll{min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:8px;scrollbar-width:thin}
+.rcPickList{display:grid;gap:8px;min-width:0}
+.rcPickList .hidden{display:none!important}
+details.rcPickGroup{display:block;border:1px solid var(--line);border-radius:11px;background:var(--card);min-width:0;overflow:hidden}
+details.rcPickGroup>summary.rcPickGroupHead{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:8px 10px;min-width:0;background:color-mix(in srgb,var(--theme) 4%,var(--card))}
+details.rcPickGroup>summary.rcPickGroupHead::-webkit-details-marker{display:none}
+details.rcPickGroup>summary.rcPickGroupHead:after{content:'+';flex:0 0 auto;width:16px;text-align:center;font-size:15px;font-weight:750;line-height:1;color:var(--muted)}
+details.rcPickGroup[open]>summary.rcPickGroupHead:after{content:'^'}
+details.rcPickGroup[open]>summary.rcPickGroupHead{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+.rcPickGroupName{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1 1 auto}
+.rcPickGroupName b{font-size:12.5px;font-weight:820;color:var(--ink);overflow-wrap:anywhere}
+.rcPickGroupMeta{flex:0 0 auto;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.rcPickGroupAdded{font-size:10.5px;font-weight:800;color:color-mix(in srgb,var(--theme) 80%,var(--ink))}
+.rcPickGroupCount{font-size:10.5px;font-weight:700;color:var(--muted)}
+.rcPickGroupRows{display:grid;gap:6px;min-width:0;padding:6px}
+.rcPickRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;min-height:44px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:800;line-height:1.35;text-align:left;white-space:normal;box-shadow:none;cursor:pointer}
+.rcPickRowMain{display:grid;gap:1px;min-width:0}
+.rcPickRowName{min-width:0;overflow-wrap:anywhere}
+.rcPickRowRole{font-size:11px;font-weight:700;color:var(--muted);overflow-wrap:anywhere}
+.rcPickRowState{flex:0 0 auto;font-size:11px;font-weight:800;color:color-mix(in srgb,var(--theme) 78%,var(--ink));white-space:nowrap}
+.rcPickRow.is-added{border-color:color-mix(in srgb,var(--theme) 50%,var(--line));background:color-mix(in srgb,var(--theme) 10%,var(--card));opacity:1}
+.rcPickRow:disabled{cursor:default}
+.rcPickRow.is-added:disabled{opacity:1}
+.rcPickRow:disabled:not(.is-added){opacity:.45}
+.rcPickEmpty{padding:10px 4px;text-align:center;font-size:12px}
+.rcPickEmpty.hidden{display:none!important}
 
 @media(max-width:360px){
   .rcSection .rcChartPanel{padding:9px 8px 10px}
   .rcSection .rcChartTitleInput{font-size:13px}
   .rcSection .rcMemberRow{grid-template-columns:18px minmax(0,1fr) auto auto auto auto;gap:4px;padding:5px 5px 5px 6px}
   .rcSection .rcRowBtn{min-width:32px;padding:0 6px}
+  .rcSection .rcColorOpt{font-size:11px;gap:4px;padding:0 2px}
   .rcSection .rcArrowText{font-size:12px}
+  .rcPickLayer{padding:8px}
+  .rcPickDialog{padding:12px 11px}
 }

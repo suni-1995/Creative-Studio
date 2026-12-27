@@ -2648,3 +2648,17 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 78 / versionName 3.1.14 · 119-…js '창작소 · v3.1.14'(2곳)
 - 테스트: tests/v3114-org-relation-chart.test.cjs 신규(정적 3건 + 동작 ①~⑤ + 재시작 복원) · 최신 테스트 버전 단언 78/3.1.14 갱신 · 통과
 - versionCode 78, versionName 3.1.14로 업데이트
+
+[v3.1.15 조직도 내부 관계도 UI 개선 · 우회 화살표 · PC/ZIP 왕복 (versionCode 79)]
+- 조직도 내부 관계도 UI·라우팅 수정 (scripts/322-org-relation-chart20261227.js · styles/322-org-relation-chart20261227.css)
+  - 프로젝트 캐릭터 선택: 네이티브 <select>(전체 화면 라디오 목록)를 그룹형 커스텀 피커 모달로 교체 — 설정 '연동 캐릭터'·조직도 계급 피커와 같은 그룹 아코디언(그룹 순서는 characterGroups), 검색, 이미 추가된 캐릭터 '✓ 추가됨' 표시·비활성, 여러 명 연속 추가, 배경 탭·✕ 닫기, 다크/라이트 테마 대응.
+  - 인물 목록 접기/펼치기: '인물 · N / 14명 · ▾ 펼치기/▴ 접기' 헤더 버튼으로 기본 닫힘(인원 0명인 관계도만 펼침). 관계도별 펼침 상태를 uiState에 유지해 화살표 추가/수정/삭제 리렌더에도 유지하고, 상세 창을 새로 열면 다시 기본 닫힘.
+  - 화살표 색상: 네이티브 radio(전역 스타일 누수로 비율 깨짐)를 제거하고 3열 스와치 <button>(빨간색/파란색/초록색 · 색 원 · aria-pressed)으로 교체 — 360px에서도 균등 3칸·글자 잘림 없음.
+  - 같은 열 비인접 화살표 우회: 왼쪽 열은 왼쪽 바깥 여백, 오른쪽 열은 오른쪽 바깥 여백으로 크게 휘는 3차 Bézier 곡선 — 중간 인물을 관통하지 않음. 출발·도착은 바깥쪽 옆 변(왼쪽 열=좌측 변, 오른쪽 열=우측 변), 같은 쪽에 여러 우회 화살표(스팬 1칸 vs 2칸, 같은 쌍 다중)가 있으면 스팬 큰 곡선부터 바깥 차선으로 계단식(간격 12) 분리, viewBox 좌우를 우회 깊이에 맞춰 동적으로 확장해 잘림 없음.
+- 프로젝트별 창작 데이터 ZIP ↔ PC 웹 ↔ 앱 왕복에 relationCharts 추가
+  - scripts/320-creative-export20261226.js: 조직도 내보내기에 relationCharts 배열 포함(멤버 charId + 참조용 characterKey, 관계도 id·title·members·arrows 규격 유지).
+  - extras/creative-import.js: 조직도 가져오기(신규 추가·덮어쓰기 모두)에서 relationCharts 보존 — characterKey → 새/기존 캐릭터 id 복원, 필드가 없는 예전 ZIP은 덮어쓰기 시 기존 relationCharts 유지, 필드가 있으면 빈 배열까지 반영.
+  - docs/app.js · docs/style.css · docs/index.html(?v=24/23): PC 조직도 편집에 '내부 관계도' 폼(관계도 추가·삭제·이름, 인물 최대 14명 캐릭터/직접 추가·삭제, 화살표 추가·삭제·수정: 인물 A/B·선 종류·방향·색상·설명) + 앱과 같은 배치·바깥 우회 곡선 SVG 미리보기, 가져오기/내보내기/검증에서 relationCharts 무손실 보존.
+- 버전 표기: app/build.gradle versionCode 79 / versionName 3.1.15 · 119-…js '창작소 · v3.1.15'(2곳)
+- 테스트: tests/v3114-org-relation-chart.test.cjs 갱신(피커 모달·색 버튼 v3.1.15) · tests/v3115-org-relation-chart-ui.test.cjs 신규(①~④ UI/지오메트리 + 버전) · tests/creative-export-v315.test.cjs 확장(relationCharts ZIP↔PC↔앱 왕복) · node --check 통과
+- versionCode 79, versionName 3.1.15로 업데이트

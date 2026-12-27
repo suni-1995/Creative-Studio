@@ -349,6 +349,54 @@ function buildCreativeExportPayload(projectId){
     const linked=buildLinkedIds(r.linkedIds); if(linked.length) out.linkedIds=linked;
     return out;
   }
+  /* v3.1.15: 조직도 '내부 관계도'(relationCharts)를 PC 웹 왕복용으로 직렬화 — 캐릭터 charId는 참조 키(characterKey)로 함께 내보낸다 */
+  function buildRelationCharts(r){
+    const charts=arrOf(r&&r.relationCharts);
+    const out=[];
+    for(const rc of charts){
+      if(!rc||typeof rc!=='object') continue;
+      const ci=out.length;
+      const members=[];
+      const seen=new Set();
+      for(const m of arrOf(rc.members)){
+        if(!m) continue;
+        const o=typeof m==='string'?{name:m}:m;
+        if(!o||typeof o!=='object') continue;
+        const charId=trim(o.charId);
+        const c=charId?charById.get(charId):null;
+        const characterKey=charId?(maps.charKey.get(charId)||''):'';
+        const name=str(o.name)||(c?str(c.name):'');
+        if(!name&&!charId) continue;
+        let id=trim(o.id);
+        if(!id||seen.has(id)) id='rcm_'+ci+'_'+members.length;
+        seen.add(id);
+        const item={ id, name };
+        if(charId) item.charId=charId;
+        if(characterKey) item.characterKey=characterKey;
+        members.push(item);
+      }
+      const mids=new Set(members.map(m=>m.id));
+      const arrows=[];
+      const seenA=new Set();
+      for(const a of arrOf(rc.arrows)){
+        if(!a||typeof a!=='object') continue;
+        const from=trim(a.from), to=trim(a.to);
+        if(!mids.has(from)||!mids.has(to)||from===to) continue;
+        let id=trim(a.id);
+        if(!id||seenA.has(id)) id='rca_'+ci+'_'+arrows.length;
+        seenA.add(id);
+        arrows.push({
+          id, from, to,
+          style:a.style==='dashed'?'dashed':'solid',
+          dir:(a.dir==='backward'||a.dir==='both')?a.dir:'forward',
+          color:['red','blue','green'].includes(a.color)?a.color:'red',
+          label:str(a.label).slice(0,60)
+        });
+      }
+      out.push({ id:trim(rc.id)||('rcc_'+ci), title:str(rc.title)||('관계도 '+(ci+1)), members, arrows });
+    }
+    return out;
+  }
   function buildOrganization(r){
     const out={kind:'organization', key:maps.relationKey.get(r.id), status:statusOf('idea',r.status), title:str(r.title)};
     const ranks=arrOf(r.ranks), notes=arrOf(r.rankNotes);
@@ -362,6 +410,8 @@ function buildCreativeExportPayload(projectId){
     out.ranks=pairs.map(p=>p[0]);
     out.rankNotes=pairs.map(p=>p[1]);
     if(pairs.some(p=>p[2].length)) out.rankCharacterKeys=pairs.map(p=>p[2]);
+    /* v3.1.15: 내부 관계도 — 항상 배열로 싣고(빈 배열 포함) PC에서 모두 지운 경우도 전달. 예전 ZIP처럼 필드가 없으면 가져오기 쪽에서 기존 값을 보존한다 */
+    out.relationCharts=buildRelationCharts(r);
     out.body=str(r.body);
     const tags=tagList(r.tags); if(tags.length) out.tags=tags;
     const linked=buildLinkedIds(r.linkedIds); if(linked.length) out.linkedIds=linked;

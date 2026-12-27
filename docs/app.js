@@ -104,7 +104,7 @@
       case 'characterRelations':
         return { kind, label: '', a: '', b: '', direction: '양방향', lineStyle: 'solid', body: '' };
       case 'organization':
-        return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], rankCharacterKeys: [], body: '', tags: [], linkedIds: [] };
+        return { kind, status: '아이디어', key: '', title: '', ranks: [''], rankNotes: [''], rankCharacterKeys: [], relationCharts: [], body: '', tags: [], linkedIds: [] };
       case 'timeline':
         return { kind, status: '초안', key: '', title: '', category: '', dateLabel: '', order: 1, relatedCharacters: [], body: '', tags: [] };
       case 'characterTimelines':
@@ -215,7 +215,8 @@
         if (!label) return '';
         return label + (names.length ? ' (' + names.join(', ') + ')' : '');
       }).filter(Boolean);
-      const meta = ['조직', ranks.join(' › ')].filter(Boolean).join(' · ');
+      const chartCount = (Array.isArray(d.relationCharts) ? d.relationCharts : []).length;
+      const meta = ['조직', ranks.join(' › '), chartCount ? `내부 관계도 ${chartCount}개` : ''].filter(Boolean).join(' · ');
       return `${meta}${d.body ? ' — ' + d.body : ''}`;
     }
     const meta = [d.type, d.group, d.folder, d.category, d.alias, d.role, d.episode, d.dateLabel, d.relationKind].filter(Boolean).join(' · ');
@@ -1109,6 +1110,25 @@
       if (d.tags && d.tags.length) out.tags = d.tags;
       const orgLinkedIds = Array.isArray(d.linkedIds) ? d.linkedIds.map(v => String(v || '').trim()).filter(Boolean) : [];
       if (orgLinkedIds.length) out.linkedIds = orgLinkedIds;
+      /* v3.1.15: 조직도 내부 관계도(relationCharts) — PC 왕복 보존 (빈 배열도 실어 PC에서 모두 지운 경우를 전달) */
+      out.relationCharts = (Array.isArray(d.relationCharts) ? d.relationCharts : []).map((rc, ci) => {
+        const members = (Array.isArray(rc && rc.members) ? rc.members : []).slice(0, 14).map((m, mi) => {
+          if (typeof m === 'string') return { id: 'rcm_' + ci + '_' + mi, name: m };
+          const mm = m && typeof m === 'object' ? m : {};
+          const outM = { id: String(mm.id || ('rcm_' + ci + '_' + mi)).trim() || ('rcm_' + ci + '_' + mi), name: String(mm.name || '').trim() };
+          if (mm.charId && String(mm.charId).trim()) outM.charId = String(mm.charId).trim();
+          if (mm.characterKey && String(mm.characterKey).trim()) outM.characterKey = String(mm.characterKey).trim();
+          return outM;
+        });
+        const mids = new Set(members.map(m => m.id));
+        const arrows = (Array.isArray(rc && rc.arrows) ? rc.arrows : []).map((a, ai) => {
+          if (!a || typeof a !== 'object') return null;
+          const from = String(a.from || '').trim(), to = String(a.to || '').trim();
+          if (!mids.has(from) || !mids.has(to) || from === to) return null;
+          return { id: String(a.id || ('rca_' + ci + '_' + ai)).trim() || ('rca_' + ci + '_' + ai), from, to, style: a.style === 'dashed' ? 'dashed' : 'solid', dir: a.dir === 'backward' || a.dir === 'both' ? a.dir : 'forward', color: ['red', 'blue', 'green'].includes(a.color) ? a.color : 'red', label: String(a.label || '').trim().slice(0, 60) };
+        }).filter(Boolean);
+        return { id: String((rc && rc.id) || ('rcc_' + ci)).trim() || ('rcc_' + ci), title: String((rc && rc.title) || '').trim() || ('관계도 ' + (ci + 1)), members, arrows };
+      });
     } else if (d.kind === 'timeline') {
       out.title = d.title || '';
       if (d.category && String(d.category).trim()) out.category = String(d.category).trim();
@@ -1391,6 +1411,22 @@
             list.forEach(k => { if (k && typeof k === 'string') checkRef(k.trim(), 'characters', label); });
           });
         }
+        if (it.relationCharts != null) {
+          if (!Array.isArray(it.relationCharts)) errors.push(`[${label}] 내부 관계도(relationCharts)는 목록이어야 해요.`);
+          else it.relationCharts.forEach((rc, ci) => {
+            if (!rc || typeof rc !== 'object') { errors.push(`[${label}] 내부 관계도 ${ci + 1} 형식이 올바르지 않아요.`); return; }
+            if (!String(rc.title || '').trim()) errors.push(`[${label}] 내부 관계도 ${ci + 1} 이름(title)이 비어 있어요.`);
+            const members = Array.isArray(rc.members) ? rc.members : [];
+            if (members.length > 14) errors.push(`[${label}] 내부 관계도 ${ci + 1} 인물은 최대 14명까지 배치할 수 있어요.`);
+            const mids = new Set(members.map(m => m && m.id).filter(Boolean));
+            (rc.arrows || []).forEach((a, ai) => {
+              if (!a || !mids.has(a.from) || !mids.has(a.to) || a.from === a.to) errors.push(`[${label}] 내부 관계도 ${ci + 1} 화살표 ${ai + 1}의 두 인물이 올바르지 않아요.`);
+              if (a && !['red', 'blue', 'green'].includes(a.color)) errors.push(`[${label}] 내부 관계도 ${ci + 1} 화살표 ${ai + 1} 색상이 올바르지 않아요.`);
+              if (a && !['solid', 'dashed'].includes(a.style)) errors.push(`[${label}] 내부 관계도 ${ci + 1} 화살표 ${ai + 1} 선 스타일이 올바르지 않아요.`);
+              if (a && !['forward', 'backward', 'both'].includes(a.dir)) errors.push(`[${label}] 내부 관계도 ${ci + 1} 화살표 ${ai + 1} 방향이 올바르지 않아요.`);
+            });
+          });
+        }
       } else if (it.kind === 'timeline') {
         if (!String(it.title || '').trim()) errors.push(`[${label}] 사건 제목(title)이 비어 있어요.`);
         if (!String(it.body || '').trim()) errors.push(`[${label}] 사건 본문(body)이 비어 있어요.`);
@@ -1529,6 +1565,7 @@
         (d.members || []).forEach(k => k && neededKeys.add(k));
       } else if (d.kind === 'organization') {
         (d.rankCharacterKeys || []).forEach(list => (Array.isArray(list) ? list : []).forEach(k => { if (k) neededKeys.add(k); }));
+        (d.relationCharts || []).forEach(rc => (rc && Array.isArray(rc.members) ? rc.members : []).forEach(m => { if (m && m.characterKey) neededKeys.add(m.characterKey); }));
       } else if (d.kind === 'characterRelations') {
         if (d.a) neededKeys.add(d.a);
         if (d.b) neededKeys.add(d.b);
@@ -1772,6 +1809,152 @@
     targetItem.data.key = candidate;
     saveItem(targetItem);
     return candidate;
+  }
+
+  /* ===== v3.1.15: 조직도 '내부 관계도'(relationCharts) PC 미리보기 — 앱 322와 같은 배치·바깥 우회 곡선 ===== */
+  function relChartF1(v) { return (Math.round(Number(v) * 10) / 10).toFixed(1); }
+  function relChartPreviewHtml(chart, charItems, seq) {
+    const members = (Array.isArray(chart.members) ? chart.members : []).slice(0, 14);
+    if (!members.length) return '<div class="hint relChartPreviewEmpty">인물을 추가하면 관계도 미리보기가 표시돼요.</div>';
+    const W = 360, PAD_X = 8, PAD_Y = 10, CAP_H = 27, CAP_PAD_X = 5, CAP_MIN_W = 46, CAP_RX = 8, NAME_FONT = 10, NAME_MIN = 8.5, EDGE_GAP = 2.5, MARKER = 6, BYPASS_CLEARANCE = 16, BYPASS_LANE_STEP = 12, BYPASS_PAD = 4;
+    const n = members.length;
+    const textMax = n <= 6 ? 100 : n <= 8 ? 92 : n <= 10 ? 84 : n <= 12 ? 76 : 68;
+    const capWMax = textMax + CAP_PAD_X * 2 + 2, halfW = capWMax / 2, cx = W / 2;
+    const xL = PAD_X + halfW, xR = W - PAD_X - halfW, topDx = halfW + 6;
+    const slots = [];
+    let H = 0;
+    if (n <= 2) {
+      H = 140;
+      if (n === 1) slots.push({ x: cx, y: H / 2 });
+      else slots.push({ x: xL, y: H / 2 }, { x: xR, y: H / 2 });
+    } else {
+      const rows = Math.ceil(n / 2);
+      const gap = ({ 2: 80, 3: 72, 4: 62, 5: 56, 6: 52 })[rows] || 48;
+      H = PAD_Y * 2 + CAP_H + (rows - 1) * gap;
+      const yOf = r => PAD_Y + CAP_H / 2 + r * gap;
+      if (n % 2 === 0) {
+        const m = (n - 4) / 2;
+        slots.push({ x: cx - topDx, y: yOf(0) }, { x: cx + topDx, y: yOf(0) });
+        for (let i = 1; i <= m; i++) slots.push({ x: xL, y: yOf(i) }, { x: xR, y: yOf(i) });
+        slots.push({ x: cx - topDx, y: yOf(m + 1) }, { x: cx + topDx, y: yOf(m + 1) });
+      } else {
+        const k = (n - 1) / 2;
+        slots.push({ x: cx, y: yOf(0) });
+        for (let i = 1; i <= k - 1; i++) slots.push({ x: xL, y: yOf(i) }, { x: xR, y: yOf(i) });
+        slots.push({ x: cx - topDx, y: yOf(k) }, { x: cx + topDx, y: yOf(k) });
+      }
+    }
+    const measure = (text, font) => { let w = 0; for (const ch of Array.from(String(text))) { const code = ch.codePointAt(0); if (ch === ' ') w += font * 0.3; else if (code >= 0x2e80 || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0x3130 && code <= 0x318f)) w += font; else w += font * 0.58; } return w; };
+    const fitName = name => {
+      let font = NAME_FONT, text = name;
+      if (measure(text, font) > textMax) {
+        font = NAME_MIN;
+        if (measure(text, font) > textMax) {
+          const chars = Array.from(text);
+          while (chars.length > 1 && measure(chars.join('') + '…', font) > textMax) chars.pop();
+          text = chars.join('') + '…';
+        }
+      }
+      return { text, font };
+    };
+    const nodeById = new Map();
+    const nodes = members.map((m, i) => {
+      let name = String(m && m.name || '').trim();
+      if (!name && m && m.characterKey) {
+        const found = (charItems || []).find(c => c.data && c.data.kind === 'characters' && c.data.key === m.characterKey);
+        if (found) name = String(found.data.name || '').trim();
+      }
+      name = name || '(이름 없음)';
+      const fit = fitName(name);
+      const w = Math.min(capWMax, Math.max(CAP_MIN_W, Math.ceil(measure(fit.text, fit.font) + CAP_PAD_X * 2 + 2)));
+      const sl = slots[i] || { x: cx, y: H / 2 };
+      const nd = { id: String(m.id), index: i, name, text: fit.text, font: fit.font, cx: sl.x, cy: sl.y, w, h: CAP_H };
+      nodeById.set(nd.id, nd);
+      return nd;
+    });
+    const arrows = (Array.isArray(chart.arrows) ? chart.arrows : []).filter(a => a && nodeById.has(String(a.from)) && nodeById.has(String(a.to)) && String(a.from) !== String(a.to));
+    const entries = arrows.map((a, order) => {
+      const A = nodeById.get(String(a.from)), B = nodeById.get(String(a.to));
+      const e = { a, A, B, order, bypass: false, side: '', skipped: [], span: 0, lane: -1 };
+      if (Math.abs(A.cx - B.cx) < 0.75 && Math.abs(A.cy - B.cy) > 0.5) {
+        const lo = Math.min(A.cy, B.cy), hi = Math.max(A.cy, B.cy);
+        e.skipped = nodes.filter(nd => nd !== A && nd !== B && Math.abs(nd.cx - A.cx) < 0.75 && nd.cy > lo + 0.5 && nd.cy < hi - 0.5);
+        if (e.skipped.length) { e.bypass = true; e.span = e.skipped.length; e.side = A.cx <= W / 2 ? 'left' : 'right'; }
+      }
+      return e;
+    });
+    ['left', 'right'].forEach(side => {
+      const laneList = entries.filter(e => e.bypass && e.side === side)
+        .sort((x, y) => (y.span - x.span) || (Math.min(x.A.index, x.B.index) - Math.min(y.A.index, y.B.index)) || (Math.max(x.A.index, x.B.index) - Math.max(y.A.index, y.B.index)) || (x.order - y.order));
+      laneList.forEach((e, i) => { e.lane = laneList.length - 1 - i; });
+    });
+    const edgePoint = (nd, tx, ty) => { const dx = tx - nd.cx, dy = ty - nd.cy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len; const hw = nd.w / 2 + EDGE_GAP, hh = nd.h / 2 + EDGE_GAP; const sx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity; const sy = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Infinity; const t = Math.min(sx, sy); return { x: nd.cx + ux * t, y: nd.cy + uy * t }; };
+    const groups = new Map();
+    entries.filter(e => !e.bypass).forEach(e => { const k = [String(e.a.from), String(e.a.to)].sort().join('|'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+    const segs = [];
+    let minX = 0, maxX = W;
+    for (const list of groups.values()) {
+      const k = list.length;
+      list.forEach((e, j) => {
+        let curved = false, ctrlX = 0, ctrlY = 0, p1, p2;
+        if (k > 1) {
+          const off = (j - (k - 1) / 2) * 14;
+          if (Math.abs(off) > 0.01) {
+            curved = true;
+            const C = e.A.index < e.B.index ? e.A : e.B, D = e.A.index < e.B.index ? e.B : e.A;
+            const dx = D.cx - C.cx, dy = D.cy - C.cy, len = Math.hypot(dx, dy) || 1;
+            ctrlX = (e.A.cx + e.B.cx) / 2 + (-dy / len) * off * 2;
+            ctrlY = (e.A.cy + e.B.cy) / 2 + (dx / len) * off * 2;
+          }
+        }
+        if (curved) { p1 = edgePoint(e.A, ctrlX, ctrlY); p2 = edgePoint(e.B, ctrlX, ctrlY); segs.push({ a: e.a, d: `M ${relChartF1(p1.x)} ${relChartF1(p1.y)} Q ${relChartF1(ctrlX)} ${relChartF1(ctrlY)} ${relChartF1(p2.x)} ${relChartF1(p2.y)}` }); }
+        else { p1 = edgePoint(e.A, e.B.cx, e.B.cy); p2 = edgePoint(e.B, e.A.cx, e.A.cy); segs.push({ a: e.a, d: `M ${relChartF1(p1.x)} ${relChartF1(p1.y)} L ${relChartF1(p2.x)} ${relChartF1(p2.y)}` }); }
+      });
+    }
+    for (const e of entries.filter(x => x.bypass)) {
+      const dir = e.side === 'left' ? -1 : 1;
+      const p1 = { x: e.A.cx + dir * (e.A.w / 2 + EDGE_GAP), y: e.A.cy };
+      const p2 = { x: e.B.cx + dir * (e.B.w / 2 + EDGE_GAP), y: e.B.cy };
+      const boundary = e.side === 'left' ? Math.min(...e.skipped.map(nd => nd.cx - nd.w / 2)) : Math.max(...e.skipped.map(nd => nd.cx + nd.w / 2));
+      const clearance = BYPASS_CLEARANCE + e.lane * BYPASS_LANE_STEP;
+      const targetX = boundary + dir * clearance;
+      let ctrlX = (targetX - (p1.x + p2.x) / 8) / 0.75;
+      const at = t => { const u = 1 - t; return { x: u * u * u * p1.x + 3 * u * u * t * ctrlX + 3 * u * t * t * ctrlX + t * t * t * p2.x, y: u * u * u * p1.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p2.y }; };
+      for (let pass = 0; pass < 4; pass++) {
+        let minClear = Infinity;
+        for (let i = 1; i < 32; i++) {
+          const pt = at(i / 32);
+          for (const nd of e.skipped) {
+            if (pt.y < nd.cy - nd.h / 2 - 1 || pt.y > nd.cy + nd.h / 2 + 1) continue;
+            const edge = nd.cx + dir * (nd.w / 2);
+            minClear = Math.min(minClear, (edge - pt.x) * dir);
+          }
+        }
+        if (minClear >= clearance - 0.05) break;
+        ctrlX += dir * ((clearance - (minClear === Infinity ? clearance : minClear)) / 0.75 + 0.5);
+      }
+      for (let i = 0; i <= 32; i++) { const pt = at(i / 32); if (pt.x < minX) minX = pt.x; if (pt.x > maxX) maxX = pt.x; }
+      segs.push({ a: e.a, d: `M ${relChartF1(p1.x)} ${relChartF1(p1.y)} C ${relChartF1(ctrlX)} ${relChartF1(p1.y)} ${relChartF1(ctrlX)} ${relChartF1(p2.y)} ${relChartF1(p2.x)} ${relChartF1(p2.y)}` });
+    }
+    const padLeft = minX < 0 ? Math.ceil(-minX + BYPASS_PAD) : 0;
+    const padRight = maxX > W ? Math.ceil(maxX - W + BYPASS_PAD) : 0;
+    const vbX = -padLeft, vbW = W + padLeft + padRight;
+    const suf = 'p' + (seq || 0);
+    const markers = ['red', 'blue', 'green'].map(c => {
+      const cap = c.charAt(0).toUpperCase() + c.slice(1);
+      return `<marker id="rcPv${suf}${cap}End" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${MARKER}" markerHeight="${MARKER}" orient="auto"><path class="rcPvHead is-${c}" d="M0,1.2 L10,5 L0,8.8 Z"/></marker>`
+        + `<marker id="rcPv${suf}${cap}Start" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${MARKER}" markerHeight="${MARKER}" orient="auto-start-reverse"><path class="rcPvHead is-${c}" d="M0,1.2 L10,5 L0,8.8 Z"/></marker>`;
+    }).join('');
+    const edgeSvg = segs.map(sg => {
+      const c = ['red', 'blue', 'green'].includes(sg.a.color) ? sg.a.color : 'red';
+      const cap = c.charAt(0).toUpperCase() + c.slice(1);
+      const dir = ['backward', 'both'].includes(sg.a.dir) ? sg.a.dir : 'forward';
+      const startM = (dir === 'backward' || dir === 'both') ? ` marker-start="url(#rcPv${suf}${cap}Start)"` : '';
+      const endM = (dir === 'forward' || dir === 'both') ? ` marker-end="url(#rcPv${suf}${cap}End)"` : '';
+      return `<path class="rcPvLine is-${c}${sg.a.style === 'dashed' ? ' is-dashed' : ''}" data-rc-pv-from="${escapeAttr(sg.a.from)}" data-rc-pv-to="${escapeAttr(sg.a.to)}" d="${sg.d}"${startM}${endM}/>`;
+    }).join('');
+    const nodeSvg = nodes.map(nd => `<g class="rcPvNode" data-rc-pv-node="${escapeAttr(nd.id)}"><rect class="rcPvPill" x="${relChartF1(nd.cx - nd.w / 2)}" y="${relChartF1(nd.cy - nd.h / 2)}" width="${relChartF1(nd.w)}" height="${relChartF1(nd.h)}" rx="${CAP_RX}" ry="${CAP_RX}"/><text class="rcPvName" x="${relChartF1(nd.cx)}" y="${relChartF1(nd.cy)}" dy=".35em" text-anchor="middle" font-size="${nd.font.toFixed(1)}" font-weight="800">${escapeHtml(nd.text)}</text></g>`).join('');
+    return `<svg class="rcPvSvg" viewBox="${vbX} 0 ${vbW} ${H}" role="img" aria-label="내부 관계도 미리보기 · 인물 ${n}명" preserveAspectRatio="xMidYMid meet"><defs>${markers}</defs>${edgeSvg}${nodeSvg}</svg>`;
   }
 
   function renderPane() {
@@ -2065,6 +2248,12 @@
           <label>직급 및 비고 <span class="field-desc">조직 직급과 설명 · 계급별 캐릭터</span></label>
           <div class="array-box" id="ranksBox"></div>
           <button type="button" class="btn btn-sm" id="addRankBtn">+ 직급 추가</button>
+        </div>
+        <div class="field">
+          <label>내부 관계도 <span class="field-desc">조직도 안의 인물 배치와 관계 화살표 · 앱 '내부 관계도'와 그대로 왕복</span></label>
+          <div class="relChartsBox" id="relChartsBox"></div>
+          <button type="button" class="btn btn-sm" id="addRelChartBtn">+ 관계도 추가</button>
+          <div class="hint">관계도마다 인물(최대 14명)과 화살표(빨간색·파란색·초록색 / 직선·점선 / 방향 / 설명)를 편집하면 아래 미리보기와 함께 ZIP에 담겨요.</div>
         </div>
       `;
     } else if (d.kind === 'timeline') {
@@ -3479,6 +3668,162 @@
             updateExportBar();
         drawRanks();
       };
+
+      /* v3.1.15: 조직도 내부 관계도 편집 — 관계도/인물/화살표 폼 + SVG 미리보기 */
+      const rcBox = $('relChartsBox');
+      if (rcBox) {
+        const RC_COLORS = { red: '빨간색', blue: '파란색', green: '초록색' };
+        const RC_DIRS = { forward: 'A → B (한쪽)', backward: 'A ← B (한쪽)', both: 'A ↔ B (양쪽)' };
+        const RC_STYLES = { solid: '직선', dashed: '점선' };
+        const rcCharts = () => { if (!Array.isArray(d.relationCharts)) d.relationCharts = []; return d.relationCharts; };
+        const rcCharItems = () => items.filter(it => it.data.kind === 'characters');
+        const rcName = m => String(m && m.name || '').trim() || '(이름 없음)';
+        const rcSave = () => { saveItem(item); updateExportBar(); renderList(); };
+        const rcPreview = (chart, ci) => {
+          const host = rcBox.querySelector(`[data-rel-ci="${ci}"] [data-rel-chart-preview]`);
+          if (host) host.innerHTML = relChartPreviewHtml(chart, rcCharItems(), ci);
+        };
+        const rcMeta = (chart, ci) => {
+          const host = rcBox.querySelector(`[data-rel-ci="${ci}"] [data-rel-chart-meta]`);
+          if (host) host.textContent = `관계도 ${ci + 1} · 인물 ${chart.members.length} / 14명 · 화살표 ${chart.arrows.length}개`;
+        };
+        const rcArrowRowHtml = (chart, ci, a, ai) => {
+          const mOpts = sel => chart.members.map(m => `<option value="${escapeAttr(m.id)}" ${String(m.id) === String(sel) ? 'selected' : ''}>${escapeHtml(rcName(m))}</option>`).join('');
+          return `<div class="relChartArrowRow" data-rel-arrow-row="${ai}" data-rel-arrow-id="${escapeAttr(a.id || '')}">
+            <div class="relChartArrowTop">
+              <label>인물 A<select data-rel-field="arrow-from" data-ci="${ci}" data-ai="${ai}">${mOpts(a.from)}</select></label>
+              <label>인물 B<select data-rel-field="arrow-to" data-ci="${ci}" data-ai="${ai}">${mOpts(a.to)}</select></label>
+            </div>
+            <div class="relChartArrowMid">
+              <label>선 종류<select data-rel-field="arrow-style" data-ci="${ci}" data-ai="${ai}">${Object.keys(RC_STYLES).map(v => `<option value="${v}" ${(a.style === 'dashed' ? 'dashed' : 'solid') === v ? 'selected' : ''}>${RC_STYLES[v]}</option>`).join('')}</select></label>
+              <label>방향<select data-rel-field="arrow-dir" data-ci="${ci}" data-ai="${ai}">${Object.keys(RC_DIRS).map(v => `<option value="${v}" ${(['backward', 'both'].includes(a.dir) ? a.dir : 'forward') === v ? 'selected' : ''}>${RC_DIRS[v]}</option>`).join('')}</select></label>
+              <label>색상<select data-rel-field="arrow-color" data-ci="${ci}" data-ai="${ai}">${Object.keys(RC_COLORS).map(v => `<option value="${v}" ${(['red', 'blue', 'green'].includes(a.color) ? a.color : 'red') === v ? 'selected' : ''}>${RC_COLORS[v]}</option>`).join('')}</select></label>
+            </div>
+            <div class="relChartArrowBottom">
+              <label>관계 설명 (선택)<input type="text" data-rel-field="arrow-label" data-ci="${ci}" data-ai="${ai}" maxlength="60" value="${escapeAttr(a.label || '')}" placeholder="예: 라이벌"></label>
+              <button type="button" class="btn btn-sm btn-danger" data-rel-act="arrow-delete" data-ci="${ci}" data-ai="${ai}">삭제</button>
+            </div>
+          </div>`;
+        };
+        const drawRelCharts = () => {
+          const charts = rcCharts();
+          rcBox.innerHTML = '';
+          if (!charts.length) {
+            rcBox.innerHTML = '<div class="hint relChartsEmpty">등록된 내부 관계도가 없습니다. [+ 관계도 추가]로 만들어 보세요.</div>';
+            return;
+          }
+          charts.forEach((chart, ci) => {
+            if (!Array.isArray(chart.members)) chart.members = [];
+            if (!Array.isArray(chart.arrows)) chart.arrows = [];
+            chart.members.forEach((m, mi) => { if (!m || typeof m !== 'object') chart.members[mi] = { id: 'rcm_' + ci + '_' + mi, name: String(m || '') }; if (!m.id) m.id = 'rcm_' + ci + '_' + mi; });
+            chart.arrows.forEach((a, ai) => { if (!a || typeof a !== 'object') return; if (!a.id) a.id = 'rca_' + ci + '_' + ai; });
+            chart.arrows = chart.arrows.filter(a => a && typeof a === 'object');
+            const chars = rcCharItems();
+            const usedKeys = new Set(chart.members.map(m => m && m.characterKey).filter(Boolean));
+            const usedCharIds = new Set(chart.members.map(m => m && m.charId).filter(Boolean));
+            const full = chart.members.length >= 14;
+            const charOpts = chars.length
+              ? chars.map(c => { const k = c.data.key || ''; const added = (k && usedKeys.has(k)) || usedCharIds.has(c.uid); return `<option value="${escapeAttr(c.uid)}" ${added ? 'disabled' : ''}>${escapeHtml(c.data.name || '(이름 없음)')}${added ? ' (추가됨)' : ''}</option>`; }).join('')
+              : '<option value="">프로젝트에 캐릭터가 없습니다</option>';
+            const memberChips = chart.members.map((m, mi) => `<span class="relChartMemberChip" data-rel-member-chip="${mi}"><span class="relChartMemberIdx">${mi + 1}</span><span class="relChartMemberName">${escapeHtml(rcName(m))}</span>${(m.characterKey || m.charId) ? '<span class="relChartMemberTag">캐릭터</span>' : ''}<button type="button" class="relChartMiniBtn" data-rel-act="member-remove" data-ci="${ci}" data-mi="${mi}" aria-label="인물 삭제">✕</button></span>`).join('');
+            const card = document.createElement('div');
+            card.className = 'relChartCard';
+            card.setAttribute('data-rel-ci', String(ci));
+            card.innerHTML = `<div class="relChartHead">
+                <input type="text" class="relChartTitle" data-rel-field="chart-title" data-ci="${ci}" value="${escapeAttr(chart.title || '')}" maxlength="60" placeholder="관계도 이름 (예: 학생들)" aria-label="관계도 이름">
+                <button type="button" class="btn btn-sm btn-danger" data-rel-act="delete-chart" data-ci="${ci}">관계도 삭제</button>
+              </div>
+              <div class="relChartMeta" data-rel-chart-meta>관계도 ${ci + 1} · 인물 ${chart.members.length} / 14명 · 화살표 ${chart.arrows.length}개</div>
+              <div class="relChartMembers" data-rel-chart-members>${memberChips || '<span class="hint relChartsEmpty">아직 배치된 인물이 없습니다.</span>'}</div>
+              <div class="relChartAddRow">
+                <select data-rel-member-select aria-label="프로젝트 캐릭터 선택" ${full || !chars.length ? 'disabled' : ''}>${charOpts}</select>
+                <button type="button" class="btn btn-sm" data-rel-act="member-add-char" data-ci="${ci}" ${full || !chars.length ? 'disabled' : ''}>+ 캐릭터</button>
+              </div>
+              <div class="relChartAddRow">
+                <input type="text" data-rel-member-name data-ci="${ci}" maxlength="40" placeholder="이름 직접 입력 (예: 아이린)" aria-label="인물 이름 직접 입력" ${full ? 'disabled' : ''}>
+                <button type="button" class="btn btn-sm" data-rel-act="member-add-name" data-ci="${ci}" ${full ? 'disabled' : ''}>+ 직접 추가</button>
+              </div>
+              <div class="relChartArrows" data-rel-chart-arrows>${chart.arrows.map((a, ai) => rcArrowRowHtml(chart, ci, a, ai)).join('') || '<div class="hint relChartsEmpty">아직 관계 화살표가 없습니다.</div>'}</div>
+              <button type="button" class="btn btn-sm" data-rel-act="arrow-add" data-ci="${ci}" ${chart.members.length < 2 ? 'disabled' : ''}>+ 관계 화살표 추가</button>
+              <div class="relChartPreview" data-rel-chart-preview>${relChartPreviewHtml(chart, chars, ci)}</div>`;
+            rcBox.appendChild(card);
+          });
+        };
+        const onRcField = (e) => {
+          const el = e.target && e.target.closest ? e.target.closest('[data-rel-field]') : null;
+          if (!el) return;
+          const ci = Number(el.getAttribute('data-ci'));
+          const chart = rcCharts()[ci];
+          if (!chart) return;
+          const field = el.getAttribute('data-rel-field');
+          if (field === 'chart-title') {
+            chart.title = String(el.value || '').slice(0, 60);
+            rcSave();
+            return;
+          }
+          const ai = Number(el.getAttribute('data-ai'));
+          const a = chart.arrows && chart.arrows[ai];
+          if (!a) return;
+          const val = el.value;
+          if (field === 'arrow-label') a.label = String(val || '').slice(0, 60);
+          else if (field === 'arrow-from') a.from = val;
+          else if (field === 'arrow-to') a.to = val;
+          else if (field === 'arrow-style') a.style = val === 'dashed' ? 'dashed' : 'solid';
+          else if (field === 'arrow-dir') a.dir = (val === 'backward' || val === 'both') ? val : 'forward';
+          else if (field === 'arrow-color') a.color = ['red', 'blue', 'green'].includes(val) ? val : 'red';
+          rcSave();
+          rcPreview(chart, ci);
+        };
+        rcBox.addEventListener('input', onRcField);
+        rcBox.addEventListener('change', onRcField);
+        rcBox.addEventListener('click', (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-rel-act]') : null;
+          if (!btn) return;
+          const act = btn.getAttribute('data-rel-act');
+          const ci = Number(btn.getAttribute('data-ci'));
+          const charts = rcCharts();
+          const chart = charts[ci];
+          if (!chart) return;
+          let structural = true;
+          if (act === 'member-remove') {
+            const mi = Number(btn.getAttribute('data-mi'));
+            const mid = chart.members[mi] && chart.members[mi].id;
+            chart.members.splice(mi, 1);
+            chart.arrows = chart.arrows.filter(a => a.from !== mid && a.to !== mid);
+          } else if (act === 'member-add-char') {
+            if (chart.members.length >= 14) { showToast('인물은 최대 14명까지 배치할 수 있어요'); return; }
+            const sel = rcBox.querySelector(`[data-rel-ci="${ci}"] [data-rel-member-select]`);
+            const target = items.find(it => it.uid === (sel && sel.value));
+            if (!target) { showToast('추가할 캐릭터를 선택해 주세요'); return; }
+            const k = ensureKey(target, 'char');
+            if (chart.members.some(m => m && (m.characterKey === k || m.charId === target.uid))) { showToast('이미 추가된 캐릭터예요'); return; }
+            chart.members.push({ id: 'rcm_' + makeUid(), name: target.data.name || '(이름 없음)', characterKey: k });
+          } else if (act === 'member-add-name') {
+            if (chart.members.length >= 14) { showToast('인물은 최대 14명까지 배치할 수 있어요'); return; }
+            const inp = rcBox.querySelector(`[data-rel-ci="${ci}"] [data-rel-member-name]`);
+            const name = String(inp && inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+            if (!name) { showToast('이름을 입력해 주세요'); return; }
+            chart.members.push({ id: 'rcm_' + makeUid(), name });
+          } else if (act === 'arrow-add') {
+            if (chart.members.length < 2) { showToast('관계 화살표를 추가하려면 인물을 2명 이상 배치해 주세요'); return; }
+            chart.arrows.push({ id: 'rca_' + makeUid(), from: chart.members[0].id, to: chart.members[1].id, style: 'solid', dir: 'forward', color: 'red', label: '' });
+          } else if (act === 'arrow-delete') {
+            chart.arrows.splice(Number(btn.getAttribute('data-ai')), 1);
+          } else if (act === 'delete-chart') {
+            charts.splice(ci, 1);
+          } else structural = false;
+          if (!structural) return;
+          rcSave();
+          drawRelCharts();
+        });
+        drawRelCharts();
+        if ($('addRelChartBtn')) $('addRelChartBtn').onclick = () => {
+          const charts = rcCharts();
+          charts.push({ id: 'rcc_' + makeUid(), title: '관계도 ' + (charts.length + 1), members: [], arrows: [] });
+          rcSave();
+          drawRelCharts();
+        };
+      }
     }
 
     if (d.kind === 'sseol') {
@@ -3891,7 +4236,7 @@
       throw new Error('지원하지 않는 항목 종류가 있어요.');
     }
     const data = defaultDataForKind(raw.kind);
-    const STRUCTURED = new Set(['statGraph', 'specialGradeMap', 'linkedCharNotes', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'lawArticles', 'baseStats', 'specialGrades']);
+    const STRUCTURED = new Set(['statGraph', 'specialGradeMap', 'linkedCharNotes', 'relatedCharacters', 'subEvents', 'commonSkills', 'individualSkills', 'branchProfiles', 'rankCharacterKeys', 'relationCharts', 'lawArticles', 'baseStats', 'specialGrades']);
     for (const field of Object.keys(data)) {
       if (field === 'kind' || raw[field] == null || STRUCTURED.has(field)) continue;
       if (Array.isArray(data[field])) {
@@ -4158,6 +4503,44 @@
           if (list == null) return [];
           if (!Array.isArray(list) || list.some(k => typeof k !== 'string')) throw new Error('계급 ' + (i + 1) + ' 캐릭터 목록은 문자열 목록이어야 해요.');
           return list.map(k => k.trim()).filter(Boolean);
+        });
+      }
+    }
+    if ('relationCharts' in data) {
+      /* v3.1.15: 조직도 내부 관계도 — 앱 322 relationCharts 규격 그대로 보존 */
+      if (raw.relationCharts == null) data.relationCharts = [];
+      else {
+        if (!Array.isArray(raw.relationCharts)) throw new Error('내부 관계도(relationCharts)는 목록이어야 해요.');
+        data.relationCharts = raw.relationCharts.map((rc, ci) => {
+          if (!rc || typeof rc !== 'object') throw new Error('내부 관계도 ' + (ci + 1) + ' 형식이 올바르지 않아요.');
+          const seen = new Set();
+          const members = [];
+          (Array.isArray(rc.members) ? rc.members : []).forEach((m, mi) => {
+            let outM;
+            if (typeof m === 'string') outM = { id: 'rcm_' + ci + '_' + mi, name: m.trim() };
+            else if (m && typeof m === 'object') {
+              outM = { id: String(m.id || ('rcm_' + ci + '_' + mi)).trim() || ('rcm_' + ci + '_' + mi), name: String(m.name == null ? '' : m.name).trim() };
+              if (m.charId != null && String(m.charId).trim()) outM.charId = String(m.charId).trim();
+              if (m.characterKey != null && String(m.characterKey).trim()) outM.characterKey = String(m.characterKey).trim();
+            } else return;
+            if (!outM.name && !outM.charId && !outM.characterKey) return;
+            if (seen.has(outM.id)) outM.id = outM.id + '_' + members.length;
+            seen.add(outM.id);
+            if (members.length < 14) members.push(outM);
+          });
+          const mids = new Set(members.map(m => m.id));
+          const seenA = new Set();
+          const arrows = [];
+          (Array.isArray(rc.arrows) ? rc.arrows : []).forEach((a, ai) => {
+            if (!a || typeof a !== 'object') return;
+            const from = String(a.from || '').trim(), to = String(a.to || '').trim();
+            if (!mids.has(from) || !mids.has(to) || from === to) return;
+            let id = String(a.id || ('rca_' + ci + '_' + ai)).trim() || ('rca_' + ci + '_' + ai);
+            if (seenA.has(id)) id = id + '_' + arrows.length;
+            seenA.add(id);
+            arrows.push({ id, from, to, style: a.style === 'dashed' ? 'dashed' : 'solid', dir: (a.dir === 'backward' || a.dir === 'both') ? a.dir : 'forward', color: ['red', 'blue', 'green'].includes(a.color) ? a.color : 'red', label: String(a.label == null ? '' : a.label).trim().slice(0, 60) });
+          });
+          return { id: String(rc.id || ('rcc_' + ci)).trim() || ('rcc_' + ci), title: String(rc.title == null ? '' : rc.title).trim().slice(0, 80) || ('관계도 ' + (ci + 1)), members, arrows };
         });
       }
     }

@@ -1,4 +1,9 @@
-// ===== v3.1.14: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// ===== v3.1.15: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// v3.1.15: ① 프로젝트 캐릭터 선택을 그룹형·검색형 커스텀 피커 모달로 교체(연동 캐릭터 접기 피커와 같은 그룹 묶음·디자인)
+//          ② 인물 목록 기본 닫힘(인원 0명만 펼침) · 관계도별 접힘 상태 유지 · 화살표 조작 리렌더에도 유지
+//          ③ 화살표 색상 선택을 네이티브 radio 대신 3열 스와치 버튼(aria-pressed)으로 교체
+//          ④ 같은 열 비인접 화살표는 바깥쪽 여백(왼쪽 열=왼쪽, 오른쪽 열=오른쪽)으로 크게 우회하는 3차 Bézier ·
+//             스팬/다중 화살표마다 계단식 깊이 분리 · 바깥쪽 옆 변 출입 · viewBox 좌우 동적 확장
 // - 조직도 상세 화면 '구조' 아래(코멘트 위)에 '내부 관계도' 영역을 렌더한다(kind === '소속'만).
 // - 복수 관계도 지원: r.relationCharts = [{ id, title, members:[{id,name,charId?}], arrows:[{id,from,to,style,dir,color,label}] }]
 //   추가 · 이름 수정 · 순서(↑↓) · 삭제. relationCharts가 없는 기존 조직도는 빈 배열로 안전하게 동작하며 보기만 해서는 필드를 만들지 않는다.
@@ -30,11 +35,18 @@
   const MARKER_SIZE=6;
   const EDGE_GAP=2.5;
   const CURVE_SPACING=14;
+  /* v3.1.15: 같은 열 비인접 우회 곡선 */
+  const BYPASS_CLEARANCE=16;   // 중간 노드 바깥 경계에서 첫 우회 곡선까지의 여유
+  const BYPASS_LANE_STEP=12;   // 같은 쪽 바깥 여백에 우회 곡선이 여러 개일 때 계단식 간격
+  const BYPASS_VIEW_PAD=4;     // 우회 곡선이 viewBox 가장자리에서 잘리지 않게 남기는 여유
+  const COLUMN_EPS=0.75;
 
   /* 화면 상태(저장되지 않음) */
   const activeChartByRelation=new Map(); // relationId → chartId
   let arrowFormState=null;                // { rid, chartId, arrowId }  (arrowId '' = 추가)
   let noticeState={ key:'', text:'' };
+  const memberOpenByChart=new Map();      // rid|chartId → boolean (true = 인물 목록 펼침)
+  let charPickerState=null;               // { rid, cid, query } — 프로젝트 캐릭터 피커 모달
 
   /* ------------------------------------------------------------------ *
    *  공통 유틸
@@ -69,6 +81,39 @@
       }catch(_){ }
     }
     return normName(m.name)||'이름 없음';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  v3.1.15: 프로젝트 캐릭터 그룹 묶음(설정 '연동 캐릭터'·조직도 계급 피커와 같은 규칙)
+   * ------------------------------------------------------------------ */
+  function charGroupName(c){ return trim(c&&c.group); }
+  function managedCharGroupNames(pid){
+    return (Array.isArray(db&&db.characterGroups)?db.characterGroups:[])
+      .filter(g=>g&&g.project===pid&&trim(g.name))
+      .slice()
+      .sort((a,b)=>(Number(a.created)||0)-(Number(b.created)||0)||trim(a.name).localeCompare(trim(b.name),'ko'))
+      .map(g=>trim(g.name));
+  }
+  function charGroupsFor(characters, pid){
+    const map=new Map();
+    for(const c of (characters||[])){
+      const name=charGroupName(c);
+      const key=name?'g:'+name:'__none__';
+      if(!map.has(key)) map.set(key,{ key, name, label:name||'그룹 없음', items:[] });
+      map.get(key).items.push(c);
+    }
+    const order=new Map(managedCharGroupNames(pid).map((n,i)=>[n,i]));
+    const groups=[...map.values()];
+    groups.sort((a,b)=>{
+      if(a.key==='__none__'&&b.key!=='__none__') return 1;
+      if(b.key==='__none__'&&a.key!=='__none__') return -1;
+      if(a.key==='__none__') return 0;
+      const ai=order.has(a.name)?order.get(a.name):99999;
+      const bi=order.has(b.name)?order.get(b.name):99999;
+      if(ai!==bi) return ai-bi;
+      return a.name.localeCompare(b.name,'ko');
+    });
+    return groups;
   }
 
   /* ------------------------------------------------------------------ *
@@ -310,28 +355,84 @@
     const t=Math.min(sx,sy);
     return { x:node.cx+ux*t, y:node.cy+uy*t };
   }
-  /* arrows: [{id,from,to,dir,color,style,label}] — 같은 두 인물(무순 쌍) 사이 여러 화살표는 quadratic Bézier로 오프셋 */
+  function cubicAt(p0, c1, c2, p3, t){
+    const u=1-t;
+    const a=u*u*u, b=3*u*u*t, c=3*u*t*t, d=t*t*t;
+    return { x:a*p0.x+b*c1.x+c*c2.x+d*p3.x, y:a*p0.y+b*c1.y+c*c2.y+d*p3.y };
+  }
+  function cubicExtent(p0, c1, c2, p3){
+    const out={ minX:Math.min(p0.x,p3.x), maxX:Math.max(p0.x,p3.x), minY:Math.min(p0.y,p3.y), maxY:Math.max(p0.y,p3.y) };
+    for(let i=1;i<32;i++){
+      const pt=cubicAt(p0,c1,c2,p3,i/32);
+      if(pt.x<out.minX) out.minX=pt.x;
+      if(pt.x>out.maxX) out.maxX=pt.x;
+      if(pt.y<out.minY) out.minY=pt.y;
+      if(pt.y>out.maxY) out.maxY=pt.y;
+    }
+    return out;
+  }
+  /* 우회 곡선이 건너뛰는 중간 노드 바깥 경계 밖으로 충분히 지나가는지 샘플로 확인 */
+  function bypassClearance(p0, c1, c2, p3, skipped, dir){
+    let minClear=Infinity;
+    for(let i=1;i<32;i++){
+      const pt=cubicAt(p0,c1,c2,p3,i/32);
+      for(const n of skipped){
+        if(pt.y < n.cy-n.h/2-1 || pt.y > n.cy+n.h/2+1) continue;
+        const edge=n.cx+dir*(n.w/2);
+        minClear=Math.min(minClear, (edge-pt.x)*dir);
+      }
+    }
+    return minClear===Infinity?BYPASS_CLEARANCE:minClear;
+  }
+  /* arrows: [{id,from,to,dir,color,style,label}] — 같은 두 인물(무순 쌍) 사이 여러 화살표는 quadratic Bézier로 오프셋
+     v3.1.15: 같은 열(좌끼리·우끼리) 비인접 화살표는 바깥쪽 여백으로 우회하는 3차 Bézier(계단식 깊이) */
   function computeArrowGeometry(arrows, nodes){
     const nodeById=new Map(nodes.map(n=>[String(n.memberId), n]));
     const indexById=new Map(nodes.map(n=>[String(n.memberId), n.index]));
     const valid=(arrows||[]).filter(a=>nodeById.has(String(a.from))&&nodeById.has(String(a.to))&&String(a.from)!==String(a.to));
+    const entries=valid.map((a,order)=>{
+      const A=nodeById.get(String(a.from)), B=nodeById.get(String(a.to));
+      const e={ arrow:a, A, B, ai:indexById.get(String(a.from)), bi:indexById.get(String(a.to)), order, bypass:false, side:'', skipped:[], span:0, lane:-1 };
+      if(Math.abs(A.cx-B.cx)<COLUMN_EPS && Math.abs(A.cy-B.cy)>0.5){
+        const lo=Math.min(A.cy,B.cy), hi=Math.max(A.cy,B.cy);
+        e.skipped=nodes.filter(n=>n!==A && n!==B && Math.abs(n.cx-A.cx)<COLUMN_EPS && n.cy>lo+0.5 && n.cy<hi-0.5);
+        if(e.skipped.length){
+          e.bypass=true;
+          e.span=e.skipped.length;
+          e.side=(A.cx<=W/2)?'left':'right';
+        }
+      }
+      return e;
+    });
+    /* 같은 쪽 바깥 여백: 스팬 큰 곡선일수록 바깥 차선, 모든 우회 화살표에 서로 다른 차선을 배정(계단식) */
+    ['left','right'].forEach(side=>{
+      const list=entries.filter(e=>e.bypass&&e.side===side);
+      list.sort((x,y)=>(y.span-x.span)
+        ||(Math.min(x.ai,x.bi)-Math.min(y.ai,y.bi))
+        ||(Math.max(x.ai,x.bi)-Math.max(y.ai,y.bi))
+        ||(x.order-y.order));
+      /* 스팬이 큰 곡선일수록 더 바깥 차선(큰 lane) — 안쪽 곡선과 겹치지 않는 계단식 깊이 */
+      const laneCount=list.length;
+      list.forEach((e,i)=>{ e.lane=laneCount-1-i; });
+    });
+    /* 같은 쌍 다중 화살표(우회 제외) 오프셋 그룹 */
     const groups=new Map();
-    valid.forEach(a=>{
-      const key=[String(a.from),String(a.to)].sort().join('|');
+    entries.filter(e=>!e.bypass).forEach(e=>{
+      const key=[String(e.arrow.from),String(e.arrow.to)].sort().join('|');
       if(!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(a);
+      groups.get(key).push(e);
     });
     const geo=new Map();
     for(const list of groups.values()){
       const k=list.length;
-      list.forEach((a,j)=>{
-        const A=nodeById.get(String(a.from)), B=nodeById.get(String(a.to));
+      list.forEach((e,j)=>{
+        const a=e.arrow, A=e.A, B=e.B;
         let offset=0, curved=false, ctrlX=0, ctrlY=0, p1=null, p2=null, d='';
         if(k>1){
           offset=(j-(k-1)/2)*CURVE_SPACING;
           if(Math.abs(offset)>0.01){
             curved=true;
-            const ai=indexById.get(String(a.from)), bi=indexById.get(String(a.to));
+            const ai=e.ai, bi=e.bi;
             const C=ai<bi?A:B, D=ai<bi?B:A;
             let dx=D.cx-C.cx, dy=D.cy-C.cy;
             const len=Math.hypot(dx,dy)||1;
@@ -349,8 +450,32 @@
           p2=edgePoint(B, A.cx, A.cy, EDGE_GAP);
           d=`M ${f1(p1.x)} ${f1(p1.y)} L ${f1(p2.x)} ${f1(p2.y)}`;
         }
-        geo.set(String(a.id), { arrow:a, d, curved, offset, ctrlX, ctrlY, start:p1, end:p2 });
+        geo.set(String(a.id), { arrow:a, d, curved, offset, ctrlX, ctrlY, start:p1, end:p2, bypass:false, side:'', lane:-1, span:0 });
       });
+    }
+    /* 같은 열 비인접: 바깥쪽 여백으로 크게 우회하는 3차 Bézier — 바깥쪽 옆 변에서 출발·도착 */
+    for(const e of entries.filter(x=>x.bypass)){
+      const a=e.arrow, A=e.A, B=e.B;
+      const dir=e.side==='left'?-1:1;
+      const p1={ x:A.cx+dir*(A.w/2+EDGE_GAP), y:A.cy };
+      const p2={ x:B.cx+dir*(B.w/2+EDGE_GAP), y:B.cy };
+      const boundary=e.side==='left'
+        ? Math.min(...e.skipped.map(n=>n.cx-n.w/2))
+        : Math.max(...e.skipped.map(n=>n.cx+n.w/2));
+      const clearance=BYPASS_CLEARANCE+e.lane*BYPASS_LANE_STEP;
+      const targetX=boundary+dir*clearance;
+      /* t=0.5에서 x = (p1.x+p2.x)/8 + 0.75*ctrlX → 목표 지점에 닿도록 제어점을 계산 */
+      let ctrlX=(targetX-(p1.x+p2.x)/8)/0.75;
+      let c1={ x:ctrlX, y:p1.y }, c2={ x:ctrlX, y:p2.y };
+      for(let pass=0;pass<4;pass++){
+        const clear=bypassClearance(p1,c1,c2,p2,e.skipped,dir);
+        if(clear>=clearance-0.05) break;
+        ctrlX+=dir*((clearance-clear)/0.75+0.5);
+        c1={ x:ctrlX, y:p1.y }; c2={ x:ctrlX, y:p2.y };
+      }
+      const d=`M ${f1(p1.x)} ${f1(p1.y)} C ${f1(c1.x)} ${f1(c1.y)} ${f1(c2.x)} ${f1(c2.y)} ${f1(p2.x)} ${f1(p2.y)}`;
+      const ext=cubicExtent(p1,c1,c2,p2);
+      geo.set(String(a.id), { arrow:a, d, curved:true, offset:0, ctrlX, ctrlY:(p1.y+p2.y)/2, start:p1, end:p2, bypass:true, side:e.side, lane:e.lane, span:e.span, ext });
     }
     return geo;
   }
@@ -397,17 +522,28 @@
       const fromName=nameById.get(String(a.from))||'';
       const toName=nameById.get(String(a.to))||'';
       const title=`${fromName} ${DIR_SYMBOL[a.dir]} ${toName}${a.label?' · '+a.label:''}`;
-      return `<g class="rcEdge" data-rc-arrow="${escAttr(a.id)}" data-rc-from="${escAttr(a.from)}" data-rc-to="${escAttr(a.to)}" data-rc-dir="${a.dir}" data-rc-style="${a.style}" data-rc-color="${a.color}" data-rc-label="${escAttr(a.label)}" data-rc-curved="${g.curved?1:0}" data-rc-curve-offset="${g.offset}">`
+      return `<g class="rcEdge" data-rc-arrow="${escAttr(a.id)}" data-rc-from="${escAttr(a.from)}" data-rc-to="${escAttr(a.to)}" data-rc-dir="${a.dir}" data-rc-style="${a.style}" data-rc-color="${a.color}" data-rc-label="${escAttr(a.label)}" data-rc-curved="${g.curved?1:0}" data-rc-curve-offset="${g.offset}" data-rc-bypass="${g.bypass?1:0}" data-rc-bypass-side="${g.side||''}" data-rc-bypass-lane="${g.lane>=0?g.lane:''}" data-rc-bypass-span="${g.span||0}">`
         +`<title>${esc(title)}</title>`
         +`<path class="rcEdgeLine is-${a.color}${a.style==='dashed'?' is-dashed':''}" d="${g.d}"${startM}${endM}/>`
         +`</g>`;
     }).join('');
+    /* v3.1.15: 우회 곡선이 바깥으로 나가는 만큼 viewBox 좌우를 동적으로 넓힌다(노드 좌표는 그대로) */
+    let pathMinX=0, pathMaxX=layout.W;
+    for(const g of geo.values()){
+      if(!g.bypass||!g.ext) continue;
+      if(g.ext.minX<pathMinX) pathMinX=g.ext.minX;
+      if(g.ext.maxX>pathMaxX) pathMaxX=g.ext.maxX;
+    }
+    const padLeft=pathMinX<0?Math.ceil(-pathMinX+BYPASS_VIEW_PAD):0;
+    const padRight=pathMaxX>layout.W?Math.ceil(pathMaxX-layout.W+BYPASS_VIEW_PAD):0;
+    const vbX=-padLeft;
+    const vbW=layout.W+padLeft+padRight;
     const nodeSvg=nodes.map(n=>`<g class="rcNode" data-rc-node="${escAttr(n.memberId)}" data-rc-node-index="${n.index}" data-rc-lines="${n.fit.lines.length}">`
       +`<rect class="rcNodePill" x="${f1(n.cx-n.w/2)}" y="${f1(n.cy-n.h/2)}" width="${f1(n.w)}" height="${f1(n.h)}" rx="${CAP_RX}" ry="${CAP_RX}"/>`
       +labelSvg(n.fit, n.cx, n.cy)
       +`</g>`).join('');
     const aria=`${normName(r&&r.title)||'조직도'} 내부 관계도: ${chart.title||'관계도'} · 인물 ${nodes.length}명`;
-    return `<svg class="rcGraphSvg" viewBox="0 0 ${layout.W} ${layout.H}" style="max-width:${layout.W}px" role="img" aria-label="${escAttr(aria)}" data-rc-graph-count="${nodes.length}" data-rc-graph-width="${layout.W}" data-rc-graph-height="${layout.H}" preserveAspectRatio="xMidYMid meet">${arrowDefs()}${edges}${nodeSvg}</svg>`;
+    return `<svg class="rcGraphSvg" viewBox="${vbX} 0 ${vbW} ${layout.H}" style="max-width:${vbW}px" role="img" aria-label="${escAttr(aria)}" data-rc-graph-count="${nodes.length}" data-rc-graph-width="${layout.W}" data-rc-graph-height="${layout.H}" data-rc-viewbox-x="${vbX}" data-rc-viewbox-width="${vbW}" preserveAspectRatio="xMidYMid meet">${arrowDefs()}${edges}${nodeSvg}</svg>`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -426,7 +562,7 @@
     let curTo=cur.to;
     if(!editing && cur.from&&curTo&&cur.from===curTo) curTo=members[1]?members[1].id:'';
     const opts=sel=>members.map(m=>`<option value="${escAttr(m.id)}" ${String(m.id)===String(sel)?'selected':''}>${esc(memberName(m, r))}</option>`).join('');
-    const colorOpts=COLORS.map(c=>`<label class="rcColorOpt is-${c}"><input type="radio" name="rcArrowColor" data-rc-arrow-color value="${c}" ${cur.color===c?'checked':''}><span class="rcColorDot is-${c}" aria-hidden="true"></span>${esc(COLOR_NAMES[c])}</label>`).join('');
+    const colorOpts=COLORS.map(c=>`<button type="button" class="rcColorOpt is-${c}" data-rc-arrow-color="${c}" aria-pressed="${cur.color===c?'true':'false'}" onclick="rcPickArrowColor(this)"><span class="rcColorDot is-${c}" aria-hidden="true"></span><span class="rcColorName">${esc(COLOR_NAMES[c])}</span></button>`).join('');
     return `<div class="rcArrowForm" data-rc-arrow-form data-rc-arrow-edit-id="${escAttr(editing?editing.id:'')}">`
       +`<div class="rcArrowFormTitle"><b>${editing?'관계 화살표 수정':'관계 화살표 추가'}</b></div>`
       +`<div class="rcFormRow">`
@@ -437,7 +573,7 @@
       +`<label class="rcFormField"><span>선 종류</span><select data-rc-arrow-style>${styleSelectHtml(cur.style)}</select></label>`
       +`<label class="rcFormField"><span>방향</span><select data-rc-arrow-dir>${directionSelectHtml(cur.dir)}</select></label>`
       +`</div>`
-      +`<div class="rcFormField"><span>화살표 색상</span><div class="rcColorOpts" role="radiogroup" aria-label="화살표 색상">${colorOpts}</div></div>`
+      +`<div class="rcFormField"><span>화살표 색상</span><div class="rcColorOpts" data-rc-arrow-colors role="group" aria-label="화살표 색상">${colorOpts}</div></div>`
       +`<label class="rcFormField"><span>관계 설명 (선택 · 표 위에는 표시되지 않아요)</span><input type="text" data-rc-arrow-label maxlength="60" value="${escAttr(cur.label||'')}" placeholder="예: 질투대상"></label>`
       +`<div class="rcFormActions">`
       +`<button type="button" class="rcRowBtn" data-rc-arrow-cancel onclick="rcCancelArrowForm()">취소</button>`
@@ -458,10 +594,16 @@
       +`<button type="button" class="rcRowBtn danger" data-rc-arrow-delete onclick="rcDeleteArrow(${jsAttr(r.id)},${jsAttr(chart.id)},${jsAttr(a.id)})">삭제</button>`
       +`</div>`;
   }
+  function isMemberListOpen(rid, cid, count){
+    const key=fbKey(rid, cid);
+    if(!memberOpenByChart.has(key)) memberOpenByChart.set(key, Number(count)===0);
+    return !!memberOpenByChart.get(key);
+  }
   function chartPanelHtml(r, chart){
     const rid=r.id, cid=chart.id;
     const members=chart.members;
     const full=members.length>=MAX_MEMBERS;
+    const memberOpen=isMemberListOpen(rid, cid, members.length);
     const memberRows=members.map((m,i)=>`<div class="rcMemberRow" data-rc-member="${escAttr(m.id)}">`
       +`<span class="rcMemberIdx">${i+1}</span>`
       +`<span class="rcMemberName">${esc(memberName(m, r))}</span>`
@@ -473,10 +615,9 @@
     const allChars=projectCharacters(r);
     const used=new Set(members.map(m=>trim(m.charId)).filter(Boolean));
     const avail=allChars.filter(c=>!used.has(c.id));
-    const charOpts=avail.length
-      ? avail.map(c=>`<option value="${escAttr(c.id)}">${esc(normName(c.name)||'이름 없음')}</option>`).join('')
-      : `<option value="">${allChars.length?'추가할 캐릭터가 없습니다':'프로젝트 캐릭터가 없습니다'}</option>`;
-    const selectPlaceholder=allChars.length&&avail.length?'프로젝트 캐릭터 선택…':'';
+    const charPickDisabled=full||!allChars.length||!avail.length;
+    const charPickLabel=!allChars.length?'프로젝트 캐릭터가 없습니다':(full?'최대 인원에 도달했어요':(!avail.length?'모든 캐릭터를 추가했어요':'프로젝트 캐릭터 선택'));
+    const charPickMeta=allChars.length?`${avail.length}명 선택 가능`:'캐릭터 먼저 만들기';
     const notice=noticeState.key===fbKey(rid,cid)?noticeState.text:'';
     const form=arrowFormState&&String(arrowFormState.rid)===String(rid)&&String(arrowFormState.chartId)===String(cid)?arrowFormState:null;
     const svg=svgForChart(chart, r);
@@ -488,18 +629,23 @@
       +`<button type="button" class="rcIconBtn" data-rc-chart-down aria-label="관계도 아래로" onclick="rcMoveChart(${jsAttr(rid)},${jsAttr(cid)},1)" ${chart.__index===chart.__count-1?'disabled':''}>↓</button>`
       +`<button type="button" class="rcIconBtn danger" data-rc-chart-delete onclick="rcDeleteChart(${jsAttr(rid)},${jsAttr(cid)})">삭제</button>`
       +`</div>`
-      +`<div class="rcBlock" data-rc-member-block>`
-      +`<div class="rcBlockHead"><b>인물</b><span class="rcBlockMeta" data-rc-member-count>${members.length} / ${MAX_MEMBERS}명</span></div>`
+      +`<div class="rcBlock rcMemberBlock" data-rc-member-block data-rc-member-open="${memberOpen?1:0}">`
+      +`<button type="button" class="rcBlockHead rcMemberToggle" data-rc-member-toggle aria-expanded="${memberOpen?'true':'false'}" onclick="rcToggleMembers(${jsAttr(rid)},${jsAttr(cid)})">`
+      +`<span class="rcMemberToggleTitle"><b>인물</b><span class="rcBlockMeta" data-rc-member-count>${members.length} / ${MAX_MEMBERS}명</span></span>`
+      +`<span class="rcMemberToggleState" data-rc-member-toggle-label>${memberOpen?'▴ 접기':'▾ 펼치기'}</span>`
+      +`</button>`
+      +`<div class="rcMemberBody${memberOpen?'':' hidden'}" data-rc-member-body>`
       +`<div class="rcMemberList" data-rc-member-list>${memberRows||'<div class="rcMemberEmpty meta">아직 배치된 인물이 없습니다.</div>'}</div>`
       +`<div class="rcMemberAdd">`
-      +`<select class="rcCharSelect" data-rc-char-select aria-label="프로젝트 캐릭터 선택" ${full||!avail.length?'disabled':''} onchange="rcAddMemberFromSelect(${jsAttr(rid)},${jsAttr(cid)},this.value)">`
-      +`<option value="">${esc(selectPlaceholder||'선택…')}</option>${charOpts}</select>`
+      +`<button type="button" class="rcCharPickBtn" data-rc-char-picker-open aria-haspopup="dialog" aria-label="프로젝트 캐릭터 선택" onclick="rcOpenCharPicker(${jsAttr(rid)},${jsAttr(cid)})" ${charPickDisabled?'disabled':''}>`
+      +`<span class="rcCharPickBtnLabel">＋ ${esc(charPickLabel)}</span><span class="rcCharPickBtnMeta">${esc(charPickMeta)}</span>`
+      +`</button>`
       +`<div class="rcDirectAdd">`
       +`<input class="rcMemberNameInput" type="text" data-rc-member-input maxlength="40" placeholder="이름 직접 입력" aria-label="인물 이름 직접 입력" ${full?'disabled':''} onkeydown="if(event.key==='Enter'){event.preventDefault();rcAddMemberDirect(${jsAttr(rid)},${jsAttr(cid)});}">`
       +`<button type="button" class="rcAddBtn" data-rc-add-member onclick="rcAddMemberDirect(${jsAttr(rid)},${jsAttr(cid)})" ${full?'disabled':''}>추가</button>`
       +`</div>`
-      +`</div>`
       +`<div class="rcNotice${notice?'':' hidden'}" data-rc-notice role="status">${esc(notice)}</div>`
+      +`</div>`
       +`</div>`
       +`<div class="rcGraphCard" data-rc-graph>`
       +(svg?`<div class="rcGraphWrap">${svg}</div>`:'<div class="rcGraphEmpty meta">인물을 추가하면 관계도가 그려집니다.</div>')
@@ -528,6 +674,132 @@
         : `<div class="rcEmpty" data-rc-empty>아직 내부 관계도가 없습니다. [+ 관계도 추가]로 팀·그룹별 관계도를 만들어 보세요.</div>`)
       +`</section>`;
   }
+
+  /* ------------------------------------------------------------------ *
+   *  v3.1.15: 프로젝트 캐릭터 선택 피커 모달 (그룹 묶음 · 검색 · 추가됨 표시)
+   * ------------------------------------------------------------------ */
+  function charPickerGroupHtml(g, used, full, rid, cid){
+    const rows=g.items.map(c=>{
+      const added=used.has(c.id);
+      const name=normName(c.name)||'이름 없음';
+      const role=trim(c.role);
+      return `<button type="button" class="rcPickRow${added?' is-added':''}" data-rc-pick-char-row="${escAttr(c.id)}" data-rc-pick-char-id="${escAttr(c.id)}" data-rc-pick-search="${escAttr((name+' '+(role||'')+' '+g.label).toLowerCase())}" ${added||full?'disabled':''} aria-pressed="${added?'true':'false'}" onclick="rcPickCharFromModal(${jsAttr(rid)},${jsAttr(cid)},${jsAttr(c.id)})">`
+        +`<span class="rcPickRowMain"><span class="rcPickRowName">${esc(name)}</span>${role?`<span class="rcPickRowRole">${esc(role)}</span>`:''}</span>`
+        +(added?'<span class="rcPickRowState is-added" data-rc-pick-added>✓ 추가됨</span>':'<span class="rcPickRowState" data-rc-pick-add>＋ 추가</span>')
+        +`</button>`;
+    }).join('');
+    const addedCount=g.items.filter(c=>used.has(c.id)).length;
+    return `<details class="rcPickGroup" data-rc-pick-group="${escAttr(g.key)}" data-rc-pick-group-name="${escAttr(g.name)}" open>`
+      +`<summary class="rcPickGroupHead"><span class="rcPickGroupName"><b>${esc(g.label)}</b></span>`
+      +`<span class="rcPickGroupMeta">${addedCount?`<span class="rcPickGroupAdded">${addedCount}명 추가됨</span>`:''}<span class="rcPickGroupCount" data-rc-pick-group-count>${g.items.length}명</span></span></summary>`
+      +`<div class="rcPickGroupRows">${rows}</div></details>`;
+  }
+  function charPickerDialogHtml(r, chart){
+    const rid=r.id, cid=chart.id;
+    const all=projectCharacters(r);
+    const used=new Set(chart.members.map(m=>trim(m.charId)).filter(Boolean));
+    const full=chart.members.length>=MAX_MEMBERS;
+    const groups=charGroupsFor(all, projectIdOfRel(r));
+    const groupsHtml=groups.map(g=>charPickerGroupHtml(g, used, full, rid, cid)).join('');
+    const listHtml=all.length
+      ? groupsHtml+'<div class="rcPickEmpty meta hidden" data-rc-pick-empty>검색 결과가 없습니다.</div>'
+      : '<div class="rcPickEmpty meta">이 프로젝트에 캐릭터가 없습니다. 캐릭터를 먼저 만들어 주세요.</div>';
+    const query=charPickerState?trim(charPickerState.query):'';
+    const search=all.length>3?`<input class="search rcPickSearch" type="text" data-rc-char-picker-search placeholder="캐릭터 이름 검색" aria-label="캐릭터 검색" value="${escAttr(query)}" oninput="rcFilterCharPicker(this.value)">`:'';
+    const note=full?`인물이 최대 ${MAX_MEMBERS}명이라 더 추가할 수 없어요.`:'캐릭터를 누르면 이 관계도의 인물로 추가돼요. 여러 명을 이어서 고를 수 있어요.';
+    return `<div class="rcPickDialog" data-rc-char-picker-dialog role="dialog" aria-modal="true" aria-label="프로젝트 캐릭터 선택">`
+      +`<div class="rcPickHead"><div class="rcPickTitleWrap"><b>프로젝트 캐릭터 선택</b><span class="rcPickSub" data-rc-char-picker-count>${used.size}명 추가됨 · 전체 ${all.length}명</span></div>`
+      +`<button type="button" class="rcPickClose" data-rc-char-picker-close aria-label="닫기" onclick="rcCloseCharPicker()">✕</button></div>`
+      +`<div class="rcPickNote meta">${esc(note)}</div>`
+      +search
+      +`<div class="rcPickScroll" data-rc-char-picker-scroll><div class="rcPickList" data-rc-char-picker-list>${listHtml}</div></div>`
+      +`</div>`;
+  }
+  function applyCharPickerFilter(){
+    const layer=document.getElementById('rcCharPickerLayer');
+    if(!layer) return;
+    const q=trim(charPickerState&&charPickerState.query).toLowerCase();
+    let visibleTotal=0;
+    layer.querySelectorAll('[data-rc-pick-group]').forEach(group=>{
+      let visible=0;
+      group.querySelectorAll('[data-rc-pick-char-row]').forEach(row=>{
+        const show=!q||String(row.getAttribute('data-rc-pick-search')||'').includes(q);
+        row.classList.toggle('hidden', !show);
+        if(show) visible++;
+      });
+      group.classList.toggle('hidden', visible===0);
+      if(q&&visible>0) group.setAttribute('open','');
+      visibleTotal+=visible;
+    });
+    const empty=layer.querySelector('[data-rc-pick-empty]');
+    if(empty) empty.classList.toggle('hidden', !q||visibleTotal>0);
+  }
+  function openCharPicker(rid, cid){
+    const r=getRel(rid); if(!r) return false;
+    const chart=normalizedCharts(r).find(c=>String(c.id)===String(cid));
+    if(!chart) return false;
+    if(!charPickerState||charPickerState.rid!==String(rid)||charPickerState.cid!==String(cid)) charPickerState={ rid:String(rid), cid:String(cid), query:'' };
+    let layer=document.getElementById('rcCharPickerLayer');
+    if(!layer){ layer=document.createElement('div'); layer.id='rcCharPickerLayer'; layer.className='rcPickLayer'; document.body.appendChild(layer); }
+    layer.innerHTML=charPickerDialogHtml(r, chart);
+    layer.onclick=function(ev){ if(ev&&ev.target===layer) closeCharPicker(); };
+    applyCharPickerFilter();
+    return true;
+  }
+  function closeCharPicker(){
+    const layer=document.getElementById('rcCharPickerLayer');
+    if(layer) layer.remove();
+    charPickerState=null;
+  }
+  function refreshCharPickerModal(rid, cid){
+    if(!charPickerState||charPickerState.rid!==String(rid)||charPickerState.cid!==String(cid)) return;
+    const layer=document.getElementById('rcCharPickerLayer');
+    if(!layer){ charPickerState=null; return; }
+    const r=getRel(rid);
+    const chart=r?normalizedCharts(r).find(c=>String(c.id)===String(cid)):null;
+    if(!chart){ closeCharPicker(); return; }
+    layer.innerHTML=charPickerDialogHtml(r, chart);
+    applyCharPickerFilter();
+  }
+  window.rcOpenCharPicker=function(rid, cid){ return openCharPicker(rid, cid); };
+  window.rcCloseCharPicker=function(){ closeCharPicker(); };
+  window.rcFilterCharPicker=function(value){
+    if(!charPickerState) return;
+    charPickerState.query=String(value==null?'':value);
+    applyCharPickerFilter();
+  };
+  window.rcPickCharFromModal=function(rid, cid, charId){
+    const r=getRel(rid); if(!r) return;
+    const chart=chartForMutation(r, cid); if(!chart) return;
+    const id=trim(charId);
+    const c=id?getDoc('characters', id):null;
+    if(!c||(c.project||'')!==projectIdOfRel(r)){ refreshCharPickerModal(rid, cid); return; }
+    if(chart.members.length>=MAX_MEMBERS){
+      setNotice(rid, cid, `인물은 최대 ${MAX_MEMBERS}명까지 배치할 수 있어요.`);
+      refreshSection(rid);
+      refreshCharPickerModal(rid, cid);
+      return;
+    }
+    if(chart.members.some(m=>trim(m.charId)===id)) return;
+    chart.members.push({ id:rId('rcm_'), name:normName(c.name)||'이름 없음', charId:id });
+    clearFeedback();
+    commit(r);
+    refreshSection(rid);
+    refreshCharPickerModal(rid, cid);
+  };
+  window.rcToggleMembers=function(rid, cid){
+    const r=getRel(rid); if(!r) return;
+    const chart=normalizedCharts(r).find(c=>String(c.id)===String(cid));
+    const key=fbKey(rid, cid);
+    const cur=memberOpenByChart.has(key)?!!memberOpenByChart.get(key):(chart?chart.members.length===0:false);
+    memberOpenByChart.set(key, !cur);
+    refreshSection(rid);
+  };
+  window.rcPickArrowColor=function(btn){
+    const box=btn&&btn.closest?btn.closest('[data-rc-arrow-colors]'):null;
+    if(!box) return;
+    box.querySelectorAll('[data-rc-arrow-color]').forEach(b=>b.setAttribute('aria-pressed', b===btn?'true':'false'));
+  };
 
   /* ------------------------------------------------------------------ *
    *  DOM 주입 · 부분 새로고침
@@ -773,7 +1045,7 @@
     const q=sel=>sec.querySelector(sel);
     const fromEl=q('[data-rc-arrow-from]'), toEl=q('[data-rc-arrow-to]');
     const styleEl=q('[data-rc-arrow-style]'), dirEl=q('[data-rc-arrow-dir]');
-    const colorEl=q('input[name="rcArrowColor"]:checked');
+    const colorEl=q('[data-rc-arrow-color][aria-pressed="true"]');
     const labelEl=q('[data-rc-arrow-label]');
     const from=trim(fromEl&&fromEl.value), to=trim(toEl&&toEl.value);
     const validId=id=>chart.members.some(m=>String(m.id)===String(id));
@@ -786,7 +1058,8 @@
     }
     const style=styleEl&&styleEl.value==='dashed'?'dashed':'solid';
     const dir=dirEl&&(dirEl.value==='backward'||dirEl.value==='both')?dirEl.value:'forward';
-    const color=colorEl&&COLORS.includes(colorEl.value)?colorEl.value:'red';
+    const colorVal=colorEl?colorEl.getAttribute('data-rc-arrow-color'):'';
+    const color=COLORS.includes(colorVal)?colorVal:'red';
     const label=trim(labelEl&&labelEl.value).slice(0,60);
     const editingId=arrowFormState.arrowId;
     if(editingId){
@@ -819,15 +1092,24 @@
   const prevViewDoc=window.viewDoc;
   if(typeof prevViewDoc==='function'){
     window.viewDoc=async function(kind, id){
+      try{ closeCharPicker(); }catch(_){ }
       const result=await prevViewDoc.apply(this, arguments);
       try{
         if(kind===KIND){
           arrowFormState=null;
           noticeState={ key:'', text:'' };
+          memberOpenByChart.clear();
           injectIntoDetail(id);
         }
       }catch(_){ }
       return result;
+    };
+  }
+  const prevCloseModal=window.closeModal;
+  if(typeof prevCloseModal==='function'){
+    window.closeModal=function(){
+      try{ closeCharPicker(); }catch(_){ }
+      return prevCloseModal.apply(this, arguments);
     };
   }
 
@@ -837,6 +1119,8 @@
     normalizedCharts, ensureCharts, memberName, projectCharacters,
     buildNodesFor, computeArrowGeometry, svgForChart, sectionHtml, arrowRowHtml, chartPanelHtml,
     activeChartFor, injectIntoDetail, refreshSection, findSection,
+    charGroupsFor, charPickerDialogHtml, openCharPicker, closeCharPicker, pickArrowColor:window.rcPickArrowColor,
+    isMemberListOpen,
     getArrowForm:()=>arrowFormState,
     getNotice:()=>noticeState
   };

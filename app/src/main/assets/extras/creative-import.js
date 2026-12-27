@@ -146,13 +146,50 @@ const linkedIdsOfImport=(x)=>[...new Set((Array.isArray(x.linkedIds)?x.linkedIds
 const resolveCharIdQuiet=(raw)=>{const key=clean(raw);if(!key)return "";if(keys.has(key)){const r=keys.get(key);return r.k==="characters"?r.id:"";}const ex=(db.characters||[]).find(c=>c.project===project&&(c.id===key||(c.key&&c.key===key)));if(ex)return ex.id;const byChosen=chosen.find(q=>q.k==="characters"&&q.n===key);if(byChosen)return byChosen.id;const byName=(db.characters||[]).find(c=>c.project===project&&(c.name||"")===key);if(byName)return byName.id;return "";};
 const resolveLinkedCharNotes=(x)=>{const raw=x&&x.linkedCharNotes;if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};const out={};for(const key of Object.keys(raw)){const note=str(raw[key]).trim();if(!note)continue;const id=resolveCharIdQuiet(key);if(id)out[id]=note;}return out;};
 const resolveClassificationSettingId=(x)=>{const key=clean(x&&x.classificationKey);if(!key)return "";if(keys.has(key)){const r=keys.get(key);return r.k==="settings"&&settingType(r.x)==="분류"?r.id:"";}const ex=(db.settings||[]).find(s=>s.project===project&&settingType(s)==="분류"&&(s.key===key||s.id===key));return ex?ex.id:"";};
+/* v3.1.15: 조직도 내부 관계도(relationCharts) 가져오기 — characterKey → 같은 프로젝트 캐릭터 id 복원, 필드가 없으면 null(기존 값 보존) */
+const normalizeRelationCharts=(raw)=>{
+ if(!Array.isArray(raw)) return null;
+ const out=[];
+ for(const rc of raw){
+  if(!rc||typeof rc!=="object") continue;
+  const ci=out.length;
+  const members=[],seen=new Set();
+  for(const m of (Array.isArray(rc.members)?rc.members:[])){
+   const o=typeof m==="string"?{name:m}:m;
+   if(!o||typeof o!=="object") continue;
+   const charKey=clean(o.characterKey),rawCharId=clean(o.charId);
+   let charId="";
+   if(charKey) charId=resolveCharIdQuiet(charKey)||"";
+   if(!charId&&rawCharId&&(db.characters||[]).some(c=>c.id===rawCharId&&(c.project||"")===project)) charId=rawCharId;
+   const name=str(o.name).trim()||(charId?((db.characters||[]).find(c=>c.id===charId)?.name||""):"");
+   if(!name&&!charId) continue;
+   let id=clean(o.id);if(!id||seen.has(id)) id="rcm_"+ci+"_"+members.length;
+   seen.add(id);
+   const item={id,name};
+   if(charId) item.charId=charId;
+   members.push(item);
+  }
+  const mids=new Set(members.map(m=>m.id));
+  const arrows=[],seenA=new Set();
+  for(const a of (Array.isArray(rc.arrows)?rc.arrows:[])){
+   if(!a||typeof a!=="object") continue;
+   const from=clean(a.from),to=clean(a.to);
+   if(!mids.has(from)||!mids.has(to)||from===to) continue;
+   let id=clean(a.id);if(!id||seenA.has(id)) id="rca_"+ci+"_"+arrows.length;
+   seenA.add(id);
+   arrows.push({id,from,to,style:a.style==="dashed"?"dashed":"solid",dir:(a.dir==="backward"||a.dir==="both")?a.dir:"forward",color:["red","blue","green"].includes(a.color)?a.color:"red",label:str(a.label).slice(0,60)});
+  }
+  out.push({id:clean(rc.id)||("rcc_"+ci),title:clean(rc.title)||("관계도 "+(ci+1)),members,arrows});
+ }
+ return out;
+};
 const add=(k,v)=>{(stage[k]||(stage[k]=[])).push(v);};
 for(const r of chosen){
 const put=(k,v)=>{if(r.owTarget)updates.push({t:r.owTarget,k,obj:v,x:r.x});else add(k,v);};
 const {x,k,n,body,id}=r,classification=resolveClassification(r,readClassification(r),project,p,stage,now).fields,base={id,project,updated:now},common={...base,title:n,tags:Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags),body,bodyHtml:esc(body).replace(/\n/g,"<br>"),status:readStatus(r),...(clean(x.key)?{key:clean(x.key)}:{}),favorite:false,linkedIds:linkedIdsOfImport(x)};
 if(k==="settings"){const st=settingType(x);const skill=st==="스킬"?{...normSkillMeta(x),...(x.key?{key:clean(x.key)}:{})}:{};const relArr=(arr,type,label)=>[...new Set((Array.isArray(arr)?arr:[]).map(r=>resolveTypedSettingRef(r,type,"설정 '"+n+"' "+label)).filter(Boolean))];const linkedRegionIds=relArr(x.linkedRegionKeys,"지역","연동 지역");const linkedCultureIds=relArr(x.linkedCultureKeys,"문화","연동 문화");const linkedLawIds=relArr(x.linkedLawKeys,"법칙","연동 법칙");const normLawArticles=(raw)=>Array.isArray(raw)?raw.filter(a=>a&&typeof a==="object").map(a=>({title:clean(a.title).slice(0,120),detail:str(a.detail)})).filter(a=>a.title||a.detail.trim()):[];const normSpecialGrades=(raw)=>Array.isArray(raw)?raw.filter(g=>g&&typeof g==="object").map(g=>({grade:clean(g.grade).slice(0,60),label:clean(g.label).slice(0,120),detail:str(g.detail)})).filter(g=>g.grade||g.label||g.detail.trim()):[];const era=st==="문화"?clean(x.era).slice(0,80):"";const lawArticles=st==="법칙"?normLawArticles(x.lawArticles):[];const specialGrades=st==="특수"?normSpecialGrades(x.specialGrades):[];const baseStats=st==="직업"?normalizeStatGraph(x.baseStats):null;put(k,{...common,type:st,...classification,...skill,...(linkedRegionIds.length?{linkedRegionIds}:{}),...(linkedCultureIds.length?{linkedCultureIds}:{}),...(linkedLawIds.length?{linkedLawIds}:{}),...(era?{era}:{}),...(lawArticles.length?{lawArticles}:{}),...(specialGrades.length?{specialGrades}:{}),...(baseStats?{baseStats}:{}),...(()=>{const _notes=resolveLinkedCharNotes(x);return Object.keys(_notes).length?{linkedCharNotes:_notes}:{};})()});}
 else if(k==="characters"){const sg=normalizeStatGraph(x.statGraph);const commonSkills=[...new Set((Array.isArray(x.commonSkills)?x.commonSkills:[]).map(r=>resolveSkillRef(r,"캐릭터 '"+n+"' 공통 스킬")).filter(Boolean))];const individualSkills=normalizeIndividualSkills(x.individualSkills);const branchProfiles=normalizeBranchProfiles(x.branchProfiles,n);const jobIds=[...new Set((Array.isArray(x.jobKeys)?x.jobKeys:[]).map(r=>resolveTypedSettingRef(r,"직업","캐릭터 '"+n+"' 직업")).filter(Boolean))];const specialIds=[...new Set((Array.isArray(x.specialKeys)?x.specialKeys:[]).map(r=>resolveTypedSettingRef(r,"특수","캐릭터 '"+n+"' 특수")).filter(Boolean))];const specialGradeMap=(()=>{const raw=x.specialGradeMap;if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};const out={};for(const key of Object.keys(raw)){const val=typeof raw[key]==="string"?raw[key].trim().slice(0,200):"";if(!val)continue;const id=resolveTypedSettingRef(key,"특수","캐릭터 '"+n+"' 특수 등급");if(id)out[id]=val;}return out;})();put(k,{...common,...classification,name:n,alias:str(x.alias),age:str(x.age),role:str(x.role),raceId:ref(x.raceKey,"settings"),regionId:ref(x.regionKey,"settings"),classificationId:resolveClassificationSettingId(x),portraitId:"",musicTracks:[],relationIds:[],relationNotes:{},relationRanks:{},...(sg?{statGraph:sg}:{}),...(commonSkills.length?{commonSkills}:{}),...(individualSkills.length?{individualSkills}:{}),...(branchProfiles.length?{branchProfiles}:{}),...(jobIds.length?{jobIds}:{}),...(specialIds.length?{specialIds}:{}),...(Object.keys(specialGradeMap).length?{specialGradeMap}:{})});}
-else if(k==="relations"||k==="organization"){const ranks=arr(x.ranks);const rawRankChars=k==="organization"&&Array.isArray(x.rankCharacterKeys)?x.rankCharacterKeys:[];const rankCharacterIds=ranks.map((_,i)=>{const list=Array.isArray(rawRankChars[i])?rawRankChars[i]:[];return [...new Set(list.map(rk=>clean(rk)?resolveCharRef(rk,"조직도 '"+n+"' 계급 캐릭터"):"").filter(Boolean))];});put("relations",{...common,kind:k==="organization"?"소속":str(x.relationKind)||"관계",members:k==="organization"?"":arr(x.members).map(v=>{const mid=ref(v,"characters");const rr=keys.get(v);return rr?rr.n:((db.characters||[]).find(c=>c.id===mid)?.name||"");}).join(", "),ranks,rankNotes:arr(x.rankNotes),...(rankCharacterIds.some(a=>a.length)?{rankCharacterIds}:{})});}
+else if(k==="relations"||k==="organization"){const ranks=arr(x.ranks);const rawRankChars=k==="organization"&&Array.isArray(x.rankCharacterKeys)?x.rankCharacterKeys:[];const rankCharacterIds=ranks.map((_,i)=>{const list=Array.isArray(rawRankChars[i])?rawRankChars[i]:[];return [...new Set(list.map(rk=>clean(rk)?resolveCharRef(rk,"조직도 '"+n+"' 계급 캐릭터"):"").filter(Boolean))];});const relCharts=k==="organization"&&Object.prototype.hasOwnProperty.call(x,"relationCharts")?normalizeRelationCharts(x.relationCharts):null;put("relations",{...common,kind:k==="organization"?"소속":str(x.relationKind)||"관계",members:k==="organization"?"":arr(x.members).map(v=>{const mid=ref(v,"characters");const rr=keys.get(v);return rr?rr.n:((db.characters||[]).find(c=>c.id===mid)?.name||"");}).join(", "),ranks,rankNotes:arr(x.rankNotes),...(rankCharacterIds.some(a=>a.length)?{rankCharacterIds}:{}),...(relCharts?{relationCharts:relCharts}:{})});}
 else if(k==="characterRelations")put(k,{...base,a:ref(x.a,"characters"),b:ref(x.b,"characters"),direction:x.direction==="out"?"out":"both",lineStyle:x.lineStyle==="dashed"?"dashed":"solid",label:n,note:body,visual:{},created:now,...(clean(x.key)?{key:clean(x.key)}:{})});
 else if(k==="timeline"){const related=(Array.isArray(x.relatedCharacters)?x.relatedCharacters:[]).map(r=>{if(!r||typeof r!=="object")return null;const ck=r.characterKey||r.characterId||r.key||r.characterName||r.character;if(!clean(ck))return null;return {characterId:resolveCharRef(ck,"타임라인 '"+n+"' 관련 인물"),note:str(r.note)};}).filter(Boolean);put(k,{...common,...classification,dateLabel:str(x.dateLabel),order:Number.isFinite(x.order)?x.order:0,relatedCharacters:related});}
 else if(k==="characterTimelines"){const rawChar=x.characterKey||x.characterId||x.characterName||x.character||"";const characterId=resolveCharRef(rawChar,"개별 타임라인 '"+n+"'");if(!characterId)throw Error("개별 타임라인 '"+n+"'의 캐릭터가 지정되지 않았습니다.");put(k,{...common,characterId,dateLabel:str(x.dateLabel),order:Number.isFinite(Number(x.order))?Number(x.order):0,relatedEventId:resolveTimelineRef(x),timelineImageId:"",subEvents:normalizeSubEvents(x.subEvents),created:now,updated:now});}
