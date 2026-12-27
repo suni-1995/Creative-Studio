@@ -2662,3 +2662,15 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 79 / versionName 3.1.15 · 119-…js '창작소 · v3.1.15'(2곳)
 - 테스트: tests/v3114-org-relation-chart.test.cjs 갱신(피커 모달·색 버튼 v3.1.15) · tests/v3115-org-relation-chart-ui.test.cjs 신규(①~④ UI/지오메트리 + 버전) · tests/creative-export-v315.test.cjs 확장(relationCharts ZIP↔PC↔앱 왕복) · node --check 통과
 - versionCode 79, versionName 3.1.15로 업데이트
+
+[v3.1.16 조직도 관계도 우회 곡선 폭 수정 · 캐릭터 피커 기본 닫힘 (versionCode 80)]
+- 조직도 내부 관계도 우회 곡선 폭주 수정 (scripts/322-org-relation-chart20261227.js · docs/app.js)
+  - 원인: 바깥 우회 곡선 보정 루프의 여유(clearance) 부호가 반대여서, 곡선이 노드 바깥으로 나갈수록 '여유 부족'으로 잘못 판단 → 제어점을 4회에 걸쳐 점점 더 바깥(수백 px)으로 밀어냄 → viewBox가 2023px(12명 기준)까지 넓어져 인물 이름·그래프가 개미만 하게 축소.
+  - 수정: 제어점 y를 출발·도착 y와 같게 유지한 괄호형 C 곡선에서 t=0.5 돌출을 노드 바깥 변 기준 1차선 14px · 차선당 +10px · 최대 +44px로 고정(차선이 많으면 간격 자동 축소). 보정 루프는 반복 상한 6회 + 최대 돌출 상한(44px)으로 제한해 극값이 목표 범위를 벗어나지 않게 함. viewBox는 실제 곡선 범위 +4px만 확장(12명 기준 2023px → 378px, 4차선도 388~390px).
+  - docs/app.js PC 미리보기에도 같은 수식 반영 · docs/index.html app.js?v=24.
+- 프로젝트 캐릭터 선택 모달(#rcCharPickerLayer) 그룹 아코디언 기본 닫힘
+  - 모달을 열면 모든 그룹이 닫힌 상태로 시작. 그룹 헤더를 누르면 열기/닫기(사용자 토글 상태는 모달 안에서 유지).
+  - 검색어를 입력하면 일치하는 캐릭터가 있는 그룹만 자동으로 펼쳐지고, 검색어를 지우면 사용자 토글 상태(기본 닫힘)로 복원.
+- 버전 표기: app/build.gradle versionCode 80 / versionName 3.1.16 · 119-…js '창작소 · v3.1.16'(2곳)
+- 테스트: tests/v3115-org-relation-chart-ui.test.cjs 갱신(피커 기본 닫힘·탭·검색 자동 펼침·지우면 닫힘, 12명·14명 우회 곡선 viewBox ≤ 440px·돌출 12~45px·중간 노드 여유 ≥ 6px·차선 분리) · tests/v3114-org-relation-chart.test.cjs 버전 단언 갱신 · node --check 통과
+- versionCode 80, versionName 3.1.16로 업데이트

@@ -1,4 +1,7 @@
-// ===== v3.1.15: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// ===== v3.1.16: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// v3.1.16: ① 같은 열 비인접 우회 곡선을 타이트한 괄호형 C 곡선으로 고정 — 노드 바깥 변에서 1차선 14px·차선당 +10px·최대 +44px,
+//             보정 루프 반복 상한(6회)·최대 돌출 상한으로 제어점이 과하게 밀려나 viewBox가 폭주하던 문제 수정
+//          ② 프로젝트 캐릭터 선택 모달(rcCharPickerLayer) 그룹 아코디언 기본 닫힘 · 헤더 탭으로 열기 · 검색 시 일치 그룹 자동 펼침 · 검색어 지우면 닫힘(사용자 토글 상태) 복원
 // v3.1.15: ① 프로젝트 캐릭터 선택을 그룹형·검색형 커스텀 피커 모달로 교체(연동 캐릭터 접기 피커와 같은 그룹 묶음·디자인)
 //          ② 인물 목록 기본 닫힘(인원 0명만 펼침) · 관계도별 접힘 상태 유지 · 화살표 조작 리렌더에도 유지
 //          ③ 화살표 색상 선택을 네이티브 radio 대신 3열 스와치 버튼(aria-pressed)으로 교체
@@ -35,10 +38,12 @@
   const MARKER_SIZE=6;
   const EDGE_GAP=2.5;
   const CURVE_SPACING=14;
-  /* v3.1.15: 같은 열 비인접 우회 곡선 */
-  const BYPASS_CLEARANCE=16;   // 중간 노드 바깥 경계에서 첫 우회 곡선까지의 여유
-  const BYPASS_LANE_STEP=12;   // 같은 쪽 바깥 여백에 우회 곡선이 여러 개일 때 계단식 간격
+  /* v3.1.16: 같은 열 비인접 우회 곡선 — 타이트한 괄호형 C 곡선 */
+  const BYPASS_CLEARANCE=14;   // 노드 바깥 변에서 첫 우회 곡선(1차선)까지의 여유
+  const BYPASS_LANE_STEP=10;   // 같은 쪽 바깥 여백에 우회 곡선이 여러 개일 때 차선 간격
+  const BYPASS_MAX_OUT=44;     // 노드 바깥 변에서 우회 곡선 최대 돌출 상한(px)
   const BYPASS_VIEW_PAD=4;     // 우회 곡선이 viewBox 가장자리에서 잘리지 않게 남기는 여유
+  const BYPASS_ADJUST_PASSES=6; // 보정 루프 반복 상한(과도 확장 방지)
   const COLUMN_EPS=0.75;
 
   /* 화면 상태(저장되지 않음) */
@@ -46,7 +51,7 @@
   let arrowFormState=null;                // { rid, chartId, arrowId }  (arrowId '' = 추가)
   let noticeState={ key:'', text:'' };
   const memberOpenByChart=new Map();      // rid|chartId → boolean (true = 인물 목록 펼침)
-  let charPickerState=null;               // { rid, cid, query } — 프로젝트 캐릭터 피커 모달
+  let charPickerState=null;               // { rid, cid, query, openGroups } — 프로젝트 캐릭터 피커 모달(v3.1.16: 그룹 기본 닫힘)
 
   /* ------------------------------------------------------------------ *
    *  공통 유틸
@@ -371,19 +376,6 @@
     }
     return out;
   }
-  /* 우회 곡선이 건너뛰는 중간 노드 바깥 경계 밖으로 충분히 지나가는지 샘플로 확인 */
-  function bypassClearance(p0, c1, c2, p3, skipped, dir){
-    let minClear=Infinity;
-    for(let i=1;i<32;i++){
-      const pt=cubicAt(p0,c1,c2,p3,i/32);
-      for(const n of skipped){
-        if(pt.y < n.cy-n.h/2-1 || pt.y > n.cy+n.h/2+1) continue;
-        const edge=n.cx+dir*(n.w/2);
-        minClear=Math.min(minClear, (edge-pt.x)*dir);
-      }
-    }
-    return minClear===Infinity?BYPASS_CLEARANCE:minClear;
-  }
   /* arrows: [{id,from,to,dir,color,style,label}] — 같은 두 인물(무순 쌍) 사이 여러 화살표는 quadratic Bézier로 오프셋
      v3.1.15: 같은 열(좌끼리·우끼리) 비인접 화살표는 바깥쪽 여백으로 우회하는 3차 Bézier(계단식 깊이) */
   function computeArrowGeometry(arrows, nodes){
@@ -392,7 +384,7 @@
     const valid=(arrows||[]).filter(a=>nodeById.has(String(a.from))&&nodeById.has(String(a.to))&&String(a.from)!==String(a.to));
     const entries=valid.map((a,order)=>{
       const A=nodeById.get(String(a.from)), B=nodeById.get(String(a.to));
-      const e={ arrow:a, A, B, ai:indexById.get(String(a.from)), bi:indexById.get(String(a.to)), order, bypass:false, side:'', skipped:[], span:0, lane:-1 };
+      const e={ arrow:a, A, B, ai:indexById.get(String(a.from)), bi:indexById.get(String(a.to)), order, bypass:false, side:'', skipped:[], span:0, lane:-1, clearance:0 };
       if(Math.abs(A.cx-B.cx)<COLUMN_EPS && Math.abs(A.cy-B.cy)>0.5){
         const lo=Math.min(A.cy,B.cy), hi=Math.max(A.cy,B.cy);
         e.skipped=nodes.filter(n=>n!==A && n!==B && Math.abs(n.cx-A.cx)<COLUMN_EPS && n.cy>lo+0.5 && n.cy<hi-0.5);
@@ -411,9 +403,14 @@
         ||(Math.min(x.ai,x.bi)-Math.min(y.ai,y.bi))
         ||(Math.max(x.ai,x.bi)-Math.max(y.ai,y.bi))
         ||(x.order-y.order));
-      /* 스팬이 큰 곡선일수록 더 바깥 차선(큰 lane) — 안쪽 곡선과 겹치지 않는 계단식 깊이 */
+      /* 스팬이 큰 곡선일수록 더 바깥 차선(큰 lane) — 안쪽 곡선과 겹치지 않는 계단식 깊이.
+         차선이 아무리 많아도 최대 돌출은 BYPASS_MAX_OUT을 넘지 않게 간격을 자동 축소 */
       const laneCount=list.length;
-      list.forEach((e,i)=>{ e.lane=laneCount-1-i; });
+      const laneStep=laneCount>1?Math.max(2, Math.min(BYPASS_LANE_STEP, (BYPASS_MAX_OUT-BYPASS_CLEARANCE)/(laneCount-1))):BYPASS_LANE_STEP;
+      list.forEach((e,i)=>{
+        e.lane=laneCount-1-i;
+        e.clearance=Math.min(BYPASS_MAX_OUT, BYPASS_CLEARANCE+e.lane*laneStep);
+      });
     });
     /* 같은 쌍 다중 화살표(우회 제외) 오프셋 그룹 */
     const groups=new Map();
@@ -453,29 +450,38 @@
         geo.set(String(a.id), { arrow:a, d, curved, offset, ctrlX, ctrlY, start:p1, end:p2, bypass:false, side:'', lane:-1, span:0 });
       });
     }
-    /* 같은 열 비인접: 바깥쪽 여백으로 크게 우회하는 3차 Bézier — 바깥쪽 옆 변에서 출발·도착 */
+    /* 같은 열 비인접: 바깥쪽 여백으로 완만하게 우회하는 3차 Bézier — 바깥쪽 옆 변에서 출발·도착
+       v3.1.16: 제어점 y를 출발·도착 y와 같게 두어 y(t)는 단조 증가, x(t)는 한 번만 꺾이는 괄호형 C 곡선.
+       t=0.5에서 x=(p1.x+p2.x)/8+0.75*curveX 이므로 최대 돌출은 (노드 바깥 변 → curveX)의 3/4 지점으로 예측 가능하고,
+       보정(반복 상한 6회)으로 극값을 [바깥 변+clearance, 바깥 변+BYPASS_MAX_OUT] 안에 가둔다 */
     for(const e of entries.filter(x=>x.bypass)){
       const a=e.arrow, A=e.A, B=e.B;
       const dir=e.side==='left'?-1:1;
       const p1={ x:A.cx+dir*(A.w/2+EDGE_GAP), y:A.cy };
       const p2={ x:B.cx+dir*(B.w/2+EDGE_GAP), y:B.cy };
-      const boundary=e.side==='left'
-        ? Math.min(...e.skipped.map(n=>n.cx-n.w/2))
-        : Math.max(...e.skipped.map(n=>n.cx+n.w/2));
-      const clearance=BYPASS_CLEARANCE+e.lane*BYPASS_LANE_STEP;
-      const targetX=boundary+dir*clearance;
-      /* t=0.5에서 x = (p1.x+p2.x)/8 + 0.75*ctrlX → 목표 지점에 닿도록 제어점을 계산 */
-      let ctrlX=(targetX-(p1.x+p2.x)/8)/0.75;
-      let c1={ x:ctrlX, y:p1.y }, c2={ x:ctrlX, y:p2.y };
-      for(let pass=0;pass<4;pass++){
-        const clear=bypassClearance(p1,c1,c2,p2,e.skipped,dir);
-        if(clear>=clearance-0.05) break;
-        ctrlX+=dir*((clearance-clear)/0.75+0.5);
-        c1={ x:ctrlX, y:p1.y }; c2={ x:ctrlX, y:p2.y };
+      /* 기준선: 같은 열(왼쪽 열·오른쪽 열) 전체 노드의 바깥 변 중 가장 바깥쪽 — 같은 쪽 곡선들이 서로 겹치지 않는 동심 괄호가 된다 */
+      const columnNodes=nodes.filter(n=>Math.abs(n.cx-A.cx)<COLUMN_EPS);
+      const baseX=e.side==='left'
+        ? Math.min(...columnNodes.map(n=>n.cx-n.w/2))
+        : Math.max(...columnNodes.map(n=>n.cx+n.w/2));
+      const clearance=Math.min(BYPASS_MAX_OUT, e.clearance||BYPASS_CLEARANCE);
+      const targetX=baseX+dir*clearance;
+      let curveX=(targetX-(p1.x+p2.x)/8)/0.75;
+      const out=x=>x*dir; // 바깥쪽일수록 큰 값
+      const outMin=out(baseX)+clearance, outMax=out(baseX)+BYPASS_MAX_OUT;
+      for(let pass=0;pass<BYPASS_ADJUST_PASSES;pass++){
+        const c1={ x:curveX, y:p1.y }, c2={ x:curveX, y:p2.y };
+        const ext=cubicExtent(p1,c1,c2,p2);
+        const outExt=out(e.side==='left'?ext.minX:ext.maxX);
+        const want=Math.max(outMin, Math.min(outExt, outMax));
+        const diff=want-outExt;
+        if(Math.abs(diff)<=0.1) break;
+        curveX+=dir*(diff/0.75);
       }
+      const c1={ x:curveX, y:p1.y }, c2={ x:curveX, y:p2.y };
       const d=`M ${f1(p1.x)} ${f1(p1.y)} C ${f1(c1.x)} ${f1(c1.y)} ${f1(c2.x)} ${f1(c2.y)} ${f1(p2.x)} ${f1(p2.y)}`;
       const ext=cubicExtent(p1,c1,c2,p2);
-      geo.set(String(a.id), { arrow:a, d, curved:true, offset:0, ctrlX, ctrlY:(p1.y+p2.y)/2, start:p1, end:p2, bypass:true, side:e.side, lane:e.lane, span:e.span, ext });
+      geo.set(String(a.id), { arrow:a, d, curved:true, offset:0, ctrlX:curveX, ctrlY:(p1.y+p2.y)/2, start:p1, end:p2, bypass:true, side:e.side, lane:e.lane, span:e.span, clearance, ext });
     }
     return geo;
   }
@@ -679,6 +685,8 @@
    *  v3.1.15: 프로젝트 캐릭터 선택 피커 모달 (그룹 묶음 · 검색 · 추가됨 표시)
    * ------------------------------------------------------------------ */
   function charPickerGroupHtml(g, used, full, rid, cid){
+    const openGroups=(charPickerState&&charPickerState.openGroups)||{};
+    const userOpen=!!openGroups[g.key];
     const rows=g.items.map(c=>{
       const added=used.has(c.id);
       const name=normName(c.name)||'이름 없음';
@@ -689,8 +697,8 @@
         +`</button>`;
     }).join('');
     const addedCount=g.items.filter(c=>used.has(c.id)).length;
-    return `<details class="rcPickGroup" data-rc-pick-group="${escAttr(g.key)}" data-rc-pick-group-name="${escAttr(g.name)}" open>`
-      +`<summary class="rcPickGroupHead"><span class="rcPickGroupName"><b>${esc(g.label)}</b></span>`
+    return `<details class="rcPickGroup" data-rc-pick-group="${escAttr(g.key)}" data-rc-pick-group-name="${escAttr(g.name)}"${userOpen?' open':''}>`
+      +`<summary class="rcPickGroupHead" onclick="rcToggleCharPickerGroup(event,this)"><span class="rcPickGroupName"><b>${esc(g.label)}</b></span>`
       +`<span class="rcPickGroupMeta">${addedCount?`<span class="rcPickGroupAdded">${addedCount}명 추가됨</span>`:''}<span class="rcPickGroupCount" data-rc-pick-group-count>${g.items.length}명</span></span></summary>`
       +`<div class="rcPickGroupRows">${rows}</div></details>`;
   }
@@ -719,8 +727,10 @@
     const layer=document.getElementById('rcCharPickerLayer');
     if(!layer) return;
     const q=trim(charPickerState&&charPickerState.query).toLowerCase();
+    const openGroups=(charPickerState&&charPickerState.openGroups)||{};
     let visibleTotal=0;
     layer.querySelectorAll('[data-rc-pick-group]').forEach(group=>{
+      const key=group.getAttribute('data-rc-pick-group')||'';
       let visible=0;
       group.querySelectorAll('[data-rc-pick-char-row]').forEach(row=>{
         const show=!q||String(row.getAttribute('data-rc-pick-search')||'').includes(q);
@@ -728,7 +738,9 @@
         if(show) visible++;
       });
       group.classList.toggle('hidden', visible===0);
-      if(q&&visible>0) group.setAttribute('open','');
+      /* v3.1.16: 기본 닫힘 — 검색어가 있으면 일치 그룹만 자동으로 펼치고, 지우면 사용자 토글 상태(기본 닫힘)로 복원 */
+      if(q) group.toggleAttribute('open', visible>0);
+      else group.toggleAttribute('open', !!openGroups[key]);
       visibleTotal+=visible;
     });
     const empty=layer.querySelector('[data-rc-pick-empty]');
@@ -738,7 +750,7 @@
     const r=getRel(rid); if(!r) return false;
     const chart=normalizedCharts(r).find(c=>String(c.id)===String(cid));
     if(!chart) return false;
-    if(!charPickerState||charPickerState.rid!==String(rid)||charPickerState.cid!==String(cid)) charPickerState={ rid:String(rid), cid:String(cid), query:'' };
+    if(!charPickerState||charPickerState.rid!==String(rid)||charPickerState.cid!==String(cid)) charPickerState={ rid:String(rid), cid:String(cid), query:'', openGroups:{} };
     let layer=document.getElementById('rcCharPickerLayer');
     if(!layer){ layer=document.createElement('div'); layer.id='rcCharPickerLayer'; layer.className='rcPickLayer'; document.body.appendChild(layer); }
     layer.innerHTML=charPickerDialogHtml(r, chart);
@@ -767,6 +779,16 @@
     if(!charPickerState) return;
     charPickerState.query=String(value==null?'':value);
     applyCharPickerFilter();
+  };
+  window.rcToggleCharPickerGroup=function(ev, summary){
+    if(ev&&typeof ev.preventDefault==='function') ev.preventDefault();
+    const group=summary&&summary.parentElement;
+    if(!group||!charPickerState) return;
+    const key=group.getAttribute('data-rc-pick-group')||'';
+    const next=!group.hasAttribute('open');
+    group.toggleAttribute('open', next);
+    if(!charPickerState.openGroups) charPickerState.openGroups={};
+    charPickerState.openGroups[key]=next;
   };
   window.rcPickCharFromModal=function(rid, cid, charId){
     const r=getRel(rid); if(!r) return;

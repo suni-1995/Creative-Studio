@@ -1811,12 +1811,12 @@
     return candidate;
   }
 
-  /* ===== v3.1.15: 조직도 '내부 관계도'(relationCharts) PC 미리보기 — 앱 322와 같은 배치·바깥 우회 곡선 ===== */
+  /* ===== v3.1.16: 조직도 '내부 관계도'(relationCharts) PC 미리보기 — 앱 322와 같은 배치·타이트한 바깥 우회 곡선 ===== */
   function relChartF1(v) { return (Math.round(Number(v) * 10) / 10).toFixed(1); }
   function relChartPreviewHtml(chart, charItems, seq) {
     const members = (Array.isArray(chart.members) ? chart.members : []).slice(0, 14);
     if (!members.length) return '<div class="hint relChartPreviewEmpty">인물을 추가하면 관계도 미리보기가 표시돼요.</div>';
-    const W = 360, PAD_X = 8, PAD_Y = 10, CAP_H = 27, CAP_PAD_X = 5, CAP_MIN_W = 46, CAP_RX = 8, NAME_FONT = 10, NAME_MIN = 8.5, EDGE_GAP = 2.5, MARKER = 6, BYPASS_CLEARANCE = 16, BYPASS_LANE_STEP = 12, BYPASS_PAD = 4;
+    const W = 360, PAD_X = 8, PAD_Y = 10, CAP_H = 27, CAP_PAD_X = 5, CAP_MIN_W = 46, CAP_RX = 8, NAME_FONT = 10, NAME_MIN = 8.5, EDGE_GAP = 2.5, MARKER = 6, BYPASS_CLEARANCE = 14, BYPASS_LANE_STEP = 10, BYPASS_MAX_OUT = 44, BYPASS_PAD = 4, BYPASS_PASSES = 6;
     const n = members.length;
     const textMax = n <= 6 ? 100 : n <= 8 ? 92 : n <= 10 ? 84 : n <= 12 ? 76 : 68;
     const capWMax = textMax + CAP_PAD_X * 2 + 2, halfW = capWMax / 2, cx = W / 2;
@@ -1875,7 +1875,7 @@
     const arrows = (Array.isArray(chart.arrows) ? chart.arrows : []).filter(a => a && nodeById.has(String(a.from)) && nodeById.has(String(a.to)) && String(a.from) !== String(a.to));
     const entries = arrows.map((a, order) => {
       const A = nodeById.get(String(a.from)), B = nodeById.get(String(a.to));
-      const e = { a, A, B, order, bypass: false, side: '', skipped: [], span: 0, lane: -1 };
+      const e = { a, A, B, order, bypass: false, side: '', skipped: [], span: 0, lane: -1, clearance: 0 };
       if (Math.abs(A.cx - B.cx) < 0.75 && Math.abs(A.cy - B.cy) > 0.5) {
         const lo = Math.min(A.cy, B.cy), hi = Math.max(A.cy, B.cy);
         e.skipped = nodes.filter(nd => nd !== A && nd !== B && Math.abs(nd.cx - A.cx) < 0.75 && nd.cy > lo + 0.5 && nd.cy < hi - 0.5);
@@ -1886,7 +1886,8 @@
     ['left', 'right'].forEach(side => {
       const laneList = entries.filter(e => e.bypass && e.side === side)
         .sort((x, y) => (y.span - x.span) || (Math.min(x.A.index, x.B.index) - Math.min(y.A.index, y.B.index)) || (Math.max(x.A.index, x.B.index) - Math.max(y.A.index, y.B.index)) || (x.order - y.order));
-      laneList.forEach((e, i) => { e.lane = laneList.length - 1 - i; });
+      const laneStep = laneList.length > 1 ? Math.max(2, Math.min(BYPASS_LANE_STEP, (BYPASS_MAX_OUT - BYPASS_CLEARANCE) / (laneList.length - 1))) : BYPASS_LANE_STEP;
+      laneList.forEach((e, i) => { e.lane = laneList.length - 1 - i; e.clearance = Math.min(BYPASS_MAX_OUT, BYPASS_CLEARANCE + e.lane * laneStep); });
     });
     const edgePoint = (nd, tx, ty) => { const dx = tx - nd.cx, dy = ty - nd.cy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len; const hw = nd.w / 2 + EDGE_GAP, hh = nd.h / 2 + EDGE_GAP; const sx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity; const sy = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Infinity; const t = Math.min(sx, sy); return { x: nd.cx + ux * t, y: nd.cy + uy * t }; };
     const groups = new Map();
@@ -1915,25 +1916,23 @@
       const dir = e.side === 'left' ? -1 : 1;
       const p1 = { x: e.A.cx + dir * (e.A.w / 2 + EDGE_GAP), y: e.A.cy };
       const p2 = { x: e.B.cx + dir * (e.B.w / 2 + EDGE_GAP), y: e.B.cy };
-      const boundary = e.side === 'left' ? Math.min(...e.skipped.map(nd => nd.cx - nd.w / 2)) : Math.max(...e.skipped.map(nd => nd.cx + nd.w / 2));
-      const clearance = BYPASS_CLEARANCE + e.lane * BYPASS_LANE_STEP;
-      const targetX = boundary + dir * clearance;
+      const columnNodes = nodes.filter(nd => Math.abs(nd.cx - e.A.cx) < 0.75);
+      const baseX = e.side === 'left' ? Math.min(...columnNodes.map(nd => nd.cx - nd.w / 2)) : Math.max(...columnNodes.map(nd => nd.cx + nd.w / 2));
+      const clearance = Math.min(BYPASS_MAX_OUT, e.clearance || BYPASS_CLEARANCE);
+      const targetX = baseX + dir * clearance;
       let ctrlX = (targetX - (p1.x + p2.x) / 8) / 0.75;
-      const at = t => { const u = 1 - t; return { x: u * u * u * p1.x + 3 * u * u * t * ctrlX + 3 * u * t * t * ctrlX + t * t * t * p2.x, y: u * u * u * p1.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p2.y }; };
-      for (let pass = 0; pass < 4; pass++) {
-        let minClear = Infinity;
-        for (let i = 1; i < 32; i++) {
-          const pt = at(i / 32);
-          for (const nd of e.skipped) {
-            if (pt.y < nd.cy - nd.h / 2 - 1 || pt.y > nd.cy + nd.h / 2 + 1) continue;
-            const edge = nd.cx + dir * (nd.w / 2);
-            minClear = Math.min(minClear, (edge - pt.x) * dir);
-          }
-        }
-        if (minClear >= clearance - 0.05) break;
-        ctrlX += dir * ((clearance - (minClear === Infinity ? clearance : minClear)) / 0.75 + 0.5);
+      const at = (t, cx) => { const u = 1 - t; return { x: u * u * u * p1.x + 3 * u * u * t * cx + 3 * u * t * t * cx + t * t * t * p2.x, y: u * u * u * p1.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p2.y }; };
+      const out = x => x * dir;
+      const outMin = out(baseX) + clearance, outMax = out(baseX) + BYPASS_MAX_OUT;
+      for (let pass = 0; pass < BYPASS_PASSES; pass++) {
+        let outExt = -Infinity;
+        for (let i = 0; i <= 32; i++) { const o = out(at(i / 32, ctrlX).x); if (o > outExt) outExt = o; }
+        const want = Math.max(outMin, Math.min(outExt, outMax));
+        const diff = want - outExt;
+        if (Math.abs(diff) <= 0.1) break;
+        ctrlX += dir * (diff / 0.75);
       }
-      for (let i = 0; i <= 32; i++) { const pt = at(i / 32); if (pt.x < minX) minX = pt.x; if (pt.x > maxX) maxX = pt.x; }
+      for (let i = 0; i <= 32; i++) { const pt = at(i / 32, ctrlX); if (pt.x < minX) minX = pt.x; if (pt.x > maxX) maxX = pt.x; }
       segs.push({ a: e.a, d: `M ${relChartF1(p1.x)} ${relChartF1(p1.y)} C ${relChartF1(ctrlX)} ${relChartF1(p1.y)} ${relChartF1(ctrlX)} ${relChartF1(p2.y)} ${relChartF1(p2.x)} ${relChartF1(p2.y)}` });
     }
     const padLeft = minX < 0 ? Math.ceil(-minX + BYPASS_PAD) : 0;
