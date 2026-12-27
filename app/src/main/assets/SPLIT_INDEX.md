@@ -357,6 +357,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (수정) v3.1.7 보드 6건: 312/304/291/293/193/320/extras/creative-import.js/docs/app.js — 특수 등급 고유 키 · 공통 스킬 그룹 아코디언 · 관계도/캐릭터 관계 왕복 보존 · 연동 문화/법칙 상세·PDF 전문 · 시크릿+잠금 수정 모달 가드
 
 - (수정) v3.2.0 데이터 보존·PC 왕복·저장 안정성: `scripts/320-creative-export20261226.js`(프로젝트/내보내기 메타 · 영구 키 key/appId · baseUpdatedAt · 내용 해시 baseHash · `_appPreserve.fields` 앱 전용 필드/HTML/주석/북마크/첨부 ID/게시글·세부사건 메타 · 인덱스 Map 최적화) · `extras/creative-import.js`(key→appId→이름 매칭 · 동시 수정 충돌 선택 · 본문 미수정 시 HTML 유지 · `sanitizeImportedHtml` · 주석/링크 위치 재계산·unplaced 안내 · fieldPresence 빈 필드 구분 · ensurePersisted 저장 검증/롤백 검증 · 다른 프로젝트 차단) · `docs/app.js`(앱 메타 패스스루 · 분기 `_extra` · payload 메타) · `scripts/313-backup-safety-v303.js`·`scripts/310-backup-and-permissions20261225.js`·`MainActivity.java`(5-1 상태 미확인 구분 · 5-2 이번 안전 백업만 정리 `pruneSafetyBackupsNamed` · 5-3 롤백 저장 검증 · 5-4 `addZipDataUrlChunk` 스트리밍)
+- (수정) v3.2.1 가져오기 모달 UX: `extras/creative-import.js` — 충돌 항목 최상단 빨간 경고 구역(⚠️ 충돌 항목 N건 · 선택 필요, #e5484d) · 헤더+스크롤 목록(#creativeImportRows)+하단 고정 액션 바([취소]/[선택 항목 가져오기], 선택 N개 · 충돌 M건 요약) · 일괄 상태 변경 기본 닫힘 `<details>` 아코디언 · 항목 카드 단일 컴팩트 카드(1줄 종류 배지·제목·상태 배지 / 2줄 충돌 선택 / 3줄 그룹·상태 2열 그리드 + 1줄 힌트) · 다크/라이트 대응 · PC 웹 `docs/app.js` 헤드 칩 설정·세계관|설정·기본 분리(docs/index.html app.js?v=26)
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

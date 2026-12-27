@@ -2726,3 +2726,24 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 83 / versionName 3.2.0 · 119-…js '창작소 · v3.2.0'(2곳) · docs/index.html app.js?v=25
 - 테스트: tests/v320-data-safety-roundtrip.test.cjs 신규(정적 5 + 동작 ①~⑪: 반복 키·무손실 왕복·PC 본문 수정·HTML 차단·이름/순서 매칭·새 키 신규·다른 프로젝트 차단·충돌 선택·저장 실패 롤백/롤백 저장 실패 안내·구버전 ZIP·첨부 누락 판정·안전 백업 정리 범위·청크 스트리밍) · tests/v320-perf-benchmark.cjs 신규(전/후 실측) · node --check 통과
 - versionCode 83, versionName 3.2.0로 업데이트
+
+[v3.2.1 창작 데이터 가져오기 모달 UX 개선 (versionCode 84)]
+- 충돌 항목 최상단 빨간 경고 구역 (extras/creative-import.js)
+  - 덮어쓰기 모드에서 '충돌 · 선택 필요' 항목을 일반 목록과 분리해 목록 맨 위 `⚠️ 충돌 항목 N건 · 선택 필요` 빨간 구역(#e5484d 테두리·은은한 붉은 배경·왼쪽 강조선·빨간 배지)에 원래 순서대로 배치. 충돌 행의 [앱 내용 유지 (건너뜀) / PC 내용 반영] 선택 드롭다운도 빨간 테두리로 선명하게. 다크/라이트 테마 각각 대비 조정. 충돌이 없으면 구역 자체를 숨김. 다른 프로젝트 파일의 덮어쓰기 차단 안내는 컴팩트한 주황 배지로 정리.
+- 가져오기 모달 고정 레이아웃 — 헤더 + 스크롤 목록 + 하단 고정 액션 바
+  - `#modalCard:has(.creativeImportShell)` 를 `display:flex; flex-direction:column; overflow:hidden; height:min(720px, var(--visual-viewport-height) - 32px)` 로 구성하고, `#creativeImportRows`(flex:1; min-height:0; overflow-y:auto)만 스크롤. 27개든 196개든 헤더와 하단 바는 제자리에 고정.
+  - 하단 고정 바에 선택 건수 요약(`선택 N개 · 충돌 M건 · PC 반영 K`) · [취소] · [선택 항목 가져오기] 버튼. 선택/충돌 선택이 바뀌면 즉시 갱신.
+- 상단 일괄 상태 변경 2개 카드 → 기본 닫힘 `<details>` 아코디언 하나(`일괄 상태 변경 (선택 항목) ▾`)로 접기. 모달을 열자마자 충돌 구역과 항목 목록이 바로 보임. 체크된 항목 일괄 적용 기능·선택 유지.
+- 항목 카드 레이아웃 정리(단일 컴팩트 카드, 중첩 테두리 제거)
+  - 1줄째: [체크박스] 종류 배지 · 제목 + 오른쪽 상태 배지(업데이트/신규/충돌/앱 최신/동명 다수/중복 의심/가져오기 불가 — 상태별 색 구분).
+  - 충돌 시 2줄째: 빨간 [앱 내용 유지 / PC 내용 반영] 드롭다운.
+  - 3줄째: `그룹`·`상태`를 2열 compact 그리드(auto-fit,minmax(122px,1fr))로 나란히, 분류 결과 힌트는 1줄 작은 회색 텍스트. `내용 보기`는 작은 회색 토글 + 150px 스크롤 박스.
+  - 셀렉트 버튼 32px·입력 32px로 슬림화(모바일 360px 2열 유지).
+- 기존 가져오기 로직·데이터 규격·ID·충돌 선택·덮어쓰기·롤백·저장 검증은 변경 없음(마크업·스타일만 개편, `data-import-index`/`data-import-badge`/`data-import-conflict`/`creativeImportSummary` 등 기존 훅 유지).
+- PC 웹 헤드 필터 칩에 '설정·기본' 추가 (docs/app.js · docs/index.html app.js?v=26)
+  - `전체 | 설정·세계관 | 설정·기본 | 캐릭터 | …` 순서 — '설정·세계관' 바로 오른쪽에 '설정·기본' 칩.
+  - '설정·세계관' 칩은 세계관 설정 6종(세계관·지역·종족·분류·문화·법칙), '설정·기본' 칩은 기본 설정 6종(조직·아이템·스킬·직업·특수·기타)만 표시·카운트(항목 종류 드롭다운의 설정 · 세계관 / 설정 · 기본과 같은 구분, 데이터 kind='settings'·type 규격은 그대로).
+  - 항목 종류 드롭다운으로 세계관↔기본을 바꾸면 헤드 칩도 따라 이동, '설정·기본' 칩에서 새 항목을 만들면 기본 설정 첫 유형(조직)으로 시작, '현재 목록 전체 선택'·검색·목록도 현재 칩 기준으로 동작. 기존 데이터·드롭다운·style.css 반응형 변경 없음.
+- 버전 표기: app/build.gradle versionCode 84 / versionName 3.2.1 · 119-…js '창작소 · v3.2.1'(2곳) · docs/index.html app.js?v=26
+- 테스트: tests/v321-import-modal-layout.test.cjs 신규(정적 4 + 동작: 충돌 구역 최상단·빨간 강조 클래스·일괄 상태 변경 details 기본 닫힘·하단 고정 바/목록 분리·선택 요약 갱신·충돌 선택/덮어쓰기/롤백 로직 유지) · tests/pc-settings-chips.test.cjs 신규(PC 헤드 '설정·기본' 칩 위치·카운트·필터·선택·새 항목·종류 전환) · tests/v320-data-safety-roundtrip.test.cjs · tests/creative-export-v315.test.cjs 버전·캐시버스트 단언 84/3.2.1·app.js?v=26 갱신 · 회귀 테스트 통과 · node --check(creative-import.js·docs/app.js) 통과
+- versionCode 84, versionName 3.2.1로 업데이트

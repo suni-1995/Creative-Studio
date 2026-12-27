@@ -2,7 +2,8 @@
   const PREFIX = 'cs_item_';
   const KINDS = [
     { id: 'all', label: '전체' },
-    { id: 'settings', label: '설정·세계관' },
+    { id: 'settings', label: '설정·세계관', settingTab: 'world' },
+    { id: 'settingsBasic', label: '설정·기본', settingTab: 'basic' },
     { id: 'characters', label: '캐릭터' },
     { id: 'relations', label: '관계도' },
     { id: 'characterRelations', label: '캐릭터 간 관계' },
@@ -43,6 +44,8 @@
   const settingTabOf = type => (SETTING_TABS[0].types.includes(String(type == null ? '' : type).trim()) ? 'world' : 'basic');
   const settingTabLabelOf = type => (settingTabOf(type) === 'world' ? '세계관 설정' : '기본 설정');
   const settingTypeList = type => (SETTING_TYPES.includes(String(type == null ? '' : type).trim()) ? String(type).trim() : '기타');
+  // v3.2.1 (PC): 설정 항목의 표시 라벨 — 세계관 설정 6종은 '설정·세계관', 기본 설정 6종은 '설정·기본'
+  const settingKindChipLabelOf = type => (settingTabOf(type) === 'basic' ? '설정·기본' : '설정·세계관');
   const settingDefaultTypeOf = tab => (tab === 'basic' ? SETTING_TABS[1].types[0] : SETTING_TABS[0].types[0]);
 
   /* -------- v4.0.0 (PC): 항목 종류 드롭다운 — 왼쪽의 4개 버튼(세계관 설정·기본 설정·장문 보관함·문장 보관함)을 여기로 통합 --------
@@ -66,8 +69,12 @@
   const kindSelectValueOf = d => (d.kind === 'settings'
     ? (settingTabOf(d.type) === 'basic' ? 'settings_basic' : 'settings_world')
     : d.kind);
+  /* v3.2.1 (PC): 헤드 필터 칩에 '설정·세계관' | '설정·기본' 분리 — 칩 id 는 settings(세계관) / settingsBasic(기본),
+     데이터 kind 는 기존처럼 'settings' + type(세계관 설정 6종 / 기본 설정 6종) 그대로다. */
+  const settingChipIdOfTab = tab => (tab === 'basic' ? 'settingsBasic' : 'settings');
+  const settingTabOfChip = chipId => (chipId === 'settingsBasic' ? 'basic' : 'world');
   // 항목 종류를 바꿨을 때 목록 탭도 그 항목이 보이는 탭으로 따라간다(전체 탭은 그대로).
-  const tabForKind = kind => (kind === 'sentenceVault' ? 'stories' : kind);
+  const tabForKind = (kind, settingTab) => (kind === 'sentenceVault' ? 'stories' : kind === 'settings' ? settingChipIdOfTab(settingTab) : kind);
 
   let items = [];
   let activeTab = 'all';
@@ -1286,7 +1293,7 @@
     parsed.items.forEach((it, idx) => {
       const errStartIdx = errors.length;
       const label = it.kind === 'sentenceVault' ? (String(it.text || '').trim().slice(0, 24) || '문장') : (it.title || it.name || it.label || `${idx + 1}번째 항목`);
-      const kLabel = KIND_MAP[it.kind] || it.kind;
+      const kLabel = it.kind === 'settings' ? settingKindChipLabelOf(it.type) : (KIND_MAP[it.kind] || it.kind);
       kindCounts[kLabel] = (kindCounts[kLabel] || 0) + 1;
       if (!KINDS.some(k => k.id !== 'all' && k.id === it.kind)) errors.push(`[${label}] 지원하지 않는 항목 종류예요.`);
 
@@ -1630,8 +1637,10 @@
     return items.filter(it => {
       const kind = it.data.kind;
       // v4.0.0 (PC): 설정 탭은 세계관 설정 + 기본 설정을 모두, 장문 탭은 장문 보관함 + 문장 보관함을 모두 보여 준다.
-      if (activeTab === 'settings') {
+      // v3.2.1 (PC): 설정 탭이 '설정·세계관'(settings) / '설정·기본'(settingsBasic) 두 칩으로 나뉘어 각 구분의 유형만 보여 준다.
+      if (activeTab === 'settings' || activeTab === 'settingsBasic') {
         if (kind !== 'settings') return false;
+        if (settingTabOf(it.data.type) !== settingTabOfChip(activeTab)) return false;
       } else if (activeTab === 'stories') {
         if (svCategoryFilter !== 'all') {
           // 문장 분류 필터를 고르면 문장 보관함의 해당 분류만 보여 준다.
@@ -1705,6 +1714,7 @@
       if (k.inTabs === false) return;
       const count = k.id === 'all' ? items.length
         : k.id === 'stories' ? items.filter(it => it.data.kind === 'stories' || it.data.kind === 'sentenceVault').length
+        : (k.id === 'settings' || k.id === 'settingsBasic') ? items.filter(it => it.data.kind === 'settings' && settingTabOf(it.data.type) === settingTabOfChip(k.id)).length
         : items.filter(it => it.data.kind === k.id).length;
       const btn = document.createElement('button');
       btn.className = 'tab-chip' + (activeTab === k.id ? ' active' : '');
@@ -1803,7 +1813,7 @@
       const keyHtml = d.key ? `<span class="key-badge">${escapeHtml(d.key)}</span>` : '';
       main.innerHTML = `
         <div class="item-top">
-          <span class="kind-badge">${KIND_MAP[d.kind] || d.kind}</span>
+          <span class="kind-badge">${d.kind === 'settings' ? settingKindChipLabelOf(d.type) : (KIND_MAP[d.kind] || d.kind)}</span>
           ${keyHtml}
           <span class="item-title">${escapeHtml(itemDisplayTitle(item))}</span>
         </div>
@@ -2631,7 +2641,8 @@
           const wantTab = nextValue === 'settings_basic' ? 'basic' : 'world';
           if (settingTabOf(d.type) !== wantTab) d.type = settingDefaultTypeOf(wantTab);
           saveItem(item);
-          if (activeTab !== 'all' && activeTab !== 'settings') activeTab = 'settings';
+          if (activeTab === 'settings' || activeTab === 'settingsBasic') activeTab = settingChipIdOfTab(wantTab);
+          else if (activeTab !== 'all') activeTab = 'settings';
           renderAll();
           return;
         }
@@ -2654,7 +2665,7 @@
         saveItem(item);
         // 바뀐 항목 종류가 현재 목록 탭에서도 보이도록 탭을 맞춰 준다. (전체 탭은 그대로)
         if (activeTab !== 'all') {
-          activeTab = tabForKind(nextKind);
+          activeTab = tabForKind(nextKind, nextValue === 'settings_basic' ? 'basic' : 'world');
           if (activeTab === 'stories') svCategoryFilter = 'all';
         }
         renderAll();
@@ -4091,7 +4102,7 @@
   }
 
   function createNewItem() {
-    const kind = activeTab === 'all' ? 'characters' : activeTab;
+    const kind = activeTab === 'all' ? 'characters' : (activeTab === 'settingsBasic' ? 'settings' : activeTab);
     const item = {
       uid: makeUid(),
       selected: true,
@@ -4099,7 +4110,8 @@
       data: defaultDataForKind(kind)
     };
     // v3.0.1: 새 설정 항목은 세계관 설정의 첫 유형으로 시작한다. (기본 설정·문장 보관함은 항목 편집의 '항목 종류'에서 고른다)
-    if (kind === 'settings') item.data.type = '세계관';
+    // v3.2.1: '설정·기본' 칩에서 새 항목을 만들면 기본 설정의 첫 유형(조직)으로 시작한다.
+    if (kind === 'settings') item.data.type = settingDefaultTypeOf(activeTab === 'settingsBasic' ? 'basic' : 'world');
     items.unshift(item);
     saveItem(item);
     editingUid = item.uid;
