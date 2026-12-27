@@ -55,7 +55,10 @@
       +'#projectCreativeDataRow button{min-width:0;padding:10px 6px;font-size:12.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       +'body.studioProjectBackupOnly #backupTrash #export > .card{margin-top:12px!important}'
       +'body.studioProjectBackupOnly #backupTrash #export > .card:first-child{margin-top:0!important}'
-      +'body.studioProjectBackupOnly #backupTrash #export > .backupMainCard{display:grid!important}';
+      +'body.studioProjectBackupOnly #backupTrash #export > .backupMainCard{display:grid!important}'
+      /* v3.3.2: 프로젝트 내부 백업 화면 상단 [선택 항목 PDF] 목록이 끝없이 길어져 아래 [백업·복원]을 밀던 문제 —
+         고정 최대 높이 + 안쪽 스크롤(012의 `.selectExportGroups{max-height:none!important}`를 이긴다) */
+      +'body.studioProjectBackupOnly #backupTrash #export #selectedExportCard .selectExportGroups{grid-auto-rows:max-content!important;align-content:start!important;max-height:clamp(220px,38vh,360px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}';
     (document.head||document.documentElement).appendChild(st);
   }
   const prevUpdate=window.updateTopExportBackupMode;

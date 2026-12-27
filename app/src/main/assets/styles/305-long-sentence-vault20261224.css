@@ -84,7 +84,7 @@ details.svPickerBox[open]>summary{border-bottom:1px solid var(--line);background
 .svPickerHint{font-size:11px;color:var(--muted);white-space:nowrap}
 details.svPickerBox[open] .svPickerHint{display:none}
 .svPickerBody{display:grid;gap:8px;padding:10px 11px 12px;min-width:0}
-.svPickerScroll{display:block;max-height:min(340px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);scrollbar-width:thin}
+.svPickerScroll{display:block;max-height:min(340px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);scrollbar-width:thin}
 .svPickerSticky{position:sticky;top:0;z-index:3;display:grid;gap:6px;padding:8px 9px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 4px 10px color-mix(in srgb,var(--ink) 6%,transparent)}
 .svPickerSticky>.meta{font-size:11.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .svPickerSearch{width:100%}

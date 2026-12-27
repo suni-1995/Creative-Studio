@@ -2794,3 +2794,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 87 / versionName 3.3.1 · 119-…js '창작소 · v3.3.1'(2곳)
 - 테스트: tests/v330-world-rank-system.test.cjs 갱신(4건 단언 + 모달 늦은 pm-modal 재부착 방지 단언) · 기존 핵심 회귀 버전 단언 87/3.3.1 갱신
 - versionCode 87, versionName 3.3.1로 업데이트
+========================================================================
+[v3.3.2 공통 스킬 연결 스크롤 원인 수정 · 최근 피커 전수 점검 · 프로젝트 백업 내보내기 목록 고정 높이 · 선택 항목 PDF 목록 슬림화 (versionCode 88)]
+- `공통 스킬 연결` 모달(캐릭터 · 분기별 프로필 공용) 안쪽 목록이 잘린 채 스크롤되지 않던 원인 수정 (styles/290-character-skill-styles20261222.css)
+  - 원인: `.commonSkillPickList`가 `.stack`(display:grid) 안의 `display:grid; max-height:46vh; overflow:auto` 스크롤 상자였는데, v3.1.7 그룹 아코디언의 `section.commonSkillGroup{overflow:hidden}` 자식들은 그리드 자동 최소 크기가 0이라 그리드 행이 컨테이너 높이로 압축돼 내용을 스스로 잘라 버림 → 목록의 scrollHeight == clientHeight가 되어 안쪽 스크롤이 아예 없었음(보조마법 29개가 213px로 찌그러져 잘리고 스크롤 불가).
+  - 수정: `grid-auto-rows:max-content; align-content:start; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; touch-action:pan-y; overscroll-behavior:contain` 추가 — 그룹 행이 내용 높이를 유지해 목록 전체(1,950px)가 정상 스크롤됨.
+- 최근 스크롤/아코디언 피커 · 모달 전수 점검 (고장 1곳만 원인 수정, 나머지는 터치 규칙 보강만)
+  - 정상이던 피커(고정 높이 + `display:block` 안쪽 스크롤): 떡밥 노트 298 `.sfPickerScroll` · 연동 캐릭터 304 `.settingCharSyncScroll` · 문장 보관함 305 `.svPickerScroll` · 조직도 계급별 캐릭터 308 `.orgRankCharScroll` · 설정 연동(지역·문화·법칙·직업·특수) 312 `.csRelScroll` · 계급(복수 선택) 324 `.wrPickerScroll` · 조직도 내부 관계도 캐릭터 피커 322 `.rcPickScroll` · 백업 복원 목록 310 `.sbRestoreList` · 창작 데이터 가져오기 `#creativeImportRows`(extras/creative-import.js) — 모두 `touch-action:pan-y`(일부 `-webkit-overflow-scrolling:touch`, `grid-auto-rows:max-content`) 보강.
+- 프로젝트 내부 `백업` 화면 상단 `내보내기` 영역의 `선택 항목 PDF` 목록이 끝없이 길어져 아래 `백업·복원`을 밀던 문제 수정 (scripts/321-project-backup-export-v317.js · styles/191-v32-selected-export-layout.css)
+  - `body.studioProjectBackupOnly #backupTrash #export #selectedExportCard .selectExportGroups`에 `max-height:clamp(220px,38vh,360px)` + `overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; overscroll-behavior:contain` + `grid-auto-rows:max-content; align-content:start` (012의 `.selectExportGroups{max-height:none!important}` override를 이김).
+  - 일반 목록 규칙(191 CSS)은 `max-height:clamp(260px,50vh,460px)` + 같은 스크롤 규칙 · 그룹형(장문 등) `details.selectExportSubgroup23`가 잘리지 않도록 행을 `max-content`로 고정.
+- `선택 항목 PDF` 항목 목록 슬림화 (styles/191-v32-selected-export-layout.css)
+  - 행: `padding:4px 2px; min-height:0; gap:8px; grid-template-columns:17px minmax(0,1fr)` · 체크박스 19px→16px · 제목 12.5px/1.35 · 부제(meta) `margin-top:1px; font-size:11px` · 그룹 헤더 64px→44px · 그룹 패딩 축소 — 선택/전체 선택/해제/PDF 저장 로직은 변경 없음.
+- 버전 표기: app/build.gradle versionCode 88 / versionName 3.3.2 · 119-…js '창작소 · v3.3.2'(2곳)
+- 테스트: tests/v332-picker-scroll-audit.test.cjs 신규(스크롤 규칙 정적 단언 + jsdom 동작) · 기존 핵심 회귀 버전 단언 88/3.3.2 갱신
+- versionCode 88, versionName 3.3.2로 업데이트

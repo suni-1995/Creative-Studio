@@ -27,7 +27,7 @@ details.wrPicker[open]>summary.wrPickerSummary{border-bottom:1px solid var(--lin
 .wrPickerHint{font-size:11px;color:var(--muted);white-space:nowrap}
 details.wrPicker[open] .wrPickerHint{display:none}
 .wrPickerBody{display:block;padding:10px 10px 10px;min-width:0}
-.wrPickerScroll{display:block;max-height:min(360px,52vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);scrollbar-width:thin}
+.wrPickerScroll{display:block;max-height:min(360px,52vh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);scrollbar-width:thin}
 .wrPickerSticky{position:sticky;top:0;z-index:3;padding:8px 9px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 4px 10px color-mix(in srgb,var(--ink) 6%,transparent)}
 .wrPickerNote{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .wrPickerList{display:grid;gap:8px;min-width:0;padding:8px}

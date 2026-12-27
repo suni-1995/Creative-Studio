@@ -20,7 +20,9 @@
 .skillDetailMetaGrid span{font-size:10.5px;font-weight:750;color:var(--muted)}
 .skillDetailMetaGrid b{font-size:13px;font-weight:850;overflow-wrap:anywhere}
 .skillDetailDescSection{margin-top:2px}
-.commonSkillPickList{display:grid;gap:8px;max-height:46vh;overflow:auto}
+/* v3.3.2: 그룹 아코디언(overflow:hidden)이 그리드 행 압축으로 잘려 안쪽 스크롤이 막히던 문제 수정
+   — .stack(그리드) 안의 max-height 그리드 스크롤 상자는 행을 내용 높이(max-content)로 고정해야 한다 */
+.commonSkillPickList{display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;min-height:0;max-height:46vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
 /* v3.1.7: 공통 스킬 설정 그룹 아코디언 */
 .commonSkillGroup{border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--soft) 55%,var(--card));overflow:hidden}
 .commonSkillGroup.hidden{display:none!important}

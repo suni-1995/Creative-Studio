@@ -12,7 +12,7 @@ details.settingCharSyncSection[open]>summary{border-bottom:1px solid var(--line)
 details.settingCharSyncSection[open] .settingCharSyncHint{display:none}
 .settingCharSyncBody{display:block;padding:10px 12px 12px;min-width:0}
 /* 고정 크기 박스: 이 안에서만 세로 스크롤(끝에서 바깥으로 튀지 않게 overscroll-behavior:contain) */
-.settingCharSyncScroll{display:block;max-height:min(340px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);scrollbar-width:thin}
+.settingCharSyncScroll{display:block;max-height:min(340px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);scrollbar-width:thin}
 /* 안내문 + 검색 입력칸은 박스 상단에 sticky */
 .settingCharSyncSticky{position:sticky;top:0;z-index:3;display:grid;gap:6px;padding:8px 9px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 4px 10px color-mix(in srgb,var(--ink) 6%,transparent)}
 .settingCharSyncNote{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}

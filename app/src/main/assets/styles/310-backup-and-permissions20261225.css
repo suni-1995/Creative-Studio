@@ -52,7 +52,7 @@
 .backupMainCard .sbPanelClose{width:34px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;border:0!important;border-radius:10px;background:transparent!important;box-shadow:none!important;color:var(--muted);font-size:20px;line-height:1}
 .backupMainCard .sbRestoreHint{font-size:12.5px;line-height:1.45;color:var(--muted)}
 .backupMainCard .sbRestoreEmpty{padding:10px 4px;font-size:13px;color:var(--muted);text-align:center}
-.backupMainCard .sbRestoreList{display:grid;gap:6px;min-width:0;max-height:min(38vh,280px);overflow:auto;overscroll-behavior:contain}
+.backupMainCard .sbRestoreList{display:grid;grid-auto-rows:max-content;align-content:start;gap:6px;min-width:0;max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .backupMainCard .sbRestoreItem{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
 .backupMainCard .sbRestoreItem.selected{border-color:color-mix(in srgb,var(--theme) 58%,var(--line));background:color-mix(in srgb,var(--theme) 10%,var(--card))}
 .backupMainCard .sbRestoreItem input[type="radio"]{flex:0 0 auto;width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--theme)}
