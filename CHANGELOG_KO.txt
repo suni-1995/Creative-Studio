@@ -2674,3 +2674,17 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 80 / versionName 3.1.16 · 119-…js '창작소 · v3.1.16'(2곳)
 - 테스트: tests/v3115-org-relation-chart-ui.test.cjs 갱신(피커 기본 닫힘·탭·검색 자동 펼침·지우면 닫힘, 12명·14명 우회 곡선 viewBox ≤ 440px·돌출 12~45px·중간 노드 여유 ≥ 6px·차선 분리) · tests/v3114-org-relation-chart.test.cjs 버전 단언 갱신 · node --check 통과
 - versionCode 80, versionName 3.1.16로 업데이트
+
+[v3.1.17 조직도 내부 관계도 PDF 내보내기 — 컴팩트 카드 · 글씨와 화살표만 (versionCode 81)]
+- 조직도(kind '소속')의 relationCharts를 PDF로 내보내기 (scripts/323-org-relation-pdf20261227.js · index.html · scripts/322-org-relation-chart20261227.js)
+  - 연결한 PDF 경로: ① 프로젝트 전체 PDF(projectPdfHtml→projectEntryHtml) ② 선택 항목 모음(exportSelectedPdf→selectedEntryHtml→projectEntryHtml) ③ 항목 선택 모드 일괄 PDF(exportBulkSelectionPdf→selectedEntryHtml→projectEntryHtml) ④ 프로젝트 전체 내보내기(exportFullPdfV37→selectedEntryHtml→projectEntryHtml) ⑤ 개별 항목 PDF(exportItem→pdfDocumentHtml).
+  - 앱 화면과 같은 모양: 322의 공용 SVG 빌더(svgForChart)와 normalizedCharts·memberName·DIR_SYMBOL을 그대로 재사용(수식 복제 없음). 322 svgForChart에 markerPrefix 옵션 추가(기본값 '' → 화면은 그대로).
+  - 컴팩트 카드: 능력치 그래프(287)처럼 아담한 크기(svg width:100%·max-width 320px·max-height 260px·height:auto, 가운데 정렬) · 관계도 1개 = 카드 1개(제목 + '인물 N명 · 화살표 M개' 요약 + 인라인 SVG + 하단 관계 목록).
+  - 미니멀: 외곽 카드 틀·배경 박스·그림자 없이 흰 배경 위 글씨와 선명한 화살표만. 인물 캡슐은 흰 배경 + 얇은 연회색 테두리(#c5c3cd). 인쇄용 팔레트: 빨강 #d63649 · 파랑 #2563eb · 초록 #16a34a · 이름/제목 #15151b · 보조 회색 #6b6875.
+  - 강제 페이지 나눔 없음: `page-break-before: always`를 쓰지 않고 같은 조직도 내용(내용·계급 구조·코멘트) 아래에 자연스럽게 이어 붙임. 카드·그래프·관계 목록은 `break-inside: avoid; page-break-inside: avoid`로 페이지 중간에서 쪼개지지 않음.
+  - 하단 관계 목록: '● 인물1 ← 인물2 : 설명' 컴팩트 글씨(8.4pt·행간 1.42) · 화살표가 많으면 2~3단(7개 초과 2단·24개 초과 3단)과 밀도 클래스(is-dense: 14개 초과·is-xdense: 30개 초과)로 자동 컴팩트. 색 점은 화살표 색과 동일.
+  - <marker> id 충돌 방지: 카드마다 고유 접두어(rcPdf<번호>_)를 화살촉 id와 url(#…) 참조에 적용 → 한 PDF에 관계도·조직도가 여러 개여도 겹치지 않음.
+  - 기존 호환: relationCharts가 없거나 인물이 0명인 관계도뿐이면 projectEntryHtml/pdfDocumentHtml 출력을 한 글자도 바꾸지 않음. 기존 조직도 PDF 내용은 유지하고, 내부 관계도는 코멘트 앞(앱 순서와 동일)에 들어감.
+- 버전 표기: app/build.gradle versionCode 81 / versionName 3.1.17 · 119-…js '창작소 · v3.1.17'(2곳)
+- 테스트: tests/v3117-org-relation-pdf.test.cjs 신규(정적 + ①~④ PDF 경로별 카드 생성·고유 marker id·인쇄 팔레트·컴팩트 크기·break-inside avoid·강제 페이지 나눔 없음·빈 관계도 무변경) · v3114/v3115 버전 단언 81/3.1.17 갱신 · node --check 통과
+- versionCode 81, versionName 3.1.17로 업데이트

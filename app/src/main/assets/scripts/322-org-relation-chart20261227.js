@@ -489,11 +489,13 @@
   /* ------------------------------------------------------------------ *
    *  SVG 렌더 (281·282 개별 인물관계 그래프와 같은 선·화살촉·노드·글꼴 비율)
    * ------------------------------------------------------------------ */
-  function arrowDefs(){
+  /* v3.1.17: markerPrefix를 넘기면(예: PDF 문서 안 여러 관계도) 화살촉 <marker> id가 문서 안에서 겹치지 않는다. 화면은 기본값 '' 그대로. */
+  function arrowDefs(markerPrefix){
+    const p=markerPrefix||'';
     return `<defs>${COLORS.map(c=>{
       const id=cap(c);
-      return `<marker id="rcArrow${id}End" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${MARKER_SIZE}" markerHeight="${MARKER_SIZE}" orient="auto"><path class="rcArrowHead is-${c}" d="M0,1.2 L10,5 L0,8.8 Z"/></marker>`
-        +`<marker id="rcArrow${id}Start" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${MARKER_SIZE}" markerHeight="${MARKER_SIZE}" orient="auto-start-reverse"><path class="rcArrowHead is-${c}" d="M0,1.2 L10,5 L0,8.8 Z"/></marker>`;
+      return `<marker id="${p}rcArrow${id}End" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${MARKER_SIZE}" markerHeight="${MARKER_SIZE}" orient="auto"><path class="rcArrowHead is-${c}" d="M0,1.2 L10,5 L0,8.8 Z"/></marker>`
+        +`<marker id="${p}rcArrow${id}Start" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="${MARKER_SIZE}" markerHeight="${MARKER_SIZE}" orient="auto-start-reverse"><path class="rcArrowHead is-${c}" d="M0,1.2 L10,5 L0,8.8 Z"/></marker>`;
     }).join('')}</defs>`;
   }
   function labelSvg(fit, x, y){
@@ -507,7 +509,8 @@
     const spans=lines.map((ln,i)=>`<tspan x="${f1(x)}" dy="${i===0?'.35em':lineH.toFixed(1)}">${esc(ln)}</tspan>`).join('');
     return `<text class="rcNodeName rcTwoLine" x="${f1(x)}" y="${f1(firstY)}" text-anchor="middle" font-size="${fs}" font-weight="800" data-rc-lines="${lines.length}">${spans}</text>`;
   }
-  function svgForChart(chart, r){
+  function svgForChart(chart, r, opts){
+    const markerPrefix=(opts&&opts.markerPrefix)||'';
     const { layout, nodes }=buildNodesFor(chart, r);
     if(!nodes.length) return '';
     const arrows=(chart.arrows||[]).map(a=>({
@@ -523,8 +526,8 @@
       const g=geo.get(String(a.id));
       if(!g) return '';
       const c=cap(a.color);
-      const startM=(a.dir==='backward'||a.dir==='both')?` marker-start="url(#rcArrow${c}Start)"`:'';
-      const endM=(a.dir==='forward'||a.dir==='both')?` marker-end="url(#rcArrow${c}End)"`:'';
+      const startM=(a.dir==='backward'||a.dir==='both')?` marker-start="url(#${markerPrefix}rcArrow${c}Start)"`:'';
+      const endM=(a.dir==='forward'||a.dir==='both')?` marker-end="url(#${markerPrefix}rcArrow${c}End)"`:'';
       const fromName=nameById.get(String(a.from))||'';
       const toName=nameById.get(String(a.to))||'';
       const title=`${fromName} ${DIR_SYMBOL[a.dir]} ${toName}${a.label?' · '+a.label:''}`;
@@ -549,7 +552,7 @@
       +labelSvg(n.fit, n.cx, n.cy)
       +`</g>`).join('');
     const aria=`${normName(r&&r.title)||'조직도'} 내부 관계도: ${chart.title||'관계도'} · 인물 ${nodes.length}명`;
-    return `<svg class="rcGraphSvg" viewBox="${vbX} 0 ${vbW} ${layout.H}" style="max-width:${vbW}px" role="img" aria-label="${escAttr(aria)}" data-rc-graph-count="${nodes.length}" data-rc-graph-width="${layout.W}" data-rc-graph-height="${layout.H}" data-rc-viewbox-x="${vbX}" data-rc-viewbox-width="${vbW}" preserveAspectRatio="xMidYMid meet">${arrowDefs()}${edges}${nodeSvg}</svg>`;
+    return `<svg class="rcGraphSvg" viewBox="${vbX} 0 ${vbW} ${layout.H}" style="max-width:${vbW}px" role="img" aria-label="${escAttr(aria)}" data-rc-graph-count="${nodes.length}" data-rc-graph-width="${layout.W}" data-rc-graph-height="${layout.H}" data-rc-viewbox-x="${vbX}" data-rc-viewbox-width="${vbW}" preserveAspectRatio="xMidYMid meet">${arrowDefs(markerPrefix)}${edges}${nodeSvg}</svg>`;
   }
 
   /* ------------------------------------------------------------------ *
