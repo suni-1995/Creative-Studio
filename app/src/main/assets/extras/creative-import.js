@@ -1,6 +1,115 @@
 (function importer(){
 const labels={settings:"설정",characters:"캐릭터",relations:"관계",organization:"조직",timeline:"타임라인",characterTimelines:"개별 타임라인",stories:"장문",serials:"연재본",foreshadows:"떡밥 노트",sentenceVault:"문장 보관함",sseol:"썰",characterRelations:"캐릭터 관계"};
 const str=v=>typeof v==="string"?v:"";
+/* ===== v3.2.0: PC 왕복 데이터 보존·충돌 감지·저장 검증 헬퍼 ===== */
+const SYNC_META_KEYS=["appId","baseUpdatedAt","baseHash","_appPreserve","presentFields"];
+const IMP_SYNC_META_SET=new Set(SYNC_META_KEYS);
+/* 앱(320)의 contentHash 와 완전히 같은 정규화·해시(키 정렬, 뒤 쉼표 없음) */
+function impCanonPush(v,d,out){
+ if(d>24){out.push('"~"');return;}
+ if(Array.isArray(v)){out.push('[');for(let i=0;i<v.length;i++){if(i)out.push(',');impCanonPush(v[i]===undefined?null:v[i],d+1,out);}out.push(']');return;}
+ if(v&&typeof v==="object"){const keys=Object.keys(v).filter(k=>v[k]!==undefined).sort();out.push('{');for(let i=0;i<keys.length;i++){const k=keys[i];if(i)out.push(',');out.push(JSON.stringify(k));out.push(':');impCanonPush(v[k],d+1,out);}out.push('}');return;}
+ out.push(JSON.stringify(v===undefined?null:v));
+}
+function impContentHash(item){
+ try{
+  const parts=[];const src=item||{};
+  const keys=Object.keys(src).filter(k=>!IMP_SYNC_META_SET.has(k)).sort();
+  parts.push('{');
+  for(let i=0;i<keys.length;i++){const k=keys[i];if(i)parts.push(',');parts.push(JSON.stringify(k));parts.push(':');impCanonPush(src[k],1,parts);}
+  parts.push('}');
+  const s=parts.join('');const imul=Math.imul;const len=s.length;
+  let h=2166136261>>>0,h2=5381>>>0;
+  for(let i=0;i<len;i++){const ch=s.charCodeAt(i);h=(h^ch);h=imul(h,16777619);h2=(imul(h2,33)^ch);}
+  return ("00000000"+(h>>>0).toString(16)).slice(-8)+("0000000"+(h2>>>0).toString(16)).slice(-8)+":"+len;
+ }catch(_){return "";}
+}
+/* 가져온 HTML 안전 정리 — 허용 서식만 남기고 스크립트·이벤트 핸들러·위험 태그는 제거 */
+const IMP_ALLOWED_TAGS=new Set(["B","STRONG","I","EM","U","S","STRIKE","BR","DIV","P","SPAN","FONT","H1","H2","H3","H4","BLOCKQUOTE","UL","OL","LI","SUB","SUP"]);
+const IMP_DROP_TAGS=new Set(["SCRIPT","STYLE","IFRAME","OBJECT","EMBED","SVG","MATH","LINK","META","BASE","FORM","INPUT","BUTTON","TEXTAREA","SELECT","TEMPLATE","NOSCRIPT","AUDIO","VIDEO","SOURCE","CANVAS"]);
+function impSafeStyleText(style){
+ const keep=[];const s=String(style||"");
+ const m=s.match(/text-align\s*:\s*(left|center|right|justify)/i);if(m)keep.push("text-align:"+m[1].toLowerCase());
+ const col=s.match(/(?:^|;)\s*color\s*:\s*([#a-zA-Z0-9(),.%\s-]{1,40})/i);if(col&&!/url|expression|script/i.test(col[1]))keep.push("color:"+col[1].trim());
+ const bg=s.match(/(?:^|;)\s*background-color\s*:\s*([#a-zA-Z0-9(),.%\s-]{1,40})/i);if(bg&&!/url|expression|script/i.test(bg[1]))keep.push("background-color:"+bg[1].trim());
+ return keep.join(";");
+}
+function sanitizeImportedHtml(html){
+ const raw=str(html);if(!raw)return "";
+ if(typeof document==="undefined")return esc(raw).replace(/\n/g,"<br>");
+ let t;try{t=document.createElement("template");t.innerHTML=raw;}catch(_){return esc(raw).replace(/\n/g,"<br>");}
+ function clean(node){
+  for(const c of [...node.childNodes]){
+   if(c.nodeType===3)continue;
+   if(c.nodeType!==1){c.remove();continue;}
+   const tag=String(c.tagName||"").toUpperCase();
+   if(IMP_DROP_TAGS.has(tag)){c.remove();continue;}
+   if(!IMP_ALLOWED_TAGS.has(tag)){
+    // 허용하지 않는 태그(예: A·IMG)는 글자만 남기고 중립 span 으로 바꾸는 대신 자식을 올린다
+    const frag=document.createDocumentFragment();while(c.firstChild)frag.appendChild(c.firstChild);c.replaceWith(frag);continue;
+   }
+   for(const a of [...c.attributes]){
+    const name=String(a.name||"").toLowerCase();
+    if(tag==="FONT"&&name==="size"){const z=parseInt(a.value,10);if(z>=1&&z<=7)continue;}
+    if(name==="style"){const safe=impSafeStyleText(a.value);if(safe)c.setAttribute("style",safe);else c.removeAttribute("style");continue;}
+    c.removeAttribute(a.name);
+   }
+   if(tag==="A"){/* A 는 허용 목록에 없으므로 여기 도달하지 않는다 */}
+   clean(c);
+  }
+ }
+ clean(t.content);
+ return t.innerHTML;
+}
+function impTextToHtml(text){return esc(str(text)).replace(/\n/g,"<br>")}
+/* 본문이 바뀐 뒤 주석·내부 링크 위치를 가능한 범위에서 재계산. 위치를 정할 수 없으면 임의 배치하지 않고 unplaced 로 표시 */
+function impRelocateMeta(t,oldBody,newBody,stat){
+ const findUnique=(text)=>{const q=str(text);if(!q)return -1;let idx=newBody.indexOf(q);if(idx<0)return -1;const second=newBody.indexOf(q,idx+1);return second<0?idx:-1;};
+ for(const field of ["textAnnotations","inlineDocLinks"]){
+  const arr=Array.isArray(t[field])?t[field]:null;if(!arr||!arr.length)continue;
+  const next=[];
+  for(const it of arr){
+   if(!it||typeof it!=="object")continue;
+   const idx=findUnique(it.text);
+   if(idx>=0&&idx+str(it.text).length<=newBody.length){
+    next.push({...it,start:idx,end:idx+str(it.text).length});if(typeof it.unplaced==="boolean")delete next[next.length-1].unplaced;
+   }else{
+    const oldStart=Number(it.start)||0,oldEnd=Number(it.end)||0;
+    const wasInside=oldStart>=0&&oldEnd<=newBody.length&&oldEnd>=oldStart;
+    if(!wasInside||oldBody!==newBody){
+     next.push({...it,start:-1,end:-1,unplaced:true});stat.unplaced=(stat.unplaced||0)+1;
+    }else{next.push(it);}
+   }
+  }
+  t[field]=next;
+ }
+ if(Array.isArray(t.longBookmarks)&&t.longBookmarks.length&&oldBody!==newBody){
+  const maxLen=newBody.length;
+  t.longBookmarks=t.longBookmarks.map(b=>{
+   if(!b||typeof b!=="object")return b;
+   const off=Math.max(0,Math.min(Number(b.offset)||0,maxLen));
+   if(off!==Number(b.offset)||true){stat.bookmarks=(stat.bookmarks||0)+1;return {...b,offset:off,needsCheck:true};}
+  });
+ }
+}
+const IMP_BODY_KINDS={settings:1,characters:1,relations:1,organization:1,timeline:1,characterTimelines:1,stories:1,serials:1,foreshadows:1};
+/* v3.2.0: 새 형식(fieldPresence)에서 생산자(앱/PC)가 지원하는 필드 목록 — 미포함(구버전)과 의도적 비움을 구분 */
+const IMP_PRESENT_FIELDS={
+ settings:['baseStats','body','era','group','key','kind','lawArticles','linkedCharNotes','linkedCultureKeys','linkedIds','linkedLawKeys','linkedRegionKeys','skillGrade','skillKind','skillKindCustom','skillLevel','specialGrades','status','tags','title','type'],
+ characters:['alias','age','body','branchProfiles','classificationKey','commonSkills','group','individualSkills','jobKeys','key','kind','linkedIds','name','raceKey','regionKey','specialGradeMap','specialKeys','statGraph','status','tags'],
+ relations:['body','key','kind','linkedIds','members','relationKind','status','tags','title'],
+ organization:['body','key','kind','linkedIds','rankCharacterKeys','rankNotes','ranks','relationCharts','status','tags','title'],
+ characterRelations:['a','b','body','direction','key','kind','label','lineStyle'],
+ timeline:['body','category','dateLabel','key','kind','order','relatedCharacters','status','tags','title'],
+ characterTimelines:['body','characterKey','dateLabel','key','kind','order','relatedEventKey','status','subEvents','tags','title'],
+ stories:['body','folder','key','kind','status','tags','title'],
+ serials:['body','episode','folder','key','kind','status','tags','title'],
+ foreshadows:['content','folder','importance','key','kind','plantedSerialKeys','relatedCharacterKeys','resolvedSerialKeys','status','tags','title'],
+ sentenceVault:['category','characterKeys','key','kind','label','memo','sourceExcerpt','sourceStoryKey','tags','text'],
+ sseol:['key','kind','posts','title']
+};
+const IMP_CLEAR_ON_EMPTY=new Set(["tags","group","linkedIds","linkedCharNotes","linkedRegionKeys","linkedCultureKeys","linkedLawKeys","era","lawArticles","specialGrades","baseStats","statGraph","commonSkills","individualSkills","branchProfiles","jobKeys","specialKeys","specialGradeMap","rankCharacterKeys","relationKind","members","dateLabel","episode","folder","category","relationCharts","linkedRegionIds","linkedCultureIds","linkedLawIds","visual","note"]);
+function impPreserveFields(x){const p=x&&x._appPreserve;if(!p||typeof p!=="object")return null;const f=p.fields;return f&&typeof f==="object"&&!Array.isArray(f)?f:null;}
 const esc=v=>str(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const style=document.createElement("style");style.textContent=`#modalCard #creativeImportRows label{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;color:inherit!important;font-size:inherit!important} #modalCard #creativeImportRows input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;box-shadow:none!important;accent-color:var(--accent,#7b61a8)!important} #modalCard #creativeImportRows details{margin:5px 0 0 28px;font-size:.9em} #modalCard #creativeImportApply{width:100%;margin-top:12px} #modalCard .creativeImportClassification{display:grid;gap:6px;margin:8px 0 4px 28px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)} #modalCard .creativeImportClassification input,#modalCard .creativeImportClassification select{min-width:0;width:100%;box-sizing:border-box} #modalCard .creativeImportModes{display:grid;gap:6px;margin:8px 0 4px} #modalCard .creativeImportModes label{display:flex!important;align-items:center!important;gap:9px!important;margin:0!important;padding:9px 10px;border:1px solid var(--line,#8885);border-radius:10px;background:var(--card,transparent);color:inherit!important;font-size:inherit!important;cursor:pointer} #modalCard .creativeImportModes label.selected{border-color:var(--accent,#7b61a8);background:color-mix(in srgb,var(--accent,#7b61a8) 10%,var(--card,transparent))} #modalCard .creativeImportModes input[type=radio]{appearance:auto!important;-webkit-appearance:radio!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;box-shadow:none!important;accent-color:var(--accent,#7b61a8)!important} #modalCard [data-import-badge]:empty{display:none}`;document.head.appendChild(style);
 const arr=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -72,6 +181,13 @@ try{
 const CZ=window.CreativeZip,bytes=await readCreativeFileBytes(file.files[0]);
 let data;if(CZ)data=await CZ.parseCreativeFile(bytes);else if(bytes.length>1&&bytes[0]===0x50&&bytes[1]===0x4b)throw Error("ZIP 읽기 기능을 불러오지 못했습니다.");else data=JSON.parse(new TextDecoder().decode(bytes).replace(/^\uFEFF/,""));
 if(data.format!=="creative-studio-import"||data.version!==1||!Array.isArray(data.items)||!data.items.length)throw Error("창작 데이터 형식이 올바르지 않습니다.");
+const payloadProjectId=str(typeof data.projectId==="string"?data.projectId:"").trim();
+const hasFieldPresence=data.fieldPresence===true;
+const projectMismatch=!!payloadProjectId&&payloadProjectId!==project;
+/* ZIP/JSON 구조 사전 검증 — 중복 참조 키·누락 항목을 가져오기 전에 확인 */
+const preKeySeen=new Map();const preDupKeys=[];const preMissing=[];
+for(let i=0;i<data.items.length;i++){const it=data.items[i];if(!it||typeof it!=="object"){preMissing.push(i+1);continue;}const k=clean(it.key);if(k){if(preKeySeen.has(k))preDupKeys.push(k);else preKeySeen.set(k,i);}}
+if(preDupKeys.length)throw Error("ZIP 안에 중복된 참조 키가 있습니다: "+preDupKeys.slice(0,3).join(", "));
 const rows=data.items.map((x,i)=>{
 if(!x||typeof x!=="object")throw Error("잘못된 항목");
 const k=x.kind,n=str(k==="sentenceVault"?(x.text||x.label||x.memo):(x.name||x.title||x.label)),body=str(k==="sentenceVault"?(x.text||x.body):x.body),bucket=k==="organization"?"relations":k==="sseol"?"socialThreads":k;
@@ -92,40 +208,68 @@ for(const r of rows){
  const keyHits=key?cands.filter(y=>clean(y.key)===key):[];
  /* v3.1.7: 캐릭터 관계는 'crel_'+기존 id 키도 연결 ID로 인식(라벨이 같거나 바뀌어도 정확히 덮어쓰기) */
  const idKeyHits=(key&&!keyHits.length&&(r.k==="characterRelations"||r.k==="relations"||r.k==="organization"))?cands.filter(y=>r.k==="characterRelations"?("crel_"+clean(y.id))===key:((clean(y.kind)==="소속"?"org":"rel")+"_"+clean(y.id))===key):[];
+ /* v3.2.0: 영구 식별자(appId) 우선 매칭 — PC에서 이름·제목을 바꿔도 같은 항목을 찾는다 */
+ const appIdWant=clean(r.x.appId);
+ const appIdHits=(appIdWant&&!keyHits.length)?cands.filter(y=>clean(y.id)===appIdWant):[];
  if(keyHits.length)r.ow=pick(keyHits,"key");
+ else if(appIdHits.length)r.ow=pick(appIdHits,"appId");
  else if(idKeyHits.length)r.ow=pick(idKeyHits,"key");
+ /* v3.2.0: 새 키/새 appId 가 있는 항목은 제목이 같아도 기존 항목을 덮어쓰지 않는다. 구버전 파일(키 없음)만 이름 비교 */
+ else if(key||appIdWant)r.ow={status:"new",via:"",target:null};
  else{const nameHits=cands.filter(y=>owNameOf(r.k,y)===clean(r.n));r.ow=nameHits.length?pick(nameHits,"name"):{status:"new",via:"",target:null};}
+ /* v3.2.0: 동시 수정 충돌 — 내보내기 기준(baseHash/baseUpdatedAt) 이후 앱·PC 양쪽이 모두 바뀐 항목 */
+ if(r.ow.status==="update"&&r.ow.target){
+  const t=r.ow.target;const base=clean(r.x.baseHash);
+  if(base){
+   const pcChanged=impContentHash(r.x)!==base;
+   const appChanged=r.x.baseUpdatedAt!=null&&Number.isFinite(Number(r.x.baseUpdatedAt))&&(Number(t.updated!=null?t.updated:(t.updatedAt!=null?t.updatedAt:(t.created!=null?t.created:t.createdAt)))||0)!==Number(r.x.baseUpdatedAt);
+   r.pcChanged=pcChanged;r.appChanged=appChanged;
+   if(pcChanged&&appChanged)r.ow={status:"conflict",via:r.ow.via,target:t};
+   else if(!pcChanged&&appChanged)r.ow={status:"appNewer",via:r.ow.via,target:t};
+  }
+ }
 }
-const creativeImportModeHtml='<div class="creativeImportModes" role="radiogroup" aria-label="가져오기 방식"><label class="creativeImportModeOpt selected"><input type="radio" name="creativeImportMode" value="add" data-import-mode="add" checked><span>새 항목으로 추가</span></label><label class="creativeImportModeOpt"><input type="radio" name="creativeImportMode" value="overwrite" data-import-mode="overwrite"><span>기존 항목 덮어쓰기 (PC 수정본 반영)</span></label></div>';
-openModal('<h3>창작 데이터 가져오기</h3><p>'+esc(p.name||p.title)+' · <span id="creativeImportHint">기존 데이터는 변경하지 않습니다.</span></p>'+creativeImportModeHtml+bulkStatusHtml(rows)+'<div id="creativeImportRows" style="max-height:55vh;overflow:auto">'+rows.map(r=>'<div style="padding:8px 0;border-bottom:1px solid var(--line,#8885)"><label><input type="checkbox" data-import-index="'+r.i+'" '+(!r.valid?'disabled':r.dup?'':'checked')+'> '+esc(labels[r.k]||"지원하지 않는 항목")+' · '+esc(r.n)+'<span data-import-badge="'+r.i+'">'+(r.dup?' (중복 의심)':!r.valid?' (가져오기 불가)':'')+'</span></label>'+classificationHtml(r,project,p)+statusHtml(r)+'<details><summary>내용 보기</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.body||JSON.stringify(r.x,null,2))+'</div></details></div>').join("")+'</div><button id="creativeImportApply">선택 항목 가져오기</button>');
+const importCounts=()=>{const c={update:0,new:0,conflict:0,appNewer:0,ambiguous:0};for(const r of rows){if(!r.valid)continue;const s=(r.ow&&r.ow.status)||"new";if(s in c)c[s]++;}return c;};
+const creativeImportModeHtml='<div class="creativeImportModes" role="radiogroup" aria-label="가져오기 방식"><label class="creativeImportModeOpt selected"><input type="radio" name="creativeImportMode" value="add" data-import-mode="add" checked><span>새 항목으로 추가</span></label><label class="creativeImportModeOpt'+(projectMismatch?' mismatched':'')+'"><input type="radio" name="creativeImportMode" value="overwrite" data-import-mode="overwrite"'+(projectMismatch?' disabled':'')+'><span>기존 항목 덮어쓰기 (PC 수정본 반영)</span></label></div>';
+openModal('<h3>창작 데이터 가져오기</h3><p>'+esc(p.name||p.title)+' · <span id="creativeImportHint">기존 데이터는 변경하지 않습니다.</span></p>'+(projectMismatch?'<p class="meta" id="creativeImportMismatch">다른 프로젝트에서 내보낸 파일입니다. 이 프로젝트에는 <b>새 항목으로 추가</b>만 할 수 있습니다.</p>':'')+'<div class="meta" id="creativeImportSummary"></div>'+creativeImportModeHtml+bulkStatusHtml(rows)+'<div id="creativeImportRows" style="max-height:55vh;overflow:auto">'+rows.map(r=>'<div style="padding:8px 0;border-bottom:1px solid var(--line,#8885)"><label><input type="checkbox" data-import-index="'+r.i+'" '+(!r.valid?'disabled':r.dup?'':'checked')+'> '+esc(labels[r.k]||"지원하지 않는 항목")+' · '+esc(r.n)+'<span data-import-badge="'+r.i+'">'+(r.dup?' (중복 의심)':!r.valid?' (가져오기 불가)':'')+'</span></label>'+(r.valid?'<select data-import-conflict="'+r.i+'" aria-label="충돌 처리" style="display:none;margin:6px 0 0 28px"><option value="keep">앱 내용 유지 (건너뜀)</option><option value="pc">PC 내용 반영</option></select>':'')+classificationHtml(r,project,p)+statusHtml(r)+'<details><summary>내용 보기</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.body||JSON.stringify(r.x,null,2))+'</div></details></div>').join("")+'</div><button id="creativeImportApply">선택 항목 가져오기</button>');
 const preview=()=>updateClassificationPreview(rows,project,p);
 for(const b of document.querySelectorAll("[data-import-bulk-apply]"))b.onclick=()=>{const f=b.dataset.importBulkApply,v=document.querySelector('[data-import-bulk-status="'+f+'"]')?.value;for(const r of rows){if(!r.valid||statusFamily(r.k)!==f||!document.querySelector('[data-import-index="'+r.i+'"]')?.checked)continue;const sel=document.querySelector('[data-import-status="'+r.i+'"]');if(sel){sel.value=v;syncAppSelect(sel);}}};
 for(const r of rows){const choice=document.querySelector('[data-import-class-select="'+r.i+'"]'),name=document.querySelector('[data-import-class-name="'+r.i+'"]');if(choice&&name){choice.addEventListener("change",()=>{name.value=choice.value;preview();});name.addEventListener("input",()=>{preview();});}document.querySelector('[data-import-index="'+r.i+'"]')?.addEventListener("change",preview);}
 preview();
 const modeOf=()=>document.querySelector('[data-import-mode]:checked')?.value==="overwrite"?"overwrite":"add";
 const syncMode=()=>{
- const ow=modeOf()==="overwrite";
+ const ow=modeOf()==="overwrite"&&!projectMismatch;
  for(const r of rows){
-  const cb=document.querySelector('[data-import-index="'+r.i+'"]'),badge=document.querySelector('[data-import-badge="'+r.i+'"]');
+  const cb=document.querySelector('[data-import-index="'+r.i+'"]'),badge=document.querySelector('[data-import-badge="'+r.i+'"]'),cs=document.querySelector('[data-import-conflict="'+r.i+'"]');
   if(!r.valid){if(cb)cb.checked=false;if(badge)badge.textContent=" (가져오기 불가)";continue;}
-  if(ow){const st=(r.ow&&r.ow.status)||"new";if(badge)badge.textContent=st==="update"?" (업데이트)":st==="ambiguous"?" (동명 다수 · 확인 필요)":" (신규)";if(cb)cb.checked=st==="update"||st==="new";}
+  if(cs)cs.style.display="none";
+  if(ow){const st=(r.ow&&r.ow.status)||"new";
+   if(cs&&(st==="conflict"||st==="appNewer"))cs.style.display="";
+   if(badge)badge.textContent=st==="update"?" (업데이트)":st==="conflict"?" (충돌 · 선택 필요)":st==="appNewer"?" (앱 최신 · 유지)":st==="ambiguous"?" (동명 다수 · 확인 필요)":" (신규)";
+   if(cb){if(st==="conflict")cb.checked=!!(cs&&cs.value==="pc");else cb.checked=st==="update"||st==="new";}
+  }
   else{if(badge)badge.textContent=r.dup?" (중복 의심)":"";if(cb)cb.checked=!r.dup;}
  }
  const hint=document.getElementById("creativeImportHint");
- if(hint)hint.textContent=ow?"같은 연결 ID 또는 같은 이름의 기존 항목을 수정합니다. 이미지·첨부파일은 유지됩니다.":"기존 데이터는 변경하지 않습니다.";
+ if(hint)hint.textContent=(modeOf()==="overwrite"&&projectMismatch)?"다른 프로젝트 파일이라 덮어쓸 수 없습니다. 새 항목으로 추가해 주세요.":ow?"같은 연결 ID 또는 같은 이름의 기존 항목을 수정합니다. 이미지·첨부파일은 유지됩니다.":"기존 데이터는 변경하지 않습니다.";
+ const sum=document.getElementById("creativeImportSummary");
+ if(sum){const c=importCounts();sum.textContent=ow?"업데이트 "+c.update+" · 신규 "+c.new+(c.conflict?" · 충돌 "+c.conflict:"")+(c.appNewer?" · 앱 최신 유지 "+c.appNewer:""):"항목 "+rows.filter(r=>r.valid).length+"개";}
  for(const el of document.querySelectorAll(".creativeImportModeOpt"))el.classList.toggle("selected",!!el.querySelector("[data-import-mode]:checked"));
  preview();
 };
+for(const cs of document.querySelectorAll('[data-import-conflict]'))cs.addEventListener("change",syncMode);
 for(const el of document.querySelectorAll("[data-import-mode]"))el.addEventListener("change",syncMode);
 syncMode();
-document.getElementById("creativeImportApply").onclick=()=>{
+document.getElementById("creativeImportApply").onclick=async()=>{
 try{
 if(currentProjectId!==project)throw Error("프로젝트가 변경되었습니다.");
-const overwrite=modeOf()==="overwrite";
+const overwrite=modeOf()==="overwrite"&&!projectMismatch;
+if(modeOf()==="overwrite"&&projectMismatch)throw Error("다른 프로젝트에서 내보낸 파일은 덮어쓸 수 없습니다. '새 항목으로 추가'를 선택해 주세요.");
 const chosen=rows.filter(r=>r.valid&&document.querySelector('[data-import-index="'+r.i+'"]')?.checked);
 if(!chosen.length)return;
 const keys=new Map(),stage={},now=Date.now(),updates=[];
-for(const r of chosen){const ow=r.ow||{};if(overwrite&&ow.status==="ambiguous")throw Error("'"+r.n+"' 항목은 같은 이름의 기존 항목이 여러 개라 덮어쓸 대상을 정할 수 없습니다. 선택을 해제하거나 '새 항목으로 추가' 모드를 사용해 주세요.");const target=overwrite&&ow.status==="update"?ow.target:null;r.owTarget=target||null;r.id=target?target.id:uid();if(r.x.key){if(keys.has(r.x.key))throw Error("중복 참조 키");keys.set(r.x.key,r);}}
+const importStat={unplaced:0,bookmarks:0,relocated:0,conflictsKept:0};
+for(const r of chosen){const ow=r.ow||{};if(overwrite&&ow.status==="ambiguous")throw Error("'"+r.n+"' 항목은 같은 이름의 기존 항목이 여러 개라 덮어쓸 대상을 정할 수 없습니다. 선택을 해제하거나 '새 항목으로 추가' 모드를 사용해 주세요.");if(overwrite&&ow.status==="appNewer"){importStat.conflictsKept++;continue;}const target=overwrite&&(ow.status==="update"||ow.status==="conflict")?ow.target:null;r.owTarget=target||null;r.id=target?target.id:uid();if(r.x.key){if(keys.has(r.x.key))throw Error("중복 참조 키");keys.set(r.x.key,r);}}
 const ref=(key,kind)=>{if(!key)return "";const r=keys.get(key);if(r){if(r.k!==kind)throw Error("선택되지 않았거나 잘못된 참조: "+key);return r.id;}const ex=(db[kind]||[]).find(y=>y&&y.project===project&&(y.id===key||(y.key&&y.key===key)));if(ex)return ex.id;throw Error("선택되지 않았거나 잘못된 참조: "+key);};
 const resolveCharRef=(raw,ctx)=>{const key=clean(raw);if(!key)return "";if(keys.has(key)){const r=keys.get(key);if(r.k!=="characters")throw Error(ctx+": 잘못된 캐릭터 참조 "+key);return r.id;}const ex=(db.characters||[]).find(c=>c.project===project&&(c.id===key||(c.key&&c.key===key)));if(ex)return ex.id;const byChosen=chosen.find(q=>q.k==="characters"&&q.n===key);if(byChosen)return byChosen.id;const byName=(db.characters||[]).find(c=>c.project===project&&(c.name||"")===key);if(byName)return byName.id;throw Error(ctx+": 선택되지 않았거나 잘못된 캐릭터 참조: "+key);};
 const resolveSerialRef=(raw,ctx)=>{const ref=clean(typeof raw==="string"?raw:(raw&&(raw.key||raw.id)||""));if(!ref)return "";if(keys.has(ref)){const r=keys.get(ref);if(r.k!=="serials")throw Error(ctx+": 잘못된 연재본 참조 "+ref);return r.id;}const ex=(db.serials||[]).find(s=>s.project===project&&(s.id===ref||(s.key&&s.key===ref)));if(ex)return ex.id;const byChosen=chosen.find(q=>q.k==="serials"&&(q.n===ref||str(q.x.episode)===ref));if(byChosen)return byChosen.id;const byTitle=(db.serials||[]).find(s=>s.project===project&&((s.title||"")===ref||(s.episode||"")===ref));if(byTitle)return byTitle.id;throw Error(ctx+": 선택되지 않았거나 잘못된 연재본 참조: "+ref);};
@@ -137,7 +281,7 @@ const normalizeStatGraph=(raw)=>{if(!raw)return null;const a=Array.isArray(raw)?
 const skillKindSet=["버프","스킬","기타"];
 const normSkillMeta=(raw)=>{const kindRaw=clean(raw&&raw.skillKind);const kind=skillKindSet.includes(kindRaw)?kindRaw:(kindRaw?"기타":"스킬");let custom=clean(raw&&raw.skillKindCustom).slice(0,40);if(kindRaw&&!skillKindSet.includes(kindRaw)&&!custom)custom=kindRaw.slice(0,40);return{skillKind:kind,skillKindCustom:kind==="기타"?custom:"",skillLevel:clean(raw&&raw.skillLevel).slice(0,40),skillGrade:clean(raw&&raw.skillGrade).slice(0,40)};};
 const normalizeIndividualSkills=(raw)=>{if(!Array.isArray(raw))return [];const out=[];for(const s of raw){if(!s||typeof s!=="object")continue;const name=clean(s.name).slice(0,80);if(!name)continue;const meta=normSkillMeta(s);const descRaw=s.description!=null?s.description:(s.desc!=null?s.desc:(s.body!=null?s.body:""));out.push({id:uid(),name,...meta,description:str(descRaw)});}return out;};
-const normalizeBranchProfiles=(raw,charName)=>{if(!Array.isArray(raw))return [];const out=[];for(const b of raw){if(!b||typeof b!=="object")continue;const title=clean(b.title).slice(0,80)||("분기 "+(out.length+1));const period=clean(b.period).slice(0,80);const ctx="캐릭터 '"+charName+"' 분기 '"+title+"'";const sg=normalizeStatGraph(b.statGraph);const commonSkills=[...new Set((Array.isArray(b.commonSkills)?b.commonSkills:[]).map(r=>resolveSkillRef(r,ctx+" 공통 스킬")).filter(Boolean))];const individualSkills=normalizeIndividualSkills(b.individualSkills);const body=str(b.body);let id=clean(b.id)||uid();if(out.some(z=>z.id===id))id=uid();out.push({id,title,period,statGraph:sg||null,commonSkills,individualSkills,body,bodyHtml:esc(body).replace(/\n/g,"<br>")});}return out;};
+const normalizeBranchProfiles=(raw,charName)=>{if(!Array.isArray(raw))return [];const out=[];for(const b of raw){if(!b||typeof b!=="object")continue;const title=clean(b.title).slice(0,80)||("분기 "+(out.length+1));const period=clean(b.period).slice(0,80);const ctx="캐릭터 '"+charName+"' 분기 '"+title+"'";const sg=normalizeStatGraph(b.statGraph);const commonSkills=[...new Set((Array.isArray(b.commonSkills)?b.commonSkills:[]).map(r=>resolveSkillRef(r,ctx+" 공통 스킬")).filter(Boolean))];const individualSkills=normalizeIndividualSkills(b.individualSkills);const body=str(b.body);let id=clean(b.id)||uid();if(out.some(z=>z.id===id))id=uid();const extra=(b._extra&&typeof b._extra==="object"&&!Array.isArray(b._extra))?b._extra:null;out.push({id,title,period,statGraph:sg||null,commonSkills,individualSkills,body,bodyHtml:(extra&&typeof extra.bodyHtml==="string"&&extra.bodyHtml)?sanitizeImportedHtml(extra.bodyHtml):esc(body).replace(/\n/g,"<br>"),...(extra?{_extra:JSON.parse(JSON.stringify(extra))}:{})});}return out;};
 const normalizeSubEvents=(raw)=>{if(!Array.isArray(raw))return [];const out=[];for(const s of raw){if(!s||typeof s!=="object")continue;const title=clean(s.title);const sb=str(s.body);if(!title&&!sb)continue;out.push({id:uid(),title:title||"세부 사건",body:sb,linkedIds:[],comments:[],displayOrder:out.length,created:now+out.length,updated:now+out.length});}return out;};
 /* v3.1.5: PC 웹(ZIP) 호환 필드 복원 — 문서 링크(linkedIds) · 연동 캐릭터 짧은 설명(linkedCharNotes) · 캐릭터 분류(classificationKey) */
 const linkedDocKinds=["settings","characters","relations","stories","timeline"];
@@ -184,9 +328,11 @@ const normalizeRelationCharts=(raw)=>{
  return out;
 };
 const add=(k,v)=>{(stage[k]||(stage[k]=[])).push(v);};
+/* v3.2.0: 신규 항목에도 앱 전용 필드(HTML 본문·주석·미디어 참조 등 _appPreserve)를 복원. 새 항목의 정체성/순서 관련 필드는 제외 */
+const IMPORT_FRESH_EXCLUDE=["id","project","projectId","created","createdAt","favorite","manualOrder","order","updated","updatedAt"];
 for(const r of chosen){
-const put=(k,v)=>{if(r.owTarget)updates.push({t:r.owTarget,k,obj:v,x:r.x});else add(k,v);};
-const {x,k,n,body,id}=r,classification=resolveClassification(r,readClassification(r),project,p,stage,now).fields,base={id,project,updated:now},common={...base,title:n,tags:Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags),body,bodyHtml:esc(body).replace(/\n/g,"<br>"),status:readStatus(r),...(clean(x.key)?{key:clean(x.key)}:{}),favorite:false,linkedIds:linkedIdsOfImport(x)};
+const put=(k,v)=>{if(r.owTarget){updates.push({t:r.owTarget,k,obj:v,x:r.x});return;} const pf=impPreserveFields(r.x); if(pf&&k!=="socialThreads"&&k!=="socialPosts"){for(const f of Object.keys(pf)){if(v[f]!==undefined||IMPORT_FRESH_EXCLUDE.includes(f))continue;try{v[f]=JSON.parse(JSON.stringify(pf[f]));}catch(_){v[f]=pf[f];}}} add(k,v);};
+const {x,k,n,body,id}=r,classification=resolveClassification(r,readClassification(r),project,p,stage,now).fields,base={id,project,updated:now},common={...base,title:n,tags:Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags),body,bodyHtml:sanitizeImportedHtml(typeof x.bodyHtml==="string"&&x.bodyHtml?x.bodyHtml:impTextToHtml(body)),status:readStatus(r),...(clean(x.key)?{key:clean(x.key)}:{}),favorite:false,linkedIds:linkedIdsOfImport(x)};
 if(k==="settings"){const st=settingType(x);const skill=st==="스킬"?{...normSkillMeta(x),...(x.key?{key:clean(x.key)}:{})}:{};const relArr=(arr,type,label)=>[...new Set((Array.isArray(arr)?arr:[]).map(r=>resolveTypedSettingRef(r,type,"설정 '"+n+"' "+label)).filter(Boolean))];const linkedRegionIds=relArr(x.linkedRegionKeys,"지역","연동 지역");const linkedCultureIds=relArr(x.linkedCultureKeys,"문화","연동 문화");const linkedLawIds=relArr(x.linkedLawKeys,"법칙","연동 법칙");const normLawArticles=(raw)=>Array.isArray(raw)?raw.filter(a=>a&&typeof a==="object").map(a=>({title:clean(a.title).slice(0,120),detail:str(a.detail)})).filter(a=>a.title||a.detail.trim()):[];const normSpecialGrades=(raw)=>Array.isArray(raw)?raw.filter(g=>g&&typeof g==="object").map(g=>({grade:clean(g.grade).slice(0,60),label:clean(g.label).slice(0,120),detail:str(g.detail)})).filter(g=>g.grade||g.label||g.detail.trim()):[];const era=st==="문화"?clean(x.era).slice(0,80):"";const lawArticles=st==="법칙"?normLawArticles(x.lawArticles):[];const specialGrades=st==="특수"?normSpecialGrades(x.specialGrades):[];const baseStats=st==="직업"?normalizeStatGraph(x.baseStats):null;put(k,{...common,type:st,...classification,...skill,...(linkedRegionIds.length?{linkedRegionIds}:{}),...(linkedCultureIds.length?{linkedCultureIds}:{}),...(linkedLawIds.length?{linkedLawIds}:{}),...(era?{era}:{}),...(lawArticles.length?{lawArticles}:{}),...(specialGrades.length?{specialGrades}:{}),...(baseStats?{baseStats}:{}),...(()=>{const _notes=resolveLinkedCharNotes(x);return Object.keys(_notes).length?{linkedCharNotes:_notes}:{};})()});}
 else if(k==="characters"){const sg=normalizeStatGraph(x.statGraph);const commonSkills=[...new Set((Array.isArray(x.commonSkills)?x.commonSkills:[]).map(r=>resolveSkillRef(r,"캐릭터 '"+n+"' 공통 스킬")).filter(Boolean))];const individualSkills=normalizeIndividualSkills(x.individualSkills);const branchProfiles=normalizeBranchProfiles(x.branchProfiles,n);const jobIds=[...new Set((Array.isArray(x.jobKeys)?x.jobKeys:[]).map(r=>resolveTypedSettingRef(r,"직업","캐릭터 '"+n+"' 직업")).filter(Boolean))];const specialIds=[...new Set((Array.isArray(x.specialKeys)?x.specialKeys:[]).map(r=>resolveTypedSettingRef(r,"특수","캐릭터 '"+n+"' 특수")).filter(Boolean))];const specialGradeMap=(()=>{const raw=x.specialGradeMap;if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};const out={};for(const key of Object.keys(raw)){const val=typeof raw[key]==="string"?raw[key].trim().slice(0,200):"";if(!val)continue;const id=resolveTypedSettingRef(key,"특수","캐릭터 '"+n+"' 특수 등급");if(id)out[id]=val;}return out;})();put(k,{...common,...classification,name:n,alias:str(x.alias),age:str(x.age),role:str(x.role),raceId:ref(x.raceKey,"settings"),regionId:ref(x.regionKey,"settings"),classificationId:resolveClassificationSettingId(x),portraitId:"",musicTracks:[],relationIds:[],relationNotes:{},relationRanks:{},...(sg?{statGraph:sg}:{}),...(commonSkills.length?{commonSkills}:{}),...(individualSkills.length?{individualSkills}:{}),...(branchProfiles.length?{branchProfiles}:{}),...(jobIds.length?{jobIds}:{}),...(specialIds.length?{specialIds}:{}),...(Object.keys(specialGradeMap).length?{specialGradeMap}:{})});}
 else if(k==="relations"||k==="organization"){const ranks=arr(x.ranks);const rawRankChars=k==="organization"&&Array.isArray(x.rankCharacterKeys)?x.rankCharacterKeys:[];const rankCharacterIds=ranks.map((_,i)=>{const list=Array.isArray(rawRankChars[i])?rawRankChars[i]:[];return [...new Set(list.map(rk=>clean(rk)?resolveCharRef(rk,"조직도 '"+n+"' 계급 캐릭터"):"").filter(Boolean))];});const relCharts=k==="organization"&&Object.prototype.hasOwnProperty.call(x,"relationCharts")?normalizeRelationCharts(x.relationCharts):null;put("relations",{...common,kind:k==="organization"?"소속":str(x.relationKind)||"관계",members:k==="organization"?"":arr(x.members).map(v=>{const mid=ref(v,"characters");const rr=keys.get(v);return rr?rr.n:((db.characters||[]).find(c=>c.id===mid)?.name||"");}).join(", "),ranks,rankNotes:arr(x.rankNotes),...(rankCharacterIds.some(a=>a.length)?{rankCharacterIds}:{}),...(relCharts?{relationCharts:relCharts}:{})});}
@@ -195,47 +341,94 @@ else if(k==="timeline"){const related=(Array.isArray(x.relatedCharacters)?x.rela
 else if(k==="characterTimelines"){const rawChar=x.characterKey||x.characterId||x.characterName||x.character||"";const characterId=resolveCharRef(rawChar,"개별 타임라인 '"+n+"'");if(!characterId)throw Error("개별 타임라인 '"+n+"'의 캐릭터가 지정되지 않았습니다.");put(k,{...common,characterId,dateLabel:str(x.dateLabel),order:Number.isFinite(Number(x.order))?Number(x.order):0,relatedEventId:resolveTimelineRef(x),timelineImageId:"",subEvents:normalizeSubEvents(x.subEvents),created:now,updated:now});}
 else if(k==="stories")put(k,{...common,...classification,imageIds:[],...(x.key?{key:clean(x.key)}:{})});
 else if(k==="serials"){const siblings=[...(db.serials||[]),...(stage.serials||[])].filter(v=>v.project===project&&(v.folderId||"")===(classification.folderId||""));put(k,{...common,...classification,created:now,manualOrder:nextOrder(siblings,"manualOrder"),episode:str(x.episode),status:readStatus(r),favorite:false,...(x.key?{key:clean(x.key)}:{})});}
-else if(k==="foreshadows"){const rawList=(v)=>Array.isArray(v)?v:[];const planted=[...new Set(rawList(x.plantedSerialKeys!=null?x.plantedSerialKeys:x.plantedSerialIds).map(ref=>resolveSerialRef(ref,"떡밥 '"+n+"' 뿌린 화")).filter(Boolean))];const resolved=[...new Set(rawList(x.resolvedSerialKeys!=null?x.resolvedSerialKeys:x.resolvedSerialIds).map(ref=>resolveSerialRef(ref,"떡밥 '"+n+"' 회수한 화")).filter(Boolean))];const related=[...new Set(rawList(x.relatedCharacterKeys!=null?x.relatedCharacterKeys:x.relatedCharacterIds).map(ref=>resolveCharRef(ref,"떡밥 '"+n+"' 관련 캐릭터")).filter(Boolean))];const statusSet=["open","progress","resolved","dropped"],impSet=["high","normal","low"];const status=statusSet.includes(x.status)?x.status:"open";const importance=impSet.includes(x.importance)?x.importance:"normal";const contentRaw=x.content!=null?x.content:body;const contentText=str(contentRaw);const tagsRaw=Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags);const folderName=clean(x.folder);const siblings=[...(db.foreshadows||[]),...(stage.foreshadows||[])].filter(v=>v.project===project&&(v.folder||"")===folderName);put(k,{...base,title:n,content:contentText,bodyHtml:esc(contentText).replace(/\n/g,"<br>"),status,importance,folder:folderName,plantedSerialIds:planted,resolvedSerialIds:resolved,relatedCharacterIds:related,tags:tagsRaw,created:now,manualOrder:nextOrder(siblings,"manualOrder")});}
-else if(k==="sentenceVault"){const catSet=["dialogue","description","monologue","deleted"];const category=catSet.includes(x.category)?x.category:"description";const text=str(x.text!=null?x.text:body);if(!clean(text))throw Error("문장 보관함 '"+clean(x.label||"")+"'의 문장이 비어 있습니다.");const srcRef=clean(x.sourceStoryKey||x.sourceStoryId||x.sourceStory||"");const sourceStoryId=srcRef?resolveStoryRef(srcRef,"문장 보관함 '"+n.slice(0,20)+"' 원본 장문"):"";const rawChars=Array.isArray(x.characterKeys)?x.characterKeys:(Array.isArray(x.characterIds)?x.characterIds:[]);const charIds=[...new Set(rawChars.map(r=>resolveCharRef(r,"문장 보관함 '"+n.slice(0,20)+"' 관련 캐릭터")).filter(Boolean))];const tagsRaw=Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags);const wantId=clean(x.id||"");const idTaken=!!wantId&&((db.sentenceVault||[]).some(z=>z.id===wantId)||(stage.sentenceVault||[]).some(z=>z.id===wantId));const sib=[...(db.sentenceVault||[]),...(stage.sentenceVault||[])].filter(v=>v.project===project);put(k,{id:wantId&&!idTaken?wantId:uid(),project,projectId:project,category,text,label:clean(x.label).slice(0,80),sourceStoryId,sourceExcerpt:str(x.sourceExcerpt),characterIds:charIds,memo:str(x.memo),tags:tagsRaw,createdAt:now+ (stage.sentenceVault||[]).length,updatedAt:now+ (stage.sentenceVault||[]).length,manualOrder:nextOrder(sib,"manualOrder")});}
-else if(k==="sseol"){const posts=arr(x.posts);if(!posts.length&&body)posts.push(body);if(!posts.length)throw Error("썰 내용이 없습니다.");if(r.owTarget){updates.push({t:r.owTarget,k:"socialThreads",obj:{...base,name:n},x,posts});}else{add("socialThreads",{...base,name:n,created:now});posts.forEach((v,i)=>add("socialPosts",{id:uid(),project,threadId:id,text:v,quote:null,threadLinkId:"",liked:false,created:now+i,updated:now+i,images:[]}));}}
+else if(k==="foreshadows"){const rawList=(v)=>Array.isArray(v)?v:[];const planted=[...new Set(rawList(x.plantedSerialKeys!=null?x.plantedSerialKeys:x.plantedSerialIds).map(ref=>resolveSerialRef(ref,"떡밥 '"+n+"' 뿌린 화")).filter(Boolean))];const resolved=[...new Set(rawList(x.resolvedSerialKeys!=null?x.resolvedSerialKeys:x.resolvedSerialIds).map(ref=>resolveSerialRef(ref,"떡밥 '"+n+"' 회수한 화")).filter(Boolean))];const related=[...new Set(rawList(x.relatedCharacterKeys!=null?x.relatedCharacterKeys:x.relatedCharacterIds).map(ref=>resolveCharRef(ref,"떡밥 '"+n+"' 관련 캐릭터")).filter(Boolean))];const statusSet=["open","progress","resolved","dropped"],impSet=["high","normal","low"];const status=statusSet.includes(x.status)?x.status:"open";const importance=impSet.includes(x.importance)?x.importance:"normal";const contentRaw=x.content!=null?x.content:body;const contentText=str(contentRaw);const tagsRaw=Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags);const folderName=clean(x.folder);const fsBodyHtml=sanitizeImportedHtml(typeof x.bodyHtml==="string"&&x.bodyHtml?x.bodyHtml:impTextToHtml(contentText));const siblings=[...(db.foreshadows||[]),...(stage.foreshadows||[])].filter(v=>v.project===project&&(v.folder||"")===folderName);put(k,{...base,title:n,content:contentText,bodyHtml:fsBodyHtml,status,importance,folder:folderName,plantedSerialIds:planted,resolvedSerialIds:resolved,relatedCharacterIds:related,tags:tagsRaw,created:now,manualOrder:nextOrder(siblings,"manualOrder"),...(clean(x.key)?{key:clean(x.key)}:{})});}
+else if(k==="sentenceVault"){const catSet=["dialogue","description","monologue","deleted"];const category=catSet.includes(x.category)?x.category:"description";const text=str(x.text!=null?x.text:body);if(!clean(text))throw Error("문장 보관함 '"+clean(x.label||"")+"'의 문장이 비어 있습니다.");const srcRef=clean(x.sourceStoryKey||x.sourceStoryId||x.sourceStory||"");const sourceStoryId=srcRef?resolveStoryRef(srcRef,"문장 보관함 '"+n.slice(0,20)+"' 원본 장문"):"";const rawChars=Array.isArray(x.characterKeys)?x.characterKeys:(Array.isArray(x.characterIds)?x.characterIds:[]);const charIds=[...new Set(rawChars.map(r=>resolveCharRef(r,"문장 보관함 '"+n.slice(0,20)+"' 관련 캐릭터")).filter(Boolean))];const tagsRaw=Array.isArray(x.tags)?arr(x.tags).join(", "):str(x.tags);const wantId=clean(x.id||"");const idTaken=!!wantId&&((db.sentenceVault||[]).some(z=>z.id===wantId)||(stage.sentenceVault||[]).some(z=>z.id===wantId));const sib=[...(db.sentenceVault||[]),...(stage.sentenceVault||[])].filter(v=>v.project===project);put(k,{id:wantId&&!idTaken?wantId:uid(),project,projectId:project,category,text,label:clean(x.label).slice(0,80),sourceStoryId,sourceExcerpt:str(x.sourceExcerpt),characterIds:charIds,memo:str(x.memo),tags:tagsRaw,createdAt:now+ (stage.sentenceVault||[]).length,updatedAt:now+ (stage.sentenceVault||[]).length,manualOrder:nextOrder(sib,"manualOrder"),...(clean(x.key)?{key:clean(x.key)}:{})});}
+else if(k==="sseol"){const posts=arr(x.posts);if(!posts.length&&body)posts.push(body);if(!posts.length)throw Error("썰 내용이 없습니다.");if(r.owTarget){updates.push({t:r.owTarget,k:"socialThreads",obj:{...base,name:n},x,posts});}else{add("socialThreads",{...base,name:n,created:now,...(clean(x.key)?{key:clean(x.key)}:{})});posts.forEach((v,i)=>add("socialPosts",{id:uid(),project,threadId:id,text:v,quote:null,threadLinkId:"",liked:false,created:now+i,updated:now+i,images:[]}));}}
 }
 /* v3.1.6: 덮어쓰기 — 기존 항목을 제자리에서 갱신하되 PC 포맷에 없는 앱 전용 필드(ID·이미지·첨부·생성일·즐겨찾기·순서 등)는 보존 */
 const owKeep=new Set(["id","project","projectId","created","createdAt","favorite","manualOrder","imageId","coverImageId","images","imageIds","audioId","musicId","portraitId","musicTracks","relationIds","relationNotes","relationRanks","timelineImageId","visual","scope"]);
 const owClearable=["linkedRegionIds","linkedCultureIds","linkedLawIds","era","lawArticles","specialGrades","baseStats","linkedCharNotes","statGraph","commonSkills","individualSkills","branchProfiles","jobIds","specialIds","specialGradeMap","rankCharacterIds"];
-const owMergeSubEvents=(oldSubs,newSubs)=>{if(!Array.isArray(oldSubs)||!oldSubs.length)return newSubs;const pool=new Map(oldSubs.map(s=>[clean(s.title),s]));return newSubs.map(s=>{const o=pool.get(clean(s.title));if(!o)return s;pool.delete(clean(s.title));return {...o,title:s.title,body:s.body,displayOrder:s.displayOrder,updated:s.updated};});};
+const owMergeSubEvents=(oldSubs,newSubs)=>{const x=owMergeSubEvents.__cur||{};const pf=impPreserveFields(x)||{};const ids=Array.isArray(pf.subEventIds)?pf.subEventIds:[];const metas=(pf.subEventMeta&&typeof pf.subEventMeta==="object")?pf.subEventMeta:{};
+ const build=(s,i,o)=>{const wantId=clean(ids[i]);const id=o?o.id:(wantId||uid());const m=(metas[id]&&typeof metas[id]==="object"&&!Array.isArray(metas[id]))?metas[id]:{};if(o)return {...o,...m,id:o.id,title:s.title,body:s.body,displayOrder:o.displayOrder!=null?o.displayOrder:i,created:o.created!=null?o.created:m.created,updated:now};return {id,title:s.title,body:s.body,linkedIds:Array.isArray(m.linkedIds)?m.linkedIds:[],comments:Array.isArray(m.comments)?m.comments:[],displayOrder:i,created:m.created||now+i,updated:now+i};};
+ if(!Array.isArray(oldSubs)||!oldSubs.length)return newSubs.map((s,i)=>build(s,i,null));
+ const byId=new Map(oldSubs.filter(s=>s&&s.id).map(s=>[s.id,s]));
+ const byTitle=new Map();for(const s of oldSubs){const k=clean(s.title);if(k)byTitle.set(k,byTitle.has(k)?null:s);}
+ const used=new Set();
+ return newSubs.map((s,i)=>{const wantId=clean(ids[i]);let o=null;if(wantId&&byId.has(wantId)&&!used.has(wantId))o=byId.get(wantId);if(!o&&!wantId){const cand=byTitle.get(clean(s.title));if(cand&&!used.has(cand.id))o=cand;}const built=build(s,i,o);used.add(built.id);return built;});
+};
 const applyOverwrite=(u)=>{
  const t=u.t,obj=u.obj,x=u.x||{};
+ const pfList=hasFieldPresence?(IMP_PRESENT_FIELDS[clean(x.kind)]||IMP_PRESENT_FIELDS[u.k]||null):null;
+ const pfFields=pfList?new Set(pfList):null;
  if(u.k==="socialThreads"&&Array.isArray(u.posts)){
-  if(obj.name)t.name=obj.name;t.updated=now;
+  if(obj.name)t.name=obj.name;if(clean(x.key))t.key=clean(x.key);t.updated=now;
   const existing=(db.socialPosts||[]).filter(p=>p.threadId===t.id).sort((a,b)=>(a.created||0)-(b.created||0));
-  u.posts.forEach((text,i)=>{const p=existing[i];if(p){p.text=text;p.updated=now;}else add("socialPosts",{id:uid(),project,threadId:t.id,text,quote:null,threadLinkId:"",liked:false,created:now+i,updated:now+i,images:[]});});
-  const removable=existing.slice(u.posts.length).filter(p=>!(Array.isArray(p.images)&&p.images.length));
+  /* v3.2.0: 게시글을 배열 순서가 아닌 고유 id 로 매칭. id 가 없으면 수정되지 않은 같은 글로만 매칭 */
+  const preserve=impPreserveFields(x)||{};const postMetas=Array.isArray(preserve.postMetas)?preserve.postMetas:[];
+  const byId=new Map(existing.map(p=>[clean(p.id),p]));const used=new Set();
+  u.posts.forEach((text,i)=>{const meta=postMetas[i]&&typeof postMetas[i]==="object"?postMetas[i]:null;const wantId=clean(meta&&meta.id);let p=null;
+   if(wantId&&byId.has(wantId)&&!used.has(wantId))p=byId.get(wantId);
+   if(!p&&!postMetas.length&&existing[i])p=existing[i];
+   if(!p){const same=existing.find(q=>!used.has(clean(q.id))&&clean(q.text)===clean(text));if(same&&(wantId||postMetas.length===0))p=same;}
+   if(p){used.add(clean(p.id));p.text=text;p.updated=now;}
+   else{const np={id:uid(),project,threadId:t.id,text,quote:(meta&&meta.quote)||null,threadLinkId:clean(meta&&meta.threadLinkId)||"",liked:!!(meta&&meta.liked),created:(meta&&Number(meta.created))||now+i,updated:now+i,images:(meta&&Array.isArray(meta.images))?meta.images:[]};add("socialPosts",np);used.add(np.id);}
+  });
+  const removable=existing.filter(p=>!used.has(clean(p.id))).filter(p=>!(Array.isArray(p.images)&&p.images.length));
   if(removable.length){const rm=new Set(removable.map(p=>p.id));db.socialPosts=(db.socialPosts||[]).filter(p=>!rm.has(p.id));}
   return;
  }
- for(const f of owClearable){if(!Object.hasOwn(obj,f)&&Object.hasOwn(t,f))delete t[f];}
+ /* v3.2.0: 필드 미포함 구분 — 새 형식(presentFields)은 PC가 지원하는 필드만 비우고, 구버전 ZIP 은 기존 규칙 유지 */
+ for(const f of owClearable){if(pfFields&&!pfFields.has(f))continue;if(!Object.hasOwn(obj,f)&&Object.hasOwn(t,f))delete t[f];}
+ if(pfFields){for(const f of pfFields){if(!IMP_CLEAR_ON_EMPTY.has(f))continue;if(Object.hasOwn(obj,f))continue;if(Object.hasOwn(t,f)&&!(Array.isArray(t[f])&&t[f].length===0&&false))delete t[f];}}
+ const isBodyKind=!!IMP_BODY_KINDS[u.k];
+ const oldBody=str(u.k==="foreshadows"?t.content:t.body),newBody=str(u.k==="foreshadows"?obj.content:obj.body);
+ const bodyChanged=isBodyKind&&oldBody!==newBody;
+ owMergeSubEvents.__cur=x;
  for(const f of Object.keys(obj)){
   if(owKeep.has(f))continue;
-  /* v3.1.7: PC 파일에 연결 문서(linkedIds)가 실려 오지 않았을 때는 기존 연결을 지우지 않는다 */
-  if(f==="linkedIds"&&!Object.prototype.hasOwnProperty.call(x,"linkedIds"))continue;
+  /* v3.1.7: PC 파일에 연결 문서(linkedIds)가 실려 오지 않았을 때는 기존 연결을 지우지 않는다.
+     v3.2.0: 새 형식에서는 그 항목 종류가 linkedIds 를 지원할 때만 반영(미지원 종류는 _appPreserve 로 유지) */
+  if(f==="linkedIds"){
+   const kindHasLinked=pfList?pfList.includes("linkedIds"):Object.prototype.hasOwnProperty.call(x,"linkedIds");
+   if(!kindHasLinked)continue;
+  }
   if(f==="order"){if(x.order==null||x.order==="")continue;t.order=obj.order;continue;}
   if(f==="subEvents"&&Array.isArray(obj.subEvents)){t.subEvents=owMergeSubEvents(t.subEvents,obj.subEvents);continue;}
+  /* v3.2.0: 본문 글자가 바뀌지 않았다면 기존 HTML 서식(bodyHtml)을 그대로 보존한다(텍스트→HTML 재생성으로 서식이 날아가지 않게) */
+  if(f==="bodyHtml"&&isBodyKind&&!bodyChanged)continue;
   t[f]=obj[f];
+ }
+ if(bodyChanged){
+  t.bodyHtml=(f=>f)(sanitizeImportedHtml(obj.bodyHtml||impTextToHtml(newBody)));
+  impRelocateMeta(t,oldBody,newBody,importStat);
  }
 };
 const snapshot=JSON.stringify(db),stored=localStorage.getItem(KEY),backup=localStorage.getItem(AUTO_KEY);
+/* v3.2.0: persist() 뒤 실제 내부 저장(로컬+IndexedDB) 성공까지 확인한다 */
+const verifySaved=async()=>{let ok=true;try{persist();}catch(e){ok=false;}if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==="function"){try{const r=await window.csDbStorage.ensurePersisted();if(r===false)ok=false;}catch(_){ok=false;}}return ok;};
 try{
  for(const u of updates)applyOverwrite(u);
  for(const k of Object.keys(stage)){if(k==="timelineCategories"){p.timelineCategories=[...(p.timelineCategories||[]),...stage[k]];p.updated=now;}else db[k]=[...(db[k]||[]),...stage[k]];}
- renderAll();persist();
+ renderAll();
+ const saved=await verifySaved();
+ if(!saved)throw Error("내부 저장소에 저장하지 못했습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요.");
 }catch(e){
  db=JSON.parse(snapshot);
  try{renderAll();}catch(_){}
- db=JSON.parse(snapshot);
  try{if(stored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,stored);if(backup===null)localStorage.removeItem(AUTO_KEY);else localStorage.setItem(AUTO_KEY,backup);}catch(_){}
- throw e;
+ /* v3.2.0: 롤백 뒤 실제 저장까지 확인 — 롤백 저장 실패를 복구 성공으로 안내하지 않는다 */
+ let rollbackSaved=false;
+ try{rollbackSaved=await verifySaved();}catch(_){rollbackSaved=false;}
+ const err=Error(String(e&&e.message||e)+"\n\n"+(rollbackSaved?"기존 데이터를 이전 상태로 되돌렸습니다.":"기존 데이터를 되돌렸지만 되돌린 데이터도 저장하지 못했습니다. 앱을 닫지 말고 저장 공간을 확인해 주세요."));
+ throw err;
 }
+const doneExtra=[];
+if(importStat.unplaced>0)doneExtra.push("본문에서 위치를 찾지 못한 주석·내부 링크 "+importStat.unplaced+"개는 삭제하지 않고 '위치 확인 필요'로 보관했습니다. 문서에서 확인해 주세요.");
+if(importStat.bookmarks>0)doneExtra.push("본문이 바뀌어 북마크 "+importStat.bookmarks+"개의 위치를 다시 맞췄습니다. 확인해 주세요.");
+const conflictTotal=rows.filter(r=>r.valid&&r.ow&&r.ow.status==="conflict").length;
+if(overwrite&&conflictTotal>0)doneExtra.push("동시 수정 충돌 "+conflictTotal+"개는 선택에 따라 처리했습니다(PC 반영 "+chosen.filter(r=>r.ow&&r.ow.status==="conflict").length+" · 앱 유지 "+(conflictTotal-chosen.filter(r=>r.ow&&r.ow.status==="conflict").length)+").");
 closeModal();alert(overwrite?chosen.length+"개 항목을 가져왔습니다. (업데이트 "+updates.length+" · 신규 "+(chosen.length-updates.length)+")":chosen.length+"개 항목을 가져왔습니다.");
+if(doneExtra.length)setTimeout(()=>alert("확인이 필요한 항목이 있습니다.\n\n"+doneExtra.join("\n")),80);
 }catch(e){alert("가져오기 실패: "+e.message);}
 };
 }catch(e){alert("파일 읽기 실패: "+e.message);}

@@ -327,7 +327,7 @@
       __sbBlogRestore=null;
       // v3.0.4: 복원 성공 + 내부 저장 확인이 끝난 뒤에만 복원 전 안전 백업을 자동 삭제(keep=0)한다.
       //         실패 시에는 catch로 빠져 여기까지 오지 않으므로 안전 백업이 그대로 보존된다.
-      try{ if(typeof Android.pruneSafetyBackups==='function'){ Android.pruneSafetyBackups('general',0); Android.pruneSafetyBackups('blog',0); } }catch(_){}
+      try{ if(window.csBackupV303&&typeof window.csBackupV303.pruneSafetyBackupsAfterSuccess==='function') window.csBackupV303.pruneSafetyBackupsAfterSuccess(); else if(typeof Android.pruneSafetyBackups==='function'){ Android.pruneSafetyBackups('general',0); Android.pruneSafetyBackups('blog',0); } }catch(_){}
       sbStatus('블로그 백업 복원이 완료되었습니다.',100,'done');
       alert('블로그 백업 복원이 완료되었습니다.');
       renderBackupScreen();
@@ -339,14 +339,16 @@
           const snap=JSON.parse(previousRaw);
           db.standaloneBlogs=snap.standaloneBlogs; db.projects=snap.projects; db.trash=snap.trash;
           persist();
-          const backOk=await window.csDbStorage.ensurePersisted().catch(()=>true);
+          /* v3.2.0: 되돌린 블로그 데이터의 실제 저장 성공까지 확인한다(실패를 복구 성공으로 안내하지 않는다) */
+          let backOk=true;
+          try{ if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function') backOk=await window.csDbStorage.ensurePersisted(); }catch(_){ backOk=false; }
           try{ applyTheme(); renderAll(); }catch(_){}
           rolled=backOk!==false;
         }
       }catch(_){ rolled=false; }
       const safeFiles=(window.csBackupV303&&window.csBackupV303.lastSafetyFiles)||[];
       const msg=String(e&&e.message||'블로그 백업 복원에 실패했습니다.')
-        +(rolled?'\n\n기존 블로그 데이터를 이전 상태로 되돌렸습니다.':'\n\n기존 블로그 데이터를 자동으로 되돌리지 못했습니다. 복원 전 안전 백업으로 되돌려 주세요.')
+        +(rolled?'\n\n기존 블로그 데이터를 이전 상태로 되돌렸습니다.':'\n\n기존 블로그 데이터를 되돌리려 했지만 되돌린 데이터를 저장하지 못했습니다. 복원 전 안전 백업으로 되돌려 주세요.')
         +(safeFiles.length?`\n복원 전 안전 백업(${safeFiles.join(', ')})도 보관되어 있습니다.`:'\n복원 전 안전 백업이 있으면 블로그 백업 복원 목록에서 선택해 되돌릴 수 있습니다.');
       await studioBlogRestoreFail(msg);
     }finally{

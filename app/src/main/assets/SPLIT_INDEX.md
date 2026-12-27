@@ -356,6 +356,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (추가) 321 `scripts/321-project-backup-export-v317.js` — v3.1.7: 프로젝트 내부 '백업' 화면에서 프로젝트 내보내기 + 백업 및 복원 함께 표시(131 CSS의 프로젝트 전용 숨김 규칙 해제 · 창작 데이터 내보내기/가져오기 버튼을 내보내기 카드에 추가)
 - (수정) v3.1.7 보드 6건: 312/304/291/293/193/320/extras/creative-import.js/docs/app.js — 특수 등급 고유 키 · 공통 스킬 그룹 아코디언 · 관계도/캐릭터 관계 왕복 보존 · 연동 문화/법칙 상세·PDF 전문 · 시크릿+잠금 수정 모달 가드
 
+- (수정) v3.2.0 데이터 보존·PC 왕복·저장 안정성: `scripts/320-creative-export20261226.js`(프로젝트/내보내기 메타 · 영구 키 key/appId · baseUpdatedAt · 내용 해시 baseHash · `_appPreserve.fields` 앱 전용 필드/HTML/주석/북마크/첨부 ID/게시글·세부사건 메타 · 인덱스 Map 최적화) · `extras/creative-import.js`(key→appId→이름 매칭 · 동시 수정 충돌 선택 · 본문 미수정 시 HTML 유지 · `sanitizeImportedHtml` · 주석/링크 위치 재계산·unplaced 안내 · fieldPresence 빈 필드 구분 · ensurePersisted 저장 검증/롤백 검증 · 다른 프로젝트 차단) · `docs/app.js`(앱 메타 패스스루 · 분기 `_extra` · payload 메타) · `scripts/313-backup-safety-v303.js`·`scripts/310-backup-and-permissions20261225.js`·`MainActivity.java`(5-1 상태 미확인 구분 · 5-2 이번 안전 백업만 정리 `pruneSafetyBackupsNamed` · 5-3 롤백 저장 검증 · 5-4 `addZipDataUrlChunk` 스트리밍)
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`

@@ -2699,3 +2699,30 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 82 / versionName 3.1.18 · 119-…js '창작소 · v3.1.18'(2곳)
 - 테스트: tests/v3117-org-relation-pdf.test.cjs 갱신(경계값 10=1열 · 11=2열 · 20=2열 · 21=3열 · 30=3열 · 35=3열+30개 표시+'외 5개는 앱에서 확인' · 322 하단 안내 문구) · v3114/v3115 버전 단언 82/3.1.18 갱신 · node --check 통과
 - versionCode 82, versionName 3.1.18로 업데이트
+
+[v3.2.0 데이터 보존 · PC 왕복 · 저장 안정성 최종 개선 (versionCode 83)]
+- PC 왕복 무손실 보존 (scripts/320-creative-export20261226.js · extras/creative-import.js · docs/app.js)
+  - 320 내보내기: payload에 프로젝트 식별 메타(projectId · projectName · exportedAt · fieldPresence)를 싣고, 모든 지원 항목에 영구 식별자(appId · key) · 기준 수정시각(baseUpdatedAt) · 내용 해시(baseHash) · 앱 전용 보존 메타(_appPreserve.fields)를 포함.
+    · key 는 기존 key 우선, 없으면 앱 id 기반 결정적 키(set_<id> · char_<id> · tl_<id> · ctl_<id> · story_<id> · serial_<id> · fs_<id> · sv_<id> · sseol_<id> · crel_<id> · rel_<id>/org_<id>) → 반복 내보내기에서도 같은 키, 이름·제목·순서·그룹이 바뀌어도 불변. 개별 타임라인·떡밥·문장 보관함·썰에도 키 부여.
+    · _appPreserve.fields 에 PC 미지원 필드(HTML 본문 bodyHtml, textAnnotations, inlineDocLinks, longBookmarks, 이미지/음악/초상화/표지 ID·참조, favorite·created·manualOrder·order·미래 확장 필드 등)를 그대로 실어 PC가 건드리지 않고 반환. 분기별 프로필의 앱 전용 필드는 _extra(HTML 본문 등), 세부 사건은 subEventIds/subEventMeta, 썰 게시글은 postMetas(id·좋아요·이미지·인용)로 보존.
+  - docs/app.js: 앱 왕복 메타(appId·baseUpdatedAt·baseHash·_appPreserve·fieldPresence·projectId/exportedAt)를 해석하지 않고 그대로 반환(내보내기 payload 동일성 유지). 분기별 프로필 _extra, 세부 사건, 게시글 메타 보존.
+  - creative-import.js 가져오기(덮어쓰기):
+    · 매칭 우선순위 — ① 같은 프로젝트의 영구 키(key) ② appId ③ 기존 호환 id 키 ④ 구버전 파일(키·appId 없음)만 종류+이름. 새 키 항목은 제목이 같아도 기존 항목을 덮어쓰지 않고 신규로 추가. 동명 다수는 기존처럼 임의 선택 금지.
+    · 본문 글자가 그대로면 기존 bodyHtml·주석·내부 링크·북마크를 유지하고, PC에서 본문을 고쳤을 때만 HTML을 안전하게 재생성(sanitizeImportedHtml: script·iframe·위험 태그 제거, on* 이벤트 핸들러·javascript: URL·위험 style 차단, 허용 서식만 유지)하고 주석·내부 링크는 새 본문에서 같은 문장이 유일하게 발견될 때만 위치를 재계산, 찾지 못하면 임의 배치 대신 start/end=-1 · unplaced 로 보관하고 완료 안내에 개수를 표시. 북마크는 범위 보정 + needsCheck 표시 후 안내.
+    · fieldPresence(새 형식)에서는 생산자가 지원하는 필드만 의도적 비움으로 처리하고, 구버전 ZIP(필드 없음)은 기존처럼 기존 값을 함부로 지우지 않음.
+    · 세부 사건은 id 기준 매칭(구버전은 제목 1개일 때만), 썰 게시글은 postMetas id 기준 매칭(구버전은 기존 순서 호환) — 단순 배열 순서로 다른 항목을 덮어쓰지 않음.
+    · 다른 프로젝트에서 내보낸 파일(projectId 불일치)은 덮어쓰기 라디오 비활성 + 안내, '새 항목으로 추가'만 허용.
+    · 동시 수정 충돌: baseHash(내용 해시)·baseUpdatedAt 기준으로 앱·PC 양쪽이 바뀐 항목은 '충돌 · 선택 필요'로 기본 체크 해제 + 행별 [앱 내용 유지(건너뜀) / PC 내용 반영] 선택. PC 변경 없이 앱만 바뀐 항목은 '앱 최신 · 유지'로 건너뜀(최신 데이터라는 이유로 덮어쓰지 않음).
+    · 가져오기 전 ZIP/JSON 구조 사전 검증(중복 참조 키·잘못된 항목 사전 차단, 요약 표시) → 적용 → persist() + csDbStorage.ensurePersisted() 로 실제 내부 저장 성공 확인 후에만 완료 메시지 → 실패 시 스냅샷 복원 + 롤백 데이터 저장까지 검증해 롤백 실패를 복구 성공으로 안내하지 않음.
+    · 신규 항목에도 _appPreserve(HTML·주석·첨부 ID 등) 복원(새 항목의 id·created·favorite·순서는 새로 부여).
+- 백업·복원 잔여 예외 보강 (scripts/313-backup-safety-v303.js · scripts/310-backup-and-permissions20261225.js · MainActivity.java)
+  - 5-1 첨부 누락 판정: 저장 이력이 없는 참조를 '이전에 삭제된 것으로 추정'으로 단정하지 않고 삭제 확인(ledger.deleted — '이미 삭제된 첨부 파일 참조') / 삭제 이력 없음·파일 없음('상태 미확인 · 파일을 찾을 수 없음(저장·삭제 이력 없음)') / 저장 기록 있으나 읽지 못함(missingRequired) 으로 구분. unconfirmed 목록을 스냅샷·보고에 분리하고, 실패·백업 완료 안내에 상태 미확인 개수·종류를 삭제 확인 참조와 구분해 정확히 안내(데이터 임의 삭제 없음).
+  - 5-2 안전 백업 정리 범위: 성공 후 정리 시 Android.pruneSafetyBackupsNamed(type, 이번 복원에서 생성한 파일명 목록)만 호출 — 이번 복원에서 만든 안전 백업만 삭제하고 과거 실패 복원의 안전 백업·전체백업.zip·블로그백업.zip·수동 백업은 보존(구버전 브리지에서는 기존 pruneSafetyBackups 폴백). 310 블로그 복원도 같은 경로 사용. Java pruneSafetyBackupsNamedInternal 은 안전 백업 접두어·정규식·전달된 이름 목록에 모두 맞는 파일만 삭제.
+  - 5-3 복원 실패·롤백 검증: 롤백General/기존 JSON(전체·블로그)/블로그 ZIP 복원 모두 되돌린 데이터의 ensurePersisted() 결과를 확인해 실패 시 '되돌리려 했지만 되돌린 데이터를 저장하지 못했습니다'로 안내(복구 성공 문구 금지). 성공 경로는 기존처럼 저장 확인 후에만 완료 안내·안전 백업 정리.
+  - 5-4 대용량 첨부 스트리밍: MainActivity.addZipDataUrlChunk(id, mime, base64Chunk, first, last) 추가 — JS가 base64 데이터를 262,144자(4의 배수) 청크로 나눠 보내면 Java가 조각마다 디코드해 ZipOutputStream 에 바로 기록(전체 byte[] 미할당). 313 runNativeZipWrite 는 청크 API가 있으면 스트리밍 경로 사용, 없으면 기존 addZipDataUrl 폴백. 복원 경로는 기존 청크 수신 유지.
+- 대용량 성능 점검(tests/v320-perf-benchmark.cjs · 가상 데이터: 설정 500·캐릭터 300·타임라인 1000·개별 타임라인 100·연재본 300·장문 100·떡밥 300·문장 300·썰 50타래 5,000메시지·이미지 300·관계도 80(내부 관계도 120개))
+  - 320 내보내기: 반복 find 제거 — 폴더/캐릭터 이름·키 인덱스 Map, 썰 게시글 threadId 별 1회 그룹핑(O(타래×게시글) → O(게시글)), 보존 메타용 skip Set 캐시, 해시는 키 정렬 정규 문자열을 배열 조각으로 모아 1회 해싱(Math.imul 로컬 캐시).
+  - 실측(같은 머신, 중앙값 ms): 내보내기 payload 생성 34.44 → 56.44 (보존 메타로 payload 약 1.4→2.9MB·ZIP 2.80→4.50MB 증가에 따른 차이, 3,230개 항목 0.06초), JSON+ZIP 44.86+8 → 69.36+13, ZIP 파싱 17 → 31, persist() 33.69 → 35.02, 통합 검색 '캐릭터' 36.57 → 35.91 · '설정 본문 49' 20.85 → 21.51, renderSettings 7.10 → 6.89, renderStories 1566.59 → 1413.20, renderSerials 8430.82 → 8312.78, renderTimeline 5039.12 → 5241.80, 관계도 SVG 120개 생성 413.98 → 371.82, 관계도 정규화 2.22 → 2.08, heapUsed 1389.9 → 1385.4MB. 렌더링·검색·저장은 큰 구조 변경 없이 기존 수준 유지(jsdom 측정치).
+- 버전 표기: app/build.gradle versionCode 83 / versionName 3.2.0 · 119-…js '창작소 · v3.2.0'(2곳) · docs/index.html app.js?v=25
+- 테스트: tests/v320-data-safety-roundtrip.test.cjs 신규(정적 5 + 동작 ①~⑪: 반복 키·무손실 왕복·PC 본문 수정·HTML 차단·이름/순서 매칭·새 키 신규·다른 프로젝트 차단·충돌 선택·저장 실패 롤백/롤백 저장 실패 안내·구버전 ZIP·첨부 누락 판정·안전 백업 정리 범위·청크 스트리밍) · tests/v320-perf-benchmark.cjs 신규(전/후 실측) · node --check 통과
+- versionCode 83, versionName 3.2.0로 업데이트

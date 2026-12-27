@@ -2000,6 +2000,43 @@ public class MainActivity extends Activity {
         return out.toString();
     }
 
+    /* v3.2.0: 이번 복원에서 만든 안전 백업 파일 이름만 골라 정리한다. 과거 실패 복원의 안전 백업·고정 백업·수동 백업은 보호. */
+    private String pruneSafetyBackupsNamedInternal(String type, String namesJson) {
+        JSONObject out = new JSONObject();
+        try {
+            Uri tree = getBackupTreeUri();
+            if (tree == null) { putQuiet(out, "deleted", 0); return out.toString(); }
+            java.util.Set<String> wanted = new java.util.HashSet<String>();
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(namesJson == null ? "[]" : namesJson);
+                for (int i = 0; i < arr.length(); i++) {
+                    String n = arr.optString(i, "");
+                    try { n = java.text.Normalizer.normalize(n, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+                    if (isSafetyBackupName(n)) wanted.add(n);
+                }
+            } catch (Exception ignored) { }
+            if (wanted.isEmpty()) { putQuiet(out, "deleted", 0); return out.toString(); }
+            boolean blog = "blog".equals(type);
+            String subfolder = blog ? "블로그 백업" : "전체 백업";
+            String dirId = ensureBackupSubfolderDocId(tree, subfolder);
+            List<BackupChild> children = listBackupDirChildren(tree, dirId);
+            String wantPrefix = SAFETY_BACKUP_PREFIX + (blog ? "블로그" : "전체") + "_";
+            int deleted = 0;
+            for (BackupChild b : children) {
+                String n = b.name;
+                try { n = java.text.Normalizer.normalize(b.name, java.text.Normalizer.Form.NFC); } catch (Exception ignored) { }
+                if (!n.startsWith(wantPrefix) || !isSafetyBackupName(n)) continue;
+                if (!wanted.contains(n)) continue;
+                try { DocumentsContract.deleteDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(tree, b.id)); deleted++; } catch (Exception ignored) { }
+            }
+            putQuiet(out, "deleted", deleted);
+        } catch (Exception e) {
+            putQuiet(out, "deleted", 0);
+            putQuiet(out, "error", e.getMessage() == null ? "정리 실패" : e.getMessage());
+        }
+        return out.toString();
+    }
+
     private void savePendingZipToBackupFolder(Uri treeUri) {
         // v3.0.3: 백업 저장은 한 번에 하나만 실행한다. (복원 준비 중이면 중단 안내)
         if (!backupSaveBusy.compareAndSet(false, true)) {
@@ -2897,6 +2934,28 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* v3.2.0: 대용량 첨부 스트리밍 — JS가 base64를 잘라 보내면 조각을 바로 ZIP 스트림에 기록한다(전체 byte[] 를 메모리에 올리지 않음). */
+        @JavascriptInterface
+        public boolean addZipDataUrlChunk(String id, String mime, String b64Chunk, boolean first, boolean last) {
+            if (activeZipOut == null || id == null) return false;
+            try {
+                if (first) {
+                    String m = (mime == null || mime.trim().isEmpty()) ? "application/octet-stream" : mime.trim();
+                    ZipEntry entry = new ZipEntry("media/" + Uri.encode(id));
+                    entry.setComment(id + "\n" + m);
+                    activeZipOut.putNextEntry(entry);
+                }
+                if (b64Chunk != null && !b64Chunk.isEmpty()) {
+                    byte[] bytes = Base64.decode(b64Chunk, Base64.DEFAULT);
+                    activeZipOut.write(bytes);
+                }
+                if (last) activeZipOut.closeEntry();
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public boolean finishZipBackup(String fileName) {
             lastBackupStartError = "";
@@ -3118,6 +3177,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String pruneSafetyBackups(String type, int maxKeep) {
             try { return pruneSafetyBackupsInternal(type, maxKeep); } catch (Exception e) { return "{}"; }
+        }
+        @JavascriptInterface
+        public String pruneSafetyBackupsNamed(String type, String namesJson) {
+            try { return pruneSafetyBackupsNamedInternal(type, namesJson); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface
         public void openExternal(String url) {

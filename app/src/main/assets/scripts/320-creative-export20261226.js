@@ -21,6 +21,82 @@ const DRAFT_STATUSES=['초안','완성'];
 const IDEA_STATUSES=['아이디어','검토중','확정','보류','폐기'];
 const SERIAL_STATUSES=['초안','퇴고중','완성','보류'];
 const KIND_ORDER=['settings','characters','relations','organization','characterRelations','timeline','characterTimelines','stories','serials','foreshadows','sentenceVault','sseol'];
+/* v3.2.0: PC 왕복용 영구 식별자·충돌 감지·앱 전용 필드 보존 메타 */
+const SYNC_META_KEYS=['appId','baseUpdatedAt','baseHash','_appPreserve','presentFields'];
+/* 앱 항목에서 PC 항목 필드로 변환해 내보내는 필드(나머지는 _appPreserve 로 그대로 보존) */
+const HANDLED_FIELDS={
+  settings:['title','type','group','skillKind','skillKindCustom','skillLevel','skillGrade','body','tags','status','linkedIds','linkedCharNotes','linkedRegionIds','linkedCultureIds','linkedLawIds','era','lawArticles','specialGrades','baseStats'],
+  characters:['name','group','alias','age','role','raceId','regionId','classificationId','linkedIds','jobIds','specialIds','specialGradeMap','statGraph','commonSkills','individualSkills','branchProfiles','body','tags','status'],
+  relations:['title','kind','status','members','people','body','tags','linkedIds'],
+  organization:['title','kind','status','ranks','rankNotes','rankCharacterIds','relationCharts','body','tags','linkedIds'],
+  characterRelations:['label','a','b','direction','lineStyle','note','body'],
+  timeline:['title','status','categoryId','dateLabel','order','relatedCharacters','body','tags'],
+  characterTimelines:['title','status','characterId','dateLabel','order','relatedEventId','subEvents','body','tags'],
+  stories:['title','status','folderId','folder','body','tags'],
+  serials:['title','status','folderId','folder','episode','body','tags'],
+  foreshadows:['title','content','status','importance','folder','plantedSerialIds','resolvedSerialIds','relatedCharacterIds','tags'],
+  sentenceVault:['category','text','label','sourceStoryId','sourceExcerpt','characterIds','memo','tags'],
+  sseol:['name']
+};
+/* 키 순서와 무관한 결정적(content) 해시 — 키를 정렬한 정규 문자열을 배열에 모아 한 번에 해싱 */
+function canonPush(v,d,out){
+  if(d>24){ out.push('"~"'); return; }
+  if(Array.isArray(v)){
+    out.push('[');
+    for(let i=0;i<v.length;i++){ if(i) out.push(','); canonPush(v[i]===undefined?null:v[i],d+1,out); }
+    out.push(']'); return;
+  }
+  if(v&&typeof v==='object'){
+    const keys=Object.keys(v).filter(k=>v[k]!==undefined).sort();
+    out.push('{');
+    for(let i=0;i<keys.length;i++){ const k=keys[i]; if(i) out.push(','); out.push(JSON.stringify(k)); out.push(':'); canonPush(v[k],d+1,out); }
+    out.push('}'); return;
+  }
+  out.push(JSON.stringify(v===undefined?null:v));
+}
+function contentOf(out){
+  const c={}; for(const k of Object.keys(out||{})) if(!SYNC_META_SET.has(k)) c[k]=out[k];
+  return c;
+}
+function contentHash(item){
+  try{
+    const parts=[]; const c=contentOf(item);
+    const keys=Object.keys(c).sort();
+    parts.push('{');
+    for(let i=0;i<keys.length;i++){ const k=keys[i]; if(i) parts.push(','); parts.push(JSON.stringify(k)); parts.push(':'); canonPush(c[k],1,parts); }
+    parts.push('}');
+    const s=parts.join('');
+    const imul=Math.imul; const len=s.length;
+    let h=2166136261>>>0, h2=5381>>>0;
+    for(let i=0;i<len;i++){ const ch=s.charCodeAt(i); h=(h^ch); h=imul(h,16777619); h2=(imul(h2,33)^ch); }
+    return ('00000000'+(h>>>0).toString(16)).slice(-8)+('0000000'+(h2>>>0).toString(16)).slice(-8)+':'+len;
+  }catch(_){ return ''; }
+}
+const HANDLED_SKIP={}; for(const _k of Object.keys(HANDLED_FIELDS)) HANDLED_SKIP[_k]=new Set([...HANDLED_FIELDS[_k],'id','key','project','projectId']);
+const SYNC_META_SET=new Set(SYNC_META_KEYS);
+function preserveFieldsOf(kind, src, extra){
+  const fields={};
+  if(src&&typeof src==='object'){
+    const skip=HANDLED_SKIP[kind]||SYNC_META_SET;
+    for(const k of Object.keys(src)){
+      if(skip.has(k)) continue;
+      const v=src[k]; if(v===undefined) continue;
+      fields[k]=v;
+    }
+  }
+  if(extra) for(const k of Object.keys(extra)){ if(extra[k]!==undefined) fields[k]=extra[k]; }
+  return fields;
+}
+function attachSyncMeta(out, kind, src, extra){
+  if(!out) return out;
+  const appId=trim(src&&src.id); if(appId) out.appId=appId;
+  const updated=src?(src.updated!=null?src.updated:(src.updatedAt!=null?src.updatedAt:(src.created!=null?src.created:src.createdAt))):null;
+  if(updated!=null&&Number.isFinite(Number(updated))&&Number(updated)!==0) out.baseUpdatedAt=Number(updated);
+  const preserve=preserveFieldsOf(kind,src,extra);
+  if(Object.keys(preserve).length) out._appPreserve={fields:preserve};
+  out.baseHash=contentHash(out);
+  return out;
+}
 const KIND_LABELS={settings:'설정',characters:'캐릭터',relations:'관계도',organization:'조직도',characterRelations:'캐릭터 관계',timeline:'타임라인',characterTimelines:'개별 타임라인',stories:'장문',serials:'연재본',foreshadows:'떡밥 노트',sentenceVault:'문장 보관함',sseol:'썰'};
 
 /* ---------- 스타일: 프로젝트 개요 '최근 문서' 버튼 2줄 배치 (360px 폭에서도 한 줄 유지) ---------- */
@@ -152,7 +228,7 @@ function buildCreativeExportPayload(projectId){
   const folderNameOf=(storeName,folderId,fallback)=>{
     const id=trim(folderId);
     let name='';
-    if(id){ const f=listOf(db[storeName]).find(x=>x.id===id&&x.project===pid); name=trim(f&&f.name); }
+    if(id&&folderIndex[storeName]) name=folderIndex[storeName].get(id)||'';
     if(!name) name=trim(fallback);
     return safeFolder(name);
   };
@@ -162,21 +238,30 @@ function buildCreativeExportPayload(projectId){
   function takeKey(item, prefix, idKey){
     const ownKey=trim(item&&item.key);
     if(ownKey&&!usedKeys.has(ownKey)){ usedKeys.add(ownKey); return ownKey; }
-    /* v3.1.7: key 없는 관계도·조직도는 'rel_<id>'/'org_<id>' 고유 키로 내보내
-       PC에서 제목을 바꿔도 첫 덮어쓰기에서 기존 항목(id)과 정확히 매칭된다 */
-    if(idKey&&!usedKeys.has(idKey)){ usedKeys.add(idKey); return idKey; }
+    /* v3.2.0: 영구 식별자 — 기존 key 가 없으면 앱 id 기반의 결정적 키(prefix_<id>)를 쓴다.
+       이름·제목·순서·그룹이 바뀌어도 같고, 반복 내보내기에서도 언제나 같은 키가 나온다. */
+    if(idKey){ let key=idKey, n=2; while(usedKeys.has(key)) key=idKey+'_'+(n++); usedKeys.add(key); return key; }
     let n=1, key=prefix+'_'+n;
     while(usedKeys.has(key)){ n++; key=prefix+'_'+n; }
     usedKeys.add(key);
     return key;
   }
-  const maps={settingKey:new Map(), charKey:new Map(), relationKey:new Map(), timelineKey:new Map(), storyKey:new Map(), serialKey:new Map()};
-  if(allowed('settings')) for(const s of settingList) maps.settingKey.set(s.id, takeKey(s,'set'));
-  if(allowed('characters')) for(const c of charList) maps.charKey.set(c.id, takeKey(c,'char'));
+  const maps={settingKey:new Map(), charKey:new Map(), relationKey:new Map(), timelineKey:new Map(), characterTimelineKey:new Map(), storyKey:new Map(), serialKey:new Map(), foreshadowKey:new Map(), sentenceKey:new Map(), sseolKey:new Map()};
+  if(allowed('settings')) for(const s of settingList) maps.settingKey.set(s.id, takeKey(s,'set','set_'+trim(s.id)));
+  if(allowed('characters')) for(const c of charList) maps.charKey.set(c.id, takeKey(c,'char','char_'+trim(c.id)));
   if(allowed('relations')||allowed('organization')) for(const r of allRelations){ const pre=trim(r.kind)==='소속'?'org':'rel'; maps.relationKey.set(r.id, takeKey(r, pre, pre+'_'+trim(r.id))); }
-  if(allowed('timeline')) for(const t of timelineList) maps.timelineKey.set(t.id, takeKey(t,'tl'));
-  if(allowed('stories')) for(const s of storyList) maps.storyKey.set(s.id, takeKey(s,'story'));
-  if(allowed('serials')) for(const s of serialList) maps.serialKey.set(s.id, takeKey(s,'serial'));
+  if(allowed('timeline')) for(const t of timelineList) maps.timelineKey.set(t.id, takeKey(t,'tl','tl_'+trim(t.id)));
+  if(allowed('characterTimelines')) for(const t of characterTimelineList) maps.characterTimelineKey.set(t.id, takeKey(t,'ctl','ctl_'+trim(t.id)));
+  if(allowed('stories')) for(const s of storyList) maps.storyKey.set(s.id, takeKey(s,'story','story_'+trim(s.id)));
+  if(allowed('serials')) for(const s of serialList) maps.serialKey.set(s.id, takeKey(s,'serial','serial_'+trim(s.id)));
+  for(const n of foreshadowList) maps.foreshadowKey.set(n.id, takeKey(n,'fs','fs_'+trim(n.id)));
+  for(const v of sentenceList) maps.sentenceKey.set(v.id, takeKey(v,'sv','sv_'+trim(v.id)));
+  for(const thread of threadList) maps.sseolKey.set(thread.id, takeKey(thread,'sseol','sseol_'+trim(thread.id)));
+  /* 목록 조회를 한 번만 색인해 두고 참조한다(대용량 프로젝트에서 반복 find 제거) */
+  const folderIndex={};
+  for(const store of ['storyFolders','serialFolders']){ const m=new Map(); for(const f of listOf(db[store])){ if(f.id&&f.project===pid) m.set(f.id, trim(f.name)); } folderIndex[store]=m; }
+  const charByName=new Map(), charByKey=new Map();
+  for(const c of charList){ const nm=trim(c.name); if(nm&&!charByName.has(nm)) charByName.set(nm,c.id); const ky=trim(c.key); if(ky&&!charByKey.has(ky)) charByKey.set(ky,c.id); }
 
   function settingKeyOfType(id, wantType){
     const doc=settingById.get(trim(id));
@@ -262,7 +347,7 @@ function buildCreativeExportPayload(projectId){
     if(stype==='법칙'){ const articles=normLawArticles(s.lawArticles); if(articles.length) out.lawArticles=articles; }
     if(stype==='특수'){ const grades=normSpecialGrades(s.specialGrades); if(grades.length) out.specialGrades=grades; }
     if(stype==='직업'){ const stats=normStatGraph(s.baseStats); if(stats) out.baseStats=stats; }
-    return out;
+    return attachSyncMeta(out,'settings',s);
   }
 
   function buildBranchProfiles(c){
@@ -279,6 +364,10 @@ function buildCreativeExportPayload(projectId){
       bp.individualSkills=normIndividualSkills(b.individualSkills);
       bp.body=str(b.body);
       if(!bp.title&&!bp.period&&!bp.statGraph&&!bp.commonSkills.length&&!bp.individualSkills.length&&!bp.body.trim()) continue;
+      /* v3.2.0: 분기별 프로필의 앱 전용 필드(HTML 본문 등)를 잃지 않게 _extra 로 함께 싣는다 */
+      const handled=new Set(['id','title','period','statGraph','commonSkills','individualSkills','body']);
+      const extra={}; for(const k of Object.keys(b)){ if(!handled.has(k)&&b[k]!==undefined) extra[k]=b[k]; }
+      if(Object.keys(extra).length) bp._extra=extra;
       out.push(bp);
     }
     return out;
@@ -316,17 +405,15 @@ function buildCreativeExportPayload(projectId){
     if(branches.length) out.branchProfiles=branches;
     out.body=str(c.body);
     const tags=tagList(c.tags); if(tags.length) out.tags=tags;
-    return out;
+    return attachSyncMeta(out,'characters',c);
   }
 
   function charKeyForToken(token){
     const t=trim(token);
     if(!t) return '';
-    const byName=charList.find(c=>trim(c.name)===t);
-    if(byName) return maps.charKey.get(byName.id)||'';
+    if(charByName.has(t)) return maps.charKey.get(charByName.get(t))||'';
     if(maps.charKey.has(t)) return maps.charKey.get(t);
-    const byKey=charList.find(c=>trim(c.key)===t);
-    if(byKey) return maps.charKey.get(byKey.id)||'';
+    if(charByKey.has(t)) return maps.charKey.get(charByKey.get(t))||'';
     return '';
   }
   function buildRelation(r){
@@ -347,7 +434,7 @@ function buildCreativeExportPayload(projectId){
     out.body=str(r.body);
     const tags=tagList(r.tags); if(tags.length) out.tags=tags;
     const linked=buildLinkedIds(r.linkedIds); if(linked.length) out.linkedIds=linked;
-    return out;
+    return attachSyncMeta(out,'relations',r);
   }
   /* v3.1.15: 조직도 '내부 관계도'(relationCharts)를 PC 웹 왕복용으로 직렬화 — 캐릭터 charId는 참조 키(characterKey)로 함께 내보낸다 */
   function buildRelationCharts(r){
@@ -415,7 +502,7 @@ function buildCreativeExportPayload(projectId){
     out.body=str(r.body);
     const tags=tagList(r.tags); if(tags.length) out.tags=tags;
     const linked=buildLinkedIds(r.linkedIds); if(linked.length) out.linkedIds=linked;
-    return out;
+    return attachSyncMeta(out,'organization',r);
   }
   function buildCharacterRelation(r){
     const a=maps.charKey.get(r.a)||'', b=maps.charKey.get(r.b)||'';
@@ -428,7 +515,7 @@ function buildCreativeExportPayload(projectId){
     out.label=trim(r.label)||'관계'; out.a=a; out.b=b;
     out.direction=r.direction==='out'?'out':'both'; out.lineStyle=r.lineStyle==='dashed'?'dashed':'solid';
     out.body=str(r.note!=null?r.note:(r.body||''));
-    return out;
+    return attachSyncMeta(out,'characterRelations',r);
   }
   function buildTimeline(t){
     const out={kind:'timeline', key:maps.timelineKey.get(t.id), status:statusOf('draft',t.status), title:str(t.title)};
@@ -446,12 +533,12 @@ function buildCreativeExportPayload(projectId){
     if(rel.length) out.relatedCharacters=rel;
     out.body=str(t.body);
     const tags=tagList(t.tags); if(tags.length) out.tags=tags;
-    return out;
+    return attachSyncMeta(out,'timeline',t);
   }
   function buildCharacterTimeline(t){
     const ck=maps.charKey.get(t.characterId)||'';
     if(!ck) return null;
-    const out={kind:'characterTimelines', status:statusOf('draft',t.status), title:str(t.title), characterKey:ck};
+    const out={kind:'characterTimelines', key:maps.characterTimelineKey.get(t.id), status:statusOf('draft',t.status), title:str(t.title), characterKey:ck};
     if(trim(t.dateLabel)) out.dateLabel=str(t.dateLabel);
     const order=numOr(t.order); if(order!=null) out.order=order;
     const eventKey=maps.timelineKey.get(t.relatedEventId)||''; if(eventKey) out.relatedEventKey=eventKey;
@@ -465,14 +552,24 @@ function buildCreativeExportPayload(projectId){
     if(subs.length) out.subEvents=subs;
     out.body=str(t.body);
     const tags=tagList(t.tags); if(tags.length) out.tags=tags;
-    return out;
+    /* 하위 세부 사건: 앱 id 기준 매칭·앱 전용 필드 복원용 메타 */
+    const subMeta={}; const subOrder=[];
+    for(const s of arrOf(t.subEvents)){
+      if(!s||typeof s!=='object'||!trim(s.id)) continue;
+      subOrder.push(trim(s.id));
+      const hm=new Set(['id','title','body']); const ex={};
+      for(const k of Object.keys(s)){ if(!hm.has(k)&&s[k]!==undefined) ex[k]=s[k]; }
+      subMeta[trim(s.id)]=ex;
+    }
+    const extra={}; if(subOrder.length){ extra.subEventIds=subOrder; extra.subEventMeta=subMeta; }
+    return attachSyncMeta(out,'characterTimelines',t,extra);
   }
   function buildStory(st){
     const out={kind:'stories', key:maps.storyKey.get(st.id), status:statusOf('draft',st.status), title:str(st.title)};
     const folder=folderNameOf('storyFolders', st.folderId, st.folder); if(folder) out.folder=folder;
     out.body=str(st.body);
     const tags=tagList(st.tags); if(tags.length) out.tags=tags;
-    return out;
+    return attachSyncMeta(out,'stories',st);
   }
   function buildSerial(sr){
     const out={kind:'serials', key:maps.serialKey.get(sr.id), status:statusOf('serial',sr.status), title:str(sr.title)};
@@ -480,12 +577,12 @@ function buildCreativeExportPayload(projectId){
     if(trim(sr.episode)) out.episode=str(sr.episode);
     out.body=str(sr.body);
     const tags=tagList(sr.tags); if(tags.length) out.tags=tags;
-    return out;
+    return attachSyncMeta(out,'serials',sr);
   }
   function buildForeshadow(n){
     const status=FORESHADOW_STATUSES.includes(n.status)?n.status:'open';
     const importance=FORESHADOW_IMPORTANCES.includes(n.importance)?n.importance:'normal';
-    const out={kind:'foreshadows', title:str(n.title), content:str(n.content), status, importance};
+    const out={kind:'foreshadows', key:maps.foreshadowKey.get(n.id), title:str(n.title), content:str(n.content), status, importance};
     const folder=safeFolder(n.folder); if(folder) out.folder=folder;
     const planted=[...new Set(arrOf(n.plantedSerialIds).map(id=>maps.serialKey.get(id)||'').filter(Boolean))];
     if(planted.length) out.plantedSerialKeys=planted;
@@ -494,10 +591,10 @@ function buildCreativeExportPayload(projectId){
     const related=[...new Set(arrOf(n.relatedCharacterIds).map(id=>maps.charKey.get(id)||'').filter(Boolean))];
     if(related.length) out.relatedCharacterKeys=related;
     const tags=tagList(n.tags); if(tags.length) out.tags=tags;
-    return out;
+    return attachSyncMeta(out,'foreshadows',n);
   }
   function buildSentenceVault(v){
-    const out={kind:'sentenceVault', category:SENTENCE_CATEGORIES.includes(v.category)?v.category:'dialogue', text:str(v.text)};
+    const out={kind:'sentenceVault', key:maps.sentenceKey.get(v.id), category:SENTENCE_CATEGORIES.includes(v.category)?v.category:'dialogue', text:str(v.text)};
     const label=trim(v.label); if(label) out.label=label;
     const storyKey=maps.storyKey.get(v.sourceStoryId)||''; if(storyKey) out.sourceStoryKey=storyKey;
     if(trim(v.sourceExcerpt)) out.sourceExcerpt=str(v.sourceExcerpt);
@@ -505,14 +602,19 @@ function buildCreativeExportPayload(projectId){
     if(chars.length) out.characterKeys=chars;
     if(trim(v.memo)) out.memo=str(v.memo);
     const tags=tagList(v.tags); if(tags.length) out.tags=tags;
-    return out;
+    return attachSyncMeta(out,'sentenceVault',v);
   }
+  /* 게시글을 타래별로 한 번에 묶어 둔다(O(타래×게시글) → O(게시글)) */
+  const postsByThread=new Map();
+  for(const p of postList){ if(!p) continue; let arr=postsByThread.get(p.threadId); if(!arr){ arr=[]; postsByThread.set(p.threadId,arr); } arr.push(p); }
   function buildSseol(thread){
-    const posts=postList.filter(p=>p.threadId===thread.id)
-      .slice().sort((a,b)=>(a.created||0)-(b.created||0))
-      .map(p=>str(p.text)).filter(t=>t.trim()!=='');
-    if(!posts.length) return null;
-    return {kind:'sseol', title:trim(thread.name)||'기본 타래', posts};
+    const list=(postsByThread.get(thread.id)||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0))
+      .filter(p=>str(p.text).trim()!=='');
+    if(!list.length) return null;
+    const posts=list.map(p=>str(p.text));
+    /* v3.2.0: 게시글 고유 id·앱 전용 정보(좋아요·이미지·인용)를 보존 메타로 싣는다 */
+    const postMetas=list.map(p=>{ const m={id:trim(p.id)}; if(p.liked) m.liked=true; if(Array.isArray(p.images)&&p.images.length) m.images=p.images; if(p.quote) m.quote=p.quote; if(trim(p.threadLinkId)) m.threadLinkId=trim(p.threadLinkId); if(p.created) m.created=p.created; if(p.updated&&p.updated!==p.created) m.updated=p.updated; return m; });
+    return attachSyncMeta({kind:'sseol', key:maps.sseolKey.get(thread.id), title:trim(thread.name)||'기본 타래', posts},'sseol',thread,{postMetas});
   }
 
   /* ---------- 조립 ---------- */
@@ -533,7 +635,7 @@ function buildCreativeExportPayload(projectId){
   const counts={};
   for(const item of items) counts[item.kind]=(counts[item.kind]||0)+1;
   const summary=KIND_ORDER.filter(k=>counts[k]).map(k=>(KIND_LABELS[k]||k)+' '+counts[k]).join(' · ');
-  const payload={format:FORMAT, version:FORMAT_VERSION, items};
+  const payload={format:FORMAT, version:FORMAT_VERSION, projectId:pid, projectName:trim(project.name||project.title), exportedAt:Date.now(), fieldPresence:true, items};
   return {ok:items.length>0, reason:items.length?'':'empty', items, counts, summary:summary+(items.length?' (총 '+items.length+'개)':''), payload, project:project};
 }
 

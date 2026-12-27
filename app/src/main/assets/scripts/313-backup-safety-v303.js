@@ -264,7 +264,7 @@
 
   async function classifyRefs(refs){
     const map=mergeRefs(refs);
-    const present=[], missingRequired=[], stale=[];
+    const present=[], missingRequired=[], stale=[], unconfirmed=[];
     for(const row of map.values()){
       if(row.invalid){ row.reason='잘못된 참조(파일 ID 형식이 올바르지 않음)'; stale.push(row); continue; }
       let data='';
@@ -272,9 +272,12 @@
       if(typeof data==='string'&&data.length>0){ present.push(row); continue; }
       if(ledger.deleted[row.id]){ row.reason='이미 삭제된 첨부 파일 참조'; stale.push(row); }
       else if(ledger.created[row.id]){ row.reason='저장된 첨부 파일을 읽지 못했습니다'; missingRequired.push(row); }
-      else { row.reason='파일 없이 남은 참조(이전에 삭제된 것으로 추정)'; stale.push(row); }
+      else {
+        /* v3.2.0: 저장 이력이 없다고 "삭제 추정"으로 단정하지 않는다 — 삭제 확인과 상태 미확인을 구분 */
+        row.unconfirmed=true; row.reason='상태 미확인 · 파일을 찾을 수 없음(저장·삭제 이력 없음)'; unconfirmed.push(row); stale.push(row);
+      }
     }
-    return {present, missingRequired, stale};
+    return {present, missingRequired, stale, unconfirmed};
   }
 
   /* 기기(네이티브)에 저장된 음악·동영상(internalMusicId / internalVideoId) 확인 */
@@ -321,7 +324,7 @@
     return [...groups.values()];
   }
 
-  function missingMessage(scopeLabel, missingRequired, stale){
+  function missingMessage(scopeLabel, missingRequired, stale, unconfirmed){
     const lines=[`${scopeLabel} 백업을 만들지 못했습니다.`,''];
     lines.push(`필요한 첨부 파일 ${missingRequired.length}개를 읽거나 ZIP에 저장하지 못했습니다.`);
     for(const g of groupByKind(missingRequired)){
@@ -332,11 +335,24 @@
       lines.push('기기에 저장된(앱 보관본) 음악·영상 파일이 사라진 항목은 해당 캐릭터·설정에서 음악을 다시 선택하면 다시 보관됩니다.');
     }
     lines.push('', '기존 정상 백업은 그대로 유지했습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요.');
-    if(stale&&stale.length){
-      lines.push('', `참조만 남은 항목 ${stale.length}개(이미 삭제되었거나 잘못된 참조)는 백업 대상에서 제외했습니다. 해당 데이터는 임의로 삭제하지 않았습니다.`);
-      for(const g of groupByKind(stale).slice(0,5)) lines.push(`- ${g.kind} · ${g.count}개`);
+    const unc=Array.isArray(unconfirmed)?unconfirmed:(stale||[]).filter(r=>r&&r.unconfirmed);
+    const confirmed=(stale||[]).filter(r=>!r||!r.unconfirmed);
+    if(confirmed.length){
+      lines.push('', `참조만 남은 항목 ${confirmed.length}개(이미 삭제되었거나 잘못된 참조)는 백업 대상에서 제외했습니다. 해당 데이터는 임의로 삭제하지 않았습니다.`);
+      for(const g of groupByKind(confirmed).slice(0,5)) lines.push(`- ${g.kind} · ${g.count}개`);
+    }
+    if(unc.length){
+      lines.push('', `상태를 확인할 수 없는 참조 ${unc.length}개가 있습니다(삭제 이력 없음 · 실제 파일 없음). 삭제가 확인된 참조와 구분했고, 해당 데이터는 임의로 삭제하지 않았습니다.`);
+      for(const g of groupByKind(unc).slice(0,5)) lines.push(`- ${g.kind} · ${g.count}개`);
     }
     return lines.join('\n');
+  }
+  /* v3.2.0: 백업은 성공했지만 상태 미확인 참조가 있을 때 정확히 안내 */
+  function unconfirmedNote(snapshot){
+    const unc=snapshot&&Array.isArray(snapshot.unconfirmed)?snapshot.unconfirmed:[];
+    if(!unc.length) return '';
+    const parts=groupByKind(unc).slice(0,5).map(g=>`${g.kind} ${g.count}개`).join(', ');
+    return `\n\n참고: 참조는 남아 있지만 실제 파일을 찾을 수 없고 삭제 이력도 없는 항목 ${unc.length}개(${parts})가 있습니다. 삭제 여부를 확인할 수 없어 이번 백업에 포함하지 못했고, 해당 데이터는 그대로 두었습니다.`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -361,7 +377,7 @@
     return {
       scope:'general', meta, present:cls.present,
       missingRequired:[...cls.missingRequired, ...nativeMissing],
-      stale:cls.stale
+      stale:cls.stale, unconfirmed:cls.unconfirmed||[]
     };
   }
 
@@ -388,7 +404,7 @@
     return {
       scope:'blog', meta, present:cls.present,
       missingRequired:[...cls.missingRequired, ...nativeMissing],
-      stale:cls.stale
+      stale:cls.stale, unconfirmed:cls.unconfirmed||[]
     };
   }
 
@@ -429,7 +445,25 @@
               throw new Error(`첨부 파일을 읽지 못했습니다: ${kind}${ow}`);
             }
             let added=false;
-            try{ added=Android.addZipDataUrl(ref.id,data); }catch(_){ added=false; }
+            try{
+              if(typeof Android.addZipDataUrlChunk==='function'&&typeof data==='string'&&/^data:[^,]*;base64,/i.test(data)){
+                /* v3.2.0: 대용량 첨부를 잘게 나눠 스트리밍 기록(네이티브가 전체 byte[] 를 메모리에 올리지 않음) */
+                const comma=data.indexOf(',');
+                const mime=data.slice(5,comma).replace(/;base64$/i,'');
+                const payload=data.slice(comma+1);
+                const CHUNK=262144; /* 4의 배수 — base64 경계가 깨지지 않음 */
+                added=true;
+                for(let off=0;off<payload.length||off===0;off+=CHUNK){
+                  const chunk=payload.slice(off,off+CHUNK);
+                  const first=off===0, last=off+CHUNK>=payload.length;
+                  let partOk=false; try{ partOk=Android.addZipDataUrlChunk(ref.id,mime,chunk,first,last); }catch(_){ partOk=false; }
+                  if(!partOk){ added=false; break; }
+                  if(!last) await tick();
+                }
+              } else {
+                added=Android.addZipDataUrl(ref.id,data);
+              }
+            }catch(_){ added=false; }
             if(!added){
               const kind=(ref.kinds&&ref.kinds[0])||'첨부 파일';
               const ow=ref.owners&&ref.owners[0]?` 「${ref.owners[0]}」`:'';
@@ -497,14 +531,15 @@
       zipStatus('전체 백업 준비 중…',0);
       await maybeRecoverBackups('access');
       const snapshot=await buildGeneralSnapshot();
-      lastReport={scope:'general', at:Date.now(), present:snapshot.present.length, missingRequired:snapshot.missingRequired, stale:snapshot.stale};
+      lastReport={scope:'general', at:Date.now(), present:snapshot.present.length, missingRequired:snapshot.missingRequired, stale:snapshot.stale, unconfirmed:snapshot.unconfirmed||[]};
       if(snapshot.missingRequired.length){
-        failBackup('전체', missingMessage('전체', snapshot.missingRequired, snapshot.stale));
+        failBackup('전체', missingMessage('전체', snapshot.missingRequired, snapshot.stale, snapshot.unconfirmed));
         return;
       }
       zipStatus(`전체 백업 준비 중… 첨부 파일 ${snapshot.present.length}개`,0);
       const res=await runNativeZipWrite(snapshot, MANAGED_GENERAL_FILE);
       if(!res.ok) throw new Error(res.error||'전체 백업 파일을 저장하지 못했습니다.');
+      const uncNote=unconfirmedNote(snapshot); if(uncNote){ userAlert('전체 백업이 완료되었습니다.'+uncNote); }
     }catch(e){
       failBackup('전체', (e&&e.message||'전체 ZIP 백업 중 오류가 발생했습니다.')+'\n\n기존 정상 백업은 그대로 유지했습니다.');
     }finally{ releaseLock(); }
@@ -519,14 +554,15 @@
       zipStatus('블로그 백업 준비 중…',0);
       await maybeRecoverBackups('access');
       const snapshot=await buildBlogSnapshot();
-      lastReport={scope:'blog', at:Date.now(), present:snapshot.present.length, missingRequired:snapshot.missingRequired, stale:snapshot.stale};
+      lastReport={scope:'blog', at:Date.now(), present:snapshot.present.length, missingRequired:snapshot.missingRequired, stale:snapshot.stale, unconfirmed:snapshot.unconfirmed||[]};
       if(snapshot.missingRequired.length){
-        failBackup('블로그', missingMessage('블로그', snapshot.missingRequired, snapshot.stale));
+        failBackup('블로그', missingMessage('블로그', snapshot.missingRequired, snapshot.stale, snapshot.unconfirmed));
         return;
       }
       zipStatus(`블로그 백업 준비 중… 첨부 파일 ${snapshot.present.length}개`,0);
       const res=await runNativeZipWrite(snapshot, MANAGED_BLOG_FILE);
       if(!res.ok) throw new Error(res.error||'블로그 백업 파일을 저장하지 못했습니다.');
+      const uncNote=unconfirmedNote(snapshot); if(uncNote){ userAlert('블로그 백업이 완료되었습니다.'+uncNote); }
     }catch(e){
       failBackup('블로그', (e&&e.message||'블로그 백업 중 오류가 발생했습니다.')+'\n\n기존 정상 백업은 그대로 유지했습니다.');
     }finally{ releaseLock(); }
@@ -585,7 +621,7 @@
         return {ok:false, error:String(e&&e.message||e)+' (현재 데이터를 안전 백업으로 준비하지 못했습니다)', failedScope:scope};
       }
       if(snapshot.missingRequired&&snapshot.missingRequired.length){
-        return {ok:false, error:missingMessage(scope==='blog'?'블로그':'전체', snapshot.missingRequired, snapshot.stale), failedScope:scope};
+        return {ok:false, error:missingMessage(scope==='blog'?'블로그':'전체', snapshot.missingRequired, snapshot.stale, snapshot.unconfirmed), failedScope:scope};
       }
       snapshot.meta._backupPurpose='pre-restore';
       const name=safetyName(scope);
@@ -604,8 +640,15 @@
   //        복원 성공 뒤에는 전체백업.zip · 블로그백업.zip 만 남기도록 안전 백업을 자동 삭제(keep=0)한다.
   //        복원 실패·오류·중단 경로에서는 절대 호출하지 않아 되돌림용 안전 백업을 보존한다.
   function pruneSafetyBackupsAfterSuccess(){
+    /* v3.2.0: 이번 복원에서 만든 안전 백업만 정리한다. 과거 복원 실패로 보존된 안전 백업·고정 백업·수동 백업은 건드리지 않는다. */
+    const mine=(restoreContext&&Array.isArray(restoreContext.safetyFiles))?restoreContext.safetyFiles.slice():(lastSafetyFiles||[]).slice();
     try{
-      if(hasAndroid()&&typeof Android.pruneSafetyBackups==='function'){
+      if(hasAndroid()&&typeof Android.pruneSafetyBackupsNamed==='function'){
+        const byScope={general:[],blog:[]};
+        for(const n of mine){ const s=String(n||''); if(!isSafetyBackupName(s)) continue; if(s.indexOf(SAFETY_PREFIX+'블로그_')===0) byScope.blog.push(s); else if(s.indexOf(SAFETY_PREFIX+'전체_')===0) byScope.general.push(s); }
+        for(const scope of ['general','blog']){ if(byScope[scope].length) Android.pruneSafetyBackupsNamed(scope, JSON.stringify(byScope[scope])); }
+      } else if(hasAndroid()&&typeof Android.pruneSafetyBackups==='function'){
+        /* 구버전 네이티브 브리지 호환 */
         Android.pruneSafetyBackups('general', SAFETY_KEEP);
         Android.pruneSafetyBackups('blog', SAFETY_KEEP);
       }
@@ -616,7 +659,7 @@
   function restoreFailureMessage(message, scopeLabel, rolledBack){
     let s=String(message||'복원에 실패했습니다.');
     if(rolledBack===false){
-      s+=`\n\n기존 데이터를 자동으로 되돌리지 못했습니다. 복원 목록에서 복원 전 안전 백업을 선택해 되돌려 주세요.`;
+      s+=`\n\n기존 데이터를 되돌리려 했지만 되돌린 데이터를 저장하지 못했습니다. 앱을 닫지 말고 복원 목록에서 복원 전 안전 백업을 선택해 다시 되돌려 주세요.`;
     }else{
       s+=`\n\n기존 데이터를 이전 상태로 되돌렸습니다.`;
     }
@@ -680,7 +723,7 @@
    *  실패 시 첨부·데이터·기기 음악까지 롤백
    * ------------------------------------------------------------------ */
   async function rollbackGeneralRestore(st, previousDbRaw){
-    let ok=true;
+    let ok=true, savedOk=true;
     try{
       for(const rb of (st.rollbackMedia||[])){
         if(rb.hadOld&&rb.tempId){
@@ -696,8 +739,12 @@
     if(previousDbRaw){
       try{
         db=normalize(JSON.parse(previousDbRaw));
-        try{ persist(); }catch(_){ }
-        if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function') await window.csDbStorage.ensurePersisted();
+        try{ persist(); }catch(_){ ok=false; }
+        /* v3.2.0: 되돌린 데이터가 실제로 저장됐는지까지 확인한다 */
+        if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function'){
+          try{ savedOk=await window.csDbStorage.ensurePersisted(); }catch(_){ savedOk=false; }
+          if(savedOk===false) ok=false;
+        }
         try{ applyTheme(); renderAll(); }catch(_){ }
       }catch(_){ ok=false; }
     }
@@ -855,17 +902,21 @@
           if(pv.old) await putFile(pv.id,pv.old); else await delFile(pv.id);
         }
       }catch(_){ }
+      let rolled=true;
       if(previousDbRaw){
         try{
           db=normalize(JSON.parse(previousDbRaw));
           persist();
-          if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function') await window.csDbStorage.ensurePersisted();
+          if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function'){
+            const rbOk=await window.csDbStorage.ensurePersisted();
+            if(rbOk===false) rolled=false;
+          }
           try{ renderAll(); }catch(_){ }
-        }catch(_){ }
+        }catch(_){ rolled=false; }
       }
       try{ for(const it of staged){ await delFile(it.tempId); } }catch(_){ }
       const msg=applied
-        ? restoreFailureMessage(e&&e.message||'기존 JSON 복원에 실패했습니다.','전체',true)
+        ? restoreFailureMessage(e&&e.message||'기존 JSON 복원에 실패했습니다.','전체',rolled)
         : String(e&&e.message||'기존 JSON 복원에 실패했습니다.');
       zipStatus('복원 실패',0,'error');
       userAlert(msg);
@@ -919,16 +970,20 @@
         for(const m of queued) userAlert(m);
       }catch(e){
         if(before){
+          let rolled=true;
           try{
             const snap=JSON.parse(before);
             db.standaloneBlogs=snap.standaloneBlogs; db.projects=snap.projects; db.trash=snap.trash;
             persist();
-            if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function') await window.csDbStorage.ensurePersisted();
+            if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==='function'){
+              const rbOk=await window.csDbStorage.ensurePersisted();
+              if(rbOk===false) rolled=false;
+            }
             try{ renderAll(); }catch(_){ }
-          }catch(_){ }
+          }catch(_){ rolled=false; }
           try{ for(const id of created){ await delFile(id); } }catch(_){ }
           restoreContext={safetyFiles:lastSafetyFiles.slice()};
-          userAlert(restoreFailureMessage(e&&e.message||'블로그 JSON 복원에 실패했습니다.','블로그',true));
+          userAlert(restoreFailureMessage(e&&e.message||'블로그 JSON 복원에 실패했습니다.','블로그',rolled));
         }else{
           userAlert(String(e&&e.message||'블로그 JSON 복원에 실패했습니다.'));
         }

@@ -18,6 +18,22 @@
 
   const KIND_MAP = Object.fromEntries(KINDS.map(k => [k.id, k.label]));
 
+  /* v3.2.0: 앱과 왕복하는 메타(영구 식별자·충돌 기준·앱 전용 보존 필드) — PC는 해석하지 않고 그대로 돌려준다 */
+  const META_FIELD_NAMES = new Set(['appId', 'baseUpdatedAt', 'baseHash', '_appPreserve', 'presentFields']);
+  const SOURCE_META_KEY = 'cs_pc_source_meta_v1';
+  function readSourceMeta() { try { const o = JSON.parse(localStorage.getItem(SOURCE_META_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } }
+  function writeSourceMeta(parsed) {
+    if (!parsed || typeof parsed !== 'object') return;
+    const pid = typeof parsed.projectId === 'string' ? parsed.projectId.trim() : '';
+    if (!pid) return;
+    try {
+      const next = { projectId: pid, projectName: typeof parsed.projectName === 'string' ? parsed.projectName.trim() : '' };
+      if (parsed.exportedAt != null && Number.isFinite(Number(parsed.exportedAt))) next.exportedAt = Number(parsed.exportedAt);
+      if (parsed.fieldPresence === true) next.fieldPresence = true;
+      localStorage.setItem(SOURCE_META_KEY, JSON.stringify(next));
+    } catch (_) {}
+  }
+
   /* -------- v3.0.0: 설정 2탭([세계관 설정] | [기본 설정]) · 신규 4종(문화·법칙·직업·특수) -------- */
   const SETTING_TABS = [
     { key: 'world', label: '세계관 설정', types: ['세계관', '지역', '종족', '분류', '문화', '법칙'] },
@@ -1005,6 +1021,8 @@
       const id = pcSkillTrim(b.id);
       const branch = { title, period, statGraph: stat.length ? { items: stat.map(it => ({ name: it.name, value: it.value })) } : null, commonSkills, individualSkills, body };
       if (id) branch.id = id;
+      /* v3.2.0: 분기별 프로필의 앱 전용 필드(HTML 본문 등)를 그대로 돌려준다 */
+      if (b._extra && typeof b._extra === 'object' && !Array.isArray(b._extra)) branch._extra = b._extra;
       out.push(branch);
     }
     return out;
@@ -1197,16 +1215,28 @@
       out.title = d.title || '';
       out.posts = (d.posts || []).filter(s => s !== '');
     }
+    /* v3.2.0: 앱 왕복 메타 그대로 반환 — PC는 건드리지 않는다 */
+    if (d.appId) out.appId = d.appId;
+    if (d.baseUpdatedAt != null) out.baseUpdatedAt = d.baseUpdatedAt;
+    if (d.baseHash) out.baseHash = d.baseHash;
+    if (d._appPreserve && typeof d._appPreserve === 'object') out._appPreserve = d._appPreserve;
     return out;
   }
 
   function buildExportPayload() {
     const selected = items.filter(it => it.selected);
-    return {
+    const src = readSourceMeta();
+    const payload = {
       format: 'creative-studio-import',
       version: 1,
       items: selected.map(cleanItemForExport)
     };
+    /* v3.2.0: 앱에서 내보낸 프로젝트 식별 정보와 기준 시각을 그대로 돌려준다(다른 프로젝트에 잘못 덮어쓰기 방지·동시 수정 판단 기준) */
+    if (src.projectId) payload.projectId = src.projectId;
+    if (src.projectName) payload.projectName = src.projectName;
+    if (src.exportedAt != null) payload.exportedAt = src.exportedAt;
+    if (src.fieldPresence === true) payload.fieldPresence = true;
+    return payload;
   }
 
   function validateExportPayload(payload) {
@@ -4256,6 +4286,20 @@
         data[field] = String(raw[field]);
       }
     }
+    /* v3.2.0: 앱 왕복 메타는 PC 편집 대상이 아니므로 값 그대로 보존한다 */
+    if (raw.presentFields != null) {
+      if (!Array.isArray(raw.presentFields) || raw.presentFields.some(v => typeof v !== 'string')) throw new Error('presentFields 형식이 올바르지 않아요.');
+      data.presentFields = raw.presentFields.map(v => v.trim()).filter(Boolean);
+    }
+    /* v3.2.0: 개별 타임라인·문장 보관함·썰 등 기본 모델에 key 칸이 없는 종류의 영구 키도 그대로 보존 */
+    if (typeof raw.key === 'string' && raw.key.trim()) data.key = raw.key.trim();
+    if (typeof raw.appId === 'string' && raw.appId.trim()) data.appId = raw.appId.trim();
+    if (raw.baseUpdatedAt != null && Number.isFinite(Number(raw.baseUpdatedAt))) data.baseUpdatedAt = Number(raw.baseUpdatedAt);
+    if (typeof raw.baseHash === 'string' && raw.baseHash.trim()) data.baseHash = raw.baseHash.trim();
+    if (raw._appPreserve != null) {
+      if (typeof raw._appPreserve !== 'object' || Array.isArray(raw._appPreserve)) throw new Error('_appPreserve 형식이 올바르지 않아요.');
+      data._appPreserve = JSON.parse(JSON.stringify(raw._appPreserve));
+    }
     if ('statGraph' in data) {
       if (raw.statGraph == null) {
         data.statGraph = null;
@@ -4410,7 +4454,10 @@
             });
           }
           const id = String(bp.id == null ? '' : bp.id).trim() || makeUid();
-          return { id, title, period, statGraph, commonSkills, individualSkills, body };
+          const branchOut = { id, title, period, statGraph, commonSkills, individualSkills, body };
+          /* v3.2.0: 분기별 프로필의 앱 전용 필드(_extra: HTML 본문 등)를 그대로 보존 */
+          if (bp._extra != null && typeof bp._extra === 'object' && !Array.isArray(bp._extra)) branchOut._extra = JSON.parse(JSON.stringify(bp._extra));
+          return branchOut;
         });
       }
     }
@@ -4599,6 +4646,7 @@
     try {
       const bytes = await readFileBytes(file);
       const parsed = await CreativeZip.parseCreativeFile(bytes);
+      writeSourceMeta(parsed);
       const {staged, skipped} = planImport(parsed);
       const saved = [];
       try {
