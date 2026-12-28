@@ -303,6 +303,15 @@
   })();
 
   /* ---------- ⑨ 4자리 PIN 4칸 박스 ---------- */
+  let pinPatchQueued = false, selectUpgradeQueued = false;
+  function queuePinPatch(){
+    if(pinPatchQueued) return; pinPatchQueued = true;
+    setTimeout(() => { pinPatchQueued = false; try{ patchPins(); }catch(_){ } }, 0);
+  }
+  function queueSelectUpgrade(){
+    if(selectUpgradeQueued) return; selectUpgradeQueued = true;
+    setTimeout(() => { selectUpgradeQueued = false; try{ upgradeNativeSelects(document); }catch(_){ } }, 0);
+  }
   const PIN_IDS = ['pLockPin', 'pLockPinConfirm', 'projectPinGateInput'];
   function pinDigits(v){ return String(v == null ? '' : v).replace(/\D/g, '').slice(0, 4); }
   function syncPin(input){
@@ -368,7 +377,7 @@
       const pinObs = new MutationObserver(muts => {
         // 우리가 그린 PIN 박스 내부의 텍스트 변경은 무시해 무한 순환을 막는다.
         if(muts && muts.every(m => m.target && m.target.closest && m.target.closest('.csPinWrap'))) return;
-        try{ patchPins(); }catch(_){ }
+        queuePinPatch();
       });
       pinObs.observe(modal, { childList: true, subtree: true });
     }
@@ -390,19 +399,17 @@
   try{
     const modal = $('modal');
     if(modal && typeof MutationObserver !== 'undefined'){
-      const modalObs = new MutationObserver(() => {
-        try{ upgradeNativeSelects(document); }catch(_){ }
-      });
+      const modalObs = new MutationObserver(() => { queueSelectUpgrade(); });
       modalObs.observe(modal, { childList: true, subtree: true });
     }
     const baseOpenModal342 = window.openModal;
     if(typeof baseOpenModal342 === 'function'){
       window.openModal = function(){
         const r = baseOpenModal342.apply(this, arguments);
-        setTimeout(() => { try{ upgradeNativeSelects(document); }catch(_){ } patchPins(); }, 0);
+        setTimeout(() => { queueSelectUpgrade(); queuePinPatch(); }, 0);
         return r;
       };
     }
-    setTimeout(() => { try{ upgradeNativeSelects(document); }catch(_){ } patchPins(); }, 0);
+    setTimeout(() => { queueSelectUpgrade(); queuePinPatch(); }, 0);
   }catch(_){ }
 })();
