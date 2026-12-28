@@ -54,6 +54,8 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     const now=1798460000000;
     win.eval(`(()=>{
       const now=${now};
+      // 이전 미리보기·실기기 저장 데이터가 같은 origin 에 남아 있을 수 있어 검증용으로 비운다
+      ['projects','relations','trash','settings','characters','timeline','stories','serials','sentenceVault','foreshadows','characterTimelines','characterRelations','characterGroups','settingGroups','images','sources','recentViews','diaries','pictureDiaries','ledgerEntries','ledgerMemos','quickMemos'].forEach(k=>{ if(Array.isArray(db[k])) db[k].length=0; });
       db.projects.push({id:'p1',name:'v3.6.6 검증',desc:'',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[],sortPrefs:{settings:'manual'},categoryGroupOrder:{}});
       const R=(id,title)=>({id,project:'p1',title,kind:'소속',members:'',ranks:[],rankNotes:[],body:title+'의 설명 본문입니다.',bodyHtml:title+'의 설명 본문입니다.',tags:'',status:'확정',favorite:false,linkedIds:[],created:now,updated:now,relationCharts:[]});
       db.relations.push(R('r1','루미나스 아카데미'), R('r2','황도 십이관'), R('r3','셀레스티안 부대'), R('r4','무명집단'), R('r5','마계 삼대전군'), R('r6','아카데미 교사진'));
