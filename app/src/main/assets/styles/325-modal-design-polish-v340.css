@@ -593,3 +593,46 @@ body.studioBreakroomActive #studioBreakroom>.brGame{
 /* 10) 메모 하단 작성 바 — + 원형 버튼과 텍스트 박스 사이 여유 3~4px (v306 깜박임 방지 규칙은 유지) */
 /* ===================================================================== */
 #studioStandaloneMemo .standaloneMemoComposer{padding-bottom:30px}
+
+/* ===================================================================== */
+/* 11) v3.4.1 핫픽스 — 실기기 피드백 3건 (CSS 전용 · JS 로직 변경 0) */
+/* ===================================================================== */
+/* 11-1) 프로젝트 만들기/수정 — '프로젝트 파일' 라벨이 아래 필드에 가려 잘리던 겹침 수정
+   원인: 193이 넣는 라벨 구조(.meta + div.row)는 .stack gap 이 없는 일반 div 안에 있어서
+   위 라벨 규칙의 margin-bottom:-8px!important 가 그대로 적용되면 필드가 라벨 아래 절반을 덮었다.
+   이 조합만 양수 여백 + 넉넉한 line-height/overflow 로 되돌려 한 글자도 안 잘리게 한다. */
+#modal #modalCard .stack:has(#pProjectFolder) > div > .meta:has(+.row){
+  margin:0 0 7px!important;
+  padding:2px 2px 0!important;
+  line-height:1.5!important;
+  overflow:visible!important;
+}
+#modal #modalCard .stack:has(#pProjectFolder){
+  gap:10px!important;
+  overflow:visible!important;
+}
+/* 11-2) 프로젝트 만들기/수정 — '잠금 설정' 안 [힌트 설정] 버튼을 콤팩트하게 */
+#modal #modalCard .projectCreatePrivacyHead button{
+  min-height:30px!important;
+  height:30px!important;
+  padding:0 10px!important;
+  font-size:12px!important;
+  line-height:1!important;
+  border-radius:8px!important;
+  flex:0 0 auto!important;
+  box-shadow:none!important;
+}
+/* 11-3) 프로젝트 내부(작업 공간) 모달 — 기본(primary) 버튼·포커스 링·체크 강조를 프로젝트 테마 색(--theme)에 연동
+   앱의 프로젝트 색 주입 변수: documentElement의 --theme(프로젝트 색) · --themeInk(대비 글자색 #fff/#222).
+   프로젝트 작업 공간이 열려 있을 때(body.studioDetail + #projects·#projectView 표시)만 덮어쓰고,
+   프로젝트 밖(홈·메모·더보기 등)에서는 위 :root 의 고급 라벤더 --md325-primary-* 를 그대로 유지한다. */
+body.studioDetail:has(#projects:not(.hidden) #projectView:not(.hidden)) #modal #modalCard{
+  --md325-primary-1:color-mix(in srgb,var(--theme) 88%,#ffffff);
+  --md325-primary-2:color-mix(in srgb,var(--theme) 84%,#000000);
+  --md325-primary-border:color-mix(in srgb,var(--theme) 76%,#000000);
+  --md325-primary-ink:var(--themeInk,#ffffff);
+  --md325-primary-shadow:0 6px 16px color-mix(in srgb,var(--theme) 26%,transparent);
+  --md325-accent:var(--theme);
+  --md325-field-focus:color-mix(in srgb,var(--theme) 72%,var(--md325-ink));
+  --md325-ring:color-mix(in srgb,var(--theme) 22%,transparent);
+}

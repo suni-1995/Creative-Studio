@@ -2824,3 +2824,12 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 89 / versionName 3.4.0 · 119-…js '창작소 · v3.4.0'(2곳)
 - 테스트: tests/v340-modal-design-polish.test.cjs 신규(정적 + jsdom 동작) · 기존 핵심 회귀 버전 단언 89/3.4.0 갱신
 - versionCode 89, versionName 3.4.0로 업데이트
+
+[v3.4.1 프로젝트 파일 라벨 겹침 수정 · 힌트 설정 버튼 콤팩트 · 프로젝트 테마 색 연동 (versionCode 90)]
+- 실기기(v3.4.0) 피드백 3건 핫픽스 — `styles/325-modal-design-polish-v340.css`만 최소 수정 (데이터·저장·JS 로직 변경 0)
+  - 프로젝트 만들기/수정 창 하단 `프로젝트 파일` 라벨이 아래 필드에 가려 잘리던 겹침 수정: 193이 넣는 라벨 구조(`.meta` + `div.row`)는 `.stack` gap이 없는 일반 `div` 안에 있어 325 라벨 규칙의 `margin-bottom:-8px!important`가 그대로 적용되어 필드가 글자 절반을 덮었음 → `.stack:has(#pProjectFolder) > div > .meta:has(+.row)`에 `margin:0 0 7px!important; padding:2px 2px 0!important; line-height:1.5!important; overflow:visible!important` 적용.
+  - `잠금 설정` 안 `[힌트 설정]` 버튼 콤팩트화: `#modal #modalCard .projectCreatePrivacyHead button` → `min-height:30px; height:30px; padding:0 10px; font-size:12px; line-height:1; border-radius:8px; flex:0 0 auto` (기존 44px → 30px).
+  - 프로젝트 내부 모달의 기본(primary) 버튼이 프로젝트 테마 색과 어울리지 않던 문제 수정: 앱이 프로젝트 색을 주입하는 `documentElement`의 `--theme`(프로젝트 색)·`--themeInk`(대비 글자색 #fff/#222)를 읽어, `body.studioDetail:has(#projects:not(.hidden) #projectView:not(.hidden)) #modal #modalCard`에서 `--md325-primary-1/2`(그라데이션)·`--md325-primary-border`·`--md325-primary-ink`·`--md325-primary-shadow`·`--md325-accent`·`--md325-field-focus`·`--md325-ring`을 프로젝트 색 기반으로 덮어씀 — 밝은/진한 색 모두 `--themeInk` 대비 규칙으로 글자 가독성 유지, 프로젝트 밖(홈·메모·더보기 등)은 기존 고급 라벤더 그대로.
+- 버전 표기: app/build.gradle versionCode 90 / versionName 3.4.1 · 119-…js '창작소 · v3.4.1'(2곳)
+- 테스트: tests/v340-modal-design-polish.test.cjs 확장(v3.4.1 정적 3건 + jsdom 동작 단언) · 기존 핵심 회귀 버전 단언 90/3.4.1 갱신
+- versionCode 90, versionName 3.4.1로 업데이트
