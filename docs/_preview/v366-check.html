@@ -71,7 +71,11 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
       win.eval("viewDoc('relations','r1')");
       await waitModalOpen();
       await sleep(700);
+      // 상세 모달을 맨 아래까지 스크롤해 6버튼 푸터가 화면 안에 오게 한다
+      card().scrollTop = card().scrollHeight;
+      await sleep(350);
       const foot=card().querySelector('.detailFooter');
+      out.cardScrollTop=card().scrollTop; out.cardScrollHeight=card().scrollHeight; out.cardClientHeight=card().clientHeight;
       out.title=(card().querySelector('.detailTitle')||{}).textContent||'';
       out.footerText=(foot?foot.textContent:'').replace(/\s+/g,' ').trim();
       out.buttons=[...card().querySelectorAll('.detailFooter > button')].map(b=>({text:b.textContent.replace(/\s+/g,' ').trim(),cls:b.className,primary:b.classList.contains('primary'),rect:rect(b),bg:getComputedStyle(b).backgroundColor,color:getComputedStyle(b).color}));
