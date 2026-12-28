@@ -2852,3 +2852,23 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 91 / versionName 3.4.2 · 119-…js '창작소 · v3.4.2'(2곳)
 - 테스트: tests/v342-board-4cards.test.cjs 신규(정적 + jsdom 동작) · 기존 핵심 회귀 버전 단언 91/3.4.2 갱신
 - versionCode 91, versionName 3.4.2로 업데이트
+
+[v3.4.3 실기기 피드백 4건 — PIN 4+4 소라벨·아담한 박스 · 잠금 해제 창 정돈 · 네이티브 창 5:5/글꼴 · 그룹/파일 카드 1줄화 (versionCode 92)]
+- ① 잠금 설정 PIN 4+4 구분(`styles/327-v343-board-fix.css`, `scripts/326-v343-board-fix.js`):
+  - 325가 만든 두 4칸 박스 그룹 위에 소라벨 `잠금 번호`(#pLockPin) · `번호 확인`(#pLockPinConfirm)을 붙여 8자리 한 줄처럼 보이지 않고 두 그룹임을 한눈에 구분.
+  - 박스 축소: 52px → 42px 정사각(모서리 11px, 글자 17px), 칸 간격 10px → 8px, 두 그룹 사이 16px. 두 그룹 모두 가운데 정렬. 실제 input·4칸 동기화·4자리 검증·저장 흐름은 그대로.
+- ② 시크릿 프로젝트 잠금 해제 창 정돈(`327 CSS`):
+  - 4칸 박스를 44px 콤팩트 박스로 줄여 가운데 정렬.
+  - v3.4.2에서 PIN input이 `.csPinWrap` 안으로 들어가 268의 `.stack:has(>#projectPinGateInput)` 규칙이 더 이상 맞지 않아 생기던 아래쪽 큰 빈 공간(빈 오류 칸 18px + 간격 14px × 2)을 자손 기준 `:has(#projectPinGateInput)`로 다시 묶어 제거. 안내 문구 → 4칸 → 힌트 확인 → 취소 사이 여백을 10px로 타이트하게 정돈(빈 오류 칸 숨김, 힌트 펼침 문구 패딩 축소).
+- ③ 네이티브 다이얼로그 5:5 하단 버튼·앱 글꼴 보강(`MainActivity.java`, `ViewerFontActivity.java`):
+  - 글꼴 누락 원인 수정: `TextView.setTypeface(typeface, style)`가 내부적으로 `Typeface.create(tf, style)`를 거치며 `createFromAsset` 글꼴을 기본 글꼴로 되돌려 굵은 제목(앱 종료 안내 등)에 앱 글꼴이 빠지던 문제 → 플레인 `setTypeface(typeface)` + 굵기만 합성 굵게(FAKE_BOLD_TEXT_FLAG)로 유지. 이제 앱 종료 안내·showAppDialog·showPromptDialog·동영상/문서 폴더 생성 등 모든 네이티브 창의 제목·본문·입력칸·버튼에 앱 글꼴이 확실히 적용.
+  - 하단 버튼 바 공통 헬퍼 `layoutAppDialogButtons` / `layoutViewerDialogButtons`: 버튼 2개를 5:5 균등 폭(width 0, weight 1), 사이 8dp(좌우 4dp씩), 높이 44dp, 같은 모서리(12dp) 라운드, `setAllCaps(false)`. 세로로 쌓이는 버튼 바도 동일 규칙으로 처리.
+  - 동영상 폴더 생성·이름 수정·영상 제목 수정·문서 이름 수정 등 `fontDialog()` 계열 다이얼로그의 입력칸(EditText)도 테마 표면색·11dp 라운드·13/11dp 패딩·텍스트 색으로 창작소 입력칸과 통일.
+  - 앱 종료 안내(`showExitConfirmation`)도 showAppDialog와 같은 프레임·버튼 헬퍼를 공유하도록 정리.
+- ④ 그룹/파일 카드 1줄화(`327 CSS`): `그룹 이름        갯수  [열기]`
+  - `.groupPanel`(설정 그룹 · 캐릭터 그룹 · 썰/장문 폴더 · 연재본 파일)을 flex-wrap 컨테이너로 재배치하고 전체 폭 `▼ 열기` 막대를 헤드 오른쪽 32px 콤팩트 버튼(`flex:0 0 auto`)으로 옮김(마크업·이벤트 변경 0).
+  - 이름은 `flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;`로 한 줄 유지, 갯수·읽기모드·외부 링크는 그대로 보존. 펼친 본문(`.groupPanelBody`)은 `flex:1 0 100%`로 다음 줄 전체를 사용.
+  - `display`에 !important를 쓰지 않아 글 유형 필터의 `panel.style.display='none'`도 그대로 동작. 열림/닫힘(접기)·읽기모드·내부 직접 정렬·선택모드·이동 동작 100% 보존.
+- 버전 표기: app/build.gradle versionCode 92 / versionName 3.4.3 · 119-…js '창작소 · v3.4.3'(2곳)
+- 테스트: tests/v343-board-4cards.test.cjs 신규(정적 + jsdom 동작) · 기존 핵심 회귀 버전 단언 92/3.4.3 갱신 · v342 PIN 박스 크기 단언을 v3.4.3 수치로 갱신
+- versionCode 92, versionName 3.4.3로 업데이트

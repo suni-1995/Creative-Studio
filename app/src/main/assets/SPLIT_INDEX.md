@@ -368,6 +368,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (수정) v3.4.1 핫픽스(325 CSS만 최소 수정 · JS 로직 변경 0): `styles/325-modal-design-polish-v340.css` — ⑪-1 프로젝트 만들기/수정 '프로젝트 파일' 라벨 겹침/잘림 수정(`.stack:has(#pProjectFolder) > div > .meta:has(+.row)` margin-bottom 7px·line-height 1.5·overflow visible) · ⑪-2 잠금 설정 안 [힌트 설정] 버튼 콤팩트(30px/12px/8px/`flex:0 0 auto`) · ⑪-3 프로젝트 작업 공간 모달의 primary 버튼 그라데이션·테두리·글자색(`--themeInk`)·포커스 링·체크 accent를 프로젝트 테마 색 `--theme`에 연동(프로젝트 밖은 기존 라벤더 유지).
 - (신규) 326 `styles/326-v342-board-ui.css` (id: `boardUiV342Styles`) — v3.4.2: 체크박스·라디오 넘침 수정(전역 18px·padding 0) · 캐릭터 프로필 탭(`.charProfileTabs`) 활성 표시 · 연재본 툴바 2줄 · 연재본 하단 2줄×3(`.csSerialSixFooter`/`.csSerialHead`) · PIN 4칸 박스(`.csPinWrap/.csPinBox`) · 블로그 별 중앙(`.studioBlogEntranceStar`) · 창작소 입력 창(`.cs342Ask*`). index.html: 325 뒤·307(마지막 link) 앞 로드.
 - (신규) 325 `scripts/325-v342-board-ui.js` (id: `boardUiV342Script`) — v3.4.2: 설정 작성창 그룹 관리 보관/복귀(`#cs342EditorPark`) · 연재본 하단 버튼(`newSerial` 후처리 · `cs342DuplicateSerial`) · 캐릭터 하단 버튼 순서 · PIN 4칸 동기화 · 남은 네이티브 select 커스텀 셀렉트 승격 · `cs342Ask` 프롬프트 · 앱 글꼴 네이티브 동기화. `MainActivity.java`(onJsPrompt·다이얼로그 글꼴) · `ViewerFontActivity.java`(fontDialog 테마) 동반 수정.
+- (신규) 327 `styles/327-v343-board-fix.css` (id: `boardFixV343Styles`) — v3.4.3: 잠금 설정 PIN 4+4 두 그룹 소라벨(잠금 번호 / 번호 확인)·42px 정사각 박스 · 시크릿 프로젝트 잠금 해제 창 콤팩트 4칸(44px) 가운데 정렬·안내/힌트/취소 타이트 정돈(빈 오류 칸 18px·간격 14px 제거) · 그룹/파일 카드 1줄화(`그룹 이름  갯수 [열기]` — .groupPanel flex-wrap, 헤드 flex:1·이름 ellipsis·토글 32px 콤팩트 버튼). index.html: 326 뒤·307(마지막 link) 앞 로드.
+- (신규) 326 `scripts/326-v343-board-fix.js` (id: `boardFixV343Script`) — v3.4.3: 325 PIN 4칸 박스에 소라벨 `잠금 번호`(#pLockPin)·`번호 확인`(#pLockPinConfirm) 추가(MutationObserver + openModal 훅 + 240ms 보정). `MainActivity.java`(굵은 제목·버튼에도 앱 글꼴 유지 — setTypeface(tf, style) → plain Typeface+FAKE_BOLD · 버튼 바 5:5/8dp/44dp 헬퍼) · `ViewerFontActivity.java`(글꼴 유지 + 버튼 바 5:5 + EditText 11dp 라운드·13/11 패딩).
 
 ## 기능별 파일 찾기 (파일명 키워드)
 
@@ -375,6 +377,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **백업·복원·권한 설정**: `styles/310-backup-and-permissions20261225.css`, `scripts/310-backup-and-permissions20261225.js`, `scripts/313-backup-safety-v303.js`
 - **설정 · 세계관 [계급] (v3.3.0)**: `styles/324-world-rank-system20261227.css`, `scripts/324-world-rank-system20261227.js`
 - **v3.4.2 보드 4건 UI(체크박스·프로필 탭·그룹 관리 작성창 유지·연재본 버튼·PIN 4칸·블로그 별)**: `styles/326-v342-board-ui.css`, `scripts/325-v342-board-ui.js`
+- **v3.4.3 보드 4건(PIN 4+4 소라벨·아담한 박스 · 잠금 해제 창 정돈 · 네이티브 창 5:5/글꼴 · 그룹/파일 1줄화)**: `styles/327-v343-board-fix.css`, `scripts/326-v343-board-fix.js`
 - **설정 2탭·문화·법칙·직업·특수 연동 (v3.0.0)**: `styles/312-settings-v300.css`, `scripts/312-settings-v300.js`, `scripts/238-settings-category-ui-corrected-logic.js`, `scripts/303-setting-linked-characters20261223.js`, `scripts/304-setting-character-sync20261224.js`, `scripts/309-project-global-search20261225.js`
 파일명과 원본 id에 아래 키워드가 들어간 파일을 찾으면 됩니다. 전체 순서는 위 로드 순서 목록을 보세요.
 

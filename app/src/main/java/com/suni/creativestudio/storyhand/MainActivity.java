@@ -760,7 +760,16 @@ public class MainActivity extends Activity {
         if (view instanceof TextView) {
             TextView t = (TextView) view;
             int style = t.getTypeface() == null ? android.graphics.Typeface.NORMAL : t.getTypeface().getStyle();
-            t.setTypeface(typeface, style);
+            // v3.4.3: TextView.setTypeface(tf, style)는 기기에서 Typeface.create(tf, style)로 다시 만들어
+            // createFromAsset 글꼴을 기본 글꼴로 되돌린다(굵은 제목·버튼에 앱 글꼴이 빠지던 원인).
+            // 커스텀 글꼴은 그대로 얹고 굵기만 페인트 합성 굵게(FAKE_BOLD)로 살린다.
+            boolean wantBold = (style & android.graphics.Typeface.BOLD) != 0
+                    || (t.getPaintFlags() & android.graphics.Paint.FAKE_BOLD_TEXT_FLAG) != 0;
+            t.setTypeface(typeface);
+            int flags = t.getPaintFlags();
+            if (wantBold) flags |= android.graphics.Paint.FAKE_BOLD_TEXT_FLAG;
+            else flags &= ~android.graphics.Paint.FAKE_BOLD_TEXT_FLAG;
+            t.setPaintFlags(flags);
         }
         if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup group = (android.view.ViewGroup) view;
@@ -777,8 +786,51 @@ public class MainActivity extends Activity {
         button.setBackground(bg);
         button.setTextColor(ink);
         button.setAllCaps(false);
-        button.setMinHeight(dp(46));
+        button.setMinHeight(dp(44));
         button.setPadding(dp(16), 0, dp(16), 0);
+    }
+
+    /** v3.4.3: 하단 버튼 바 — 버튼 2개를 5:5 균등 폭, 사이 8dp, 높이 44dp, 같은 모서리로 정렬한다. */
+    private void layoutAppDialogButtons(AlertDialog dialog) {
+        if (dialog == null) return;
+        android.widget.Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        android.widget.Button neg = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        android.widget.Button neu = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        android.widget.Button anchor = pos != null ? pos : (neg != null ? neg : neu);
+        if (anchor == null) return;
+        android.view.ViewParent vp = anchor.getParent();
+        if (!(vp instanceof LinearLayout)) return;
+        LinearLayout bar = (LinearLayout) vp;
+        bar.setPadding(dp(18), dp(6), dp(18), dp(16));
+        boolean vertical = bar.getOrientation() == LinearLayout.VERTICAL;
+        int gap = dp(4); // 양쪽 4dp씩 = 버튼 사이 8dp
+        int count = 0;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            if (bar.getChildAt(i) instanceof android.widget.Button) count++;
+        }
+        if (count == 0) return;
+        int seen = 0;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            android.view.View child = bar.getChildAt(i);
+            if (!(child instanceof android.widget.Button)) continue;
+            android.widget.Button b = (android.widget.Button) child;
+            int marginStart = seen == 0 ? 0 : gap;
+            int marginEnd = seen == count - 1 ? 0 : gap;
+            b.setAllCaps(false);
+            b.setSingleLine(true);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            if (vertical) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+                lp.setMargins(0, marginStart, 0, marginEnd);
+                b.setLayoutParams(lp);
+            } else {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+                lp.setMargins(marginStart, 0, marginEnd, 0);
+                b.setLayoutParams(lp);
+            }
+            seen++;
+        }
     }
 
     private void styleAppDialogFrame(AlertDialog dialog, boolean dark, int surface, int line) {
@@ -833,21 +885,7 @@ public class MainActivity extends Activity {
                 if (confirmDialog) {
                     styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
                 }
-                View posParent = (View) dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
-                if (posParent instanceof LinearLayout) {
-                    LinearLayout bar = (LinearLayout) posParent;
-                    bar.setPadding(dp(18), dp(6), dp(18), dp(16));
-                    android.widget.Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-                    android.widget.Button neg = confirmDialog ? dialog.getButton(AlertDialog.BUTTON_NEGATIVE) : null;
-                    pos.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
-                    if (neg != null) {
-                        neg.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
-                        LinearLayout.LayoutParams negLp = (LinearLayout.LayoutParams) neg.getLayoutParams();
-                        negLp.setMargins(0, 0, dp(6), 0); neg.setLayoutParams(negLp);
-                        LinearLayout.LayoutParams posLp = (LinearLayout.LayoutParams) pos.getLayoutParams();
-                        posLp.setMargins(dp(6), 0, 0, 0); pos.setLayoutParams(posLp);
-                    }
-                }
+                layoutAppDialogButtons(dialog);
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.WHITE);
                 if (confirmDialog) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(text);
             });
@@ -906,19 +944,7 @@ public class MainActivity extends Activity {
                 styleAppDialogFrame(dialog, dark, surface, line);
                 styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), accent, Color.WHITE, line);
                 styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
-                View posParent = (View) dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
-                if (posParent instanceof LinearLayout) {
-                    LinearLayout bar = (LinearLayout) posParent;
-                    bar.setPadding(dp(18), dp(6), dp(18), dp(16));
-                    android.widget.Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-                    android.widget.Button neg = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-                    pos.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
-                    neg.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
-                    LinearLayout.LayoutParams negLp = (LinearLayout.LayoutParams) neg.getLayoutParams();
-                    negLp.setMargins(0, 0, dp(6), 0); neg.setLayoutParams(negLp);
-                    LinearLayout.LayoutParams posLp = (LinearLayout.LayoutParams) pos.getLayoutParams();
-                    posLp.setMargins(dp(6), 0, 0, 0); pos.setLayoutParams(posLp);
-                }
+                layoutAppDialogButtons(dialog);
             });
             dialog.show();
             input.requestFocus();
@@ -978,14 +1004,8 @@ public class MainActivity extends Activity {
 
         dialog.setCanceledOnTouchOutside(false);
         dialog.setOnShowListener(d -> {
-            if (dialog.getWindow() != null) {
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(surface);
-                bg.setCornerRadius(dp(22));
-                bg.setStroke(dp(1), line);
-                dialog.getWindow().setBackgroundDrawable(bg);
-                dialog.getWindow().getDecorView().setPadding(dp(8), dp(4), dp(8), dp(6));
-            }
+            // v3.4.3: showAppDialog·showPromptDialog 와 같은 프레임·버튼·글꼴 헬퍼를 그대로 쓴다.
+            styleAppDialogFrame(dialog, dark, surface, line);
 
             int titleId = getResources().getIdentifier("alertTitle", "id", "android");
             TextView title = titleId != 0 ? dialog.findViewById(titleId) : null;
@@ -1005,39 +1025,9 @@ public class MainActivity extends Activity {
 
             android.widget.Button noButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
             android.widget.Button yesButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-
-            GradientDrawable noBg = new GradientDrawable();
-            noBg.setColor(secondary);
-            noBg.setCornerRadius(dp(12));
-            noBg.setStroke(dp(1), line);
-            noButton.setBackground(noBg);
-            noButton.setTextColor(text);
-            noButton.setAllCaps(false);
-            noButton.setMinHeight(dp(46));
-            noButton.setPadding(dp(18), 0, dp(18), 0);
-
-            GradientDrawable yesBg = new GradientDrawable();
-            yesBg.setColor(accent);
-            yesBg.setCornerRadius(dp(12));
-            yesButton.setBackground(yesBg);
-            yesButton.setTextColor(Color.WHITE);
-            yesButton.setAllCaps(false);
-            yesButton.setMinHeight(dp(46));
-            yesButton.setPadding(dp(22), 0, dp(22), 0);
-
-            View parent = (View) yesButton.getParent();
-            if (parent instanceof LinearLayout) {
-                LinearLayout buttonBar = (LinearLayout) parent;
-                buttonBar.setPadding(dp(18), dp(8), dp(18), dp(16));
-                noButton.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
-                yesButton.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
-                LinearLayout.LayoutParams noLp = (LinearLayout.LayoutParams) noButton.getLayoutParams();
-                noLp.setMargins(0, 0, dp(6), 0);
-                noButton.setLayoutParams(noLp);
-                LinearLayout.LayoutParams yesLp = (LinearLayout.LayoutParams) yesButton.getLayoutParams();
-                yesLp.setMargins(dp(6), 0, 0, 0);
-                yesButton.setLayoutParams(yesLp);
-            }
+            styleAppDialogButton(noButton, secondary, text, line);
+            styleAppDialogButton(yesButton, accent, Color.WHITE, line);
+            layoutAppDialogButtons(dialog);
         });
         dialog.show();
     }

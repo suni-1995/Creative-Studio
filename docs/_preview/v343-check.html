@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v343 preview check</title>
+<style>
+html,body{margin:0;padding:0;background:#0b0b10;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const sha=qs.get('sha')||'main';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const view=qs.get('view')||'project-lock';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${sha}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={view,mode,w,h,sha};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep({status:'fetching'});
+function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),bottom:+r.bottom.toFixed(1),right:+r.right.toFixed(1)};}
+function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.getComputedStyle(el);const o={};props.forEach(p=>o[p]=c.getPropertyValue(p));return o;}
+(async()=>{
+  try{
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    const docHtml=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<150 && !(win.db && typeof win.studioSwitchPage==='function');i++) await sleep(100);
+    await sleep(900);
+    out.appReady=!!(win.db&&win.studioSwitchPage);
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{
+      doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
+      if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){}
+    }catch(_){}
+    const now=1798380000000;
+    try{
+      win.eval(`(()=>{
+        if(!db.projects.some(p=>p.id==='p1')){
+          db.projects.push({id:'p1',name:'디자인 테스트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:${now},updated:${now},timelineCategories:[]});
+          ['마계','72종의 악마','악마 외 종족','악마의 분류','마계체제'].forEach((n,i)=>db.settingGroups.push({id:'sg'+i,name:n,project:'p1',created:${now}+i,linkedIds:[]}));
+          ['아카데미','마계 귀족'].forEach((n,i)=>db.characterGroups.push({id:'cg'+i,name:n,project:'p1',created:${now}+i,linkedIds:[]}));
+          db.storyFolders.push({id:'sf1',name:'장문 모음',project:'p1',color:'yellow',created:${now},linkedIds:[]});
+          db.storyFolders.push({id:'sf2',name:'아주 긴 이름의 장문 폴더 테스트',project:'p1',color:'blue',created:${now}+1,linkedIds:[]});
+          db.serialFolders.push({id:'sef1',name:'시즌 1',project:'p1',color:'#7b61a8',order:0,created:${now}});
+          db.serialFolders.push({id:'sef2',name:'시즌 2',project:'p1',color:'#c98a5a',order:1,created:${now}+1});
+          db.settings.push({id:'s1',project:'p1',title:'아틀란티스',type:'세계관',group:'마계',key:'s_atl',tags:'세계관',body:'본문입니다',bodyHtml:'<p>본문입니다. 아틀란티스는 바다 아래 잠든 고대 왕국입니다.</p>',status:'초안',favorite:false,linkedIds:[],rankName:'',rankTiers:[],era:'',lawArticles:[],gradeList:[],baseStats:{},created:${now},updated:${now}});
+          db.settings.push({id:'s2',project:'p1',title:'72종의 악마 목록',type:'종족',group:'72종의 악마',key:'s_dev',tags:'',body:'본문',bodyHtml:'<p>본문</p>',status:'초안',favorite:false,linkedIds:[],created:${now},updated:${now}});
+          db.characters.push({id:'c1',project:'p1',name:'클로드',alias:'아리아',age:'20',role:'주인공',group:'아카데미',tags:'주연',body:'내용',bodyHtml:'<p>내용입니다.</p>',raceId:'',regionId:'',classificationId:'',linkedIds:[],jobIds:[],specialIds:[],specialGradeMap:{},linkedRanks:[],statGraph:null,commonSkills:[],individualSkills:[],branchProfiles:[],relationIds:[],relationNotes:{},relationRanks:{},musicTracks:[],portraitId:'',status:'확정',favorite:false,key:'char_claude',created:${now},updated:${now}});
+          db.stories.push({id:'st1',project:'p1',title:'첫 장문',folderId:'sf1',tags:'',body:'장문 본문입니다.',bodyHtml:'<p>장문 본문입니다.</p>',status:'초안',favorite:false,created:${now},updated:${now}});
+          db.serials.push({id:'se1',project:'p1',title:'첫 화',episode:'1화',folderId:'sef1',tags:'',body:'연재 본문',bodyHtml:'<p>연재 본문입니다.</p>',status:'초안',favorite:false,created:${now},updated:${now}});
+          db.projects.push({id:'p2',name:'잠금 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
+          db.projects.push({id:'p3',name:'시크릿 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,secretMode:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
+          persist();
+        }
+        currentProjectId='p1';
+      })()`);
+    }catch(e){ out.seedErr=String(e); }
+    await sleep(200);
+    const openHub=async kind=>{
+      win.eval(`(function(){ const b=document.querySelector('#projectView [data-hub-open="${kind}"]'); if(b) b.click(); })()`);
+      await sleep(700);
+    };
+    if(view==='project-lock'||view==='project-lock-edit'){
+      win.eval("newProject(getDoc('projects','p1'))");
+      await sleep(700);
+      win.eval("(()=>{const cb=document.getElementById('pLockEnabled');cb.checked=true;toggleProjectLockFields();const p=document.getElementById('pLockPin');p.value='12';p.dispatchEvent(new Event('input',{bubbles:true}));const p2=document.getElementById('pLockPinConfirm');p2.value='34';p2.dispatchEvent(new Event('input',{bubbles:true}));p.focus();})()");
+      await sleep(350);
+      const c=doc.getElementById('modalCard'); const box=doc.querySelector('.projectPrivacyBox'); if(box) c.scrollTop=Math.max(0,box.offsetTop-60); await sleep(250);
+    } else if(view==='pin-gate'||view==='pin-gate-hint'){
+      win.eval("openProject('p3')");
+      await sleep(900);
+      win.eval("(()=>{const g=document.getElementById('projectPinGateInput'); if(g){g.value='123'; g.dispatchEvent(new Event('input',{bubbles:true})); g.focus();}})()");
+      if(view==='pin-gate-hint'){ win.eval("(()=>{const d=document.querySelector('.projectHintGate'); if(d) d.open=true;})()"); }
+      await sleep(350);
+    } else if(view.startsWith('groups-')){
+      win.eval("openProject('p1')");
+      await sleep(900);
+      const kind=view.split('-')[1];
+      await openHub(kind);
+      if(view.endsWith('-open')){
+        await sleep(300);
+        win.eval("document.querySelector('#projectView .subsec:not(.hidden) .groupPanel > .groupPanelToggle')?.click()");
+        await sleep(500);
+      }
+    }
+    await sleep(300);
+    const de=doc.documentElement;
+    out.vp={iw:win.innerWidth,ih:win.innerHeight};
+    out.overflowX=de.scrollWidth>win.innerWidth+0.5;
+    const mc=doc.getElementById('modalCard');
+    if(mc && !doc.getElementById('modal').classList.contains('hidden')){
+      out.modal={scroll:{sh:mc.scrollHeight,ch:mc.clientHeight,top:mc.scrollTop},card:rect(mc)};
+      if(view==='project-lock'||view==='project-lock-edit'){
+        out.pins=[...doc.querySelectorAll('#modalCard .csPinWrap')].map(w=>{const inp=w.querySelector('input');const boxes=[...w.querySelectorAll('.csPinBox')];return {id:inp&&inp.id,label:w.querySelector('.csPinLabel')?.textContent||null,wrap:rect(w),labelRect:rect(w.querySelector('.csPinLabel')),boxes:boxes.map(b=>({txt:b.textContent,cls:b.className,r:rect(b)})),boxesRect:rect(w.querySelector('.csPinBoxes'))};});
+      }
+      if(view==='pin-gate'||view==='pin-gate-hint'){
+        const stack=mc.querySelector('.stack');
+        const kids=[...stack.children].filter(el=>getComputedStyle(el).display!=='none');
+        out.gate={stackGap:getComputedStyle(stack).rowGap,children:kids.map(el=>({tag:el.tagName,cls:String(el.className).slice(0,30),r:rect(el)})),right:rect(stack.querySelector(':scope>.right')),rightMt:getComputedStyle(stack.querySelector(':scope>.right')).marginTop,wrap:rect(stack.querySelector('.csPinWrap')),boxes:[...stack.querySelectorAll('.csPinBox')].map(b=>({txt:b.textContent,r:rect(b),fs:getComputedStyle(b).fontSize})),errDisplay:getComputedStyle(stack.querySelector('#projectPinGateError')).display,btn:rect(stack.querySelector('.right button')),btnH:getComputedStyle(stack.querySelector('.right button')).height};
+      }
+    }
+    if(view.startsWith('groups-')){
+      const subsec=doc.querySelector('#projectView .subsec:not(.hidden)');
+      out.groups={subsecId:subsec?.id,panels:subsec?[...subsec.querySelectorAll('.groupPanel')].map(p=>{const head=p.querySelector(':scope>.groupPanelHead'),tg=p.querySelector(':scope>.groupPanelToggle'),ttl=p.querySelector('.groupPanelTitle'),cnt=p.querySelector('.groupPanelCount'),meta=p.querySelector('.groupPanelMeta'),body=p.querySelector(':scope>.groupPanelBody');const hr=head?head.getBoundingClientRect():null,tr=tg?tg.getBoundingClientRect():null;return {cls:p.className,display:getComputedStyle(p).display,flexWrap:getComputedStyle(p).flexWrap,panel:rect(p),head:rect(head),toggle:rect(tg),toggleTxt:tg?tg.textContent.trim():null,toggleCs:tg?cs(tg,['flex','width','min-height','border-radius','font-size','background-color','color']):null,title:rect(ttl),titleTxt:ttl?ttl.textContent.trim().slice(0,30):null,titleCs:ttl?cs(ttl,['flex','min-width','overflow','text-overflow','white-space','font-size']):null,count:rect(cnt),countTxt:cnt?cnt.textContent.trim():null,body:body?rect(body):null,sameRow:!!(hr&&tr&&Math.abs((hr.top+hr.height/2)-(tr.top+tr.height/2))<2),toggleRightOfHead:!!(hr&&tr&&tr.left>=hr.right-2)};}):[]};
+    }
+    out.status='done';
+    setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
