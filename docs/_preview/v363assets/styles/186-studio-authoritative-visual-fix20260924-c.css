@@ -1,0 +1,32 @@
+
+/* Project music: project colour belongs to the page, never to the #music rectangle. */
+body.studioProjectMusicContext{
+  background:
+    radial-gradient(ellipse at 50% 10%,color-mix(in srgb,var(--studio-project-music-color,#7b61a8) 20%,transparent) 0%,transparent 58%),
+    linear-gradient(180deg,color-mix(in srgb,var(--studio-project-music-color,#7b61a8) 8%,var(--bg,#1b1b20)) 0%,var(--bg,#1b1b20) 52%)!important;
+  background-attachment:fixed!important;
+}
+body.studioProjectMusicContext #music,
+body.studioProjectMusicContext #music.musicPage,
+body.studioProjectMusicContext #music .musicPage{
+  background:transparent!important;
+  background-image:none!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+/* Reader: target the actual reader nodes directly, even if a later modal class owner changes. */
+.fix26P2Reader{width:100%!important;max-width:none!important;padding-left:0!important;padding-right:0!important}
+.fix26P2Reader .fix26P2Paper{
+  display:block!important;width:100%!important;max-width:none!important;
+  margin:28px 0 0!important;padding:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:transparent!important;overflow:visible!important;
+}
+.fix26P2Reader .fix26P2Article{
+  width:100%!important;max-width:none!important;margin:0!important;
+  padding:8px 6px 28px!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+@media(max-width:680px){
+  .fix26P2Reader .fix26P2Article{padding:8px 4px 28px!important}
+}

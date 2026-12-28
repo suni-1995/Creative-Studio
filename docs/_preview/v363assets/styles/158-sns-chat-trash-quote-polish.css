@@ -1,0 +1,16 @@
+
+body.snsChatTrashProject #backupTrash .backupTrashNav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+body.snsChatTrashProject #backupTrash .backupTrashNav button{min-width:0!important;padding:12px 4px!important;font-size:12px!important;white-space:normal!important}
+#snsChatTrashPanel .snsThreadTrashRow{display:flex;align-items:center;gap:14px;padding:18px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer}
+#snsChatTrashPanel .snsThreadTrashRow input{flex-shrink:0}
+#snsChatTrashPanel .snsThreadTrashName{display:block;font-weight:800}
+#snsChatTrashPanel .trashScopeNote{margin:12px 0 18px}
+.snsQuoteDetailPolished{display:flex;flex-direction:column;gap:15px;max-height:min(78dvh,760px);min-height:0}
+.snsQuoteDetailPolished .snsQuoteDetailHeader{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.snsQuoteDetailPolished .snsQuoteDetailTitle{font-size:21px;font-weight:850;line-height:1.4;overflow-wrap:anywhere}
+.snsQuoteDetailPolished .snsQuoteDetailMeta{margin-top:7px;color:var(--muted);font-size:13px}
+.snsQuoteDetailPolished .snsQuoteDetailContent{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
+.snsQuoteDetailPolished .snsQuoteDetailLabel{font-size:13px;font-weight:800;color:var(--muted)}
+.snsQuoteDetailPolished .snsQuoteDetailBody{padding:16px;border-radius:14px;background:var(--soft);border:1px solid var(--line);line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.snsQuoteDetailPolished .snsQuoteDetailActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:8px}
+.snsQuoteDetailPolished .snsQuoteDetailActions button{min-width:0}

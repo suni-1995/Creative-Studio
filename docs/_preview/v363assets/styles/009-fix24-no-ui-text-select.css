@@ -1,0 +1,19 @@
+
+/* 길게 눌러 선택모드에 들어갈 때 Android WebView의 텍스트 선택 핸들이
+   끼어들지 않도록 일반 UI 텍스트 선택을 막습니다. */
+body, button, .btn, .item, .card, .projectCard, .memoCardCompact, .quickMemoCard,
+.timelineItem, .timelineSubItem, .tag, .pill, .typeBadge, .status, .meta, .snippet,
+.tabs, .subtabs, .toolbar, .detailHead, .detailMeta, .detailLabel, .chips, label,
+summary, h1, h2, h3, h4, p, span, div {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+/* 실제 입력/편집 영역은 기존처럼 커서 이동, 복사, 붙여넣기, 선택을 허용합니다. */
+input, textarea, select, option,
+[contenteditable="true"], .richEditor, .storyLongEditor, .serialEditor,
+.detailBody.selectableText, .allowTextSelect {
+  -webkit-user-select:text!important;
+  user-select:text!important;
+  -webkit-touch-callout:default!important;
+}

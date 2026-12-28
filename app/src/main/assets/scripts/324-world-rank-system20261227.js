@@ -711,15 +711,21 @@
       const result=prevSaveBranchV330.apply(this,arguments);
       if(refs){
         try{
-          if(modalClosed()){
-            const c=getDoc('characters',charId);
-            const bp=c&&(Array.isArray(c.branchProfiles)?c.branchProfiles:[]).find(x=>x&&x.id===branchId);
-            if(bp){
-              if(refs.length) bp.linkedRanks=refs; else delete bp.linkedRanks;
-              c.updated=Date.now();
-              persist();
-              try{ renderCharacters(); }catch(_){ }
-            }
+          /* v3.6.3: 분기 프로필 저장은 편집 모달을 닫는 대신 `viewDoc('characters')` 로 상세 화면을
+             다시 그린다. 캐릭터에 초상화·음악이 있으면 viewDoc 이 비동기 getFile 을 await 하는 동안
+             모달이 아직 열려 있어(modalClosed() false) 아래 저장 블록이 통째로 건너뛰어졌다.
+             → 모달 상태를 따지지 않고 항상 저장한 뒤, 상세 화면이 그려진 뒤 계급 박스를 다시 주입한다. */
+          const c=getDoc('characters',charId);
+          const bp=c&&(Array.isArray(c.branchProfiles)?c.branchProfiles:[]).find(x=>x&&x.id===branchId);
+          if(bp){
+            if(refs.length) bp.linkedRanks=refs; else delete bp.linkedRanks;
+            c.updated=Date.now();
+            persist();
+            try{ renderCharacters(); }catch(_){ }
+            const reinject=()=>{ try{ injectCharacterRankBlocks(charId); }catch(_){ } };
+            reinject();
+            [40,130,320,640].forEach(ms=>setTimeout(reinject,ms));
+            try{ Promise.resolve(result).then(reinject); }catch(_){ }
           }
         }catch(_){ }
       }

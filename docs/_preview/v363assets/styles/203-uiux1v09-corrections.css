@@ -1,0 +1,52 @@
+
+/* 1. Mini player: keep the visual width close to a music row, but make it tall enough to read as a player. */
+#musicPlayerCard.musicPlayerCard{
+  width:min(600px,calc(100vw - 56px))!important;
+  min-height:86px!important;
+  padding:12px 14px!important;
+  gap:12px!important;
+  border-radius:18px!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+}
+#musicPlayerCard .musicNowTitle{
+  font-size:13px!important;
+  line-height:1.4!important;
+  max-width:none!important;
+}
+#musicPlayerCard .musicControls{gap:7px!important}
+#musicPlayerCard .musicControls button{
+  width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+  border-radius:13px!important;
+}
+#musicPlayerCard .musicMainPlay{width:48px!important;min-width:48px!important}
+/* Selection mode must sit above the complete mini player, never under it. */
+#musicSelectionDock:not(:empty){
+  bottom:calc(var(--studio-bottom-nav-clearance,88px) + 144px)!important;
+  width:min(600px,calc(100vw - 56px))!important;
+  z-index:270!important;
+  max-height:min(190px,32dvh)!important;
+}
+#music .musicPage{padding-bottom:250px!important}
+
+/* 2. Serial file icon: later legacy rules were overriding the stable SVG icon. Restore it at final priority. */
+.fix28SerialFolder>summary .fix28FolderIcon,
+.fix28FolderTitle .fix28FolderIcon{
+  width:18px!important;height:16px!important;min-width:18px!important;flex:0 0 18px!important;
+  display:inline-block!important;position:relative!important;
+  margin:0 9px 0 0!important;padding:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:var(--folderColor,var(--theme))!important;
+  color:var(--folderColor,var(--theme))!important;
+  mask:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="black" d="M2 5h8l2 3h10v12H2z"/%3E%3C/svg%3E') center/contain no-repeat!important;
+  -webkit-mask:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="black" d="M2 5h8l2 3h10v12H2z"/%3E%3C/svg%3E') center/contain no-repeat!important;
+}
+.fix28SerialFolder>summary .fix28FolderIcon:before,
+.fix28FolderTitle .fix28FolderIcon:before{content:none!important;display:none!important;border:0!important;background:none!important}
+
+/* 3. Linked-document editor: give search and category blocks breathing room. */
+details.uiux1v05LinkedBox>.uiux1v05LinkedBody{padding:4px 14px 16px!important}
+details.uiux1v05LinkedBox .linkedPickerSearch{display:block!important;width:100%!important;margin:10px 0 14px!important}
+details.uiux1v05LinkedBox .linkedTree,
+details.uiux1v05LinkedBox .timelineSubLinkedTree{display:grid!important;gap:10px!important}
+details.uiux1v05LinkedBox .linkedCategory{margin:0!important}
+details.uiux1v05LinkedBox .linkedCategory+ .linkedCategory{margin-top:2px!important}

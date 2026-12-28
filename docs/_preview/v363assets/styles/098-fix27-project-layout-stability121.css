@@ -1,0 +1,105 @@
+
+/* 목록형: 우측 즐겨찾기/잠금 전용 공간을 확보해서 유형 배지와 겹치지 않게 */
+#projectList.fix27ProjectViewList>.projectCard{position:relative;padding-right:64px!important}
+#projectList.fix27ProjectViewList>.projectCard.hasProjectLock{padding-right:104px!important}
+#projectList.fix27ProjectViewList>.projectCard .projectHead{padding-right:0!important}
+#projectList.fix27ProjectViewList>.projectCard .typeBadge{flex:0 0 auto}
+#projectList.fix27ProjectViewList>.memoProjectCard .projectMemoQuick{margin-right:0}
+
+/* 2열 카드: 모든 종류가 같은 뼈대를 쓰되, 가운데 콘텐츠 슬롯만 프로젝트별로 다르게 사용 */
+#projectList.fix27ProjectViewCards{
+  align-items:stretch!important;
+  grid-auto-rows:auto!important;
+}
+#projectList.fix27ProjectViewCards>.projectCard{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-width:0!important;
+  min-height:390px!important;
+  padding:10px!important;
+  gap:0!important;
+  overflow:hidden!important;
+}
+#projectList.fix27ProjectViewCards .fix27ProjectGridCover{
+  position:relative!important;
+  flex:0 0 122px!important;
+  width:100%!important;
+  height:122px!important;
+  margin:0 0 12px!important;
+  border-radius:14px!important;
+  overflow:hidden!important;
+}
+#projectList.fix27ProjectViewCards .fix27ProjectGridCover img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}
+/* 카드형에서는 위 대표영역이 이미 있으므로 기존 projectHead 속 중복 대표이미지는 숨김 */
+#projectList.fix27ProjectViewCards .projectHead>.projectCover{display:none!important}
+
+#projectList.fix27ProjectViewCards .projectHead{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:7px!important;min-width:0!important;margin:0!important;padding:0 2px!important
+}
+#projectList.fix27ProjectViewCards .projectTitleWrap{width:100%!important;min-width:0!important}
+#projectList.fix27ProjectViewCards .projectTitleWrap h3{
+  width:100%!important;margin:0 0 4px!important;padding:0!important;
+  font-size:13px!important;line-height:1.35!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important
+}
+#projectList.fix27ProjectViewCards .projectTitleWrap .meta{font-size:10px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#projectList.fix27ProjectViewCards .typeBadge{
+  position:static!important;align-self:flex-start!important;margin:0!important;
+  max-width:100%!important;font-size:10px!important;line-height:1.2!important;padding:5px 8px!important
+}
+#projectList.fix27ProjectViewCards .projectDesc{
+  flex:0 0 42px!important;min-height:42px!important;max-height:42px!important;
+  margin:10px 2px 0!important;display:-webkit-box!important;-webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;white-space:normal!important;overflow:hidden!important;
+  font-size:10.5px!important;line-height:1.5!important
+}
+#projectList.fix27ProjectViewCards .projectStats{display:none!important}
+#projectList.fix27ProjectViewCards .projectActions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:6px!important;width:100%!important;margin:auto 0 0!important;padding-top:10px!important
+}
+#projectList.fix27ProjectViewCards .projectActions>button{
+  width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+  margin:0!important;padding:6px 3px!important;font-size:10px!important;border-radius:10px!important
+}
+
+/* 메모장: 설명 슬롯을 정확히 한 줄 입력칸으로 교체. 메모 수는 입력칸 아래 작은 정보로 유지 */
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick{
+  flex:0 0 40px!important;width:100%!important;height:40px!important;margin:10px 0 0!important;padding:0!important
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick textarea{
+  width:100%!important;height:40px!important;min-height:40px!important;max-height:40px!important;
+  margin:0!important;padding:9px 10px!important;line-height:20px!important;font-size:10.5px!important
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectActions{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;position:relative!important;padding-top:30px!important
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectActions .memoCountInline{
+  position:absolute!important;left:2px!important;top:7px!important;grid-column:auto!important;
+  margin:0!important;padding:0!important;background:transparent!important;border:0!important;
+  color:var(--muted)!important;font-size:10px!important
+}
+
+/* 가계부: 전용 본문 래퍼가 카드 전체 높이를 자연스럽게 채우도록 */
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain{
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;flex-direction:column!important;padding:0 2px!important
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectTitleWrap{margin:0!important}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.typeBadge{margin-top:7px!important}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectActions{margin-top:auto!important}
+
+/* 시크릿도 빈 카드처럼 눌리지 않도록 액션을 하단 고정 */
+#projectList.fix27ProjectViewCards>.secretProjectCard .projectActions{margin-top:auto!important;grid-template-columns:1fr!important}
+
+/* 즐겨찾기/잠금은 대표 이미지 영역 안쪽 우상단에만 배치 */
+#projectList.fix27ProjectViewCards .fix27ProjectFavoriteBtn{top:20px!important;right:20px!important;width:32px!important;height:32px!important;min-width:32px!important;font-size:17px!important}
+#projectList.fix27ProjectViewCards .hasProjectLock .fix27ProjectFavoriteBtn{right:58px!important}
+#projectList.fix27ProjectViewCards .fix27ProjectLockBadge{top:24px!important;right:22px!important}
+
+@media(max-width:430px){
+  #projectList.fix27ProjectViewCards>.projectCard{min-height:372px!important;padding:9px!important}
+  #projectList.fix27ProjectViewCards .fix27ProjectGridCover{flex-basis:112px!important;height:112px!important}
+  #projectList.fix27ProjectViewCards .projectActions>button{font-size:9.5px!important}
+}

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v363 preview check</title>
+<style>
+html,body{margin:0;padding:0;background:#0b0b10;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const sha=qs.get('sha')||'main';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const view=qs.get('view')||'relation-picker';
+const scroll=qs.get('scroll')||'org';
+const query=qs.get('query')||'';
+const base='https://suni-1995.github.io/Creative-Studio/_preview/v363assets/';
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={view,mode,scroll,w,h,sha};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep({status:'fetching'});
+function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),bottom:+r.bottom.toFixed(1),right:+r.right.toFixed(1)};}
+function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.getComputedStyle(el);const o={};props.forEach(p=>o[p]=c.getPropertyValue(p));return o;}
+(async()=>{
+  try{
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/="\/(extras\/)/g,'="$1');
+    const bust=qs.get('bust')||String(Date.now());
+    docHtml=docHtml.replace(/(href|src)="((?:styles|scripts|extras)\/(?:[^"?#]+))"/g, `$1="$2?v=${bust}"`);
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<600;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof newCharacter==='function' && typeof newProject==='function' && typeof studioSwitchPage!=='undefined'"); }catch(_){ } if(ready) break; await sleep(100); }
+    await sleep(500);
+    out.appReady=!!win.eval("typeof db==='object' && typeof newCharacter==='function'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{
+      doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
+      if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){}
+    }catch(_){}
+    const now=1798380000000;
+    try{
+      win.eval(`(()=>{
+        const now=${now};
+        const baseChar=(id,name,extra)=>Object.assign({
+          id, project:'p1', name, alias:'', age:'', role:'', tags:'', body:name+'의 내용', bodyHtml:name+'의 내용',
+          raceId:'', regionId:'', classificationId:'', linkedIds:[], jobIds:[], specialIds:[], specialGradeMap:{}, linkedRanks:[],
+          statGraph:null, commonSkills:[], individualSkills:[], branchProfiles:[], relationIds:[], relationNotes:{}, relationRanks:{},
+          musicTracks:[], portraitId:'', status:'확정', favorite:false, group:'', created:now, updated:now
+        }, extra||{});
+        db.projects.push({id:'p1',name:'디자인 테스트',desc:'',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[]});
+        db.characterGroups.push(
+          {id:'cg1',name:'13관',project:'p1',created:now,linkedIds:[]},
+          {id:'cg2',name:'아르반디스 가',project:'p1',created:now+1,linkedIds:[]},
+          {id:'cg3',name:'마계',project:'p1',created:now+2,linkedIds:[]}
+        );
+        db.settings.push({
+          id:'s_rank1', project:'p1', title:'아틀란티스 작위', type:'계급', group:'', key:'rank_atl',
+          rankName:'', rankTiers:[
+            {id:'t_gong',name:'대공',desc:'아틀란티스 고국의 유일한 대공가문'},
+            {id:'t_baek',name:'백작',desc:'귀족 가문의 작위'}
+          ],
+          body:'작위 체계', bodyHtml:'작위 체계', tags:'', status:'초안', favorite:false, linkedIds:[], created:now, updated:now
+        });
+        db.relations.push(
+          {id:'relOrg1', project:'p1', title:'13관', kind:'소속', members:'', ranks:['대장','부관','대원'], rankNotes:[], body:'', bodyHtml:'', tags:'', status:'확정', favorite:false, linkedIds:[], created:now, updated:now},
+          {id:'relOrg2', project:'p1', title:'삼대전군', kind:'소속', members:'', ranks:['사령관','부사령관'], rankNotes:[], body:'', bodyHtml:'', tags:'', status:'확정', favorite:false, linkedIds:[], created:now, updated:now},
+          {id:'relOrg3', project:'p1', title:'블랙로스 부대', kind:'소속', members:'', ranks:['대원'], rankNotes:[], body:'', bodyHtml:'', tags:'', status:'확정', favorite:false, linkedIds:[], created:now, updated:now},
+          {id:'relOrg4', project:'p1', title:'셀레스티안 부대', kind:'소속', members:'', ranks:[], rankNotes:[], body:'', bodyHtml:'', tags:'', status:'확정', favorite:false, linkedIds:[], created:now, updated:now},
+          {id:'relOrg5', project:'p1', title:'카르도 가문', kind:'소속', members:'', ranks:['가주','후계자'], rankNotes:[], body:'', bodyHtml:'', tags:'', status:'확정', favorite:false, linkedIds:[], created:now, updated:now},
+          {id:'relOrg6', project:'p1', title:'십계군', kind:'소속', members:'', ranks:['대원'], rankNotes:[], body:'', bodyHtml:'', tags:'', status:'확정', favorite:false, linkedIds:[], created:now, updated:now}
+        );
+        db.characters.push(
+          baseChar('center','벨하르트 로웰',{group:'13관',role:'기사단장',relationIds:['relOrg1'],relationNotes:{relOrg1:'관계 코멘트'},relationRanks:{relOrg1:'대장'}}),
+          baseChar('n1','하나르 아르반디스',{group:'13관',role:'부관'}),
+          baseChar('n2','바엘세빈 에단',{group:'아르반디스 가',role:'가주'}),
+          baseChar('n3','자감손 에이건',{group:'아르반디스 가',role:'검사'}),
+          baseChar('n4','몬웨린 아이린',{group:'마계',role:'마법사'}),
+          baseChar('n5','비네 루나',{group:'',role:'방랑자'}),
+          baseChar('n6','모락 비르',{group:'마계',role:'소환사'}),
+          baseChar('n7','벨제브브 라카이',{group:'13관',role:'대장'}),
+          baseChar('n8','시온 세레인',{group:'',role:'탐정'}),
+          baseChar('bpc','재즈',{group:'디스코드 클래스',portraitId:'portrait_bp',age:'3주기 4년',role:'학생',branchProfiles:[
+            {id:'bp1',title:'테스트',period:'',statGraph:null,commonSkills:[],individualSkills:[],linkedRanks:[],body:'',bodyHtml:''}
+          ]})
+        );
+        db.characterRelations.push(
+          {id:'r1', project:'p1', a:'center', b:'n1', direction:'both', lineStyle:'solid', label:'동료', note:'같은 부대', created:now, updated:now},
+          {id:'r2', project:'p1', a:'center', b:'n2', direction:'out', lineStyle:'dashed', label:'스승', note:'', created:now, updated:now}
+        );
+        persist(); currentProjectId='p1';
+      })()`);
+    }catch(e){ out.seedErr=String(e); }
+    await sleep(200);
+
+    const openRelations=async()=>{
+      win.eval("openCharacterRelations('center')");
+      for(let i=0;i<100;i++){ if(doc.querySelector('#personRelationEditor .prTargetPickBtn')) break; await sleep(50); }
+      await sleep(400);
+    };
+    if(view==='relation-picker' || view==='relation-picker-new'){
+      await openRelations();
+      if(view==='relation-picker-new'){
+        win.eval("addPersonRelationRow('center')");
+        await sleep(250);
+        const btns=[...doc.querySelectorAll('#personRelationEditor .prTargetPickBtn')];
+        const btn=btns[btns.length-1];
+        btn.click();
+      }else{
+        const btn=doc.querySelector('#personRelationEditor .prTargetPickBtn');
+        btn.click();
+      }
+      await sleep(400);
+      if(query){
+        const inp=doc.querySelector('[data-pr-pick-search-input]');
+        if(inp){ inp.value=query; inp.dispatchEvent(new win.Event('input',{bubbles:true})); }
+        await sleep(250);
+      }
+    } else if(view==='character-org' || view==='character-bottom'){
+      win.eval("newCharacter(getDoc('characters','center'))");
+      for(let i=0;i<160;i++){ if(doc.querySelector('.relationPickerRows .relationLinkRow')) break; await sleep(50); }
+      await sleep(500);
+      if(scroll==='bottom'){
+        win.eval("(()=>{ const c=document.getElementById('modalCard'); c.scrollTop=c.scrollHeight; })()");
+      }else if(scroll==='org'){
+        win.eval("(()=>{ const c=document.getElementById('modalCard'); const t=document.querySelector('.relationPickerRows'); if(t&&t.scrollIntoView){ c.scrollTop=Math.max(0,t.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop - 60); } })()");
+      }else if(scroll==='top'){
+        win.eval("(()=>{ document.getElementById('modalCard').scrollTop=0; })()");
+      }
+      await sleep(350);
+    } else if(view==='branch'){
+      win.eval("viewDoc('characters','bpc')");
+      for(let i=0;i<160;i++){ if(doc.querySelector('[data-character-profile-tabs]') && doc.querySelector('[data-branch-profile="bp1"]')) break; await sleep(50); }
+      await sleep(350);
+      win.eval("openBranchProfileEditor('bpc','bp1')");
+      for(let i=0;i<100;i++){ if(doc.querySelector('#csBranchRankPickerHolder')) break; await sleep(50); }
+      await sleep(200);
+      out.branchEditor={holder:!!doc.querySelector('#csBranchRankPickerHolder')};
+      const cb=doc.querySelector('#csBranchRankPickerHolder input[data-wr-rank-check][data-tier-id="t_gong"]');
+      if(cb){
+        cb.click();
+        const item=cb.closest('[data-wr-tier-item]');
+        const note=item&&item.querySelector('input[data-wr-tier-note]');
+        if(note){ note.value='대공가 후계자'; note.dispatchEvent(new win.Event('input',{bubbles:true})); }
+      }
+      await sleep(150);
+      const saveBtn=[...doc.querySelectorAll('#modalCard button')].find(b=>/saveBranchProfile\('bpc','bp1'\)/.test(b.getAttribute('onclick')||''));
+      out.saveBtn=!!saveBtn;
+      if(saveBtn) saveBtn.click();
+      for(let i=0;i<160;i++){ if(doc.querySelector('[data-wr-profile-ranks="branch:bp1"]')) break; await sleep(50); }
+      await sleep(600);
+      win.eval("csSetCharacterProfileTab('bpc','branch')");
+      await sleep(300);
+    } else if(view==='gomoku'){
+      try{ win.eval("studioSwitchPage('more')"); }catch(_){}
+      await sleep(400);
+      try{ win.eval("(()=>{ const b=document.querySelector('[data-studio-action=\"breakroom\"]'); if(b) b.click(); })()"); }catch(_){}
+      await sleep(500);
+      try{ win.eval("(()=>{ const c=document.querySelector('#studioBreakroom [data-game=\"gomoku\"]'); if(c) c.click(); })()"); }catch(_){}
+      for(let i=0;i<160;i++){ if(doc.querySelector('#studioBreakroom .gomokuWrap')) break; await sleep(50); }
+      await sleep(700);
+    }
+    await sleep(200);
+
+    finalize();
+
+    function finalize(){
+      const de=doc.documentElement;
+      out.vp={iw:win.innerWidth,ih:win.innerHeight};
+      out.docScroll={docH:de.scrollHeight,bodyH:doc.body.scrollHeight,scrollY:win.scrollY,overflow:de.scrollHeight>win.innerHeight+0.5};
+      const mc=doc.getElementById('modalCard');
+      const modal=doc.getElementById('modal');
+      if(view.startsWith('relation-picker')){
+        const lyr=doc.getElementById('prTargetPickerLayer');
+        out.layer=!!lyr;
+        if(lyr){
+          const dlg=lyr.querySelector('.prPickDialog');
+          out.dialog=rect(dlg);
+          out.dialogCs=cs(dlg,['background-color','background-image','color','border-color']);
+          out.groups=[...lyr.querySelectorAll('[data-pr-pick-group]')].map(g=>({
+            name:g.getAttribute('data-pr-pick-group-name'),
+            count:g.querySelector('[data-pr-pick-group-count]').textContent.trim(),
+            open:g.hasAttribute('open'),
+            hidden:g.classList.contains('hidden'),
+            badge:!!g.querySelector('[data-pr-pick-current-badge]'),
+            visibleRows:[...g.querySelectorAll('[data-pr-pick-char-row]')].filter(r=>!r.classList.contains('hidden')).length,
+            totalRows:g.querySelectorAll('[data-pr-pick-char-row]').length
+          }));
+          const cur=lyr.querySelector('.prPickRow.is-current');
+          out.currentRow=cur?cur.textContent.replace(/\s+/g,' ').trim():null;
+          out.currentRowCs=cur?cs(cur,['background-color','border-color','color']):null;
+          out.search=!!lyr.querySelector('[data-pr-pick-search-input]');
+          out.emptyShown=!!(lyr.querySelector('[data-pr-pick-empty]')&&!lyr.querySelector('[data-pr-pick-empty]').classList.contains('hidden'));
+          const scrollEl=lyr.querySelector('.rcPickScroll');
+          out.pickScroll=scrollEl?{rect:rect(scrollEl),sh:scrollEl.scrollHeight,ch:scrollEl.clientHeight}:null;
+        }
+      }
+      if(view==='character-org' || view==='character-bottom'){
+        out.modal={scroll:{sh:mc.scrollHeight,ch:mc.clientHeight,top:+mc.scrollTop.toFixed(1),maxTop:Math.max(0,mc.scrollHeight-mc.clientHeight)},card:rect(mc),padBottom:cs(mc,['padding-bottom','border-bottom-width','border-radius'])};
+        const rows=[...mc.querySelectorAll('.relationPickerRows .relationLinkRow')];
+        out.orgRows=rows.map(row=>{
+          const cb=row.querySelector('input[type="checkbox"]');
+          const b=row.querySelector('div>b');
+          const stack=row.querySelector('div>.stack');
+          const inp=row.querySelector('.stack>input');
+          const selBtn=row.querySelector('.stack>.appSelectButton');
+          const mid=(r)=>r?+(r.y+r.h/2).toFixed(1):null;
+          const cbr=rect(cb), br=rect(b), rr=rect(row);
+          return {
+            title:b?b.textContent.trim():'',checked:cb?cb.checked:null,hidden:stack?stack.classList.contains('hidden'):null,
+            row:rr, checkbox:cbr, titleRect:br,
+            checkCenter:mid(cbr), titleCenter:mid(br), rowCenter:mid(rr),
+            rowCs:cs(row,['display','grid-template-columns','padding','align-items','column-gap']),
+            stack:rect(stack), input:rect(inp), select:rect(selBtn),
+            inputCs:inp?cs(inp,['width','min-height','padding']):null,
+            selectCs:selBtn?cs(selBtn,['width','min-height','padding']):null,
+            inputRightGap:inp&&rr?+(rr.right-inp.right).toFixed(1):null,
+            inputLeftGap:inp&&rr?+(inp.left-rr.left).toFixed(1):null,
+            selectRightGap:selBtn&&rr?+(rr.right-selBtn.right).toFixed(1):null,
+            selectLeftGap:selBtn&&rr?+(selBtn.left-rr.left).toFixed(1):null
+          };
+        });
+        const foot=mc.querySelector('.fix26StickyEditFooter,.stack>.right:last-child');
+        out.footerInfo=foot?{rect:rect(foot),sel:foot.className,cs:cs(foot,['position','bottom','z-index','background-color','padding-bottom','box-shadow']),after:cs(foot,'::after')}:null;
+        if(foot){
+          out.afterCs=(()=>{const c=win.getComputedStyle(foot,'::after');return {content:c.content,position:c.position,top:c.top,height:c.height,background:c.backgroundColor,left:c.left,right:c.right,zIndex:c.zIndex,pointerEvents:c.pointerEvents};})();
+        }
+        // bottom pixel probes: what element sits at bottom inner edge of modal card?
+        const cr=mc.getBoundingClientRect();
+        const probes=[];
+        for(const inset of [1,2,3,4,6,8,12]){
+          const y=cr.bottom-inset;
+          const row=[];
+          for(let px=cr.left+14;px<=cr.right-14;px+=Math.max(20,(cr.width-28)/8)){
+            const el=doc.elementFromPoint(px,y);
+            row.push(el?(el.className&&String(el.className).slice(0,40)||el.tagName):null);
+          }
+          probes.push({inset,row});
+        }
+        out.bottomProbes=probes;
+        out.cardBottom=+cr.bottom.toFixed(1);
+        out.footerBottom=foot?+foot.getBoundingClientRect().bottom.toFixed(1):null;
+        out.gapBelowFooter=foot?+(cr.bottom-foot.getBoundingClientRect().bottom).toFixed(1):null;
+        out.scrollTopBtn=(()=>{const b=mc.querySelector(':scope > .modalBottomScrollTop');return b?rect(b):null;})();
+      }
+      if(view==='branch'){
+        out.tabs=!!doc.querySelector('[data-character-profile-tabs]');
+        out.branchTabActive=!!doc.querySelector('.charProfileTab[data-profile-tab="branch"].active');
+        out.branchPaneHidden=doc.querySelector('[data-profile-pane="branch"]')?doc.querySelector('[data-profile-pane="branch"]').classList.contains('hidden'):null;
+        const box=doc.querySelector('[data-wr-profile-ranks="branch:bp1"]');
+        out.rankBox=rect(box);
+        out.rankBoxText=box?box.textContent.replace(/\s+/g,' ').trim():null;
+        out.rankBoxCs=box?cs(box,['display','flex-direction','gap','padding']):null;
+        out.rankRow=box&&box.querySelector('.wrProfileRankRow')?{rect:rect(box.querySelector('.wrProfileRankRow')),cs:cs(box.querySelector('.wrProfileRankRow'),['display','align-items','padding','min-height','line-height']),text:box.querySelector('.wrProfileRankRow').textContent.replace(/\s+/g,' ').trim()}:null;
+        out.branchCard=rect(doc.querySelector('[data-branch-profile="bp1"]'));
+        out.bodySection=rect(doc.querySelector('[data-branch-profile="bp1"] .branchBodySection'));
+        out.branchData=JSON.parse(win.eval("JSON.stringify(getDoc('characters','bpc').branchProfiles[0].linkedRanks||[])"));
+      }
+      if(view==='gomoku'){
+        const br=doc.getElementById('studioBreakroom');
+        const q=s=>br.querySelector(s);
+        const bodyCs=win.getComputedStyle(doc.body);
+        out.breakroom={rect:rect(br),cs:cs(br,['height','min-height','display','flex-direction','overflow'])};
+        out.wrap=rect(doc.querySelector('.wrap'));
+        out.wrapCs=cs(doc.querySelector('.wrap'),['padding-top','padding-bottom']);
+        out.parts={
+          head:rect(q('.brHead')),audio:rect(q('.brAudio')),controls:rect(q('.gControls')),stats:rect(q('.brStats')),
+          boardCard:rect(q('.gomokuWrap')),notice:rect(q('.gNotice')),confirm:rect(q('.gConfirmRow')),place:rect(q('#gPlace')),board:rect(q('.gomoku'))
+        };
+        const gw=q('.gomokuWrap');
+        out.gomokuWrapScroll=gw?{sh:gw.scrollHeight,ch:gw.clientHeight,sw:gw.scrollWidth,cw:gw.clientWidth,overflow:win.getComputedStyle(gw).overflow}:null;
+        out.boardCs=q('.gomoku')?cs(q('.gomoku'),['width','height','aspect-ratio']):null;
+        out.brGameCs=q('.brGame')?cs(q('.brGame'),['display','grid-template-rows','gap','align-content','height','min-height','flex']):null;
+      }
+      out.status='done';
+      setRep(out);
+    }
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>

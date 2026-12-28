@@ -1,0 +1,26 @@
+
+/* floating panels: distinguish by a slightly brighter surface, not a heavy border */
+#musicPlayerCard.musicPlayerCard{
+ bottom:calc(var(--studio-bottom-nav-clearance,88px) + 28px)!important;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--card,#242429) 88%,white 12%),color-mix(in srgb,var(--card,#242429) 94%,white 6%))!important;
+ border:1px solid color-mix(in srgb,var(--line,#3b3b43) 72%,white 28%)!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.34)!important;
+}
+#musicSelectionDock:not(:empty){
+ bottom:calc(var(--studio-bottom-nav-clearance,88px) + 214px)!important;
+}
+#musicSelectionDock:not(:empty)>.musicSelectionPanel{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--card,#242429) 84%,white 16%),color-mix(in srgb,var(--card,#242429) 91%,white 9%))!important;
+ border:1px solid color-mix(in srgb,var(--line,#3b3b43) 68%,white 32%)!important;
+ box-shadow:0 10px 30px rgba(0,0,0,.30)!important;
+}
+/* inside a project, softly tint both floating surfaces with that project's accent */
+body.studioProjectMusicContext #musicPlayerCard.musicPlayerCard{
+ background:linear-gradient(135deg,color-mix(in srgb,var(--studio-project-music-color,var(--music-accent,#8b68c4)) 14%,color-mix(in srgb,var(--card,#242429) 90%,white 10%)),color-mix(in srgb,var(--card,#242429) 94%,white 6%))!important;
+ border-color:color-mix(in srgb,var(--studio-project-music-color,var(--music-accent,#8b68c4)) 38%,var(--line,#3b3b43))!important;
+}
+body.studioProjectMusicContext #musicSelectionDock:not(:empty)>.musicSelectionPanel{
+ background:linear-gradient(135deg,color-mix(in srgb,var(--studio-project-music-color,var(--music-accent,#8b68c4)) 16%,color-mix(in srgb,var(--card,#242429) 87%,white 13%)),color-mix(in srgb,var(--card,#242429) 92%,white 8%))!important;
+ border-color:color-mix(in srgb,var(--studio-project-music-color,var(--music-accent,#8b68c4)) 40%,var(--line,#3b3b43))!important;
+}
+#music .musicPage{padding-bottom:316px!important}

@@ -1,0 +1,24 @@
+
+.studioThemeChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.studioThemeChoices button{min-height:66px;border-radius:14px;font-weight:750;background:var(--card);border:1px solid var(--line)}
+#modalCard.fix26P2ReaderCard .fix26P2Reader{max-width:920px!important;padding-left:10px!important;padding-right:10px!important}
+#modalCard.fix26P2ReaderCard .fix26P2Paper{max-width:850px!important}
+#modalCard.fix26P2ReaderCard .fix26P2Article{padding:34px clamp(15px,3.4vw,34px) 40px!important}
+@media(max-width:680px){#modalCard.fix26P2ReaderCard .fix26P2Reader{padding-left:5px!important;padding-right:5px!important}#modalCard.fix26P2ReaderCard .fix26P2Article{padding:26px 16px 34px!important}}
+
+/* Round 6: match the preview's open text layout without changing the reader header or behavior. */
+#modalCard.fix26P2ReaderCard .fix26P2Paper{
+  max-width:850px!important;
+  margin-top:28px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+#modalCard.fix26P2ReaderCard .fix26P2Article{
+  padding:8px 12px 28px!important;
+}
+@media(max-width:680px){
+  #modalCard.fix26P2ReaderCard .fix26P2Article{padding:8px 6px 28px!important;}
+}

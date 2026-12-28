@@ -1,0 +1,8 @@
+
+#studioBreakroom .brGame{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#studioBreakroom .brBoardCard{max-width:100%;min-width:0;box-sizing:border-box}
+#studioBreakroom .gomokuWrap{width:100%;max-width:100%;overflow:hidden!important;box-sizing:border-box}
+#studioBreakroom .gomoku{display:block;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:1/1;box-sizing:border-box}
+#studioBreakroom .shootWrap{width:100%!important;max-width:100%!important;height:min(58dvh,560px)!important;min-height:320px;box-sizing:border-box;overflow:hidden}
+#studioBreakroom #shootCanvas{display:block;width:100%!important;height:100%!important;max-width:100%!important}
+@media(max-height:700px){#studioBreakroom .shootWrap{height:calc(100dvh - 260px)!important;min-height:290px}}

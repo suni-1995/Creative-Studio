@@ -1,0 +1,9 @@
+
+#modalCard .fix27CwStableActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+#modalCard .fix27CwStableActions>button{width:100%;min-width:0;min-height:48px}
+#modalCard .fix27CwStableActions>button:nth-last-child(-n+2):first-child,
+#modalCard .fix27CwStableActions>button:nth-last-child(2):nth-child(4){grid-column:auto}
+#modalCard .fix27CwCommitBtn{background:var(--theme)!important;color:var(--themeText,#fff)!important;border-color:transparent!important}
+#cwBody.fix27LargeBodyPreview{min-height:120px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.fix27CwLargeNotice{font-size:11px;color:var(--muted);margin-top:4px}
+@media(max-width:520px){#modalCard .fix27CwStableActions{grid-template-columns:repeat(3,minmax(0,1fr))}}

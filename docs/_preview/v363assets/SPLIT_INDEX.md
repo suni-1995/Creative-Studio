@@ -1,0 +1,423 @@
+# 창작소 app index.html 파일 분리 안내 (v2.4.5)
+
+`app/src/main/assets/index.html`은 원래 인라인 `<style>` 153개 + 인라인 `<script>` 122개가 한 파일에 들어 있던 1.8MB 단일 문서였습니다.
+v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 파일로 나눴습니다.
+
+- `styles/` — CSS 148개
+- `scripts/` — JS 121개
+- `index.html` — 1,825,552 bytes / 20,579줄 → 135,916 bytes / 951줄
+- 분리 후 `index.html`의 `<link href="styles/...">`·`<script src="scripts/...">`를 다시 원래 내용으로 펼쳐 넣으면 분리 전 원본(commit c961953)과 **바이트 단위 100% 동일**합니다.
+
+## 꼭 지켜야 할 규칙
+
+1. **파일명 앞 번호(001~295)와 로드 순서를 바꾸지 마세요.** 번호는 원본 `index.html`에서 블록이 나타난 순서이며, 뒤에 로드되는 CSS가 앞 CSS를 덮어쓰는(monkey-patch/cascade) 구조가 이 순서에 의존합니다.
+2. 기존 파일을 수정할 때는 파일 내용만 고치면 됩니다. 새 스타일/스크립트는 원래 위치(연속된 번호)에 새 파일로 넣고 `index.html`의 해당 위치에 `<link>`/`<script>` 태그를 추가하세요.
+3. 인라인으로 남긴 블록 6개는 이유가 있어서 남겼습니다(아래 표 참고). 특별한 이유 없이 옮기지 마세요.
+4. Android 앱은 `MainActivity.shouldInterceptRequest`가 `https://creative.local/styles/*.css`, `https://creative.local/scripts/*.js`를 `assets`에서 직접 서빙합니다. 새 폴더를 추가하면 이곳에도 경로를 추가해야 합니다.
+
+## 인라인으로 남긴 특수 블록 (6개)
+
+| 번호 | 종류 | id | 크기 | 이유 |
+|---|---|---|---|---|
+| 002 | style | `(없음)` | 47,652자 | 상대경로 url('fonts/BMKkubulimTTF.ttf') 사용 — styles/로 옮기면 /styles/fonts/BMKkubulimTTF.ttf로 해석되어 깨짐 |
+| 003 | style | `fix15Styles` | 4,351자 | 상대경로 url('fonts/BMKkubulimTTF.ttf') 사용 — styles/로 옮기면 /styles/fonts/BMKkubulimTTF.ttf로 해석되어 깨짐 |
+| 149 | script | `studioBreakroomScript` | 31,561자 | 기존 휴게실 테스트 하네스가 index.html에서 <script id="studioBreakroomScript"> 원문을 직접 추출함 |
+| 285 | style | `musicAutoScrollNotificationStyles20261221` | 61자 | 기존 테스트가 getElementById("musicAutoScrollNotificationStyles20261221").textContent로 CSS 내용을 직접 검사함 |
+| 292 | style | `characterBranchProfilesStyles20261222` | 3,187자 | 기존 테스트가 getElementById("characterBranchProfilesStyles20261222").textContent로 CSS 내용을 직접 검사함 |
+| 294 | style | `characterIdentityChipsStyle20261222` | 870자 | 기존 테스트가 getElementById("characterIdentityChipsStyle20261222").textContent로 CSS 내용을 직접 검사함 |
+
+## 로드 순서 전체 목록 (001 → 295)
+
+번호는 `styles/`와 `scripts/`를 합친 원본 블록 순서입니다. 인라인 유지 블록은 번호만 있고 파일이 없습니다.
+
+- 001 `scripts/001-boot-theme.js`
+- 002 **인라인 유지** `style` — 상대경로 url('fonts/BMKkubulimTTF.ttf') 사용 — styles/로 옮기면 /styles/fonts/BMKkubulimTTF.ttf로 해석되어 깨짐
+- 003 **인라인 유지** `style` `#fix15Styles` — 상대경로 url('fonts/BMKkubulimTTF.ttf') 사용 — styles/로 옮기면 /styles/fonts/BMKkubulimTTF.ttf로 해석되어 깨짐
+- 004 `styles/004-fix16-styles.css` (id: `fix16Styles`) — fix16: 메모 프로젝트 단순화 / 유형 고정 / 모바일 배치 보정
+- 005 `styles/005-fix17-styles.css` (id: `fix17Styles`) — #scrollTopBtn.modalMode
+- 006 `styles/006-fix22-styles.css` (id: `fix22Styles`) — FIX22: story editor uses the modal as the single vertical scroll conta
+- 007 `styles/007-fix23-test-feedback-fonts.css` — FIX23 test feedback UI
+- 008 `styles/008-fix24-styles.css` (id: `fix24Styles`) — FIX24: keep selection action buttons on one row on narrow mobile scree
+- 009 `styles/009-fix24-no-ui-text-select.css` (id: `fix24NoUiTextSelect`) — 길게 눌러 선택모드에 들어갈 때 Android WebView의 텍스트 선택 핸들이 끼어들지 않도록 일반 UI 텍스트 선택을 막
+- 010 `styles/010-fix28-round3-media-remove-styles.css` (id: `fix28Round3MediaRemoveStyles`) — .fix28MediaPreview
+- 011 `styles/011-v25-compact-group-layout.css` (id: `v25CompactGroupLayout`) — 그룹형 작업 화면: 기능·이벤트는 유지하고 간격과 카드의 시각적 위계만 조정
+- 012 `scripts/012-core-app.js`
+- 013 `styles/013-fix24-timeline-order-styles.css` (id: `fix24TimelineOrderStyles`) — .timelineSortNotice
+- 014 `scripts/014-timeline-manual-sort.js`
+- 015 `scripts/015-timeline-diary-bulk.js`
+- 016 `styles/016-fix24-round3-selection-styles.css` (id: `fix24Round3SelectionStyles`) — #bulkSelectBar.memoBulkMode
+- 017 `scripts/017-fix24-round3-selection-cancel.js`
+- 018 `styles/018-fix25-hierarchy-sort-hotfix-style.css` (id: `fix25HierarchySortHotfixStyle`)
+- 019 `scripts/019-fix25-hierarchy-sort-hotfix-script.js` (id: `fix25HierarchySortHotfixScript`) — --- 1) 잠금 번호를 4자리 고정으로 변경 ---
+- 020 `scripts/020-fix25-project-list-restore.js` — fix25 hotfix: 3차 테스트 프로젝트 목록 복구
+- 021 `scripts/021-fix25-manual-order-export-pdf.js` — fix25 test-3.2: manual order export + grouped PDF selection + sort but
+- 022 `scripts/022-fix25-long-writing-bookmarks.js` — fix25 long writing polish + bookmarks
+- 023 `scripts/023-fix25-reader-stabilization.js` — fix25 final stabilization: reader / bookmark removal / compact story i
+- 024 `scripts/024-fix26-bookmark-phase1.js` (id: `fix26BookmarkPhase1`) — FIX26 phase 1: longform bookmarks rebuilt from scratch
+- 025 `styles/025-fix26-writing-type-style.css` (id: `fix26WritingTypeStyle`) — .writingTypeEditor
+- 026 `scripts/026-fix26-writing-type.js`
+- 027 `scripts/027-fix26-story-folder-inner-sort-patch.js` (id: `fix26StoryFolderInnerSortPatch`) — FIX26: 썰/장문 폴더 내부 직접 정렬 안정화
+- 028 `scripts/028-fix26-long-annotation-internal-links.js` (id: `fix26LongAnnotationInternalLinks`) — FIX26: 장문 본문 주석 + 내부 문서 링크
+- 029 `styles/029-fix27-round2-styles.css` (id: `fix27Round2Styles`) — 메모장 개수 배지는 다른 프로젝트 통계 알약과 동일한 색상 유지
+- 030 `scripts/030-fix27-round2-script.js` (id: `fix27Round2Script`) — 프로젝트 유형 선택 순서 고정
+- 031 `styles/031-fix27-round2-feedback-styles.css` (id: `fix27Round2FeedbackStyles`) — .fanworkOriginHomeBox
+- 032 `scripts/032-fix27-round2-feedback-script.js` (id: `fix27Round2FeedbackScript`)
+- 033 `styles/033-fix27-project-view-mode-style.css` (id: `fix27ProjectViewModeStyle`) — #projectHome .fix27ProjectViewToggle
+- 034 `scripts/034-fix27-project-view-mode-script.js` (id: `fix27ProjectViewModeScript`)
+- 035 `styles/035-fix27-creative-work-large-paste-style.css` (id: `fix27CreativeWorkLargePasteStyle`) — .fix27CwPasteNotice
+- 036 `scripts/036-fix27-creative-work-large-paste-final-script.js` (id: `fix27CreativeWorkLargePasteFinalScript`)
+- 037 `scripts/037-fix23-source-download.js`
+- 038 `styles/038-source-detail-footer-print-layout.css` — 비PDF 소스 상세: 빈 자리 없이 닫기/원본 저장/수정을 한 줄에 정렬
+- 039 `scripts/039-fix23-source-footer.js`
+- 040 `styles/040-fix24-diary-memo-polish-styles.css` (id: `fix24DiaryMemoPolishStyles`) — .memoQuickScratchWrap
+- 041 `scripts/041-fix24-diary-memo-polish.js`
+- 042 `styles/042-fix24-round1-feedback-styles.css` (id: `fix24Round1FeedbackStyles`) — 타임라인 상단 버튼: 직접 정렬 + 새 항목을 오른쪽에 붙여 배치
+- 043 `scripts/043-fix24-timeline-toolbar.js`
+- 044 `styles/044-fix24-round2-feedback-styles.css` (id: `fix24Round2FeedbackStyles`) — 메모 프로젝트는 항상 메모 -> 빠른 메모 순서
+- 045 `scripts/045-fix24-special-tab-labels.js`
+- 046 `styles/046-fix24-round4-nav-selection-styles.css` (id: `fix24Round4NavSelectionStyles`) — 이미지가 있는 카드는 선택 체크 때문에 제목을 추가로 밀지 않습니다.
+- 047 `scripts/047-fix24-bulk-media-cards.js`
+- 048 `styles/048-fix24-round5-feedback-styles.css` (id: `fix24Round5FeedbackStyles`) — 이미지 자료 카드는 선택 체크가 떠도 제목/날짜 위치를 전혀 밀지 않습니다.
+- 049 `scripts/049-fix24-touch-tab-ghost.js`
+- 050 `styles/050-fix24-round6-timeline-bulk-check-fix.css` (id: `fix24Round6TimelineBulkCheckFix`) — 고급/일반/단편 타임라인: 체크표시 높이와 겹치는 제목 주변 정보만 오른쪽으로 이동. 일기장 타임라인은 기존 배치가 정상이라 
+- 051 `styles/051-fix24-round7-feature-styles.css` (id: `fix24Round7FeatureStyles`) — 일반 타임라인 선택 시 제목과 시기/순서를 한 묶음처럼 함께 이동
+- 052 `scripts/052-creative-links.js`
+- 053 `styles/053-fix24-final-diary-memo-fix.css` (id: `fix24FinalDiaryMemoFix`) — 일기장: 긴 파일명/URL/띄어쓰기 없는 문자열 때문에 화면 폭을 밀어내지 않도록 고정
+- 054 `styles/054-fix24-memo-selected-whole-content.css` (id: `fix24MemoSelectedWholeContent`) — FIX24 마지막 보정: 메모 프로젝트 일반 메모는 선택 시 제목뿐 아니라 내용/태그/링크/작성일까지 함께 이동
+- 055 `styles/055-fix24-modal-auto-center-styles.css` (id: `fix24ModalAutoCenterStyles`) — 화면을 넘는 긴 창은 위에서 시작하고, 창 자체만 스크롤합니다.
+- 056 `scripts/056-fix24-modal-placement.js` — 내용 전체가 현재 화면 안에 실제로 들어오면 중앙, 조금이라도 넘치면 상단 배치.
+- 057 `styles/057-fix25-privacy-scoped-trash-styles.css` (id: `fix25PrivacyScopedTrashStyles`) — .projectPrivacyBox
+- 058 `scripts/058-fix25-privacy-scoped-trash-script.js` (id: `fix25PrivacyScopedTrashScript`)
+- 059 `scripts/059-fix25-creative-manual-sort.js` — fix25 stable: 창작형 프로젝트 직접 정렬 (프로젝트 진입 이후에만 동작)
+- 060 `scripts/060-fix25-reader-bookmark-polish.js` — fix25 reader/bookmark final polish
+- 061 `scripts/061-fix25-reader-absolute-final.js` (id: `fix25ReaderAbsoluteFinal`) — fix25 ABSOLUTE FINAL: reader v3 + bookmark UI off
+- 062 `scripts/062-fix26-backup-phase1.js` — FIX26 backup stabilization phase 1
+- 063 `scripts/063-fix26-phase2-final-patch.js` (id: `fix26Phase2FinalPatch`) — FIX26 phase 2 final: bookmark reader / writing type flat filter / save
+- 064 `scripts/064-fix26-phase2b-final-patch.js` (id: `fix26Phase2bFinalPatch`) — FIX26 phase 2b: folder-level writing type / modal padding restore / un
+- 065 `scripts/065-fix26-global-draft-autosave-patch.js` (id: `fix26GlobalDraftAutosavePatch`) — FIX26: 앱 전체 편집 임시 자동저장 확장
+- 066 `scripts/066-fix26-test5-corrections.js` (id: `fix26Test5Corrections`) — FIX26 5차 피드백: 읽기 주석/내부링크 레이어/본문 펼치기/새 문서 복구
+- 067 `scripts/067-fix26-test6-writing-input-ux.js` (id: `fix26Test6WritingInputUX`) — FIX26 6차 개선: 본문 입력은 전체화면에서, 편집창 본문은 선택/서식 전용
+- 068 `scripts/068-fix26-phase3-history-and-writing-scroll.js` (id: `fix26Phase3HistoryAndWritingScroll`) — 7차: 내용 입력하기 Enter 시 Android WebView 스크롤 점프 보정
+- 069 `scripts/069-fix26-expanded-writing-android-enter-final.js` (id: `fix26ExpandedWritingAndroidEnterFinal`) — Android WebView의 contenteditable 기본 insertParagraph가 긴 본문에서
+- 070 `scripts/070-fix26-expanded-writing-textarea-final.js` (id: `fix26ExpandedWritingTextareaFinal`) — 10차까지 Android WebView contenteditable의 Enter 스크롤 재배치가 남아 있어,
+- 071 `styles/071-fix27-styles.css` (id: `fix27Styles`) — .memoProjectCard .projectActions .memoCountInline
+- 072 `scripts/072-fix27-fanwork.js` (id: `fix27Fanwork`)
+- 073 `scripts/073-mp3-exp3-global-music-handlers.js` (id: `mp3Exp3GlobalMusicHandlers`) — MP3 EXP3: 고급 프로젝트 캐릭터송 / 설정 음악 ↔ 공용 네이티브 플레이어
+- 074 `styles/074-fix27-round4-hotfix-styles.css` (id: `fix27Round4HotfixStyles`) — #fix27CreativeWorksTab
+- 075 `scripts/075-fix27-round4-hotfix-script.js` (id: `fix27Round4HotfixScript`)
+- 076 `styles/076-creative-work-preview-styles.css` — .creativeWorkPreviewShell
+- 077 `scripts/077-creative-work-preview-links.js`
+- 078 `styles/078-fix27-creative-work-round5-styles.css` (id: `fix27CreativeWorkRound5Styles`) — 창작물 읽기 화면은 썰/장문·연재본 읽기 모드와 같은 틀을 사용합니다.
+- 079 `scripts/079-fix27-creative-work-round5-script.js` (id: `fix27CreativeWorkRound5Script`)
+- 080 `styles/080-fix27-round6-styles.css` (id: `fix27Round6Styles`) — 창작물 선택 체크표시와 제목/메타가 겹치지 않도록 텍스트 두 줄만 이동
+- 081 `scripts/081-fix27-round6-script.js` (id: `fix27Round6Script`) — 1) 창작물 선택 PDF 지원
+- 082 `styles/082-fix27-round7-styles.css` (id: `fix27Round7Styles`) — 선택 체크는 왼쪽에 두고 제목/날짜만 한 번 이동. 유형 배지는 제목 옆 위치 유지
+- 083 `scripts/083-fix27-round7-script.js` (id: `fix27Round7Script`)
+- 084 `styles/084-fix27-round71-styles.css` (id: `fix27Round71Styles`) — 제목+유형 배지를 하나의 행으로 묶어 선택 체크와 안정적으로 간격 확보
+- 085 `scripts/085-fix27-round71-script.js` (id: `fix27Round71Script`) — 목록 DOM 후처리: 제목과 유형 배지를 한 줄 컨테이너로 묶는다.
+- 086 `styles/086-fix27-round72-button-grid-styles.css` (id: `fix27Round72ButtonGridStyles`) — 창작물 편집/미리보기/읽기 버튼을 버튼 수에 따라 행이 깨지지 않게 고정 배치
+- 087 `scripts/087-fix27-round72-button-grid-script.js` (id: `fix27Round72ButtonGridScript`)
+- 088 `styles/088-fix27-round8-styles.css` (id: `fix27Round8Styles`) — 첫 이미지는 메타정보 뒤 남은 첫 페이지 공간에도 들어갈 수 있게 조금 낮게 제한
+- 089 `scripts/089-fix27-round8-script.js` (id: `fix27Round8Script`)
+- 090 `styles/090-fix27-round9-styles.css` (id: `fix27Round9Styles`) — 이미지 창작물 PDF는 첫 이미지가 문서 최상단에서 시작하도록 전용 레이아웃 사용
+- 091 `scripts/091-fix27-round9-script.js` (id: `fix27Round9Script`)
+- 092 `styles/092-fix27-late-polish-styles.css` (id: `fix27LatePolishStyles`) — #pLockPin,#pLockPinConfirm
+- 093 `scripts/093-fix27-late-polish-script.js` (id: `fix27LatePolishScript`) — 잠금 설정 화면에서는 4자리 숫자를 그대로 보여 주고, 프로젝트 진입/수정 전 확인창(projectPinGateInput)은 
+- 094 `styles/094-fix27-round10-final-styles.css` (id: `fix27Round10FinalStyles`) — 내부 링크 선택기의 각 소분류는 항목이 많아도 자체 세로 스크롤 가능
+- 095 `scripts/095-fix27-round10-final-script.js` (id: `fix27Round10FinalScript`) — 1) 창작물 자동저장 완전 제외 - 글/이미지 창작물은 정상 저장 버튼으로만 저장 - 과거 테스트 중 남은 창작물 전용 초안도
+- 096 `styles/096-fix27-project-card-favorite-style.css` (id: `fix27ProjectCardFavoriteStyle`) — 프로젝트별 즐겨찾기 / 잠금 표시는 목록형·카드형 공통
+- 097 `scripts/097-fix27-project-card-favorite-script.js` (id: `fix27ProjectCardFavoriteScript`)
+- 098 `styles/098-fix27-project-layout-stability121.css` (id: `fix27ProjectLayoutStability121`) — 목록형: 우측 즐겨찾기/잠금 전용 공간을 확보해서 유형 배지와 겹치지 않게
+- 099 `styles/099-fix27-project-favorite-editor122.css` (id: `fix27ProjectFavoriteEditor122`) — 카드 위 즐겨찾기 버튼은 더 이상 사용하지 않음
+- 100 `scripts/100-fix27-project-favorite-editor-script122.js` (id: `fix27ProjectFavoriteEditorScript122`) — 생성/수정 모달에 즐겨찾기 설정 추가
+- 101 `styles/101-fix27-project-compact-layout123.css` (id: `fix27ProjectCompactLayout123`) — 즐겨찾기 영역과 일반 프로젝트가 겹치지 않도록 구분선 자체에 충분한 공간 확보
+- 102 `styles/102-fix27-project-card-uniform124.css` (id: `fix27ProjectCardUniform124`) — 같은 행의 두 카드는 높이를 맞추되, 행 자체는 내용에 필요한 만큼만 사용
+- 103 `styles/103-fix27-creative-work-stability-styles.css` (id: `fix27CreativeWorkStabilityStyles`) — #modalCard .fix27CwStableActions
+- 104 `scripts/104-fix27-creative-work-stability-final-script.js` (id: `fix27CreativeWorkStabilityFinalScript`)
+- 105 `styles/105-fix27-creative-work-unified-styles.css` (id: `fix27CreativeWorkUnifiedStyles`) — #modalCard .cwUnifiedTypeRow
+- 106 `scripts/106-fix27-creative-work-unified-editor.js` (id: `fix27CreativeWorkUnifiedEditor`)
+- 107 `styles/107-fix28-core-styles.css` (id: `fix28CoreStyles`) — #projectPinGateInput
+- 108 `scripts/108-fix28-core-script.js` (id: `fix28CoreScript`)
+- 109 `styles/109-fix30-round11-bulk-layout-fix.css` (id: `fix30Round11BulkLayoutFix`) — 일기장 타임라인 선택모드: 제목과 날짜만 체크 공간만큼 이동하고, 본문/태그/내용은 제자리에 유지합니다.
+- 110 `scripts/110-fix28-bulk-serials-selectable.js`
+- 111 `scripts/111-fix29-project-startup-render-stability.js` (id: `fix29ProjectStartupRenderStability`)
+- 112 `styles/112-mp3-experiment-round1-style.css` (id: `mp3ExperimentRound1Style`) — .backupTrashNav
+- 113 `scripts/113-mp3-experiment-round1-script.js` (id: `mp3ExperimentRound1Script`)
+- 114 `styles/114-studio-main-redesign2026.css` (id: `studioMainRedesign2026`) — :root
+- 115 `styles/115-music-search-and-scroll-fix.css` (id: `musicSearchAndScrollFix`) — #music .musicPage
+- 116 `scripts/116-studio-music-filter.js`
+- 117 `styles/117-studio-workspace-direct20260925.css` (id: `studioWorkspaceDirect20260925`) — #studioHub .studioHubGridThree
+- 118 `styles/118-studio-more-inline-settings20260926.css` (id: `studioMoreInlineSettings20260926`) — #studioMore .studioSettingsGroup
+- 119 `scripts/119-studio-main-redesign2026-script.js` (id: `studioMainRedesign2026Script`)
+- 120 `styles/120-studio-main-followup.css` (id: `studioMainFollowup`) — Settings are available from More; remove duplicate global header.
+- 121 `scripts/121-studio-main-followup-script.js` (id: `studioMainFollowupScript`)
+- 122 `styles/122-studio-project-bottom-nav-round9.css` (id: `studioProjectBottomNavRound9`) — body.studioDetail #studioBottomNav
+- 123 `scripts/123-studio-project-bottom-nav-round9-script.js` (id: `studioProjectBottomNavRound9Script`) — Superseded by Round 12 unified navigation.
+- 124 `styles/124-studio-round12-styles.css` (id: `studioRound12Styles`) — body.studioDetail #studioBottomNav
+- 125 `scripts/125-studio-round12-navigation.js` (id: `studioRound12Navigation`) — Replaced by Round 13 final navigation owner.
+- 126 `styles/126-studio-final-project-context-styles.css` (id: `studioFinalProjectContextStyles`) — #studioBottomNav[data-project-context="yes"]
+- 127 `scripts/127-studio-final-project-context-navigation.js` (id: `studioFinalProjectContextNavigation`)
+- 128 `scripts/128-studio-final-back-path-repair.js` (id: `studioFinalBackPathRepair`)
+- 129 `styles/129-studio-final-visual-correction20260924-b.css` (id: `studioFinalVisualCorrection20260924B`) — Keep actual player/list cards intact; only remove the large page-shape
+- 130 `scripts/130-studio-final-reader-width-guard20260924-b.js` (id: `studioFinalReaderWidthGuard20260924B`)
+- 131 `styles/131-studio-project-backup-and-trash-label20260925-safe.css` (id: `studioProjectBackupAndTrashLabel20260925Safe`)
+- 132 `styles/132-fix19-story-folder-reader-style.css` (id: `fix19StoryFolderReaderStyle`) — 폴더명/문서 수/읽기모드를 한 헤더에 정돈하고 열기는 아래에 유지
+- 133 `scripts/133-fix19-story-folder-reader.js` (id: `fix19StoryFolderReader`)
+- 134 `styles/134-v29-project-card-alignment.css` (id: `v29ProjectCardAlignment`) — 프로젝트 목록의 카드형/목록형 정보 영역만 정렬. 렌더러와 이벤트는 변경하지 않음.
+- 135 `styles/135-studio-v31-layout-fix.css` (id: `studioV31LayoutFix`) — v31: compact portrait preview and consistently spaced external-link ro
+- 136 `styles/136-v64-corrections.css` (id: `v64Corrections`) — All content folders share the same tabbed outline, not a filled rectan
+- 137 `styles/137-v66-card-only-layout.css` (id: `v66CardOnlyLayout`) — The original v61 two-column layout is intentionally untouched (fix27Pr
+- 138 `styles/138-uiux1v05-styles.css` (id: `uiux1v05Styles`) — Folder/file glyphs: use the same stable SVG family as the bottom Proje
+- 139 `scripts/139-uiux1v05-script.js` (id: `uiux1v05Script`) — Keep linked documents closed on entry, including categories that alrea
+- 140 `styles/140-uiux1v05-flash.css` (id: `uiux1v05Flash`) — #musicList .musicTrack.uiuxMusicJumpFlash
+- 141 `styles/141-uiux1v12-corrections.css` (id: `uiux1v12Corrections`) — #musicSelectionDock:not(:empty)
+- 142 `styles/142-uiux1v14-styles.css` (id: `uiux1v14Styles`) — .projectMusicDetailRow[data-uiux-music-jump]
+- 143 `scripts/143-uiux1v14-script.js` (id: `uiux1v14Script`)
+- 144 `styles/144-uiux1v17-music-controller-final.css` (id: `uiux1v17MusicControllerFinal`) — Header: no redundant device-music heading; count sits beside refresh.
+- 145 `styles/145-uiux1v22-correction.css` (id: `uiux1v22Correction`) — Keep the bottom navigation exactly at its original size/position. v21 
+- 146 `styles/146-uiux1v26-story-direct-final.css` (id: `uiux1v26StoryDirectFinal`) — #modalCard .storyDirectImages .storyDirectGrid
+- 147 `scripts/147-uiux1v26-story-backup-files.js` (id: `uiux1v26StoryBackupFiles`)
+- 148 `styles/148-studio-breakroom-styles.css` (id: `studioBreakroomStyles`) — #studioBreakroom
+- 149 **인라인 유지** `script` `#studioBreakroomScript` — 기존 휴게실 테스트 하네스가 index.html에서 <script id="studioBreakroomScript"> 원문을 직접 추출함
+- 150 `styles/150-uiux1v34-breakroom-mobile-fix.css` (id: `uiux1v34BreakroomMobileFix`) — body.studioBreakroomActive #studioBottomNav
+- 151 `scripts/151-uiux1v34-breakroom-routing-fix.js` (id: `uiux1v34BreakroomRoutingFix`)
+- 152 `styles/152-uiux1v37-scoped-fix.css` (id: `uiux1v37ScopedFix`) — #studioBreakroom .brGame
+- 153 `styles/153-creative-thread-management-styles.css` (id: `creativeThreadManagementStyles`) — Creative 썰: keyboard dismissed means project navigation must return.
+- 154 `scripts/154-creative-thread-management-script.js` (id: `creativeThreadManagementScript`)
+- 155 `styles/155-studio-long-preview-sticky-footer20261103.css` (id: `studioLongPreviewStickyFooter20261103`) — #modalCard>.studioLongPreviewActions
+- 156 `scripts/156-studio-long-preview-sticky-footer-logic20261103.js` (id: `studioLongPreviewStickyFooterLogic20261103`)
+- 157 `scripts/157-selected-export-sseol-sns-chatnovel.js`
+- 158 `styles/158-sns-chat-trash-quote-polish.css` (id: `snsChatTrashQuotePolish`) — body.snsChatTrashProject #backupTrash .backupTrashNav
+- 159 `scripts/159-sns-chat-trash-quote-polish-script.js` (id: `snsChatTrashQuotePolishScript`)
+- 160 `styles/160-studio-creative-unification-styles.css` (id: `studioCreativeUnificationStyles`) — #studioHub .studioSnsEntrance
+- 161 `scripts/161-studio-creative-unified-final.js` (id: `studioCreativeUnifiedFinal`) — Re-run the idempotent migration after all legacy data adapters have in
+- 162 `styles/162-sns-overview-isolation-fix.css` (id: `snsOverviewIsolationFix`)
+- 163 `styles/163-sns-chat-capture-style.css` (id: `snsChatCaptureStyle`) — .chatCaptureHeading
+- 164 `styles/164-sns-chat-capture-preview-css.css` (id: `snsChatCapturePreviewCss`) — .snsChatCapturePreview
+- 165 `styles/165-fix29-sns-styles.css` (id: `fix29SnsStyles`) — .snsProjectShell
+- 166 `styles/166-sns-chat-novel-styles.css` (id: `snsChatNovelStyles`) — .chatModeSwitch
+- 167 `scripts/167-fix29-sns-project.js` (id: `fix29SnsProject`)
+- 168 `styles/168-fix29-round13-styles.css` (id: `fix29Round13Styles`) — .snsQuoteProjectGroup
+- 169 `scripts/169-fix29-round13-script.js` (id: `fix29Round13Script`)
+- 170 `styles/170-fix30-round14-secret-card-styles.css` (id: `fix30Round14SecretCardStyles`) — fix30 round18: 시크릿 카드 전용 내부 래퍼로 배치 고정
+- 171 `scripts/171-fix30-round14-secret-card-script.js` (id: `fix30Round14SecretCardScript`)
+- 172 `styles/172-fix30-round19-timeline-category-styles.css` (id: `fix30Round19TimelineCategoryStyles`) — #timelineCategoryBar
+- 173 `scripts/173-fix30-round19-timeline-category-script.js` (id: `fix30Round19TimelineCategoryScript`)
+- 174 `styles/174-mp3-exp3-project-music-styles.css` (id: `mp3Exp3ProjectMusicStyles`) — .projectMusicHeader
+- 175 `scripts/175-studio-home-back-root2026.js` (id: `studioHomeBackRoot2026`) — The home dashboard is the only root at which Android may request exit.
+- 176 `styles/176-studio-reader-width-and-theme-choices.css` (id: `studioReaderWidthAndThemeChoices`) — .studioThemeChoices
+- 177 `styles/177-studio-round8-styles.css` (id: `studioRound8Styles`) — Card layout only: the memo badge is not an action button.
+- 178 `scripts/178-studio-round8-script.js` (id: `studioRound8Script`)
+- 179 `styles/179-studio-workspace-bottom-clearance-round10.css` (id: `studioWorkspaceBottomClearanceRound10`) — Keep the final workspace card (including its trash action) above the f
+- 180 `styles/180-studio-round11-project-nav.css` (id: `studioRound11ProjectNav`) — body.studioDetail #studioBottomNav
+- 181 `scripts/181-studio-round11-project-nav-script.js` (id: `studioRound11ProjectNavScript`) — Superseded by Round 12 unified navigation.
+- 182 `styles/182-studio-round14-nav-style.css` (id: `studioRound14NavStyle`) — #studioBottomNav[data-project-menu="yes"]
+- 183 `styles/183-studio-round15-nav-visibility.css` (id: `studioRound15NavVisibility`) — body.studioDetail #studioBottomNav[data-project-menu="yes"]
+- 184 `scripts/184-studio-authoritative-project-back-routing.js` (id: `studioAuthoritativeProjectBackRouting`)
+- 185 `styles/185-studio-final-visual-polish20260924.css` (id: `studioFinalVisualPolish20260924`) — Project music: tint the page itself; do not frame the whole music scre
+- 186 `styles/186-studio-authoritative-visual-fix20260924-c.css` (id: `studioAuthoritativeVisualFix20260924C`) — Project music: project colour belongs to the page, never to the #music
+- 187 `scripts/187-studio-authoritative-reader-visual-guard20260924-c.js` (id: `studioAuthoritativeReaderVisualGuard20260924C`)
+- 188 `styles/188-studio-selection-above-bottom-nav20260924.css` (id: `studioSelectionAboveBottomNav20260924`) — :root
+- 189 `styles/189-group-external-links-v26.css` (id: `groupExternalLinksV26`) — v27: long group/folder and external-link labels never resize the card.
+- 190 `scripts/190-studio-selection-above-bottom-nav20260924-script.js` (id: `studioSelectionAboveBottomNav20260924Script`)
+- 191 `styles/191-v32-selected-export-layout.css` (id: `v32SelectedExportLayout`) — #selectedExportCard
+- 192 `styles/192-project-folder-canonical-style.css` (id: `projectFolderCanonicalStyle`) — uiux1v02: isolated, compact one-column horizontal cards inside project
+- 193 `scripts/193-v39-project-folders-and-pdf.js` (id: `v39ProjectFoldersAndPdf`)
+- 194 `styles/194-v63-design.css` (id: `v63Design`) — Secret projects retain their geometry. Only the edit button is visible
+- 195 `scripts/195-v63-color-picker.js` (id: `v63ColorPicker`)
+- 196 `styles/196-v66-nav-icon-preserve.css` (id: `v66NavIconPreserve`)
+- 197 `styles/197-v67-project-display-fix.css` (id: `v67ProjectDisplayFix`) — One-column card: the original projectHead image is the image source. A
+- 198 `styles/198-v68-project-spacing-fix.css` (id: `v68ProjectSpacingFix`) — One-column card: three equal memo buttons in one row, no inherited spa
+- 199 `styles/199-v70-memo-buttons-only.css` (id: `v70MemoButtonsOnly`)
+- 200 `styles/200-v71-memo-date-secret-center.css` (id: `v71MemoDateSecretCenter`)
+- 201 `styles/201-v72-secret-memo-card-only.css` (id: `v72SecretMemoCardOnly`) — Secret card: old v66 grid forced its content into column 2; occupy the
+- 202 `styles/202-v75-memo-card-layout.css` (id: `v75MemoCardLayout`)
+- 203 `styles/203-uiux1v09-corrections.css` (id: `uiux1v09Corrections`) — 1. Mini player: keep the visual width close to a music row, but make i
+- 204 `styles/204-uiux1v10-corrections.css` (id: `uiux1v10Corrections`) — Match the music-row horizontal footprint while keeping the v09 vertica
+- 205 `scripts/205-uiux1v10-runtime.js` (id: `uiux1v10Runtime`)
+- 206 `styles/206-uiux1v13-music-dock-width-final.css` (id: `uiux1v13MusicDockWidthFinal`) — #musicPlayerCard.musicPlayerCard
+- 207 `styles/207-uiux1v15-music-final.css` (id: `uiux1v15MusicFinal`) — Both floating music panels intentionally overlap the list-card footpri
+- 208 `scripts/208-uiux1v15-music-final-script.js` (id: `uiux1v15MusicFinalScript`)
+- 209 `styles/209-uiux1v16-music-dock-size-only.css` (id: `uiux1v16MusicDockSizeOnly`) — Size/placement only. Music routing and playback logic are intentionall
+- 210 `styles/210-uiux1v18-music-controller-final-priority.css` (id: `uiux1v18MusicControllerFinalPriority`) — #musicPlayerCard.musicPlayerCard
+- 211 `styles/211-uiux1v19-music-polish-final-priority.css` (id: `uiux1v19MusicPolishFinalPriority`) — floating panels: distinguish by a slightly brighter surface, not a hea
+- 212 `scripts/212-uiux1v19-music-header-order.js` (id: `uiux1v19MusicHeaderOrder`)
+- 213 `styles/213-uiux1v20-music-controls-center-fix.css` (id: `uiux1v20MusicControlsCenterFix`) — #musicPlayerCard.musicPlayerCard .musicControls
+- 214 `styles/214-uiux1v21-layout-fix.css` (id: `uiux1v21LayoutFix`) — Story/longform editor: undo the old thumbnail-strip sizing and keep ea
+- 215 `scripts/215-uiux1v36-breakroom-back-route.js` (id: `uiux1v36BreakroomBackRoute`)
+- 216 `styles/216-uiux1v38-final-clearance.css` (id: `uiux1v38FinalClearance`) — Reserve only the actual fixed bottom-nav height plus a small breathing
+- 217 `scripts/217-uiux1v38-final-back-route.js` (id: `uiux1v38FinalBackRoute`)
+- 218 `styles/218-uiux1v40-breakroom-only-fix.css` (id: `uiux1v40BreakroomOnlyFix`) — v40: do not override html/body/.wrap/tabsec scrolling at all. Horizont
+- 229 `styles/229-uiux1v51-more-gomoku.css` (id: `uiux1v51-more-gomoku`) — #studioMore .studioSettingsCompact .studioFontToggle
+- 230 `styles/230-uiux1v53-breakroom-audio-pause.css` (id: `uiux1v53BreakroomAudioPause`) — #studioBreakroom .brHead
+- 232 `styles/232-music-scroll-actual-final-fix.css` (id: `musicScrollActualFinalFix`) — Must be last: legacy styles below body previously overrode the earlier
+- 233 `scripts/233-music-scroll-viewport-fix.js` (id: `musicScrollViewportFix`)
+- 234 `styles/234-creative-sseol-styles.css` (id: `creativeSseolStyles`) — Match the working creative 썰 keyboard placement, without changing chat
+- 235 `scripts/235-creative-sseol-integration.js` (id: `creativeSseolIntegration`)
+- 236 `styles/236-fix-sseol-quote-and-top-button.css` (id: `fixSseolQuoteAndTopButton`) — Keep the global scroll-to-top control away from the SNS/썰 composer.
+- 237 `styles/237-settings-category-ui-corrected.css` (id: `settingsCategoryUiCorrected`) — #projectSettings .settingsMainHeader
+- 238 `scripts/238-settings-category-ui-corrected-logic.js` (id: `settingsCategoryUiCorrectedLogic`)
+- 239 `styles/239-story-category-layout2026.css` (id: `storyCategoryLayout2026`)
+- 240 `scripts/240-story-category-layout-logic2026.js` (id: `storyCategoryLayoutLogic2026`)
+- 241 `styles/241-serial-unified-layout2026.css` (id: `serialUnifiedLayout2026`)
+- 242 `scripts/242-serial-unified-layout-logic2026.js` (id: `serialUnifiedLayoutLogic2026`)
+- 243 `styles/243-character-serial-refine2026.css` (id: `characterSerialRefine2026`) — #projectCharacters #characterGroupManageBar
+- 244 `scripts/244-character-serial-refine-logic2026.js` (id: `characterSerialRefineLogic2026`)
+- 245 `styles/245-unified-media-filters2026.css` (id: `unifiedMediaFilters2026`)
+- 246 `scripts/246-unified-media-filters-logic2026.js` (id: `unifiedMediaFiltersLogic2026`)
+- 247 `styles/247-settings-group-manager-button-sizing2026.css` (id: `settingsGroupManagerButtonSizing2026`) — .settingsManagedGroupRow
+- 248 `styles/248-settings-group-rows-spacing2026.css` (id: `settingsGroupRowsSpacing2026`) — #settingsGroupRows
+- 249 `styles/249-reader-navigation-layout2026.css` (id: `readerNavigationLayout2026`) — #modalCard .fix26P2Reader>.readerNavigation2026
+- 250 `scripts/250-reader-navigation-logic2026.js` (id: `readerNavigationLogic2026`)
+- 251 `styles/251-relations-filter-row2026.css` (id: `relationsFilterRow2026`) — #projectRelations .relationsFilterRow2026
+- 252 `scripts/252-relations-filter-row-logic2026.js` (id: `relationsFilterRowLogic2026`)
+- 253 `styles/253-creative-works-filter-row2026.css` (id: `creativeWorksFilterRow2026`) — #projectCreativeWorks .creativeWorksFilterRow2026
+- 254 `scripts/254-creative-works-filter-row-logic2026.js` (id: `creativeWorksFilterRowLogic2026`)
+- 255 `styles/255-fanwork-november-layout2026.css` (id: `fanworkNovemberLayout2026`) — Opaque fixed-height lower shield masks content that continues behind t
+- 256 `scripts/256-fanwork-november-layout-logic2026.js` (id: `fanworkNovemberLayoutLogic2026`)
+- 257 `styles/257-november-overview-and-footer-correction.css` (id: `novemberOverviewAndFooterCorrection`) — Fanwork preview: opaque sticky actions at the viewport bottom, in docu
+- 258 `scripts/258-november-overview-and-footer-correction-script.js` (id: `novemberOverviewAndFooterCorrectionScript`) — Install after all historical project-type wrappers, which previously r
+- 259 `styles/259-november-stats-horizontal-scroll2026.css` (id: `novemberStatsHorizontalScroll2026`) — Keep overview counters on one line and allow horizontal swiping on mob
+- 263 `styles/263-studio-music-background-tint-removal.css` (id: `studioMusicBackgroundTintRemoval`) — Keep project accent on controls; never tint the page background.
+- 266 `styles/266-project-create-type-choices.css` — #modalCard .projectTypeLockNote
+- 267 `scripts/267-project-create-types.js`
+- 268 `styles/268-project-create-layout-polish.css` (id: `projectCreateLayoutPolish`)
+- 269 `styles/269-responsive-project-and-chat-capture20261210.css` (id: `responsiveProjectAndChatCapture20261210`) — Capture preview uses the entire available modal content width, not a f
+- 273 `styles/273-studio-light-palette-v200.css` (id: `studioLightPaletteV200`) — :root:not([data-mode="dark"])
+- 274 `styles/274-studio-social-polish20261216.css` (id: `studioSocialPolish20261216`) — #modalCard .studioSnsLinkChoice
+- 275 `styles/275-studio-character-flags20261216.css` (id: `studioCharacterFlags20261216`) — #modalCard .studioCharacterFlags
+- 276 `styles/276-studio-bulk-video-character-layout20261217.css` (id: `studioBulkVideoCharacterLayout20261217`)
+- 277 `styles/277-studio-dark-date-time-indicators20261219.css` (id: `studioDarkDateTimeIndicators20261219`)
+- 278 `scripts/278-studio-social-resume20261219.js` (id: `studioSocialResume20261219`)
+- 279 `scripts/279-studio-resume-surface20261220.js` (id: `studioResumeSurface20261220`)
+- 280 `scripts/280-character-stat-graph20261220.js` (id: `characterStatGraph20261220`)
+- 281 `styles/281-person-relation-viz-style20261220.css` (id: `personRelationVizStyle20261220`) — 인물관계 시각화 (2026-12-20) — 캐릭터 그룹 폴더 + 이름 pill 그래프
+- 282 `scripts/282-person-relation-viz20261220.js` (id: `personRelationViz20261220`)
+- 283 `scripts/283-sort-prefs-persist20261220.js` (id: `sortPrefsPersist20261220`) — 정렬 셀렉트(#settingsSort, #charactersSort 등)의 선택값을 프로젝트(db의 project.sortPr
+- 285 **인라인 유지** `style` `#musicAutoScrollNotificationStyles20261221` — 기존 테스트가 getElementById("musicAutoScrollNotificationStyles20261221").textContent로 CSS 내용을 직접 검사함
+- 286 `scripts/286-music-auto-scroll-notification20261221.js` (id: `musicAutoScrollNotification20261221`)
+- 287 `scripts/287-pdf-export-character-extras20261221.js` (id: `pdfExportCharacterExtras20261221`)
+- 288 `scripts/288-db-storage-idb20261221.js` (id: `dbStorageIdb20261221`)
+- 289 `scripts/289-pdf-first-page-fit20261221.js` (id: `pdfFirstPageFit20261221`)
+- 290 `styles/290-character-skill-styles20261222.css` (id: `characterSkillStyles20261222`) — .characterSkillSection
+- 291 `scripts/291-character-skill-system20261222.js` (id: `characterSkillSystem20261222`)
+- 292 **인라인 유지** `style` `#characterBranchProfilesStyles20261222` — 기존 테스트가 getElementById("characterBranchProfilesStyles20261222").textContent로 CSS 내용을 직접 검사함
+- 293 `scripts/293-character-branch-profiles20261222.js` (id: `characterBranchProfiles20261222`) — ---------- 데이터 정규화 / 공통 스킬 해석 ----------
+- 294 **인라인 유지** `style` `#characterIdentityChipsStyle20261222` — 기존 테스트가 getElementById("characterIdentityChipsStyle20261222").textContent로 CSS 내용을 직접 검사함
+- 295 `scripts/295-character-identity-chips-script20261222.js` (id: `characterIdentityChipsScript20261222`) — 그룹·태그 칩 줄(상세 스택의 직접 자식 .chips)을 초상화 왼쪽 글 칸 안 이름·나이 아래로 합친다.
+- 296 `styles/296-late-night-polish-v246.css` (id: `lateNightPolish246Styles20261222`) — v2.4.6: 연재본 파일 카드 펼침/접힘 + 장문·연재본 상세 창 2×2 버튼
+- 297 `scripts/297-late-night-polish-v246.js` (id: `lateNightPolish246Script20261222`) — v2.4.6: 장문·연재본 상세 창 하단 [PDF/수정]·[TXT/닫기] 4버튼 정리
+- 298 `styles/298-serial-foreshadow-notes20261223.css` (id: `serialForeshadowNotesStyles20261223`) — v2.5.0: 연재본 떡밥 노트(모드 탭·카드·필터·피커·회차 상세 연동) / v2.5.6: 떡밥 편집 피커 접기(details)·폴더/그룹별 묶음·안쪽 스크롤 제거 / v2.5.7: 고정 높이 박스 안쪽 스크롤(.sfPickerScroll max-height:min(340px,50vh)·overscroll-behavior:contain) + sticky 머리(.sfPickerSticky) + 그룹 2차 접기(details.sfPickGroup·details.sfCharGroup, +/^ 토글·선택 배지)
+- 299 `scripts/299-serial-foreshadow-notes20261223.js` (id: `serialForeshadowNotesScript20261223`) — v2.5.0: 연재본 떡밥 노트(db.foreshadows · [회차 목록]/[떡밥 노트] · 화/캐릭터 연결 · PDF/TXT) / v2.5.6: 뿌린 화·회수한 화(화 폴더별)·관련 캐릭터(캐릭터 그룹별) 접기 피커와 summary 선택 현황 / v2.5.7: 고정 박스 안쪽 스크롤·그룹 2차 접기(기본 접힘)·검색 시 일치 그룹 자동 펼침/해제 복원·그룹 선택 수 배지·캐릭터 그룹 펼침 상태 유지 (이후 새 블록은 300번부터)
+- 300 `styles/300-serial-foreshadow-selection20261223.css` (id: `serialForeshadowSelectionStyles20261223`) — v2.5.1: 떡밥 노트 선택모드(선택 테두리 · 22px ✓ 좌상단 · 내용 고정)
+- 301 `scripts/301-serial-foreshadow-selection20261223.js` (id: `serialForeshadowSelectionScript20261223`) — v2.5.1: 떡밥 노트 선택모드(길게 탭 선택 · 하단 바 PDF 내보내기/선택 삭제/상태 변경 · 탭 전환/뒤로가기 해제)
+- 302 `styles/302-studio-workspace-resume20261223.css` (id: `studioWorkspaceResumeStyles20261223`) — v2.5.2: 앱 복귀 시 활성 작업공간 상세 화면 페인트 강제(.studioResumePaint)
+- 302 `scripts/302-studio-workspace-resume20261223.js` (id: `studioWorkspaceResumeScript20261223`) — v2.5.2: 작업공간 상세 화면(개별 타임라인·인물관계·떡밥 노트 등) 복귀 빈 화면 복구 · 마지막 화면/모드 복원
+- 303 `styles/303-setting-linked-characters20261223.css` (id: `settingLinkedCharactersStyles20261223`) — v2.5.3: 설정 상세 '연동 캐릭터' 섹션(이름·참조 맥락·작은 [프로필] 버튼 · 복귀 버튼)
+- 303 `scripts/303-setting-linked-characters20261223.js` (id: `settingLinkedCharactersScript20261223`) — v2.5.3: 설정 상세 코멘트 위 연동 캐릭터 표시(raceId·regionId·classificationId·commonSkills·분기 공통 스킬·linkedIds) + [프로필] → 캐릭터 상세·설정 복귀 / v2.5.4: 같은 매칭으로 설정 PDF(단일·프로젝트·선택 항목)·TXT 내보내기에 '연동 캐릭터' 섹션(0명 숨김·코멘트 앞)
+- 304 `styles/304-setting-character-sync20261224.css` (id: `settingCharacterSyncStyles20261224`) — v2.5.5: 설정 작성·수정 창 '연동 캐릭터' 선택 칸(체크 목록·검색·분기 스킬 배지) / v2.5.6: 문서 링크처럼 접힌 details·캐릭터 group별 묶음·안쪽 스크롤 제거 / v2.5.7: 고정 높이 박스 안쪽 스크롤(.settingCharSyncScroll max-height:min(340px,50vh)·overscroll-behavior:contain) + sticky 머리(.settingCharSyncSticky) + 그룹 2차 접기(details.settingCharSyncGroup, +/^ 토글·선택 배지)
+- 304 `scripts/304-setting-character-sync20261224.js` (id: `settingCharacterSyncScript20261224`) — v2.5.5: 설정 ↔ 캐릭터 양방향 연동(종족·지역·분류·스킬 commonSkills·기타 linkedIds 양방향 · 체크 해제 시 기존 연결만 비움 · 분기 스킬 보존 · 캐릭터 상세 연결 설정 노출) / v2.5.6: '연동 캐릭터' 접기 피커·캐릭터 그룹(characterGroups 순서 → 이름순 → 그룹 없음) 묶음·summary 선택 현황 / v2.5.7: 고정 박스 안쪽 스크롤·그룹 2차 접기(기본 접힘)·검색 시 일치 그룹 자동 펼침/해제 복원·그룹 선택 수 배지
+- 305 `styles/305-long-sentence-vault20261224.css` (id: `longSentenceVaultStyles20261224`) — v2.6.0: 장문 [장문 보관함] | [문장 보관함] 전환 탭 · 분류 필터 pill · 검색/정렬 · 구분선 카드 · 상세 · 원본 장문/캐릭터 2차 접기 피커(고정 박스 max-height:min(340px,50vh) 안쪽 스크롤 + sticky 검색) · 본문 선택 플로팅 [문장 보관함에 담기] · v2.6.3: 문장 보관함 길게 탭 선택모드(✓ 배지 없이 var(--theme) outline · 하단 바 문장 전용) · v2.7.1: 장문 상세(`.svSelectableBody`)·읽기(`.svSelectableArticle`) 본문과 하위 요소에만 `user-select:text` 허용, 버튼/안내문/다른 화면은 `none` 유지 · v2.7.2: 플로팅 버튼을 2×2 스티키 푸터 위로 띄우는 `.svFloatPick.svFloatAboveFooter`(--sv-footer-h,132px)
+- 305 `scripts/305-long-sentence-vault20261224.js` (id: `longSentenceVaultScript20261224`) — v2.6.0: db.sentenceVault 데이터 규격/정규화 · 문장 보관함 CRUD(휴지통 경유) · 원본 장문(sourceStoryId) 이동/돌아가기 · 관련 캐릭터 [프로필] · 장문 상세/읽기 본문 선택 담기 · 목록/프로젝트/선택 항목 PDF·TXT · 302 복귀 보호 연동 · v2.6.3: 문장 보관함 길게 탭 선택모드(공용 bulkSelection kind sentenceVault · 휴지통 삭제 · 뒤로가기/필터/검색/정렬/탭 전환 시 해제) · v2.7.1: 장문 상세 본문에 `svSelectableBody` 클래스 부여 · 선택 감지(`svFindSelectionRoot`)를 선택 허용한 장문 상세/읽기 본문으로 한정 · v2.7.2: touchstart preventDefault 제거(touchend에서 담기 실행·합성 click 중복 가드) · 선택 해제/모달 닫힘/화면 이탈 시 즉시 숨김(MutationObserver·closeModal·hashchange·visibilitychange) · 푸터 높이만큼 버튼 위치 보정
+- 306 `styles/306-media-and-story-select-v261.css` (id: `mediaStorySelectV261Styles20261224`) — v2.6.1: 장문 보관함 선택모드(outline만, ✓ 배지·밀림 없음) · 이미지 확대 뷰어(전체 화면·핀치/더블탭/+·-·초기화·드래그·이전/다음·한 장 저장) · 이미지·동영상 상세 하단 3버튼 한 줄 · 동영상 초반 프레임 썸네일 · 자동재생 안내 · v2.6.2: 확대 뷰어 다크(어두운 배경)/라이트(밝은 배경) 테마 토큰 · 줌 바 초기화 한 줄(nowrap) · v2.6.3: 좌우 스와이프 이미지 전환(따라오기 피드백·플릭·경계 저항·핀치 취소)
+- 306 `scripts/306-media-and-story-select-v261.js` (id: `mediaStorySelectV261Script20261224`) — v2.6.1: 장문 보관함 길게 탭 선택모드(휴지통 삭제·뒤로가기/탭 전환 해제, 문장 보관함 비충돌) · 이미지 확대 뷰어/개별·전체 저장(Android MediaStore 브리지+폴백) · 동영상 3분·180MB 제한·상세 자동재생(거부 시 음소거 폴백+소리 켜기)·초반 프레임 썸네일 생성/기존 영상 목록 1회 보완 · 동영상 상세 3버튼 한 줄 · v2.6.2: 모달 닫기/전환(닫기·배경·뒤로가기·수정·다른 모달) 시 동영상 pause·muted·currentTime=0·src 제거·load 완전 정지 · v2.6.3: 확대 뷰어 좌우 스와이프(100%에서 좌→다음·우→이전, 세로/작은 스와이프 유지, 확대 시 팬 유지, 핀치 시 취소)
+- 307 `styles/307-unified-select-mode20261225.css` (id: `unifiedSelectModeStyles20261225`) — v2.6.4: 창작소 전체 선택모드 통일(문장 보관함 디자인: ✓ 배지 없음 · var(--theme) 2px outline + 테마 7% 옅은 배경 + 안쪽 1px 테두리 · 선택해도 글자/내용 이동 없음)
+- 308 `styles/308-org-rank-characters20261225.css` (id: `orgRankCharactersStyles20261225`) — v2.7.0: 조직도 계급별 캐릭터 연동 — 계급 편집 창 캐릭터 피커(접기 details · 그룹 2차 접기 · 고정 박스 안쪽 스크롤 `.orgRankCharScroll` max-height:min(340px,50vh)·overscroll-behavior:contain · sticky 머리 · 접힌 상태 선택 칩) · 조직도 상세 계급 카드 캐릭터 목록(`.orgRankCharRow` — 설정 상세 연동 캐릭터 303과 같은 이름 + [프로필] 디자인) · 복귀 버튼(`.orgProfileReturnBtn`)
+- 308 `scripts/308-org-rank-characters20261225.js` (id: `orgRankCharactersScript20261225`) — v2.7.0: 조직도 계급별 캐릭터 연동(`db.relations.rankCharacterIds[i]` · 관계/조직도 입력·수정 창 계급마다 캐릭터 선택 피커 · 상세 '구조' 이름+[프로필] → '← 조직도로 돌아가기' 스크롤 위치 복귀 · PDF(pdfMetaRows)/TXT(itemText) 계급별 캐릭터 이름 0명 숨김 · 조직도 문서 linkedIds 유지)
+- 309 `styles/309-project-global-search20261225.css` (id: `projectGlobalSearchStyles20261225`) — v2.8.0: 프로젝트 내 전체 검색 — 작업 공간 탭 '빠른 메모' 바로 아래·'문서 작업' 바로 위 한 줄 검색란 `.projSearchBar` · 분류별 결과 카드(`.pgsResultsCard` · `.pgsGroupHead` 아이콘+분류명+`· N개`+대표 제목+› · `.pgsItem` 제목+문맥 스니펫 · `.pgsMark` 하이라이트) · 테마 토큰만 사용(다크/라이트 자동)
+- 309 `scripts/309-project-global-search20261225.js` (id: `projectGlobalSearchScript20261225`) — v2.8.0: 프로젝트 내 전체 검색(`window.csProjectGlobalSearch`) — 현재 프로젝트 소속만(다른 프로젝트·휴지통 제외) · 설정·캐릭터·장문·썰·연재본·문장 보관함·떡밥 노트·관계도·타임라인·개별 타임라인·빠른 메모·이미지·동영상·소스파일 · 다중 키워드 AND/대소문자 무시 · 분류 접기/펼치기(10건 이하 자동 펼침) · 항목 탭 → 기존 상세 함수 · 검색어 유지/프로젝트 전환 초기화 · index.html에서 308 뒤 · 307 스타일시트는 마지막 유지
+- 310 `styles/310-backup-and-permissions20261225.css` (id: `backupAndPermissionsStyles20261225`) — v2.9.1: `.backupMainCard` 공용 스타일(더보기 백업 화면 `#studioBackupCard` + 블로그 내부 모달 `#blogBackupCard` 가 같은 디자인 · 백업 저장 위치/전체·블로그 백업 카드 · 폴더 아이콘·연결 체크·저장 폴더 변경·안내문 · 복원 파일 목록/최신 배지) · 인라인 진행/결과 박스(`.sbInlineStatus` active/done/error · 진행 막대 `.sbInlineBar`) · 첫 실행 권한 설정 화면(`.permOnboarding` · 3항목 상태 배지·액션 버튼·시작하기/나중에 하기) · 휴지통/프로젝트 휴지통 제목 아래 여백(`#trash .trashHeader{margin-bottom:13px}`) · 테마 토큰만 사용(다크/라이트 자동)
+- 310 `scripts/310-backup-and-permissions20261225.js` (id: `backupAndPermissionsScript20261225`) — v2.9.1: 백업 및 복원 개편(`window.csBackupV290/V291`) — 더보기 백업 화면은 `백업 저장 위치`+`전체 백업`만(블로그 백업 카드 제거) · 블로그 내부 `블로그 백업 & 복원` 모달은 같은 카드 디자인 + `listBackupFiles('blog')` 최신 우선 복원·`파일에서 직접 선택`(v2.9.0 블로그 ZIP 형식)·기존 JSON 복원 · 전체/블로그 백업 완전 분리(`studioBlogBackupData/Snapshot` · 블로그만 덮어쓰고 일반 데이터 보존 · 일반 복원은 블로그 보존) · `백업하기` 진행/결과는 버튼 바로 아래 인라인, `복원하기` 진행/결과는 복원 창 목록 자리에 표시 · 폴더 미연결 시 안내+폴더 선택 · 첫 실행 권한 설정(음악/오디오 · 알림 · 백업 폴더, 첫 설치 1회만·다시 열기 버튼 없음) · index.html에서 309 뒤 · 307 스타일시트는 마지막 유지
+- 311 `styles/311-branding-v293.css` (id: `brandingV293Styles`) — v2.9.3: 창작소 대표 이미지(유리 초승달 & 별빛) 홈 상단 `.studioLogo` 로고 — 다크 모드 `img/brand/logo-dark-home.png` · 라이트 모드 `img/brand/logo-light-home.png` 즉시 자동 전환(`:root[data-mode="dark"]` 분기) · 둥근 모서리 타일(`border-radius:12px`) · `object-fit:contain` · index.html에서 310 뒤 · 307 스타일시트는 마지막 유지
+- 312 `styles/312-settings-v300.css` (id: `settingsV300Styles`) — v3.0.0: 설정 2탭([세계관 설정]|[기본 설정] · 탭별 분류 칩) · 공용 접기 피커(2차 접기·고정 박스 안쪽 스크롤·sticky 머리·선택 배지) · 설정 상세 연동 지역/연동 문화·연동 법칙 섹션 · 캐릭터 상세 직업·특수 섹션 · 전역 검색 분류 배지(pgsTypeBadge) · index.html에서 311 뒤(307 스타일시트는 마지막 유지)
+- 312 `scripts/312-settings-v300.js` (id: `settingsV300Script`) — v3.0.0: 문화·법칙(`linkedRegionIds[]`)↔지역(`linkedCultureIds[]`/`linkedLawIds[]`) 양방향 연동 · 캐릭터 `jobIds[]`(직업 복수)·`specialIds[]`(특수: 가호·패시브·버프, commonSkills와 분리) ↔ 직업/특수 설정 양방향 · 설정 편집 연동 지역/문화/법칙 피커 · 캐릭터 편집 직업/특수 피커 · 상세 연동 섹션([열기]·돌아가기 복귀) · 캐릭터 상세 직업·특수 섹션 · PDF/TXT(설정 분류·연동 지역/문화/법칙·직업/특수·프로젝트 PDF 탭 구분선) · 설정 상세 열기 시 탭 자동 전환 · index.html에서 310 뒤
+- 313 `scripts/313-backup-safety-v303.js` (id: `backupSafetyV303Script`) — v3.0.3→v3.0.4: 백업·복원·저장 안전성 보강(`window.csBackupV303`) — 첨부 파일 전수 수집·누락 시 백업 실패·참조만 남은 항목 구분 · 검증 매니페스트(`_backupManifest`) · 네이티브 ZIP 작성/완료 대기 · 복원 전 안전 백업(전체·블로그 상대 스코프 보호) · `csRestoreReady` 핸드셰이크 · 전체 ZIP 복원 롤백·저장 확인 · 기존 JSON 복원 보호 · 잔존 임시 백업 복구 호출 · index.html에서 312 뒤
+- 314 `scripts/314-fantasy-dict-data20261226.js` (id: `fantasyDictData20261226`) — v3.0.13: 판타지 사전 1·2·3·4·5·6·7·8·9차 시드 데이터(`window.StudioFantasyDictData`, version 9 · seed `2026-12-26-v9`) — 6분류 × 120개 = 720개 항목(1차 48 + 2차 48 + 3차 48 + 4차 96 + 5차 96 + 6차 96 + 7차 96 + 8차 96 + 9차 96)(id·name·alias·category·origin·tags·summary·hook·relatedIds) · 다음 차수에는 이 배열에 항목만 추가하면 검색·필터·랜덤·양방향 연동 자동 · index.html 마지막 스크립트(313·307 뒤)
+- 315 `scripts/315-fantasy-dict20261226.js` (id: `fantasyDictScript20261226`) — v3.0.7: 판타지 사전 UI/로직(`window.StudioFantasyDictionary`) — 도구함 카드에서만 열기(더보기 중복 메뉴 제거) · 랜덤 결과 상자 ✕ 닫기(#fdRandomClose) · 닫으면 도구함 복귀(`StudioToolbox.open`) · 통합 검색(이름·별칭·출처·태그·본문) · 분류 칩 · 랜덤 소재 뽑기 · 즐겨찾기(localStorage) · 정방향 relatedIds + 역방향 자동 연동 · 상세 히스토리/뒤로가기 · 302 복귀 보호용 `.wrap > .tabsec` · index.html 마지막(314 데이터 뒤)
+- 315 `styles/315-fantasy-dict20261226.css` (id: `fantasyDictStyles20261226`) — v3.0.7: 판타지 사전 스타일 — 창작소 다크/라이트 토큰(--card·--line·--theme·--ink·--muted·--soft) · 분류 배지·검색/칩/랜덤 상자·카드 2열·상세/연결 소재/이동 경로 · index.html에서 311 뒤·307 앞(307 스타일시트는 마지막 <link> 유지)
+- 316 `scripts/316-name-gen-data20261226.js` (id: `nameGenData20261226`) — v3.0.13: 이름 및 명칭 생성기 데이터(`window.StudioNameGenData`) — 6유형(person 인물·country 국가·region 지역·org 조직·weapon 무기·skill 스킬) × 4분위기(east 동양풍·west 서양풍·fantasy 판타지풍·scifi SF풍) = 24칸 · 칸마다 앞 65 × 뒤 65 = 4,225조합(기존 55+55 유지 + 앞 10·뒤 10 추가) · 총 101,400조합 · 각 항목 `{ t, m }`(표기·뜻) · 칸별 구분자(sep) · `combinationCount()` · index.html에서 315 뒤·317 앞
+- 317 `styles/317-name-gen20261226.css` (id: `nameGenStyles20261226`) — v3.0.9: 이름 및 명칭 생성기 스타일 — 창작소 다크/라이트 토큰(--bg·--card·--soft·--line·--ink·--muted·--theme·--themeInk) · 패널·유형 칩 가로 스크롤·분위기 2×2 그리드·결과 4행(이름+뜻+복사/별)·상태 문구·하단 전체 너비 `이름 다시 생성` · 찜 목록/배지/빈 상태 · `position:fixed` 미사용(302 복귀·transform 충돌 방지) · index.html에서 315 뒤·307 앞(307 스타일시트는 마지막 <link> 유지)
+- 317 `scripts/317-name-gen20261226.js` (id: `nameGenScript20261226`) — v3.0.10: 이름 및 명칭 생성기 UI/로직(`window.StudioNameGenerator`) — 도구함 카드(`namegen`, 단색 ✎)에서만 열기 · 유형 6×분위기 4 전환 · 4개 중복 없는 생성 · 중복 방지 강화(유형:분위기별 최근 전체 이름 최대 40개 롤링 이력 제외 · 한 회차 4개 안에서 앞/뒤 어근 중복 금지 · 직전 회차 앞/뒤 어근 회피 및 후보 부족 시 단계적 완화·오래된 이력부터 비움) · 이름+뜻(`앞.m · 뒤.m`) 표시 · 복사(navigator.clipboard → textarea 폴백 + 상태 문구) · 찜 토글(localStorage `creativeStudioNameGenFavorites_v1`) · 찜한 이름 보기(개별 복사/삭제/전체 비우기/빈 상태) · Android 뒤로가기(찜 보기→생성기→도구함) · 302 복귀 보호용 `.wrap > .tabsec` · `studioResumeRepair` 재그리기 · index.html에서 316 뒤(마지막 스크립트)
+- 318 `styles/318-project-motion20261226.css` (id: `projectMotionStyles20261226`) — v3.1.0: 창작 프로젝트 전용 모션 스타일 — body.pm-scope(창작 프로젝트 내부 활성 시에만)와 #modal.pm-modal 범위로만 적용 · pm- 접두사 클래스/keyframes(진입·탭·카드 순차·모달·선택모드 바·즐겨찾기 팝·능력치 육각 그래프 확장·인물관계도 노드/연결선·새 글 등장) · opacity+미세 transform만(4~8px·0.985/0.99·0.98) · prefers-reduced-motion:reduce 즉시 종료 · body.pm-paused 중지 · fixed 컨테이너에 transform 없음
+- 318 `scripts/318-project-motion20261226.js` (id: `projectMotionScript20261226`) — v3.1.0: 창작 프로젝트 전용 모션(`window.csProjectMotion`) — studioCreativeType(advanced/general/short/fanwork) && #projectView 표시 중에만 body.pm-scope/#modal.pm-modal · 다른 화면 이동 시 전용 클래스·타이머·pm-modal 즉시 해제 · safeTarget(고정 자손 없는 대상)로 302 복귀 보호와 충돌 방지 · 프로젝트 진입/개요↔작업공간/작업공간 진입·뒤로/내부 탭 패널 표시 감지(300ms 스코프 동기화) · 최초 1회만 카드 순차 등장(stagger) · 능력치 그래프·인물관계도·새 채팅/썰 메시지 모션 · 백그라운드 시 정리·복귀 후 1.2s 억제·채팅소설 캡처 중 일시 중지
+- 319 `styles/319-music-search-field20261226.css` (id: `musicSearchFieldFix20261226`) — v3.1.0: 음악 검색창 핀셋 수정 — #music .musicSearchField(44px 단일 둥근 래퍼) 안 input[type=search]의 테두리·외곽선·그림자·배경·min-height(46px)·appearance 제거, height:100%로 래퍼와 일치, 포커스 표시는 래퍼 :focus-within에만 표시(다크·라이트 동일)
+- 319 `scripts/319-project-notification-open20261226.js` (id: `projectNotificationOpenScript20261226`) — v3.1.0: 프로젝트 알림 탭 → 프로젝트 개요 이동(`window.csProjectNotificationOpen` / `window.openAlarmProjectFromNotification(id,{tab})`) — projectId로 프로젝트 찾아 openProject(잠금은 기존 번호 확인을 기다림) 후 개요 탭 활성화, 같은 프로젝트가 작업 공간에 열려 있으면 개요로 복귀, 삭제된 프로젝트는 모달·프로젝트 닫고 홈 폴백, diary-schedule·예전 메모/캘린더 소유 알림은 기존 처리로 위임
+- 320 `scripts/320-creative-export20261226.js` (id: `creativeExportScript20261226`) — v3.1.5: 프로젝트별 창작 데이터 ZIP 내보내기(`window.studioCreativeExport` / `window.csCreativeExport`) — 현재 열린 창작 프로젝트(advanced/general/short/fanwork)의 지원 창작 데이터 전수(설정·캐릭터·관계도·조직도·캐릭터 관계·타임라인·개별 타임라인·장문·연재본·떡밥 노트·문장 보관함·썰)를 PC 웹(docs/app.js)과 같은 `creative-studio-import` v1 ZIP(`data.json`) 규격으로 직렬화 · 앱 내부 id 참조를 프로젝트 내 고유 key로 매핑(linkedIds·linkedCharNotes·raceKey/regionKey/classificationKey/jobKeys/specialKeys/specialGradeMap/commonSkills·branchProfiles·rankCharacterKeys·relatedCharacters·relatedEventKey·sourceStoryKey·plantedSerialKeys/resolvedSerialKeys/relatedCharacterKeys·members) · 프로젝트 개요 '최근 문서' 2줄 버튼(창작 데이터 내보내기 | 창작 데이터 가져오기 / 작업 공간으로 이동 ›) 스타일 주입 · 파일명 `<프로젝트>_창작데이터_<YYYYMMDD>.zip`을 `appSaveBlob`(Android `saveDataUrl`)으로 저장 · 0개 안내 · 완료 요약 alert · 전체 백업/블로그 백업/SAF 백업 로직과 완전 분리
+- 321 `scripts/321-project-backup-export-v317.js` (id: `projectBackupExportScript20261227`) — v3.1.7: 프로젝트 내부 하단 '백업' 화면에서 프로젝트 내보내기(창작 데이터 내보내기/가져오기 · TXT/PDF · 선택 항목 PDF)와 백업 및 복원 카드를 한 화면에 함께 표시(`window.csProjectBackupExportV317`) · 프로젝트 밖에서는 기존처럼 백업 및 복원만 표시
+- 322 `styles/322-org-relation-chart20261227.css` (id: `orgRelationChartStyles20261227`) — v3.1.14: 조직도 내부 관계도 스타일(307 선택모드 CSS는 마지막 링크 유지) — 개별 인물관계 그래프(281)와 같은 비율(선 1.3px · 점선 6 4 · 캡슐 테두리 1.2px·rx 8 · 이름 10px/800) · 다크/라이트 화살표 색(--rc-red/blue/green) · 360px 모바일 · 모션 없음
+- 322 `scripts/322-org-relation-chart20261227.js` (id: `orgRelationChartScript20261227`) — v3.1.14: 조직도 상세 '구조' 아래·'코멘트' 위 '내부 관계도'(`window.csOrgRelationChart` / `rc*` 전역 함수) — r.relationCharts(복수 관계도 · 인물 최대 14명 · 8명 기준 원형 대칭 배치·viewBox 높이 동적 확장 · 관계 화살표 직선/점선·방향·빨강/파랑/초록·설명(표 위 미표시)·같은 쌍 quadratic Bézier 곡선 오프셋 · 하단 목록 수정/삭제) · 기존 조직도 호환 · persist/전체 백업 보존
+- (추가) 322 `styles/322-org-relation-chart20261227.css` · `scripts/322-org-relation-chart20261227.js` — v3.1.14: 조직도 내부 관계도(최대 14명 · 15명 차단 · 14명 = 상2+좌5+우5+하2) · 개별 관계도(281·282) 비율 준수 · index.html 마지막 로드
+
+
+- (추가) 318/319 — v3.1.0: 창작 프로젝트 전용 모션(318 CSS/JS) · 음악 검색창 단일 둥근 박스 수정(319 CSS) · 프로젝트 알림 탭 → 프로젝트 개요 이동(319 JS, Android ProjectAlarm/MainActivity 연동)
+- (수정) 281/282 `person-relation-viz` — v2.6.4: 중심 인물 중앙 카드 + 좌우 관계 카드 열(`이름 | 관계라벨`) + 직각(ㄱ자) 꺾임 연결선 · 실선/점선(`lineStyle`) · 카드가 많으면 그래프 컨테이너 안쪽 세로 스크롤
+- (추가) 320 `scripts/320-creative-export20261226.js` — v3.1.5: 프로젝트별 창작 데이터 ZIP 내보내기(PC 웹 ↔ 앱 왕복 편집, 전체 백업과 분리) · `extras/creative-import.js` 호환 필드 복원(linkedIds 키→id · linkedCharNotes · classificationKey)
+- (수정) `extras/creative-import.js` — v3.1.6: 창작 데이터 가져오기에 '기존 항목 덮어쓰기 (PC 수정본 반영)' 모드 추가(같은 프로젝트·같은 종류 안 key 1순위 → 같은 이름 1개일 때 2순위 매칭 · 기존 id·이미지·첨부·created·favorite·order 등 앱 전용 필드 보존 · 참조 키를 기존 id로 연결 · 동명 다수는 모호함 표시 후 기본 체크 해제)
+- (추가) 321 `scripts/321-project-backup-export-v317.js` — v3.1.7: 프로젝트 내부 '백업' 화면에서 프로젝트 내보내기 + 백업 및 복원 함께 표시(131 CSS의 프로젝트 전용 숨김 규칙 해제 · 창작 데이터 내보내기/가져오기 버튼을 내보내기 카드에 추가)
+- (수정) v3.1.7 보드 6건: 312/304/291/293/193/320/extras/creative-import.js/docs/app.js — 특수 등급 고유 키 · 공통 스킬 그룹 아코디언 · 관계도/캐릭터 관계 왕복 보존 · 연동 문화/법칙 상세·PDF 전문 · 시크릿+잠금 수정 모달 가드
+
+- (수정) v3.2.0 데이터 보존·PC 왕복·저장 안정성: `scripts/320-creative-export20261226.js`(프로젝트/내보내기 메타 · 영구 키 key/appId · baseUpdatedAt · 내용 해시 baseHash · `_appPreserve.fields` 앱 전용 필드/HTML/주석/북마크/첨부 ID/게시글·세부사건 메타 · 인덱스 Map 최적화) · `extras/creative-import.js`(key→appId→이름 매칭 · 동시 수정 충돌 선택 · 본문 미수정 시 HTML 유지 · `sanitizeImportedHtml` · 주석/링크 위치 재계산·unplaced 안내 · fieldPresence 빈 필드 구분 · ensurePersisted 저장 검증/롤백 검증 · 다른 프로젝트 차단) · `docs/app.js`(앱 메타 패스스루 · 분기 `_extra` · payload 메타) · `scripts/313-backup-safety-v303.js`·`scripts/310-backup-and-permissions20261225.js`·`MainActivity.java`(5-1 상태 미확인 구분 · 5-2 이번 안전 백업만 정리 `pruneSafetyBackupsNamed` · 5-3 롤백 저장 검증 · 5-4 `addZipDataUrlChunk` 스트리밍)
+- (수정) v3.2.1 가져오기 모달 UX: `extras/creative-import.js` — 충돌 항목 최상단 빨간 경고 구역(⚠️ 충돌 항목 N건 · 선택 필요, #e5484d) · 헤더+스크롤 목록(#creativeImportRows)+하단 고정 액션 바([취소]/[선택 항목 가져오기], 선택 N개 · 충돌 M건 요약) · 일괄 상태 변경 기본 닫힘 `<details>` 아코디언 · 항목 카드 단일 컴팩트 카드(1줄 종류 배지·제목·상태 배지 / 2줄 충돌 선택 / 3줄 그룹·상태 2열 그리드 + 1줄 힌트) · 다크/라이트 대응 · PC 웹 `docs/app.js` 헤드 칩 설정·세계관|설정·기본 분리(docs/index.html app.js?v=26)
+- (신규·수정) v3.2.2 가져오기 모달 가로 넘침·더보기 한 화면 맞춤: `styles/323-studio-more-compact20261227.css` 신규(#studioMore 전용 스코프 — 제목·카드·테마 버튼·메뉴 행 축소) · `index.html` `<link id="studioMoreCompactStyles20261227">` 추가 · `extras/creative-import.js`(가져오기 모달 셸·헤더·경고 배지·모드 라디오·목록·하단 바 `box-sizing:border-box;max-width:100%;min-width:0;overflow-x:hidden` 및 경고 배지 줄바꿈)
+- (신규) 324 `styles/324-world-rank-system20261227.css` (id: `worldRankSystemStyles20261227`) — v3.3.0: 설정 · 세계관 [계급] 시스템 스타일 — 계급 편집 등급 목록(↑↓ 이동) · 캐릭터 계급 복수 선택 피커(그룹 2차 접기·짧은 설명 입력칸) · 계급 상세 등급 카드(구분선·관련 캐릭터·분기 배지·[프로필]) · 캐릭터 프로필 '내용' 위 계급 줄 · 다크/라이트 테마 규칙
+- (신규) 324 `scripts/324-world-rank-system20261227.js` (id: `worldRankSystemScript20261227`) — v3.3.0: 설정 유형 '계급' — `rankName`(계급 명칭) · `rankTiers[{id,name,desc}]` 등급 목록(추가/수정/삭제/순서 이동) · 캐릭터 현재/분기 프로필 `linkedRanks[{rankId,tierId,tierName,note}]` 복수 선택(등급명 변경 자동 반영 · 캐릭터별 짧은 설명 note) · 계급 상세 등급별 관련 캐릭터 + [프로필](분기 탭 이동) · 캐릭터 상세 [현재/분기별] '내용' 위 `계급 : 등급  짧은 설명` · PDF/TXT(계급 설정·캐릭터 현재/분기)
+- (수정) v3.3.0 계급 연결 패치: `scripts/238-settings-category-ui-corrected-logic.js`(세계관 설정 탭에 계급) · `scripts/312-settings-v300.js`(WORLD_TYPES 계급) · `scripts/320-creative-export20261226.js`·`extras/creative-import.js`(rankName·rankTiers·linkedRanks rankKey/note 왕복 + 가져오기 모달 깜박임 최소 수정) · `docs/app.js`·`docs/style.css`·`docs/index.html`(PC 계급 편집·미리보기·캐릭터/분기 계급 선택 + 짧은 설명 · app.js?v=27 · style.css?v=25)
+- (수정) v3.3.1: `styles/324-world-rank-system20261227.css`·`scripts/324-world-rank-system20261227.js`(캐릭터 상세 계급 박스 2열 grid 정렬 · 캐릭터 PDF 계급 박스를 메타 표 아래/능력치 그래프 위로 이동 · 설정 계급 PDF 등급별 테두리 카드 · 캐릭터 편집 계급 선택을 분류 바로 위로) · `scripts/318-project-motion20261226.js`(복귀 억제 중 열린 모달에 pm-modal이 뒤늦게 붙어 입장 애니메이션이 재생되는 깜박임 수정)
+- (수정) v3.3.2 공통 스킬 연결 스크롤 · 최근 피커 전수 점검 · 선택 항목 PDF: `styles/290-character-skill-styles20261222.css`(`.commonSkillPickList`에 `grid-auto-rows:max-content; align-content:start; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; touch-action:pan-y; overscroll-behavior:contain` — 그룹 아코디언 `overflow:hidden` 행 압축으로 잘려 스크롤되지 않던 문제 수정) · `styles/298`·`304`·`305`·`308`·`310`·`312`·`322`·`324` 피커 스크롤 상자 `touch-action:pan-y` 보강 · `extras/creative-import.js`(`#creativeImportRows` touch-action) · `styles/191-v32-selected-export-layout.css`·`scripts/321-project-backup-export-v317.js`(선택 항목 PDF 목록 `max-height:clamp(220px,38vh,360px)`/`clamp(260px,50vh,460px)` + 안쪽 스크롤 · 항목 행 슬림화)
+- (신규) 325 `styles/325-modal-design-polish-v340.css` (id: `modalDesignPolishV340Styles`) — v3.4.0: 생성·수정 창 고급 디자인 통일(라이트/다크 토큰 · 모달 골격·헤더·라벨·입력 필드/셀렉트/텍스트영역/`.appSelectButton` 통일 · 체크박스·라디오 미변경 · 섹션 그룹핑 · 리치 에디터 · 버튼 위계) + 더보기(#studioMore) 한 화면 균형(flex space-between + clamp/dvh) + 도구함·휴게실 미세 스크롤 제거(동적 clearance/한 화면 flex) + 메모 작성 바 padding-bottom 30px. index.html 324 뒤·307(마지막 link) 앞 로드.
+- (수정) v3.4.1 핫픽스(325 CSS만 최소 수정 · JS 로직 변경 0): `styles/325-modal-design-polish-v340.css` — ⑪-1 프로젝트 만들기/수정 '프로젝트 파일' 라벨 겹침/잘림 수정(`.stack:has(#pProjectFolder) > div > .meta:has(+.row)` margin-bottom 7px·line-height 1.5·overflow visible) · ⑪-2 잠금 설정 안 [힌트 설정] 버튼 콤팩트(30px/12px/8px/`flex:0 0 auto`) · ⑪-3 프로젝트 작업 공간 모달의 primary 버튼 그라데이션·테두리·글자색(`--themeInk`)·포커스 링·체크 accent를 프로젝트 테마 색 `--theme`에 연동(프로젝트 밖은 기존 라벤더 유지).
+- (신규) 326 `styles/326-v342-board-ui.css` (id: `boardUiV342Styles`) — v3.4.2: 체크박스·라디오 넘침 수정(전역 18px·padding 0) · 캐릭터 프로필 탭(`.charProfileTabs`) 활성 표시 · 연재본 툴바 2줄 · 연재본 하단 2줄×3(`.csSerialSixFooter`/`.csSerialHead`) · PIN 4칸 박스(`.csPinWrap/.csPinBox`) · 블로그 별 중앙(`.studioBlogEntranceStar`) · 창작소 입력 창(`.cs342Ask*`). index.html: 325 뒤·307(마지막 link) 앞 로드.
+- (신규) 325 `scripts/325-v342-board-ui.js` (id: `boardUiV342Script`) — v3.4.2: 설정 작성창 그룹 관리 보관/복귀(`#cs342EditorPark`) · 연재본 하단 버튼(`newSerial` 후처리 · `cs342DuplicateSerial`) · 캐릭터 하단 버튼 순서 · PIN 4칸 동기화 · 남은 네이티브 select 커스텀 셀렉트 승격 · `cs342Ask` 프롬프트 · 앱 글꼴 네이티브 동기화. `MainActivity.java`(onJsPrompt·다이얼로그 글꼴) · `ViewerFontActivity.java`(fontDialog 테마) 동반 수정.
+- (신규) 327 `styles/327-v343-board-fix.css` (id: `boardFixV343Styles`) — v3.4.3: 잠금 설정 PIN 4+4 두 그룹 소라벨(잠금 번호 / 번호 확인)·42px 정사각 박스 · 시크릿 프로젝트 잠금 해제 창 콤팩트 4칸(44px) 가운데 정렬·안내/힌트/취소 타이트 정돈(빈 오류 칸 18px·간격 14px 제거) · 그룹/파일 카드 1줄화(`그룹 이름  갯수 [열기]` — .groupPanel flex-wrap, 헤드 flex:1·이름 ellipsis·토글 32px 콤팩트 버튼). index.html: 326 뒤·307(마지막 link) 앞 로드.
+- (신규) 326 `scripts/326-v343-board-fix.js` (id: `boardFixV343Script`) — v3.4.3: 325 PIN 4칸 박스에 소라벨 `잠금 번호`(#pLockPin)·`번호 확인`(#pLockPinConfirm) 추가(MutationObserver + openModal 훅 + 240ms 보정). `MainActivity.java`(굵은 제목·버튼에도 앱 글꼴 유지 — setTypeface(tf, style) → plain Typeface+FAKE_BOLD · 버튼 바 5:5/8dp/44dp 헬퍼) · `ViewerFontActivity.java`(글꼴 유지 + 버튼 바 5:5 + EditText 11dp 라운드·13/11 패딩).
+
+- (신규) 328 `styles/328-v345-secret-and-manage-ui.css` (id: `secretAndManageUiV345Styles`) — v3.4.5: 프로젝트 파일 안 시크릿 카드 통일(`#projectFolderArea .secretProjectCard` — 파일 밖과 같은 문구·넓은 수정 버튼·블러 썸네일 없음) · 그룹/폴더 관리 1줄 콤팩트(`.groupManagerRow`) · 홈 프로젝트 파일 관리 1줄(`#projectFolderEditList .projectFolderEditRow`) · 연재본 파일 관리 1줄+슬림 액션(`.fix28FolderManageItem`) · 이미지 자료 필터 2줄·2열 카드(`#projectImages .gallery`) · 글꼴 설정 모달(`.studioFontDialog`) · 휴지통 [휴지통 비우기] 하단 고정(`#trash .trashEmptyBottomBtn` · 블로그 `.blogTrashFooter`). index.html: 327 뒤·307(마지막 link) 앞 로드.
+- (수정) v3.4.5: `scripts/193-v39-project-folders-and-pdf.js`(폴더 안 시크릿 카드 마크업을 파일 밖과 동일한 `secretProjectCard`·`secretProjectInner`·`secretProjectMessage`·`secretProjectActions`로 통일) · `scripts/058-fix25-privacy-scoped-trash-script.js`(그룹/폴더 관리 메타 `명 · 링크 N개`) · `scripts/108-fix28-core-script.js`(연재본 파일 관리 카드 1줄: 색상+이름 / N화+↑↓, 2줄 삭제·저장) · `scripts/119-studio-main-redesign2026-script.js`(더보기 글꼴 설정 인라인 아코디언 제거 → `openStudioFontSettings` 모달 · '창작소 · v3.4.5' 2곳)
+
+- (수정) v3.4.6: `styles/328-v345-secret-and-manage-ui.css`(파일 안 시크릿 카드 높이를 일반 폴더 카드와 동일하게 — grid `clamp(88px,25%,118px)` 정사각 ::before 자리 · 같은 테두리/padding · 390px 이하 88px/8px · 설정 '그룹 관리' 행 `#settingsGroupRows>.managedGroupRow.settingsManagedGroupRow` 1행 콤팩트 · 이미지 자료 즐겨찾기 별(원형 배지 제거, ON=`var(--theme)` OFF=빈 별) · 휴지통 버튼 프로젝트 83px/홈 108px + 목록 여백 · 블로그 휴지통 `전체 삭제` 색상 통일) · `scripts/238-settings-category-ui-corrected-logic.js`(설정 그룹 관리 행을 `.groupManagerRow` 이름+메타 `N개 · 링크 N개`+[수정][삭제] 구조로, 목록 `groupManagerList`) · `scripts/119-studio-main-redesign2026-script.js`(버전 표기 v3.4.6 2곳)
+
+- (신규) v3.5.0: `app/src/main/assets/audio/games/` — 게임 BGM 4곡(`bgm_small_moments.mp3` · `bgm_pixel_playground_2.mp3` · `bgm_pixel_playground_1.mp3` · `bgm_pixel_break.mp3`) · 효과음 6종(`sfx_pop.wav` · `sfx_powerup.wav` · `sfx_zap.wav` · `sfx_victory.wav` · `sfx_success.wav` · `sfx_gameover.wav`)
+- (수정) v3.5.0: `extras/lounge/game-sfx.js`(합성 BGM → mp3 4곡 랜덤 연속 재생 · 곡 종료 시 직전 곡 제외 랜덤 · `file()` 효과음 재생) · `extras/lounge/match3/match3.js` · `extras/lounge/match3/match3.css`(3:3 → 4×4 폭발 `blast4` · 2×2 → 같은 과일 랜덤 1개 `lucky` · 이동`pop`/블록 제거`success` 효과음) · `index.html`(2048·지뢰찾기·스도쿠·오목·미니 슈팅 효과음 교체) · `extras/lounge/blockdrop/blockdrop.js`(3줄 이상 `zap` · 게임 오버 `gameover`) · `extras/lounge/linkblast/linkblast.js`(5개 이상 `zap` · 게임 오버 `gameover`) · `extras/lounge/chess/chess.js`(승리 `victory` · 패배 `gameover`) · `MainActivity.java`(`/audio/` mp3·wav Range 서빙) · `app/build.gradle` 96/3.5.0 · `scripts/119-…js` '창작소 · v3.5.0'
+- (수정) v3.5.1: `extras/lounge/game-sfx.js`(게임 BGM `<audio>` 볼륨 0.30 · 효과음 파일 `wav()`/`file()` 볼륨 0.60 · 합성 효과음은 기존 밸런스 유지 · `bgmVolume()`/`sfxVolume()`) · `extras/lounge/match3/match3.js` · `extras/lounge/match3/match3.css`(4×4 폭탄 `blast4` 두 개 스왑 → 과일 종류 무관 6×6 폭발 `blast6`+이펙트 · `lucky`(🎲) + 다른 특수 아이템 스왑 → 두 스왑 칸 제외 랜덤 위치에서 상대 아이템 효과 발동 · 🎲+🎲 랜덤 2칸 제거 · 도움말 콤보 안내)
+- (수정) v3.5.1: `extras/lounge/blockdrop/blockdrop.js` · `extras/lounge/linkblast/linkblast.js` · `extras/lounge/chess/chess.js`(효과음 기본 볼륨 0.6) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.5.1' 2곳)
+- (수정) v3.5.2: `extras/lounge/match3/match3.js` · `extras/lounge/match3/match3.css`(재배치 `reshuffle(board)` 시 기존 특수 아이템 보존 — 아이템 증발 0 · 새 특수는 일반 과일 칸에만 생성해 기존 특수 덮어쓰기 방지 · `specialSwapPair`에 줄 특수+`blast4` 추가 · 신규 콤보 `crossBlast` = 줄 특수(↔/↕)+3:3 폭탄(💣) 스왑 → 도착 칸 기준 십자줄+3×3 폭발(7×7 클램핑) · `m3-blast3` 이펙트 · 도움말 문구) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.5.2' 2곳) · `app/build.gradle` 98/3.5.2
+
+- (신규) v3.6.0: `extras/lounge/game-resume.js` · `extras/lounge/game-resume.css`(휴게실 공통 자동 저장·이어하기 헬퍼/모달 — `cs_lounge_save_<gameId>` v1 · `visibilitychange`/`pagehide`/`beforeunload` 저장·일시정지 · 손상/버전 불일치 JSON 방어) · `index.html`(game-resume.js/css 로드 · 2048·지뢰찾기·스도쿠·오목·미니 슈팅 자동 저장/이어하기 · 오목 난이도 쉬움/보통/어려움·2인 대전·`StudioGomokuEngine`) · `styles/229-uiux1v51-more-gomoku.css`(오목 모드/난이도 칩 `.gControls`/`.gModes`/`.gDiffs` · `.gTurnPill`) · `extras/lounge/blockdrop/blockdrop.js` · `extras/lounge/linkblast/linkblast.js` · `extras/lounge/chess/chess.js` · `extras/lounge/match3/match3.js`(게임별 저장 스냅샷·복원 · 종료/새 게임·다시 시작 시 저장 삭제) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.0' 2곳) · `app/build.gradle` 99/3.6.0
+
+- (신규) v3.6.1: `scripts/327-v361-schedule-alarm-home.js` (id: `scheduleAlarmHomeV361Script`) — 스케줄(`diary-schedule:…`) 알림 탭 → 앱 첫 화면(홈) 진입(`window.openStudioHomeFromNotification` / `window.csScheduleAlarmHome`) — 열린 일정 미리보기·편집 모달 닫기 · 메모 달력 오버레이 닫기 · `studioSwitchPage('home')` · 이미 깔끔한 홈이면 재렌더 생략 · 직전 openModal rAF 뒤늦은 표시 1회 더 닫기 · `scripts/319-project-notification-open20261226.js`(diary-schedule 알림은 위임 대신 홈) · `extras/diary-integration.js`(스케줄 알림 분기에서 달력·일정 미리보기 제거 → 홈) · `ProjectAlarm.java`(`fire()` 스케줄 알림 실행 intent는 `open_studio_home=true`·`notification_type=schedule`만 — 일정 id·수정 트리거 없음 · 프로젝트 알림/알림 표시 로직 유지) · `MainActivity.java`(`captureStudioHomeIntent` · `openPendingStudioHome` — onCreate/onNewIntent/onPageFinished/onResume) · `index.html`(`scheduleAlarmHomeV361Script`) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.1' 2곳) · `app/build.gradle` 100/3.6.1
+
+- (신규) v3.6.2: `styles/329-v362-opaque-sticky-footers.css` (id: `opaqueStickyFootersV362Styles`) — 앱 전체 하단 고정 버튼 바 불투명 마감(버튼 위/아래 내용 비침 0): 불투명 단색 토큰 `--v362-surface-solid`(라이트 #fbfafd / 다크 #1c1b21 = 325 모달 표면) · `.fix26StickyEditFooter` · `.detailFooter.longDetailQuadActions` · `.studioLongPreviewActions` · `.fanworkPreviewActions2026` · `.cwUnifiedActions` · `.standaloneMemoDialogActions` · 모바일 `.stack>.right:last-child` · `.readerNavigation2026`/`.longReaderFooter` · 휴지통 `[휴지통 비우기]`/`#bulkSelectBar` 불투명 보강 — `bottom:0` · `z-index:30` · `padding-bottom:10px` · 아래 64px box-shadow 확장. index.html: 328 뒤·307(마지막 link) 앞 로드. · `extras/lounge/game-sfx.js`(BGM 한 곡 재사용 `<audio>` src 교체+load+play · ended/timeupdate/error 폴백 · play() 거부 재시도/제스처 재개) · `MainActivity.java`(`assetAudioResponse` Range 정규식·416 Content-Length 0·잘못된 범위 방어) · 캐릭터 상세 계급 박스 7항(325 범용 button min-height 44·padding 9/14를 덮어 `.wrProfileRanks` padding 8/gap 6 · `.wrProfileRankRow` flex 수직 중앙 · padding 9px 12px · line-height 1.45) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.2' 2곳) · `app/build.gradle` 101/3.6.2
+
+- (신규) v3.6.3: `styles/330-v363-relation-picker-org-layout.css` (id: `relationPickerOrgLayoutV363Styles`) — ① 인물 관계 상대 캐릭터 그룹형 피커 보강(322 `.rcPickLayer/.rcPickDialog/.rcPickGroup/.rcPickRow` 패턴 재사용 · `.prPickRow.is-current` 현재 선택 강조 · `.prPickCurrentBadge` '✓ 선택 중' 그룹 배지 · `.prPickDialogNoSearch` 3행 그리드 · `--prPickAccent` 라이트/다크 대비) ② 캐릭터 수정 `소속 / 조직` 체크 행 3단 풀폭 카드(`.relationPickerRows .relationLinkRow` grid areas "check title" "fields fields" · 18px 체크박스 수직 중앙 · `>div{display:contents}` · `>div>b` title · `>div>.stack` fields 100% · input/select/`.appSelectButton` 100% · 42px 컴팩트 패딩) ③ 하단 고정 바 ::after 불투명 확장(모든 고정 푸터 + 모바일 `.stack>.right:last-child` · static 메모 미리보기 제외 · 버튼 아래 1~2px 틈 완전 마감) ④ 오목 한 화면(`#studioBreakroom:has(.gomokuWrap)` 높이 고정 · `.brGame` 5행 grid · `.gomokuWrap` 남은 높이 + 내부 `overflow:auto` 팬 유지 · 229의 560px 바둑판 그대로). index.html: 329 뒤·307(마지막 link) 앞 로드.
+- (신규) v3.6.3: `scripts/328-v363-relation-picker-org-layout.js` (id: `relationPickerOrgLayoutV363Script`) — `personRelationEditRow()` 오버라이드: 평면 `<select class="prTarget">` → 숨은 `<input type="hidden" class="prTarget">` + `.prTargetPickBtn` 트리거(상대 캐릭터명 + 그룹명, 미선택 시 `상대 캐릭터 선택`). `#prTargetPickerLayer` 그룹 아코디언 피커(`prOpenRelationTargetPicker` · `prCloseTargetPicker` · `prFilterTargetPicker` · `prToggleTargetPickerGroup` · `prSelectRelationTarget`): 그룹별 섹션+인원 수(미분류 마지막) · 기본 접힘(현재 선택 그룹 자동 펼침 + 배지) · 검색(4명 이상 · 일치 그룹 자동 펼침 · 지우면 토글 복원) · 현재 행 `✓ 선택 됨` · 탭 즉시 선택·닫힘 · Esc 닫기. 기존 `saveCharacterRelations()`/`collectInlinePersonRelations()` 저장·삭제 로직 100% 보존.
+  · `scripts/324-world-rank-system20261227.js`(분기 프로필 계급 저장 수정 — `saveBranchProfile` 래퍼의 `modalClosed()` 타이밍 의존 제거: 초상화·음악이 있어 `viewDoc` 이 `getFile` 을 await 하는 동안 모달이 열려 있어 저장이 건너뛰어지던 문제 · 저장 후 `injectCharacterRankBlocks` 재주입) · `index.html`(330 CSS · 328 JS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.3' 2곳) · `app/build.gradle` 102/3.6.3
+
+## 기능별 파일 찾기 (파일명 키워드)
+
+- **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
+- **백업·복원·권한 설정**: `styles/310-backup-and-permissions20261225.css`, `scripts/310-backup-and-permissions20261225.js`, `scripts/313-backup-safety-v303.js`
+- **설정 · 세계관 [계급] (v3.3.0)**: `styles/324-world-rank-system20261227.css`, `scripts/324-world-rank-system20261227.js`
+- **v3.4.2 보드 4건 UI(체크박스·프로필 탭·그룹 관리 작성창 유지·연재본 버튼·PIN 4칸·블로그 별)**: `styles/326-v342-board-ui.css`, `scripts/325-v342-board-ui.js`
+- **v3.4.3 보드 4건(PIN 4+4 소라벨·아담한 박스 · 잠금 해제 창 정돈 · 네이티브 창 5:5/글꼴 · 그룹/파일 1줄화)**: `styles/327-v343-board-fix.css`, `scripts/326-v343-board-fix.js`
+- **v3.4.5(파일 안 시크릿 카드 통일 · 그룹/폴더/파일 관리 콤팩트 · 이미지 자료 2열 정리 · 글꼴 설정 모달)**: `styles/328-v345-secret-and-manage-ui.css`
+- **설정 2탭·문화·법칙·직업·특수 연동 (v3.0.0)**: `styles/312-settings-v300.css`, `scripts/312-settings-v300.js`, `scripts/238-settings-category-ui-corrected-logic.js`, `scripts/303-setting-linked-characters20261223.js`, `scripts/304-setting-character-sync20261224.js`, `scripts/309-project-global-search20261225.js`
+파일명과 원본 id에 아래 키워드가 들어간 파일을 찾으면 됩니다. 전체 순서는 위 로드 순서 목록을 보세요.
+
+- **타임라인**: `styles/013-fix24-timeline-order-styles.css`, `scripts/014-timeline-manual-sort.js`, `scripts/015-timeline-diary-bulk.js`, `scripts/043-fix24-timeline-toolbar.js`, `styles/050-fix24-round6-timeline-bulk-check-fix.css`, `styles/172-fix30-round19-timeline-category-styles.css`, `scripts/173-fix30-round19-timeline-category-script.js`
+- **관계도·인물관계**: `styles/251-relations-filter-row2026.css`, `scripts/252-relations-filter-row-logic2026.js`, `styles/281-person-relation-viz-style20261220.css`, `scripts/282-person-relation-viz20261220.js`
+- **선택모드(공용)**: `styles/005-fix17-styles.css`, `styles/044-fix24-round2-feedback-styles.css`, `styles/300-serial-foreshadow-selection20261223.css`, `styles/305-long-sentence-vault20261224.css`, `styles/306-media-and-story-select-v261.css`, `styles/307-unified-select-mode20261225.css`, `scripts/301-serial-foreshadow-selection20261223.js`, `scripts/305-long-sentence-vault20261224.js`, `scripts/306-media-and-story-select-v261.js`, `extras/character-timeline.js`
+- **캐릭터·능력치·스킬·분기**: `styles/243-character-serial-refine2026.css`, `scripts/244-character-serial-refine-logic2026.js`, `styles/259-november-stats-horizontal-scroll2026.css`, `styles/275-studio-character-flags20261216.css`, `styles/276-studio-bulk-video-character-layout20261217.css`, `scripts/280-character-stat-graph20261220.js`, `scripts/287-pdf-export-character-extras20261221.js`, `styles/290-character-skill-styles20261222.css`, `scripts/291-character-skill-system20261222.js`, `scripts/293-character-branch-profiles20261222.js`, `scripts/295-character-identity-chips-script20261222.js`
+- **설정·분류·카테고리**: `styles/118-studio-more-inline-settings20260926.css`, `styles/172-fix30-round19-timeline-category-styles.css`, `scripts/173-fix30-round19-timeline-category-script.js`, `styles/237-settings-category-ui-corrected.css`, `scripts/238-settings-category-ui-corrected-logic.js`, `styles/239-story-category-layout2026.css`, `scripts/240-story-category-layout-logic2026.js`, `styles/247-settings-group-manager-button-sizing2026.css`, `styles/248-settings-group-rows-spacing2026.css`
+- **창작물·작품·썰·연재·SNS·채팅소설**: `scripts/022-fix25-long-writing-bookmarks.js`, `scripts/023-fix25-reader-stabilization.js`, `styles/025-fix26-writing-type-style.css`, `scripts/026-fix26-writing-type.js`, `scripts/027-fix26-story-folder-inner-sort-patch.js`, `scripts/028-fix26-long-annotation-internal-links.js`, `styles/035-fix27-creative-work-large-paste-style.css`, `scripts/036-fix27-creative-work-large-paste-final-script.js`, `scripts/052-creative-links.js`, `scripts/059-fix25-creative-manual-sort.js`, `scripts/060-fix25-reader-bookmark-polish.js`, `scripts/061-fix25-reader-absolute-final.js`, `scripts/067-fix26-test6-writing-input-ux.js`, `scripts/068-fix26-phase3-history-and-writing-scroll.js`, `scripts/069-fix26-expanded-writing-android-enter-final.js`, `scripts/070-fix26-expanded-writing-textarea-final.js`, `scripts/072-fix27-fanwork.js`, `styles/076-creative-work-preview-styles.css`, `scripts/077-creative-work-preview-links.js`, `styles/078-fix27-creative-work-round5-styles.css`, `scripts/079-fix27-creative-work-round5-script.js`, `styles/103-fix27-creative-work-stability-styles.css`, `scripts/104-fix27-creative-work-stability-final-script.js`, `styles/105-fix27-creative-work-unified-styles.css`, `scripts/106-fix27-creative-work-unified-editor.js`, `scripts/110-fix28-bulk-serials-selectable.js`, `scripts/130-studio-final-reader-width-guard20260924-b.js`, `styles/132-fix19-story-folder-reader-style.css`, `scripts/133-fix19-story-folder-reader.js`, `styles/146-uiux1v26-story-direct-final.css` … 외 33개
+- **PDF·인쇄·내보내기**: `scripts/021-fix25-manual-order-export-pdf.js`, `styles/038-source-detail-footer-print-layout.css`, `scripts/157-selected-export-sseol-sns-chatnovel.js`, `styles/191-v32-selected-export-layout.css`, `scripts/193-v39-project-folders-and-pdf.js`, `scripts/287-pdf-export-character-extras20261221.js`, `scripts/289-pdf-first-page-fit20261221.js`
+- **음악**: `scripts/073-mp3-exp3-global-music-handlers.js`, `styles/112-mp3-experiment-round1-style.css`, `scripts/113-mp3-experiment-round1-script.js`, `styles/115-music-search-and-scroll-fix.css`, `scripts/116-studio-music-filter.js`, `styles/144-uiux1v17-music-controller-final.css`, `styles/174-mp3-exp3-project-music-styles.css`, `styles/206-uiux1v13-music-dock-width-final.css`, `styles/207-uiux1v15-music-final.css`, `scripts/208-uiux1v15-music-final-script.js`, `styles/209-uiux1v16-music-dock-size-only.css`, `styles/210-uiux1v18-music-controller-final-priority.css`, `styles/211-uiux1v19-music-polish-final-priority.css`, `scripts/212-uiux1v19-music-header-order.js`, `styles/213-uiux1v20-music-controls-center-fix.css`, `styles/232-music-scroll-actual-final-fix.css`, `scripts/233-music-scroll-viewport-fix.js`, `styles/263-studio-music-background-tint-removal.css`, `scripts/286-music-auto-scroll-notification20261221.js`
+- **백업·ZIP·복원·저장소**: `scripts/062-fix26-backup-phase1.js`, `scripts/065-fix26-global-draft-autosave-patch.js`, `styles/131-studio-project-backup-and-trash-label20260925-safe.css`, `scripts/147-uiux1v26-story-backup-files.js`, `scripts/288-db-storage-idb20261221.js`
+- **휴게실·미니게임**: `styles/148-studio-breakroom-styles.css`, `styles/150-uiux1v34-breakroom-mobile-fix.css`, `scripts/151-uiux1v34-breakroom-routing-fix.js`, `scripts/215-uiux1v36-breakroom-back-route.js`, `styles/218-uiux1v40-breakroom-only-fix.css`, `styles/229-uiux1v51-more-gomoku.css`, `styles/230-uiux1v53-breakroom-audio-pause.css`, `extras/lounge/game-resume.js`, `extras/lounge/game-resume.css`, `extras/lounge/game-sfx.js`, `extras/lounge/match3/*`, `extras/lounge/chess/*`, `extras/lounge/blockdrop/*`, `extras/lounge/linkblast/*`
+- **테마·레이아웃·UI**: `scripts/001-boot-theme.js`, `styles/011-v25-compact-group-layout.css`, `styles/038-source-detail-footer-print-layout.css`, `styles/076-creative-work-preview-styles.css`, `styles/112-mp3-experiment-round1-style.css`, `scripts/113-mp3-experiment-round1-script.js`, `styles/114-studio-main-redesign2026.css`, `styles/117-studio-workspace-direct20260925.css`, `styles/118-studio-more-inline-settings20260926.css`, `scripts/119-studio-main-redesign2026-script.js`, `styles/120-studio-main-followup.css`, `styles/122-studio-project-bottom-nav-round9.css`, `scripts/123-studio-project-bottom-nav-round9-script.js`, `styles/124-studio-round12-styles.css`, `scripts/125-studio-round12-navigation.js`, `styles/126-studio-final-project-context-styles.css`, `scripts/127-studio-final-project-context-navigation.js`, `styles/129-studio-final-visual-correction20260924-b.css`, `styles/131-studio-project-backup-and-trash-label20260925-safe.css`, `styles/134-v29-project-card-alignment.css`, `styles/136-v64-corrections.css`, `styles/137-v66-card-only-layout.css`, `styles/138-uiux1v05-styles.css`, `scripts/139-uiux1v05-script.js`, `styles/140-uiux1v05-flash.css`, `styles/141-uiux1v12-corrections.css`, `styles/142-uiux1v14-styles.css`, `scripts/143-uiux1v14-script.js`, `styles/144-uiux1v17-music-controller-final.css`, `styles/145-uiux1v22-correction.css` … 외 77개
+
+## 원본 분리 기준과 검증
+
+- 분리 도구/검증 스크립트: `/workspace/tmp_work/index-split/split.py`, `verify_roundtrip.py` (작업 기록용, 저장소에는 포함하지 않음)
+- 원본 커밋: `c961953` (v2.4.4) `app/src/main/assets/index.html` — SHA-256 `b41bf44d7b9b06d488f72985753c0938bb26fd1e4512a6d390006ba46d6ceb9a`
+- 분리 파일 전체 목록: 148 CSS + 121 JS = 269개, 모두 원본 블록 내용을 공백·주석까지 그대로 보존
+- `scripts/*.js` 121개 전부 `node --check` 통과

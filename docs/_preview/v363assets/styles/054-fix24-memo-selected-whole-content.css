@@ -1,0 +1,10 @@
+
+/* v2.6.4: 선택모드 통일 — 메모 카드도 선택 시 내용이 이동하지 않는다(테두리·옅은 배경만). */
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > h4,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoPreview,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoTags,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .memoExternalLinkLine,
+body.bulkSelecting .memoListCompact .memoCardCompact.bulkSelected > .meta{
+  margin-left:0!important;
+  max-width:100%!important;
+}

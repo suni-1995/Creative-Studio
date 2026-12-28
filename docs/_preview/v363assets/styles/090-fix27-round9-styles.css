@@ -1,0 +1,8 @@
+
+/* 이미지 창작물 PDF는 첫 이미지가 문서 최상단에서 시작하도록 전용 레이아웃 사용 */
+.fix27Cw9PdfFirst{margin:0 0 10mm;text-align:center;page-break-inside:avoid;break-inside:avoid}
+.fix27Cw9PdfFirst img{display:block;max-width:100%;max-height:260mm;width:auto;height:auto;object-fit:contain;margin:0 auto;background:#fff}
+.fix27Cw9PdfImage{page-break-before:always;break-before:page;text-align:center;margin:0}
+.fix27Cw9PdfImage img{display:block;max-width:100%;max-height:260mm;width:auto;height:auto;object-fit:contain;margin:0 auto;background:#fff}
+.fix27Cw9PdfInfo{page-break-before:always;break-before:page}
+.fix27Cw9PdfInfo .pdfHead{margin-top:0}

@@ -2984,3 +2984,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 101 / versionName 3.6.2 · `index.html` 329 스타일시트(`opaqueStickyFootersV362Styles`, 307 마지막 link 유지) · `scripts/119-…js` '창작소 · v3.6.2'(2곳) · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v362-opaque-sticky-footers.test.cjs` 신규(329 불투명 토큰·모든 고정 바 규칙·307 마지막 link·jsdom 캐릭터/프로젝트/설정/연재본/폰트/메모 모달 푸터 · BGM 같은 `<audio>` 재사용·ended/timeupdate/error 폴백·play 거부 재시도·10회 연속 다른 곡 전환 · MainActivity Range 처리 · 버전 101/3.6.2).
 - versionCode 101, versionName 3.6.2로 업데이트
+
+[v3.6.3 인물 관계 그룹형 피커 · 소속/조직 레이아웃 정돈 · 하단 1~2px 틈 마감 · 오목 한 화면 · 분기 프로필 계급 표시 (versionCode 102)]
+- 인물 관계 상대 캐릭터 그룹형 피커 (`scripts/328-v363-relation-picker-org-layout.js` 신규):
+  - `personRelationEditRow()` 의 평면 `<select class="prTarget">` 를 숨은 `<input type="hidden" class="prTarget">` + `.prTargetPickBtn` 트리거로 교체(기존 `saveCharacterRelations()` · `collectInlinePersonRelations()` 저장/삭제 로직 그대로).
+  - 트리거: 현재 상대 캐릭터명 + 그룹명(없으면 `상대 캐릭터 선택`).
+  - `#prTargetPickerLayer` 그룹 아코디언 피커(322 `rcCharPickerLayer` 패턴): 그룹별 섹션+인원 수(미분류 마지막) · 기본 접힘(현재 선택 캐릭터 그룹 자동 펼침 + `✓ 선택 중` 배지) · 검색(4명 이상, 일치 그룹 자동 펼침, 지우면 토글 상태 복원) · 현재 항목 `✓ 선택 됨` 강조 · 항목 탭 즉시 선택·닫힘 · Esc 닫기.
+- 캐릭터 수정 `소속 / 조직` 레이아웃 (`styles/330-v363-relation-picker-org-layout.css` ② · CSS 전용):
+  - 체크되지 않은 행: `[ ] 조직명` 수직 중앙 · 콤팩트(10px 12px 패딩).
+  - 체크된 행: 단일 카드 3단 풀폭 — 1줄 `[✓] 조직명`(flex 수직 중앙) · 2줄 관계 코멘트 입력 100% · 3줄 계급 드롭다운 100%(42px 컴팩트 · 좌우 여백 일치). 기존 소속/조직 데이터·저장 로직 그대로.
+- 하단 고정 버튼 바 맨 아래 1~2px 틈 마감 (`styles/330-...css` ③): 329 불투명 box-shadow 위에 같은 색 불투명 `::after` 확장(모든 고정 푸터 + 모바일 `.stack>.right:last-child` · static 메모 미리보기 제외).
+- 오목 한 화면 (`styles/330-...css` ④): 화면 전체를 뷰포트 높이로 고정하고 `.brGame` 5행 grid 로 바둑판 래퍼(`.gomokuWrap`)만 남은 높이를 차지하게 해 페이지 스크롤 0 · 560px 바둑판 내부 팬/스크롤은 유지.
+- 분기별 프로필 계급 표시 수정 (`scripts/324-world-rank-system20261227.js`): `saveBranchProfile` 래퍼가 `modalClosed()` 를 요구해 초상화·음악이 있는 캐릭터에서 `viewDoc` 의 비동기 `getFile` 동안 모달이 열려 있으면 분기 계급이 저장되지 않던 문제 → 모달 상태와 무관하게 저장 + `injectCharacterRankBlocks` 재주입.
+- 버전 표기: `app/build.gradle` versionCode 102 / versionName 3.6.3 · `index.html` 330 스타일시트(`relationPickerOrgLayoutV363Styles`) · 328 스크립트(`relationPickerOrgLayoutV363Script`) · `scripts/119-…js` '창작소 · v3.6.3'(2곳) · `SPLIT_INDEX.md` 기록.
+- 테스트: `tests/v363-relation-picker-and-org-ui.test.cjs` 신규.
+- versionCode 102, versionName 3.6.3로 업데이트
