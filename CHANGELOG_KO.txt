@@ -2967,3 +2967,19 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - `index.html`: 327 스크립트(`scheduleAlarmHomeV361Script`) 로드 추가 · `scripts/119-studio-main-redesign2026-script.js` '창작소 · v3.6.1'(2곳) · `app/build.gradle` 100/3.6.1 · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v361-alarm-opens-home.test.cjs` 신규(PendingIntent·MainActivity onCreate/onNewIntent/onResume·JS 핸들러 정적 + jsdom 동작: 일정 미리보기/편집 모달·달력·프로젝트 작업공간 어디서든 홈 전환·일정 수정 창 미표시) · 기존 v345/v346/v350/v351/v352/v360/lounge-bgm 버전 단언 100/3.6.1 갱신.
 - versionCode 100, versionName 3.6.1로 업데이트
+
+[v3.6.2 앱 전체 하단 고정 버튼 바 비침 전수 수정 · 게임 BGM 곡 전환 안정화 (versionCode 101)]
+- 하단 고정 버튼 바 비침 전수 수정 (`styles/329-v362-opaque-sticky-footers.css` 신규 · CSS 전용):
+  - 원인 ① `064` 런타임 스타일·`105`·`059`의 하단 고정 바 배경 `linear-gradient(180deg, transparent 0, var(--card) 20%)` 상단 20%가 투명해 버튼 위로 스크롤 내용이 비침.
+  - 원인 ② `064` 모바일 `bottom:-13px`·`105` `bottom:-14px` + `#modalCard` padding-bottom 16px → 스크롤 최하단에서 고정 바가 흐름 위치로 돌아가며 카드 하단 패딩 틈으로 내용이 비침.
+  - 원인 ③ 고정 바 배경 `var(--card)`(#f4f1f6/#1e1e23)가 325 모달 표면 `--md325-surface`(#fbfafd / #23222b→#1c1b21)와 달라 색 띠가 보임.
+  - 해결: 325 모달 표면과 동일한 100% 불투명 단색 토큰(`--v362-surface-solid`: 라이트 #fbfafd / 다크 #1c1b21) · `bottom:0` · `z-index:30` · `padding-bottom:10px` · 아래 64px `box-shadow` 확장으로 카드 하단 패딩 틈까지 같은 색으로 덮음. `#modal #modalCard` 2중 id + `!important`로 064 런타임 `<style>`·105·155·257·296·326보다 우선.
+  - 대상: `.fix26StickyEditFooter`(프로젝트·설정·캐릭터·관계도·타임라인·장문·연재본·썰 등 모든 편집 창) · `.detailFooter.longDetailQuadActions`(장문·연재본 상세 2×2) · `.studioLongPreviewActions` · `.fanworkPreviewActions2026` · `.cwUnifiedActions` · `.standaloneMemoDialogActions` · 모바일 `.stack>.right:last-child`(글꼴 설정 등) · 독서 `.readerNavigation2026`/`.longReaderFooter` · 휴지통 `[휴지통 비우기]`/선택 바 불투명 보강.
+- 게임 BGM 한 곡 끝나고 멈추던 문제 수정 (`extras/lounge/game-sfx.js`):
+  - 같은 `<audio>` 요소 재사용(곡 전환 시 `src` 교체+`load()`+`play()` — `ended` 안에서 `new Audio()`를 만들면 Android WebView 사용자 제스처 밖이라 autoplay 정책에 막혀 조용히 멈추던 문제 방어).
+  - `ended` 외에 `error` · `timeupdate` 끝 도달(`duration > 0 && currentTime >= duration - 0.35`) 폴백으로 다음 곡 전환, `play()` Promise 거부/예외 시 `bgmRunning=false` + 콘솔 경고 + 지연 재시도·다음 제스처 재개.
+  - 기존 규칙 유지: 첫 곡 랜덤 · 다음 곡은 직전 곡 제외 3곡 중 랜덤 · BGM 볼륨 0.30 · 일시정지/재개·ON/OFF 토글.
+- `MainActivity.java` `assetAudioResponse()`: Range 헤더 정규식(공백 허용)·잘못된 Range/숫자 파싱 실패 416 처리·416 `Content-Length: 0` · `Accept-Ranges: bytes` · `Content-Range` · EOF/접미사 범위 처리 보강(오디오 파일 서빙 유지).
+- 버전 표기: `app/build.gradle` versionCode 101 / versionName 3.6.2 · `index.html` 329 스타일시트(`opaqueStickyFootersV362Styles`, 307 마지막 link 유지) · `scripts/119-…js` '창작소 · v3.6.2'(2곳) · `SPLIT_INDEX.md` 기록.
+- 테스트: `tests/v362-opaque-sticky-footers.test.cjs` 신규(329 불투명 토큰·모든 고정 바 규칙·307 마지막 link·jsdom 캐릭터/프로젝트/설정/연재본/폰트/메모 모달 푸터 · BGM 같은 `<audio>` 재사용·ended/timeupdate/error 폴백·play 거부 재시도·10회 연속 다른 곡 전환 · MainActivity Range 처리 · 버전 101/3.6.2).
+- versionCode 101, versionName 3.6.2로 업데이트

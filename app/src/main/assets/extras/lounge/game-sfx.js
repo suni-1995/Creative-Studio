@@ -57,20 +57,87 @@ function file(name,rate=1,vol=SFX_VOL){
 }
 /* v3.5.0: 4 offline BGM tracks from app/src/main/assets/audio/games/.
    First play is a random track; when a track ends, the next one is picked at
-   random from the other 3 (never the track that just ended). */
+   random from the other 3 (never the track that just ended).
+   v3.6.2: Android WebView에서 노래 한 곡 끝나고 멈추던 문제 방어
+   - 한 개의 <audio> 요소를 계속 재사용한다 (ended 안에서 new Audio()로 만든 새 요소는
+     사용자 제스처 밖이라 autoplay 정책에 막혀 다음 곡이 조용히 멈춘다).
+   - ended 외에 error · timeupdate 끝 도달(duration-0.35) 폴백으로도 다음 곡으로 넘어간다.
+   - play() Promise 거부 시 bgmRunning=false + 콘솔 경고 + 지연 재시도/다음 제스처에 재개. */
 const BGM_DIR='/audio/games/';
 const BGM_TRACKS=['bgm_small_moments.mp3','bgm_pixel_playground_2.mp3','bgm_pixel_playground_1.mp3','bgm_pixel_break.mp3'];
 const TRACK_IDS=BGM_TRACKS;
 let bgmAudio=null,bgmTrack=null,bgmSession=null,bgmPaused=false,bgmLast=null,bgmRunning=false;
+let bgmLoadedId=null,bgmAdvancing=false,bgmRetryTimer=0,bgmRetries=0,bgmErrorStreak=0,bgmGestureArmed=false;
 function bgmUrl(id){return BGM_DIR+id}
-function releaseAudio(){
- const a=bgmAudio;bgmAudio=null;
- if(a){try{a.onended=null}catch(_){}try{a.pause()}catch(_){}try{a.src=''}catch(_){}}
+function bgmWarn(msg,err){try{console.warn('[StudioGameSfx] '+msg,err||'')}catch(_){}}
+function ensureAudio(){
+ if(bgmAudio)return bgmAudio;
+ let a=null;
+ try{a=new Audio()}catch(_){}
+ if(!a){bgmRunning=false;return null}
+ try{a.volume=BGM_VOL}catch(_){}
+ try{a.loop=false}catch(_){}
+ try{a.preload='auto'}catch(_){}
+ a.onended=()=>{
+  if(bgmAudio!==a||bgmPaused||!bgmSession||!bgmOn||document.hidden||bgmLoadedId!==bgmTrack)return;
+  advanceTrack('ended');
+ };
+ a.ontimeupdate=()=>{
+  if(bgmAudio!==a||bgmPaused||!bgmSession||!bgmOn||document.hidden||bgmLoadedId!==bgmTrack)return;
+  const d=Number(a.duration);
+  if(d>0&&isFinite(d)&&Number(a.currentTime)>0&&Number(a.currentTime)>=d-0.35)advanceTrack('timeupdate');
+ };
+ a.onerror=()=>{
+  if(bgmAudio!==a||bgmPaused||!bgmSession||!bgmOn||document.hidden||bgmLoadedId!==bgmTrack)return;
+  bgmErrorStreak++;
+  bgmWarn('BGM 파일 오류 — 다음 곡으로 넘어갑니다 ('+bgmErrorStreak+')',a.src);
+  if(bgmErrorStreak>=TRACK_IDS.length+1){bgmRunning=false;return}
+  advanceTrack('error');
+ };
+ a.onplaying=()=>{if(bgmAudio===a){bgmRunning=true;bgmErrorStreak=0;bgmRetries=0}};
+ bgmAudio=a;return a;
+}
+function clearRetryTimer(){if(bgmRetryTimer){clearTimeout(bgmRetryTimer);bgmRetryTimer=0}}
+function unloadAudio(){
+ clearRetryTimer();bgmLoadedId=null;
+ const a=bgmAudio;if(!a)return;
+ try{a.pause()}catch(_){}
+ try{a.removeAttribute('src')}catch(_){}
+ try{a.src=''}catch(_){}
+ try{a.load()}catch(_){}
 }
 function playAudio(){
  const a=bgmAudio;if(!a)return;
- try{const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}
- bgmRunning=true;
+ try{
+  const p=a.play();
+  bgmRunning=true;
+  if(p&&typeof p.then==='function'){
+   p.then(()=>{if(bgmAudio===a)bgmRunning=true}).catch(err=>{
+    if(bgmAudio!==a||!bgmSession||bgmPaused||!bgmOn||document.hidden)return;
+    bgmRunning=false;
+    bgmWarn('BGM play() 거부/실패 — 재시도합니다',err&&err.name||err);
+    scheduleRetry();armGestureRetry();
+   });
+  }
+ }catch(err){bgmRunning=false;bgmWarn('BGM play() 예외 — 재시도합니다',err);scheduleRetry();armGestureRetry()}
+}
+function scheduleRetry(){
+ if(bgmRetryTimer)return;
+ if(bgmRetries>=2){bgmRetries=0;return}
+ bgmRetries++;
+ bgmRetryTimer=setTimeout(()=>{
+  bgmRetryTimer=0;
+  if(bgmAudio&&bgmSession&&bgmTrack&&bgmOn&&!bgmPaused&&!bgmRunning&&!document.hidden)playAudio();
+ },800);
+}
+function armGestureRetry(){
+ if(bgmGestureArmed)return;bgmGestureArmed=true;
+ const kick=()=>{
+  ['pointerdown','touchstart','click'].forEach(n=>{try{document.removeEventListener(n,kick,true)}catch(_){}});
+  bgmGestureArmed=false;
+  if(bgmAudio&&bgmSession&&bgmTrack&&bgmOn&&!bgmPaused&&!bgmRunning&&!document.hidden)playAudio();
+ };
+ ['pointerdown','touchstart','click'].forEach(n=>{try{document.addEventListener(n,kick,true)}catch(_){}});
 }
 function pickTrack(){
  const rand=a=>a[Math.floor(Math.random()*a.length)];
@@ -78,43 +145,40 @@ function pickTrack(){
  if(TRACK_IDS.length>1&&id===bgmLast)id=rand(TRACK_IDS.filter(x=>x!==bgmLast));
  bgmLast=id;return id;
 }
-function openTrack(id){
- releaseAudio();
- bgmTrack=id;
- let a=null;
- try{a=new Audio(bgmUrl(id))}catch(_){}
- if(!a){bgmRunning=false;return}
- bgmAudio=a;
- try{a.volume=BGM_VOL}catch(_){}
- try{a.loop=false}catch(_){}
- try{a.preload='auto'}catch(_){}
- a.onended=()=>{
-  if(bgmAudio!==a||bgmPaused||!bgmSession)return;
-  /* track finished: play a different random track next */
-  openTrack(pickTrack());
- };
- if(bgmOn&&!document.hidden&&!bgmPaused)playAudio();else bgmRunning=false;
+function advanceTrack(reason){
+ if(bgmAdvancing||!bgmSession||bgmPaused||!bgmOn||document.hidden)return;
+ bgmAdvancing=true;
+ setTimeout(()=>{bgmAdvancing=false},120);
+ const next=pickTrack();
+ bgmTrack=next;
+ startAudio();
 }
+function audioHasTrack(a,id){try{return String(a.src||'').endsWith(bgmUrl(id))}catch(_){return false}}
 function startAudio(){
  if(!bgmTrack||!bgmOn||document.hidden||bgmPaused)return;
- if(!bgmAudio){openTrack(bgmTrack);return}
+ const a=ensureAudio();if(!a){bgmRunning=false;return}
+ if(bgmLoadedId!==bgmTrack||!audioHasTrack(a,bgmTrack)){
+  bgmLoadedId=bgmTrack;
+  try{a.src=bgmUrl(bgmTrack)}catch(_){}
+  try{a.load()}catch(_){}
+ }
  playAudio();
 }
 /* silence stops the sound but keeps the track & position for resume */
-function silence(){bgmRunning=false;if(bgmAudio){try{bgmAudio.pause()}catch(_){}}}
+function silence(){bgmRunning=false;clearRetryTimer();if(bgmAudio){try{bgmAudio.pause()}catch(_){}}}
 /* Entering a game: new random track from the 4-track pool.
    Calling bgmStart with the same session id while paused resumes the current track. */
 function bgmStart(id){
  if(!id)return;
  if(bgmPaused&&bgmSession===id&&bgmTrack){resumeBgm();return}
- releaseAudio();bgmSession=id;bgmPaused=false;
+ bgmSession=id;bgmPaused=false;bgmRetries=0;bgmErrorStreak=0;
  const t=pickTrack();bgmTrack=t;
- if(bgmOn&&!document.hidden)openTrack(t);
+ if(bgmOn&&!document.hidden)startAudio();else bgmRunning=false;
 }
 /* Pause keeps the session track & position; resume continues the same track. */
 function pauseBgm(){if(!bgmTrack)return;bgmPaused=true;silence()}
 function resumeBgm(){if(!bgmTrack)return;bgmPaused=false;if(!bgmRunning)startAudio()}
-function bgmStop(){bgmTrack=null;bgmSession=null;bgmPaused=false;bgmRunning=false;releaseAudio()}
+function bgmStop(){bgmTrack=null;bgmSession=null;bgmPaused=false;bgmRunning=false;unloadAudio()}
 function setSfxOn(v){sfxOn=!!v;writeFlag(SFX_KEY,sfxOn);if(!sfxOn)stopWavs()}
 function setBgmOn(v){bgmOn=!!v;writeFlag(BGM_KEY,bgmOn);if(bgmOn){if(bgmTrack&&!bgmPaused&&!bgmRunning&&!document.hidden)startAudio()}else silence()}
 document.addEventListener('visibilitychange',()=>{

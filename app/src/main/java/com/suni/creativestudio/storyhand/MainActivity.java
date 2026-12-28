@@ -342,7 +342,11 @@ public class MainActivity extends Activity {
                 return super.shouldInterceptRequest(view, url);
             }
 
-            /** v3.5.0: assets의 오디오 파일을 Content-Length/Range(206) 응답으로 서빙한다. */
+            /** v3.5.0: assets의 오디오 파일을 Content-Length/Range(206) 응답으로 서빙한다.
+             *  v3.6.2: WebView 미디어 요청의 Range 헤더(대소문자·공백·열린 끝·접미사·잘못된 값·EOF)를
+             *          전수 처리하고, 416에는 Content-Length 0과 Content-Range(빈 범위)를 채운다.
+             *          (곡이 끝난 뒤 다음 곡으로 넘어갈 때 WebView가 파일 끝/길이를 다시 묻는 요청까지 정확히 응답) */
+            private final java.util.regex.Pattern RANGE_PATTERN = java.util.regex.Pattern.compile("^bytes\\s*=\\s*([0-9]*)\\s*-\\s*([0-9]*)$");
             private WebResourceResponse assetAudioResponse(String assetPath,String mime,java.util.Map<String,String> requestHeaders)throws java.io.IOException{
                 byte[] data;
                 try(InputStream in=getAssets().open(assetPath);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
@@ -355,11 +359,25 @@ public class MainActivity extends Activity {
                 java.util.Map<String,String> headers=new java.util.HashMap<>();headers.put("Accept-Ranges","bytes");headers.put("Cache-Control","no-store");
                 boolean partial=range!=null;
                 if(partial){
-                    java.util.regex.Matcher m=java.util.regex.Pattern.compile("bytes=([0-9]*)-([0-9]*)").matcher(range.trim());
-                    if(!m.matches())start=total;
-                    else if(m.group(1).isEmpty()){long suffix=Long.parseLong(m.group(2));start=Math.max(0,total-suffix);}
-                    else{start=Long.parseLong(m.group(1));if(!m.group(2).isEmpty())end=Math.min(end,Long.parseLong(m.group(2)));}
-                    if(total<=0||start>=total||start>end){headers.put("Content-Range","bytes */"+total);return new WebResourceResponse("text/plain",null,416,"Range Not Satisfiable",headers,new java.io.ByteArrayInputStream(new byte[0]));}
+                    java.util.regex.Matcher m=RANGE_PATTERN.matcher(range.trim());
+                    boolean badRange=!m.matches();
+                    if(!badRange){
+                        try{
+                            if(m.group(1).isEmpty()){
+                                if(m.group(2).isEmpty())badRange=true;
+                                else{long suffix=Long.parseLong(m.group(2));start=Math.max(0,total-suffix);}
+                            }else{
+                                start=Long.parseLong(m.group(1));
+                                if(!m.group(2).isEmpty())end=Math.min(end,Long.parseLong(m.group(2)));
+                            }
+                        }catch(NumberFormatException ex){badRange=true;}
+                    }
+                    if(badRange)start=total;
+                    if(total<=0||start<0||start>=total||start>end){
+                        headers.put("Content-Range","bytes */"+total);
+                        headers.put("Content-Length","0");
+                        return new WebResourceResponse("text/plain",null,416,"Range Not Satisfiable",headers,new java.io.ByteArrayInputStream(new byte[0]));
+                    }
                     headers.put("Content-Range","bytes "+start+"-"+end+"/"+total);
                 }
                 long length=total>0?end-start+1:0;headers.put("Content-Length",String.valueOf(length));
