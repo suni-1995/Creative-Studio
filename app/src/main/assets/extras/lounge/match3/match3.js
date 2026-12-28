@@ -437,6 +437,30 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
  const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  let board=[],score=0,combo=0,sel=-1,busy=false,paused=false,state='PLAYING',remaining=DURATION,endAt=0,tickTimer=0,runGen=0,lastTickSec=-1,newRecord=false,disposed=false,drag=null,dragHandledAt=-9999;
+ /* v3.6.0: 자동 저장·이어하기 */
+ let moves=0,awaiting=false,unbindResume=null,stableBoard=null,stableScore=0,pendingRemaining=0;
+ const GR=()=>window.StudioGameResume;
+ const SP_OK=['row','col','bomb','rainbow','blast4','lucky'];
+ const validCell=c=>!!c&&typeof c==='object'&&Number.isInteger(c.t)&&c.t>=0&&c.t<TYPES&&(!c.sp||SP_OK.includes(c.sp));
+ const validBoard=b=>Array.isArray(b)&&b.length===R*C&&b.every(validCell);
+ const isProgress=()=>!awaiting&&!disposed&&state==='PLAYING'&&moves>0;
+ const remainMs=()=>paused?Math.max(0,remaining):Math.max(0,endAt-Date.now());
+ const summary=()=>`점수 ${score.toLocaleString()} · 남은 시간 ${Math.ceil(remainMs()/1000)}초`;
+ const persist=()=>{if(!isProgress())return;try{const curOk=validBoard(board);if(!curOk&&!validBoard(stableBoard))return;const b=cloneBoard(curOk?board:stableBoard);const sc=curOk?score:stableScore;GR()?.save('match3',{board:b,score:sc,remaining:remainMs(),moves},`점수 ${sc.toLocaleString()} · 남은 시간 ${Math.ceil(remainMs()/1000)}초`)}catch(_){}};
+ const snapshot=()=>{const curOk=validBoard(board);if(!curOk&&!validBoard(stableBoard))return null;const b=cloneBoard(curOk?board:stableBoard);const sc=curOk?score:stableScore;return {summary:`점수 ${sc.toLocaleString()} · 남은 시간 ${Math.ceil(remainMs()/1000)}초`,state:{board:b,score:sc,remaining:remainMs(),moves}}};
+ const clearSave=()=>{try{GR()?.clear('match3')}catch(_){}};
+ function validSaved(st){
+  try{return !!st&&validBoard(st.board)&&typeof st.score==='number'&&typeof st.remaining==='number'&&st.remaining>0&&st.remaining<=DURATION+1500&&typeof st.moves==='number'}catch(_){return false}
+ }
+ function applySaved(st){
+  if(tickTimer){clearInterval(tickTimer);tickTimer=0}
+  board=cloneBoard(st.board);score=st.score||0;moves=st.moves||1;pendingRemaining=Math.max(0,Math.min(DURATION,st.remaining));remaining=pendingRemaining;endAt=Date.now()+pendingRemaining;
+  combo=0;sel=-1;busy=false;paused=false;state='PLAYING';disposed=false;newRecord=false;drag=null;lastTickSec=-1;stableBoard=cloneBoard(board);stableScore=score;
+ }
+ function beginFromSaved(){
+  state='PLAYING';paused=false;remaining=pendingRemaining;endAt=Date.now()+remaining;newRecord=false;combo=0;sel=-1;busy=false;drag=null;
+  S()?.bgmStop?.();S()?.bgmStart?.('match3');updateOverlays();renderBoard({});renderHud();startClock();
+ }
  const timers=new Set(),deferred=[];
  const onVis=()=>{if(document.hidden&&state==='PLAYING'&&!paused&&!disposed)pause()};
  document.addEventListener('visibilitychange',onVis);
@@ -494,11 +518,12 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   if(sec<=5&&sec>0&&sec!==lastTickSec){lastTickSec=sec;sfx('tick')}
  }
  function reset(){
+  clearSave();
   runGen++;
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
   clearTimers();
   if(tickTimer){clearInterval(tickTimer);tickTimer=0}
-  board=M.randomBoard();score=0;combo=0;sel=-1;busy=false;paused=false;state='PLAYING';remaining=DURATION;endAt=Date.now()+DURATION;lastTickSec=-1;newRecord=false;drag=null;
+  board=M.randomBoard();score=0;combo=0;sel=-1;busy=false;paused=false;state='PLAYING';remaining=DURATION;endAt=Date.now()+DURATION;lastTickSec=-1;newRecord=false;drag=null;moves=0;stableBoard=cloneBoard(board);stableScore=0;
   S()?.bgmStop?.();
   S()?.bgmStart?.('match3');
   updateOverlays();
@@ -513,6 +538,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   remaining=Math.max(0,endAt-Date.now());
   S()?.pauseBgm?.();sfx('pause');
   renderTime();updateOverlays();
+  persist();
  }
  function resume(){
   if(disposed||!paused||state!=='PLAYING')return;
@@ -534,6 +560,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  }
  function endGame(){
   if(disposed||state==='OVER')return;
+  clearSave();
   state='OVER';paused=false;busy=false;sel=-1;drag=null;
   runGen++;
   if(tickTimer){clearInterval(tickTimer);tickTimer=0}
@@ -603,6 +630,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
    return;
   }
   board=M.swapCells(board,a,b);
+  moves++;persist();
   sel=-1;busy=true;combo=0;
   /* v3.5.0: moving (swapping) an item plays the new pop sound only */
   file('pop');
@@ -641,6 +669,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
    if(gen!==runGen||state!=='PLAYING')return;
    const g=M.applyGravity(board);
    board=g.board;starCells=[];
+   if(validBoard(board)){stableBoard=cloneBoard(board);stableScore=score}
    renderBoard({drop:g.drops});
    await wait(400,gen);
    if(gen!==runGen||state!=='PLAYING')return;
@@ -656,7 +685,9 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   }
   if(gen!==runGen||state!=='PLAYING')return;
   busy=false;combo=0;
+  if(validBoard(board)){stableBoard=cloneBoard(board);stableScore=score}
   renderBoard({});renderHud();
+  persist();
  }
  function spBadge(sp){return sp==='rainbow'?'<i class="m3-sp">✦</i>':sp==='row'?'<i class="m3-sp">↔</i>':sp==='col'?'<i class="m3-sp">↕</i>':sp==='bomb'?'<i class="m3-sp">💥</i>':sp==='blast4'?'<i class="m3-sp">💣</i>':sp==='lucky'?'<i class="m3-sp">🎲</i>':''}
  function fxHtml(effects){
@@ -755,9 +786,14 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   }
  }
  buildShell();
- reset();
- M.__ui={getBoard:()=>cloneBoard(board),getScore:()=>score,setBoard:(b)=>{board=cloneBoard(b);sel=-1;busy=false;combo=0;renderBoard({});renderHud();}};
- return()=>{disposed=true;state='STOPPED';runGen++;document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);if(M.__ui)delete M.__ui;S()?.bgmStop?.();S()?.stopWavs?.()};
+ const saved=GR()?.load('match3');
+ if(saved&&validSaved(saved.state)){
+  awaiting=true;applySaved(saved.state);updateOverlays();renderBoard({});renderHud();
+  GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{awaiting=false;beginFromSaved()},onNew:()=>{awaiting=false;clearSave();reset()}});
+ }else{if(saved)clearSave();reset()}
+ unbindResume=GR()?.attach('match3',{canSave:isProgress,onHide:()=>pause(),snapshot})||null;
+ M.__ui={getBoard:()=>cloneBoard(board),getScore:()=>score,setBoard:(b)=>{board=cloneBoard(b);sel=-1;busy=false;combo=0;stableBoard=cloneBoard(b);stableScore=score;renderBoard({});renderHud();}};
+ return()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;state='STOPPED';runGen++;document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);if(M.__ui)delete M.__ui;S()?.bgmStop?.();S()?.stopWavs?.()};
 }};
 api.registerGame(gameDef);
 })();

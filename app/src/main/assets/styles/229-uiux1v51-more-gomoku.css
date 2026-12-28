@@ -5,3 +5,11 @@
 #studioBreakroom .gomokuWrap{overflow:auto!important;-webkit-overflow-scrolling:touch;max-width:100%;padding-bottom:4px}
 #studioBreakroom .gomoku{width:560px!important;max-width:none!important;height:560px!important;aspect-ratio:1/1}
 #studioBreakroom .gConfirmRow{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px}#studioBreakroom .gConfirmRow button{min-width:150px}
+/* v3.6.0: 오목 난이도(쉬움/보통/어려움)·2인 대전 칩 */
+#studioBreakroom .gControls{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;width:100%;min-width:0}
+#studioBreakroom .gModes,#studioBreakroom .gDiffs{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--soft);min-width:0}
+#studioBreakroom .gDiffs[hidden]{display:none!important}
+#studioBreakroom .gModes button,#studioBreakroom .gDiffs button{flex:1 1 auto;background:transparent;border-color:transparent;box-shadow:none;padding:8px 10px;font-size:12px;border-radius:9px;color:var(--muted);min-height:36px;white-space:nowrap;min-width:0}
+#studioBreakroom .gModes button.active,#studioBreakroom .gDiffs button.active{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 1px 4px rgba(20,16,30,.12)}
+#studioBreakroom .gTurnPill{font-weight:800}
+@media(max-width:390px){#studioBreakroom .gModes button,#studioBreakroom .gDiffs button{padding:8px 8px;font-size:11.5px}}

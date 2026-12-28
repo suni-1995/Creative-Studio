@@ -227,6 +227,39 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
  const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  const AI_DELAY=240;
  let mode='normal',st=null,stStatus='PLAYING',paused=false,over=false,result=null,sel=null,targets=[],promo=null,lastMove=null,history=[],posCounts=new Map(),aiTimer=0,aiGen=0,rulesOpen=false,disposed=false;
+ /* v3.6.0: 자동 저장·이어하기 */
+ let awaiting=false,unbindResume=null;
+ const GR=()=>window.StudioGameResume;
+ const isProgress=()=>!awaiting&&!over&&history.length>0;
+ const modeText=()=>mode==='2p'?'2인 대전':mode==='easy'?'AI 쉬움':'AI 보통';
+ const summary=()=>{try{return `${modeText()} · ${st.turn==='w'?'백 차례':'흑 차례'} · ${history.length}수`}catch(_){return modeText()}};
+ const saveObj=()=>({mode,st,stStatus,lastMove,history:history.map(h=>({st:h.st,stStatus:h.stStatus,lastMove:h.lastMove,posCounts:[...h.posCounts]})),posCounts:[...posCounts]});
+ const persist=()=>{if(!isProgress())return;try{GR()?.save('chess',saveObj(),summary())}catch(_){}};
+ const clearSave=()=>{try{GR()?.clear('chess')}catch(_){}};
+ function validSaved(sv){
+  try{
+   if(!sv||!sv.st||!Array.isArray(sv.st.board)||sv.st.board.length!==64)return false;
+   if(!sv.st.board.every(p=>typeof p==='string'&&(p===''||'PNBRQKpnbrqk'.includes(p))))return false;
+   if(sv.st.turn!=='w'&&sv.st.turn!=='b')return false;
+   if(!['easy','normal','2p'].includes(sv.mode))return false;
+   if(!sv.st.castling||typeof sv.st.castling!=='object')return false;
+   if(!Array.isArray(sv.st.capW)||!Array.isArray(sv.st.capB))return false;
+   if(typeof sv.st.half!=='number'||typeof sv.st.full!=='number')return false;
+   if(sv.st.ep!==-1&&!Number.isInteger(sv.st.ep))return false;
+   if(sv.stStatus!=='PLAYING'&&sv.stStatus!=='CHECK')return false;
+   if(!Array.isArray(sv.history)||!Array.isArray(sv.posCounts))return false;
+   return true;
+  }catch(_){return false}
+ }
+ function applySaved(sv){
+  mode=sv.mode;
+  st={board:sv.st.board.slice(),turn:sv.st.turn,castling:{wK:!!sv.st.castling.wK,wQ:!!sv.st.castling.wQ,bK:!!sv.st.castling.bK,bQ:!!sv.st.castling.bQ},ep:typeof sv.st.ep==='number'?sv.st.ep:-1,half:sv.st.half||0,full:sv.st.full||1,capW:sv.st.capW.slice(),capB:sv.st.capB.slice()};
+  stStatus=sv.stStatus||'PLAYING';lastMove=sv.lastMove||null;
+  posCounts=new Map(sv.posCounts.length?sv.posCounts:[[E.posKey(st),1]]);
+  history=(sv.history||[]).map(h=>({st:h.st,stStatus:h.stStatus,lastMove:h.lastMove||null,posCounts:new Map(Array.isArray(h.posCounts)?h.posCounts:[])}));
+  paused=false;over=false;result=null;sel=null;targets=[];promo=null;rulesOpen=false;
+ }
+ function beginFromSaved(){paused=false;over=false;S()?.bgmStop?.();S()?.bgmStart?.('chess');buildShell();paint();if(mode!=='2p'&&st.turn==='b')scheduleAI()}
  const moveTimers=new Set();
  const onVis=()=>{if(document.hidden&&!paused&&!over&&!disposed)pause()};
  document.addEventListener('visibilitychange',onVis);
@@ -269,7 +302,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   return s==='CHECK'?'체크!':s==='CHECKMATE'?'체크메이트':s==='STALEMATE'?'스테일메이트':s==='DRAW_50'?'무승부 · 50수 규칙':s==='DRAW_INSUFFICIENT'?'무승부 · 기물 부족':s==='DRAW_REPETITION'?'무승부 · 3회 반복':s==='DRAW'?'무승부':'';
  }
  function newGame(m){
-  cancelAI();clearMoveTimers();
+  clearSave();cancelAI();clearMoveTimers();
   if(m)mode=m;
   st=E.initialState();stStatus='PLAYING';paused=false;over=false;result=null;sel=null;targets=[];promo=null;lastMove=null;history=[];
   posCounts=new Map();posCounts.set(E.posKey(st),1);
@@ -397,9 +430,10 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   paint();
   animateMove(anims);
   if(mode!=='2p'&&st.turn==='b')scheduleAI();
+  persist();
  }
  function finishGame(s){
-  over=true;cancelAI();S()?.bgmStop?.();
+  over=true;clearSave();cancelAI();S()?.bgmStop?.();
   const winner=st.turn==='w'?'흑':'백';
   let title='',detail='';
   if(s==='CHECKMATE'){
@@ -445,6 +479,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   over=false;result=null;sel=null;targets=[];promo=null;
   if(wasOver)S()?.bgmStart?.('chess');
   sfx('erase');
+  if(history.length===0)clearSave();else persist();
   paint();
   if(mode!=='2p'&&st.turn==='b')scheduleAI();
  }
@@ -453,6 +488,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   paused=true;cancelAI();rulesOpen=false;
   S()?.pauseBgm?.();sfx('pause');
   paint();
+  persist();
  }
  function resume(){
   if(disposed||!paused)return;
@@ -473,7 +509,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   if(mode!=='2p'&&st.turn==='b'&&!paused&&!over)scheduleAI();
  }
  function exitGame(){
-  cancelAI();clearMoveTimers();disposed=true;
+  persist();cancelAI();clearMoveTimers();disposed=true;
   document.removeEventListener('visibilitychange',onVis);
   S()?.bgmStop?.();sfx('select');
   root.querySelector('[data-br-back]')?.click();
@@ -523,7 +559,12 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   }
   const pb=root.querySelector('#chPause');if(pb)pb.classList.toggle('ch-hidden',paused||over);
  }
- newGame('normal');
- return()=>{disposed=true;cancelAI();clearMoveTimers();document.removeEventListener('visibilitychange',onVis);S()?.bgmStop?.();S()?.stopWavs?.()};
+ const saved=GR()?.load('chess');
+ if(saved&&validSaved(saved.state)){
+  awaiting=true;applySaved(saved.state);buildShell();paint();
+  GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{awaiting=false;beginFromSaved()},onNew:()=>{awaiting=false;clearSave();newGame(mode)}});
+ }else{if(saved)clearSave();newGame('normal')}
+ unbindResume=GR()?.attach('chess',{canSave:isProgress,onHide:()=>pause(),snapshot:()=>({summary:summary(),state:saveObj()})})||null;
+ return()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;cancelAI();clearMoveTimers();document.removeEventListener('visibilitychange',onVis);S()?.bgmStop?.();S()?.stopWavs?.()};
 }});
 })();
