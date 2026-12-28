@@ -1,7 +1,0 @@
-
-#bulkSelectBar.memoBulkMode{display:grid!important;grid-template-columns:1fr!important;gap:9px!important}
-#bulkSelectBar.memoBulkMode>.right{width:100%!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
-#bulkSelectBar.memoBulkMode>.right button{width:100%!important;min-width:0!important}
-/* v2.6.4: 선택모드 통일 — 선택해도 카드 내용은 이동하지 않는다(테두리·옅은 배경만). */
-.quickMemoActions button.bulkSelectable,.quickMemoActions button.bulkSelected{outline:none!important}
-.quickMemoActions button.bulkSelected:after{display:none!important;content:none!important}
