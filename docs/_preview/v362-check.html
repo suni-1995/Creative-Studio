@@ -101,7 +101,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
         win.eval("viewDoc('stories','st1')");
         await sleep(900);
       } else if(view==='trash'){
-        win.eval("try{switchTo('backupTrash')}catch(_){}; try{document.getElementById('backupTrashTrashBtn').click()}catch(_){}; try{renderTrash()}catch(_){}");
+        win.eval("try{switchTo('backup')}catch(_){}; try{document.getElementById('backupTrashTrashBtn').click()}catch(_){}; try{renderTrash()}catch(_){}");
         await sleep(800);
       }
     };
