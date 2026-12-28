@@ -833,7 +833,7 @@ public class MainActivity extends Activity {
                 if (confirmDialog) {
                     styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
                 }
-                View posParent = dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
+                View posParent = (View) dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
                 if (posParent instanceof LinearLayout) {
                     LinearLayout bar = (LinearLayout) posParent;
                     bar.setPadding(dp(18), dp(6), dp(18), dp(16));
@@ -906,7 +906,7 @@ public class MainActivity extends Activity {
                 styleAppDialogFrame(dialog, dark, surface, line);
                 styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), accent, Color.WHITE, line);
                 styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
-                View posParent = dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
+                View posParent = (View) dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
                 if (posParent instanceof LinearLayout) {
                     LinearLayout bar = (LinearLayout) posParent;
                     bar.setPadding(dp(18), dp(6), dp(18), dp(16));
