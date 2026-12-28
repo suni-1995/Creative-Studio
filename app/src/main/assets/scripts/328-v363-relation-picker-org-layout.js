@@ -54,11 +54,12 @@
 
   /* ---------- 트리거 버튼 ---------- */
   function targetButtonInner(targetId){
+    /* v3.6.4: 이름+그룹(왼쪽) / ▾ 화살표(오른쪽 끝) 분리 구조 — 스타일 331 */
     const c = targetId ? getDoc('characters', targetId) : null;
     if (c){
-      return `<span class="prTargetPickMain"><span class="prTargetPickName">${esc(trim(c.name) || '이름 없음')}</span><span class="prTargetPickGroup">${esc(groupNameOf(c))}</span></span><span class="prTargetPickArrow" aria-hidden="true">▾</span>`;
+      return `<span class="prTargetPickLeft"><span class="prTargetPickName">${esc(trim(c.name) || '이름 없음')}</span><span class="prTargetPickGroup">${esc(groupNameOf(c))}</span></span><span class="prTargetPickCaret" aria-hidden="true">▾</span>`;
     }
-    return `<span class="prTargetPickMain"><span class="prTargetPickName is-empty">상대 캐릭터 선택</span></span><span class="prTargetPickArrow" aria-hidden="true">▾</span>`;
+    return `<span class="prTargetPickLeft"><span class="prTargetPickName is-empty">상대 캐릭터 선택</span></span><span class="prTargetPickCaret" aria-hidden="true">▾</span>`;
   }
   function refreshTargetButton(row){
     if (!row) return;

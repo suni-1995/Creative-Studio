@@ -1,0 +1,108 @@
+/* ===== v3.6.4 (331): ① 인물 관계 상대 캐릭터 버튼 — 이름 / 그룹 배지 / ▾ 화살표 분리
+   ② 캐릭터 프로필 히스토리 스택 헤더 ← 버튼 =====
+   - 329 스크립트가 `.prTargetPickBtn` 안에 `.prTargetPickLeft`(이름+그룹) 와
+     `.prTargetPickCaret`(▾) 을 만든다. 325 모달 버튼 공통 규칙(가운데 정렬·44px) 위에 덮어쓴다.
+   - 331 은 330 뒤 · 307(마지막 link) 앞에 로드된다. */
+
+/* ---------- ① 인물 관계 상대 캐릭터 선택 버튼 ---------- */
+#modal #modalCard .personRelationEdit .prTargetPickBtn{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:10px 12px!important;
+  min-height:44px!important;
+  text-align:left!important;
+  border:1px solid var(--md325-field-border,#d9d2e4)!important;
+  border-radius:11px!important;
+  background:var(--md325-field,#f6f3fa)!important;
+  color:var(--md325-ink,#2f2b3b)!important;
+}
+#modal #modalCard .personRelationEdit .prTargetPickBtn .prTargetPickLeft{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  flex:1 1 auto;
+  min-width:0;
+  overflow:hidden;
+}
+#modal #modalCard .personRelationEdit .prTargetPickBtn .prTargetPickName{
+  min-width:0;
+  color:var(--md325-ink,#2f2b3b);
+  font-size:13.5px;
+  font-weight:600;
+  line-height:1.35;
+  letter-spacing:-.01em;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+#modal #modalCard .personRelationEdit .prTargetPickBtn .prTargetPickName.is-empty{
+  color:var(--md325-sub,#7d778c);
+  font-weight:600;
+}
+#modal #modalCard .personRelationEdit .prTargetPickBtn .prTargetPickGroup{
+  display:inline-flex;
+  align-items:center;
+  flex:0 0 auto;
+  max-width:100%;
+  box-sizing:border-box;
+  padding:2px 7px;
+  border:1px solid var(--md325-btn-border,#d7d0e4);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--theme,#746a9b) 10%,transparent);
+  color:var(--md325-label,#6a6478);
+  font-size:11.5px;
+  font-weight:650;
+  line-height:1.4;
+  letter-spacing:-.01em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+:root[data-mode="dark"] #modal #modalCard .personRelationEdit .prTargetPickBtn .prTargetPickGroup{
+  border-color:rgba(255,255,255,.14);
+  background:color-mix(in srgb,var(--theme,#a79dcc) 16%,transparent);
+  color:var(--md325-sub,#9994a8);
+}
+#modal #modalCard .personRelationEdit .prTargetPickBtn .prTargetPickCaret,
+#modal #modalCard .personRelationEdit .prTargetPickBtn .prTargetPickArrow{
+  flex:0 0 auto;
+  margin-left:auto;
+  color:var(--md325-sub,#7d778c);
+  font-size:11px;
+  font-weight:700;
+  line-height:1;
+  opacity:.92;
+}
+
+/* ---------- 331 ② 캐릭터 프로필 헤더 ← 뒤로 버튼 (스택이 있을 때만 표시) ---------- */
+#modal #modalCard .detailHead .csCharNavBack{
+  flex:0 0 auto;
+  align-self:flex-start;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:1px solid var(--md325-btn-border,#d7d0e4)!important;
+  border-radius:10px!important;
+  background:var(--md325-btn,#f3f0f8)!important;
+  color:var(--md325-btn-ink,#373347)!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  box-shadow:none!important;
+}
+#modal #modalCard .stack.charProfileStack>.detailHead.characterDetailHead>.csCharNavBack{
+  margin-right:2px!important;
+}

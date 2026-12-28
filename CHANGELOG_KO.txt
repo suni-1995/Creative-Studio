@@ -2999,3 +2999,16 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 102 / versionName 3.6.3 · `index.html` 330 스타일시트(`relationPickerOrgLayoutV363Styles`) · 328 스크립트(`relationPickerOrgLayoutV363Script`) · `scripts/119-…js` '창작소 · v3.6.3'(2곳) · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v363-relation-picker-and-org-ui.test.cjs` 신규.
 - versionCode 102, versionName 3.6.3로 업데이트
+
+[v3.6.4 인물 관계 버튼 이름·그룹 분리 · 캐릭터 프로필 이동 히스토리 스택 A→B→C 뒤로가기 (versionCode 103)]
+- 인물 관계 상대 캐릭터 선택 버튼 정돈 (`scripts/328-v363-relation-picker-org-layout.js` · `styles/331-v364-relation-btn-profile-backstack.css` ①):
+  - `.prTargetPickBtn` 을 `display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:10px 12px` 로 바꾸고, 왼쪽 `.prTargetPickLeft` 안에 이름(`.prTargetPickName`, 본문색·`font-weight:600`)과 그룹명(`.prTargetPickGroup`, 흐린 보조색의 둥근 배지/칩)을 8px 간격으로 분리, 오른쪽 끝에 `▾`(`.prTargetPickCaret`, `flex:0 0 auto`) 고정.
+  - 미선택 상태는 `상대 캐릭터 선택` + 오른쪽 `▾` · 그룹 없는 캐릭터는 그룹 배지 생략 · 다크/라이트 모두 325 모달 토큰으로 대비 보장 · 기존 `#prTargetPickerLayer` 그룹 아코디언/검색/저장 로직은 그대로.
+- 캐릭터 프로필 이동 히스토리 스택 (`scripts/329-v364-relation-btn-profile-backstack.js` 신규):
+  - 캐릭터 상세 A 에서 관계도/프로필 링크로 B 를 열면 A 의 `{ charId, tab('current'|'branch'), scrollTop }` 를 `window.__csCharNavStack`(최대 20)에 push. A→B→C 면 `[A, B]` 가 쌓이고, 뒤로가기로 `B → A → 완전 종료` 순으로 돌아간다.
+  - Android 하드웨어/제스처 뒤로가기(`window.handleNativeBack` 래핑) · `Escape` · 헤더 `←` 버튼(스택이 비어 있지 않을 때만 표시) 모두 같은 스택 복귀를 탄다. `A → B → A` 순환도 정상 동작.
+  - 중첩 레이어가 열려 있으면 먼저 닫는다 — 그룹형 피커(`#prTargetPickerLayer` · `#rcCharPickerLayer`)는 직접 닫고, 드롭다운/이미지 확대 뷰어는 기존 체인에 맡기며, 프로필 위에 열린 하위 모달(관계 편집·수정 등)은 뒤로가기 시 그 프로필로 복귀하고 스택을 유지한다.
+  - 맨 아래 `[닫기]`(또는 오버레이 탭 · `closeModal()`)은 스택을 `[]` 로 비우고 한 번에 완전 종료. 목록 등에서 캐릭터를 직접 열면 스택 초기화. 분기별 프로필 탭·스크롤 위치는 293 `captureContext` 와 연동해 복원.
+- 버전 표기: `app/build.gradle` versionCode 103 / versionName 3.6.4 · `index.html` 331 스타일시트(`relationBtnProfileBackstackV364Styles`, 307 마지막 link 유지) · 329 스크립트(`relationBtnProfileBackstackV364Script`) · `scripts/119-…js` '창작소 · v3.6.4'(2곳) · `SPLIT_INDEX.md` 기록.
+- 테스트: `tests/v364-relation-btn-and-profile-backstack.test.cjs` 신규.
+- versionCode 103, versionName 3.6.4로 업데이트
