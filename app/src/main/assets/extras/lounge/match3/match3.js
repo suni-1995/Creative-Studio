@@ -17,6 +17,10 @@ const api=window.StudioBreakroom;if(!api)return;
    - blast4 + blast4                          -> 6x6 blast (max 36 cells, kept inside the 7x7 grid)
    - lucky + any special item                 -> the other item's effect fires at a random board cell
    - lucky + lucky                            -> removes 2 random tiles on the board
+   v3.5.2 combo & fixes:
+   - line (row/col) + blast4                  -> cross (anchor row + column) + 3x3 blast at the swap target, clamped to 7x7
+   - reshuffle(board) keeps every existing special item (no item is wiped by a reshuffle)
+   - a new special never overwrites an existing special item that sits in the same run/square
    ============================================================ */
 const R=7,C=7,TYPES=6,DURATION=60000;
 const EMOJI=['🍓','🍋','🍇','🍏','🍊','🍬'];
@@ -103,10 +107,12 @@ function createsSquare(b,pos){
 }
 /* Any two line specials (row/col, any fruit) → cross. A rainbow special + any tile → its combo.
    v3.5.1: blast4 + blast4 (any fruit) → 6×6 blast; lucky (2×2) + any special item (any fruit)
-   → that item's effect fires at a random board position (lucky + lucky removes 2 random tiles). */
+   → that item's effect fires at a random board position (lucky + lucky removes 2 random tiles).
+   v3.5.2: line (row/col) + blast4 (any fruit) → cross + 3×3 blast at the swap target. */
 function specialSwapPair(x,y){
  if(!x||!y)return false;
  if(isLine(x)&&isLine(y))return true;
+ if((isLine(x)&&isBlast(y))||(isBlast(x)&&isLine(y)))return true;
  if(isBlast(x)&&isBlast(y))return true;
  if(isLucky(x)&&isLucky(y))return true;
  if((isLucky(x)&&!!y.sp)||(isLucky(y)&&!!x.sp))return true;
@@ -160,6 +166,8 @@ function detectSpecialSwap(b,a,c){
   const lucky=isLucky(A)?a:c,other=isLucky(A)?c:a,o=b[other];
   if(o&&o.sp)return {kind:'luckyCast',item:o.sp,lucky,other,fruit:o.t,center:c,a,c};
  }
+ /* v3.5.2: line item (row/col) + 3:3 blast item (blast4), fruit type ignored → cross + 3×3 blast anchored on the swap target c */
+ if((isLine(A)&&isBlast(C2))||(isBlast(A)&&isLine(C2)))return {kind:'crossBlast',center:c,a,c,line:isLine(A)?a:c,blast:isBlast(A)?a:c};
  if(isRainbow(A)&&isRainbow(C2))return {kind:'rainbowAll',center:c,rainbow:a,other:c,fruit:null,a,c};
  if(isRainbow(A)||isRainbow(C2)){
   const rainbow=isRainbow(A)?a:c,other=isRainbow(A)?c:a,o=b[other];
@@ -189,26 +197,32 @@ function comboTransform(b,effect){
 /* One cascade step: find matches, decide special spawns, expand specials (including a swap combo effect), clear, score. */
 function resolveStep(b,starCells=[],combo=1,effect=null){
  const runs=findRuns(b),squares=findSquares(b,runs);
- if(effect&&effect.kind!=='cross'&&effect.kind!=='rainbow'&&effect.kind!=='rainbowAll'&&effect.kind!=='rainbowLine'&&effect.kind!=='rainbowBomb'&&effect.kind!=='blast6'&&effect.kind!=='luckyCast')effect=null;
+ if(effect&&effect.kind!=='cross'&&effect.kind!=='crossBlast'&&effect.kind!=='rainbow'&&effect.kind!=='rainbowAll'&&effect.kind!=='rainbowLine'&&effect.kind!=='rainbowBomb'&&effect.kind!=='blast6'&&effect.kind!=='luckyCast')effect=null;
  if(!runs.length&&!squares.length&&!effect)return null;
  const toClear=new Set(),activated=new Set(),processed=new Set(),effects=[];
  let transformed=new Map();
  runs.forEach(run=>run.cells.forEach(i=>toClear.add(i)));
  const spawns=new Map();
+ /* v3.5.2: a new special never sits on an existing special item — the old item must clear and fire.
+    Hosts are picked from plain cells only (star cell first, then the middle of the run). */
  for(const run of runs){
   if(run.cells.length<4)continue;
   const kind=run.cells.length>=5?'rainbow':(run.dir==='h'?'row':'col');
-  let host=run.cells.find(i=>starCells.includes(i));
-  if(host==null)host=run.cells[Math.floor(run.cells.length/2)];
+  const plain=run.cells.filter(i=>b[i]&&!b[i].sp);
+  if(!plain.length)continue;
+  const starHost=plain.find(i=>starCells.includes(i));
+  const host=starHost!=null?starHost:plain[Math.floor(plain.length/2)];
   if(!spawns.has(host))spawns.set(host,kind);
  }
- /* 3:3 crossing -> 4x4 blast item on the crossing tile */
- for(const host of findBlast33(runs)){if(!spawns.has(host))spawns.set(host,'blast4')}
+ /* 3:3 crossing -> 4x4 blast item on the crossing tile (skipped when an existing special already sits there) */
+ for(const host of findBlast33(runs)){if(!spawns.has(host)&&b[host]&&!b[host].sp)spawns.set(host,'blast4')}
  /* 2x2 same-fruit square -> lucky item (removes 1 random tile of the same fruit) */
  for(const sq of squares){
   sq.cells.forEach(i=>toClear.add(i));
-  let host=sq.cells.find(i=>starCells.includes(i));
-  if(host==null)host=sq.cells[3];
+  const plain=sq.cells.filter(i=>b[i]&&!b[i].sp);
+  if(!plain.length)continue;
+  let host=plain.find(i=>starCells.includes(i));
+  if(host==null)host=plain.includes(sq.cells[3])?sq.cells[3]:plain[0];
   if(!spawns.has(host))spawns.set(host,'lucky');
  }
  for(const h of spawns.keys())toClear.delete(h);
@@ -226,6 +240,18 @@ function resolveStep(b,starCells=[],combo=1,effect=null){
    for(let k=0;k<R;k++){cells.push(k*C+c);addTarget(k*C+c)}
    for(const id of [effect.a,effect.c]){processed.add(id);if(b[id])activated.add(id)}
    effects.push({kind:'cross',r,c,center:effect.center,cells:[...new Set(cells)]});
+  }else if(effect.kind==='crossBlast'){
+   /* v3.5.2: line item + 3:3 blast item → full anchor row + column (cross) + 3×3 blast around the anchor,
+      all clamped inside the 7×7 grid. Anchor = swap target (effect.center). */
+   const cells=[];
+   const addCell=i=>{cells.push(i);addTarget(i)};
+   for(let k=0;k<C;k++)addCell(r*C+k);
+   for(let k=0;k<R;k++)addCell(k*C+c);
+   const r0=Math.max(0,r-1),r1=Math.min(R-1,r+1),c0=Math.max(0,c-1),c1=Math.min(C-1,c+1);
+   const blastCells=[];
+   for(let rr=r0;rr<=r1;rr++)for(let cc=c0;cc<=c1;cc++){blastCells.push(rr*C+cc);addCell(rr*C+cc)}
+   for(const id of [effect.a,effect.c]){processed.add(id);if(b[id])activated.add(id)}
+   effects.push({kind:'crossBlast',r,c,center:effect.center,r0,c0,w:c1-c0+1,h:r1-r0+1,blastCells,cells:[...new Set(cells)]});
   }else if(effect.kind==='blast6'){
    /* v3.5.1: 4×4 bomb + 4×4 bomb → 6×6 blast (max 36 cells, kept inside the 7×7 grid) */
    const r0=Math.max(0,Math.min(R-6,r-3)),c0=Math.max(0,Math.min(C-6,c-3));
@@ -367,7 +393,39 @@ function applyGravity(b){
  }
  return {board:nb,newCells,drops};
 }
-function reshuffle(){return randomBoard()}
+/* v3.5.2: reshuffle keeps every special item on the board (same cell, same kind, same fruit).
+   Only the plain fruit tiles are re-rolled until the new layout has no runs/squares and a valid move. */
+function reshuffle(b){
+ const specials=[];
+ if(Array.isArray(b))for(let i=0;i<R*C;i++){const cell=b[i];if(cell&&cell.sp)specials.push({i,t:cell.t,sp:cell.sp})}
+ if(!specials.length)return randomBoard();
+ for(let tries=0;tries<300;tries++){
+  const nb=Array.from({length:R*C},()=>({t:randType(),sp:null}));
+  for(const s of specials)nb[s.i]={t:s.t,sp:s.sp};
+  let guard=0;
+  while(guard++<300){
+   const runs=findRuns(nb),squares=findSquares(nb,runs);
+   if(!runs.length&&!squares.length)break;
+   const bad=new Set();
+   runs.forEach(run=>run.cells.forEach(i=>bad.add(i)));
+   squares.forEach(sq=>sq.cells.forEach(i=>bad.add(i)));
+   let changed=false;
+   for(const i of bad)if(nb[i]&&!nb[i].sp){nb[i]={t:randType(),sp:null};changed=true}
+   if(!changed){
+    /* the offending run is made only of special items → change their fruit type (the item keeps its sp) */
+    for(const i of bad)if(nb[i]&&nb[i].sp){const nt=randType();nb[i]={t:nt,sp:nb[i].sp};const s=specials.find(x=>x.i===i);if(s)s.t=nt;changed=true}
+   }
+   if(!changed)break;
+  }
+  const rs=findRuns(nb);if(rs.length||findSquares(nb,rs).length)continue;
+  if(!hasPossibleMove(nb))continue;
+  return nb;
+ }
+ /* fallback: a fresh board keeps its own fruit layout, with every special item grafted back in */
+ const base=randomBoard();
+ for(const s of specials)base[s.i]={t:base[s.i].t,sp:s.sp};
+ return base;
+}
 window.StudioMatch3Engine={R,C,TYPES,DURATION,EMOJI,NAMES,findRuns,findSquares,findBlast33,swapCells,wouldMatch,specialSwapPair,hasPossibleMove,adjacent,randomBoard,detectSpecialSwap,comboTransform,resolveStep,applyGravity,reshuffle};
 
 /* ============================================================
@@ -409,7 +467,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
     <div class="m3-overlay m3-hidden" id="m3PauseOver"><div class="m3-overlayCard"><b>일시정지</b><small>잠시 멈췄어요 · 타이머가 멈춥니다</small><button type="button" class="primary" id="m3Resume">계속하기</button><button type="button" id="m3Restart">다시 시작</button><button type="button" id="m3Exit">나가기</button></div></div>
     <div class="m3-overlay m3-hidden" id="m3Over"><div class="m3-overlayCard"><b>시간 종료!</b><small id="m3Final"></small><button type="button" class="primary" id="m3Again">다시 하기</button></div></div>
    </div>
-   <div class="brHelp">같은 과일을 가로세로 3개 이상 맞추세요. 4개는 줄 특수(↔/↕), 5개는 무지개(✦), 가로 3×세로 3 교차는 4×4 폭발(💣), 2×2 사각형은 같은 과일 하나를 더 없애 주는 랜덤 아이템(🎲)! 줄 특수끼리 바꾸면 십자, 무지개와 바꾸면 그 과일이 모두 사라져요. 💣 두 개를 바꾸면 6×6 폭발, 🎲을 다른 특수 아이템과 바꾸면 그 아이템 효과가 랜덤 위치에서 터져요.</div>
+   <div class="brHelp">같은 과일을 가로세로 3개 이상 맞추세요. 4개는 줄 특수(↔/↕), 5개는 무지개(✦), 가로 3×세로 3 교차는 4×4 폭발(💣), 2×2 사각형은 같은 과일 하나를 더 없애 주는 랜덤 아이템(🎲)! 줄 특수끼리 바꾸면 십자, 줄 특수와 💣을 바꾸면 십자줄+3×3 폭발, 무지개와 바꾸면 그 과일이 모두 사라져요. 💣 두 개를 바꾸면 6×6 폭발, 🎲을 다른 특수 아이템과 바꾸면 그 아이템 효과가 랜덤 위치에서 터져요.</div>
   </div>`;
   const grid=root.querySelector('#m3Board');
   grid.addEventListener('pointerdown',onPointerDown);
@@ -566,6 +624,8 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
      await wait(240,gen);
      if(gen!==runGen||state!=='PLAYING')return;
     }
+    /* v3.5.2: line + 3:3 bomb combo → cross + 3×3 blast (success chime follows with the clear) */
+    if(effect&&effect.kind==='crossBlast')sfx('explode');
    }
    const res=M.resolveStep(board,starCells,c+1,effect);
    if(!res)break;
@@ -588,7 +648,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   if(gen!==runGen||state!=='PLAYING')return;
   let guard=0;
   while(gen===runGen&&state==='PLAYING'&&!M.hasPossibleMove(board)&&guard++<10){
-   board=M.reshuffle();
+   board=M.reshuffle(board);
    sfx('land');
    renderBoard({});
    await wait(200,gen);
@@ -610,6 +670,8 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
    else if(e.kind==='col')h+=`<i class="m3-beam m3-beamCol" style="left:${cellPos(e.c)};width:${cellSize}"></i>`;
    else if(e.kind==='cross'){
     h+=`<i class="m3-beam m3-beamRow" style="top:${cellPos(e.r)};height:${cellSize}"></i><i class="m3-beam m3-beamCol" style="left:${cellPos(e.c)};width:${cellSize}"></i><i class="m3-burst" style="left:${cellMid(e.c)};top:${cellMid(e.r)}"></i>`;
+   }else if(e.kind==='crossBlast'){
+    h+=`<i class="m3-beam m3-beamRow" style="top:${cellPos(e.r)};height:${cellSize}"></i><i class="m3-beam m3-beamCol" style="left:${cellPos(e.c)};width:${cellSize}"></i><i class="m3-blast3" style="left:${cellPos(e.c0)};top:${cellPos(e.r0)};width:calc((100% - 12px) * ${e.w} / 7);height:calc((100% - 12px) * ${e.h} / 7)"></i>`;
    }else if(e.kind==='bomb'){
     h+=`<i class="m3-burst" style="left:${cellMid(e.c)};top:${cellMid(e.r)}"></i>`;
    }else if(e.kind==='blast4'){
