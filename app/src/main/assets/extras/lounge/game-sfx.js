@@ -67,7 +67,7 @@ const BGM_DIR='/audio/games/';
 const BGM_TRACKS=['bgm_small_moments.mp3','bgm_pixel_playground_2.mp3','bgm_pixel_playground_1.mp3','bgm_pixel_break.mp3'];
 const TRACK_IDS=BGM_TRACKS;
 let bgmAudio=null,bgmTrack=null,bgmSession=null,bgmPaused=false,bgmLast=null,bgmRunning=false;
-let bgmLoadedId=null,bgmAdvancing=false,bgmRetryTimer=0,bgmRetries=0,bgmErrorStreak=0,bgmGestureArmed=false;
+let bgmLoadedId=null,bgmRetryTimer=0,bgmRetries=0,bgmErrorStreak=0,bgmGestureArmed=false;
 function bgmUrl(id){return BGM_DIR+id}
 function bgmWarn(msg,err){try{console.warn('[StudioGameSfx] '+msg,err||'')}catch(_){}}
 function ensureAudio(){
@@ -105,6 +105,11 @@ function unloadAudio(){
  try{a.removeAttribute('src')}catch(_){}
  try{a.src=''}catch(_){}
  try{a.load()}catch(_){}
+}
+function releaseAudio(){
+ unloadAudio();
+ const a=bgmAudio;bgmAudio=null;
+ if(a){try{a.onended=null}catch(_){}try{a.ontimeupdate=null}catch(_){}try{a.onerror=null}catch(_){}try{a.onplaying=null}catch(_){}}
 }
 function playAudio(){
  const a=bgmAudio;if(!a)return;
@@ -146,9 +151,7 @@ function pickTrack(){
  bgmLast=id;return id;
 }
 function advanceTrack(reason){
- if(bgmAdvancing||!bgmSession||bgmPaused||!bgmOn||document.hidden)return;
- bgmAdvancing=true;
- setTimeout(()=>{bgmAdvancing=false},120);
+ if(!bgmSession||bgmPaused||!bgmOn||document.hidden)return;
  const next=pickTrack();
  bgmTrack=next;
  startAudio();
@@ -178,7 +181,7 @@ function bgmStart(id){
 /* Pause keeps the session track & position; resume continues the same track. */
 function pauseBgm(){if(!bgmTrack)return;bgmPaused=true;silence()}
 function resumeBgm(){if(!bgmTrack)return;bgmPaused=false;if(!bgmRunning)startAudio()}
-function bgmStop(){bgmTrack=null;bgmSession=null;bgmPaused=false;bgmRunning=false;unloadAudio()}
+function bgmStop(){bgmTrack=null;bgmSession=null;bgmPaused=false;bgmRunning=false;releaseAudio()}
 function setSfxOn(v){sfxOn=!!v;writeFlag(SFX_KEY,sfxOn);if(!sfxOn)stopWavs()}
 function setBgmOn(v){bgmOn=!!v;writeFlag(BGM_KEY,bgmOn);if(bgmOn){if(bgmTrack&&!bgmPaused&&!bgmRunning&&!document.hidden)startAudio()}else silence()}
 document.addEventListener('visibilitychange',()=>{

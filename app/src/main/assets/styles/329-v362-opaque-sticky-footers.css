@@ -150,3 +150,50 @@
   background:var(--card)!important;
   opacity:1!important;
 }
+
+/* ---------- 7) 캐릭터 상세 [현재/분기별 프로필] 계급 박스 (324) ----------
+   원인: 325의 범용 버튼 규칙(#modal #modalCard button:not(...))이 <button class="wrProfileRankRow">에
+         min-height:44px · padding:9px 14px를 강제하고, 324의 grid 행(align-items:baseline)이 늘어난 행 안에서
+         텍스트를 위쪽에 붙여 버렸다 → 글자가 위로 치우치고 행/바깥 박스가 붕 떠 보임.
+   수정: 행을 flex 수직 중앙(align-items:center) · min-height:0 · padding 9px 12px · 바깥 박스 padding 8px · 행 간격 6px. */
+#modal #modalCard .wrProfileRanks{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:6px!important;
+  margin:0 0 10px!important;
+  padding:8px!important;
+  border-radius:12px!important;
+  min-width:0!important;
+}
+#modal #modalCard .wrProfileRanks .wrProfileRankRow{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:100%!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0!important;
+  padding:9px 12px!important;
+  border-radius:10px!important;
+  font-size:13.5px!important;
+  line-height:1.45!important;
+  text-align:left!important;
+}
+#modal #modalCard .wrProfileRanks .wrProfileRankRow+.wrProfileRankRow{
+  border-top:1px solid var(--md325-btn-border,var(--line))!important;
+}
+#modal #modalCard .wrProfileRanks .wrProfileRankMain{
+  display:inline-flex!important;
+  align-items:center!important;
+  flex:0 0 auto!important;
+  min-width:0!important;
+  line-height:1.45!important;
+}
+#modal #modalCard .wrProfileRanks .wrProfileRankDesc{
+  flex:1 1 auto!important;
+  margin:0!important;
+  min-width:0!important;
+  line-height:1.45!important;
+  text-align:left!important;
+}

@@ -2980,6 +2980,7 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
   - `ended` 외에 `error` · `timeupdate` 끝 도달(`duration > 0 && currentTime >= duration - 0.35`) 폴백으로 다음 곡 전환, `play()` Promise 거부/예외 시 `bgmRunning=false` + 콘솔 경고 + 지연 재시도·다음 제스처 재개.
   - 기존 규칙 유지: 첫 곡 랜덤 · 다음 곡은 직전 곡 제외 3곡 중 랜덤 · BGM 볼륨 0.30 · 일시정지/재개·ON/OFF 토글.
 - `MainActivity.java` `assetAudioResponse()`: Range 헤더 정규식(공백 허용)·잘못된 Range/숫자 파싱 실패 416 처리·416 `Content-Length: 0` · `Accept-Ranges: bytes` · `Content-Range` · EOF/접미사 범위 처리 보강(오디오 파일 서빙 유지).
+- 캐릭터 상세 [현재/분기별 프로필] 계급 박스 정렬 수정 (`styles/329-v362-opaque-sticky-footers.css` 7항): 325의 범용 버튼 규칙(`#modal #modalCard button` min-height 44px · padding 9px 14px)이 계급 행 `<button class="wrProfileRankRow">`에 얹혀 324의 grid 행(align-items:baseline) 안에서 글자가 위로 치우치고 행이 붕 떠 보이던 것 → 행 `display:flex; align-items:center; min-height:0; padding:9px 12px; line-height:1.45`, 바깥 `.wrProfileRanks` `padding:8px; gap:6px`, `.wrProfileRankMain` 수직 중앙, `.wrProfileRankDesc` `margin:0; line-height:1.45`.
 - 버전 표기: `app/build.gradle` versionCode 101 / versionName 3.6.2 · `index.html` 329 스타일시트(`opaqueStickyFootersV362Styles`, 307 마지막 link 유지) · `scripts/119-…js` '창작소 · v3.6.2'(2곳) · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v362-opaque-sticky-footers.test.cjs` 신규(329 불투명 토큰·모든 고정 바 규칙·307 마지막 link·jsdom 캐릭터/프로젝트/설정/연재본/폰트/메모 모달 푸터 · BGM 같은 `<audio>` 재사용·ended/timeupdate/error 폴백·play 거부 재시도·10회 연속 다른 곡 전환 · MainActivity Range 처리 · 버전 101/3.6.2).
 - versionCode 101, versionName 3.6.2로 업데이트
