@@ -105,6 +105,19 @@
   box-shadow:0 32px 0 32px var(--v362-surface-solid)!important;
 }
 
+/* 창작 데이터 가져오기 하단 버튼 바(입력 영역은 내부 스크롤) — 325 모달 표면과 같은 불투명 단색으로 통일 */
+#modal #modalCard .creativeImportFooter{
+  background:var(--v362-surface-solid)!important;
+  background-image:none!important;
+}
+
+/* 모달 맨 아래 '↑ 위로 올라가기' 버튼(v041)은 고정 바의 box-shadow(아래 64px)에 가리지 않게 위로 올린다.
+   스크롤 최하단에서 고정 바 바로 아래에 놓이며, 그 사이 틈은 고정 바의 불투명 확장이 덮는다. */
+#modal #modalCard>.modalBottomScrollTop{
+  position:relative!important;
+  z-index:40!important;
+}
+
 /* ---------- 5) 독서(리더) 화면 — 카드 배경 var(--bg)·padding 0 기준 ---------- */
 #modal #modalCard .readerNavigation2026{
   bottom:0!important;

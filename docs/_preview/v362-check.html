@@ -18,7 +18,7 @@ const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
 const mode=qs.get('mode')||'dark';
 const view=qs.get('view')||'character-edit';
 const scroll=qs.get('scroll')||'bottom'; /* bottom | mid | top | number */
-const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${sha}/app/src/main/assets/`;
+const base=`https://cdn.statically.io/gh/suni-1995/Creative-Studio@${sha}/app/src/main/assets/`;
 const f=document.getElementById('appframe');
 const rep=document.getElementById('pv-report');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -131,6 +131,9 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
           out.footCs=cs(foot,['position','bottom','z-index','background-color','background-image','box-shadow','padding-top','padding-bottom','isolation']);
           out.gapBelowFoot=+(mc.getBoundingClientRect().bottom - foot.getBoundingClientRect().bottom).toFixed(1);
           out.footToCardBottom=+(cardR.bottom - footR.bottom).toFixed(1);
+          out.surface=cs(mc,['--md325-surface','background-color','background-image','padding-bottom','border-radius']);
+          const stb=mc.querySelector(':scope > .modalBottomScrollTop');
+          out.scrollTopBtn=stb?{rect:rect(stb),cs:cs(stb,['position','z-index','background-color','margin-top'])}:null;
         }
         const btns=[...mc.querySelectorAll('.fix26StickyEditFooter>button,.detailFooter>button,.studioLongPreviewActions>button,.fanworkPreviewActions2026>button,.right>button')].map(b=>({t:b.textContent.trim(),r:rect(b)}));
         out.buttons=btns.slice(0,8);
