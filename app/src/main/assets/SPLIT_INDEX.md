@@ -371,6 +371,9 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (신규) 327 `styles/327-v343-board-fix.css` (id: `boardFixV343Styles`) — v3.4.3: 잠금 설정 PIN 4+4 두 그룹 소라벨(잠금 번호 / 번호 확인)·42px 정사각 박스 · 시크릿 프로젝트 잠금 해제 창 콤팩트 4칸(44px) 가운데 정렬·안내/힌트/취소 타이트 정돈(빈 오류 칸 18px·간격 14px 제거) · 그룹/파일 카드 1줄화(`그룹 이름  갯수 [열기]` — .groupPanel flex-wrap, 헤드 flex:1·이름 ellipsis·토글 32px 콤팩트 버튼). index.html: 326 뒤·307(마지막 link) 앞 로드.
 - (신규) 326 `scripts/326-v343-board-fix.js` (id: `boardFixV343Script`) — v3.4.3: 325 PIN 4칸 박스에 소라벨 `잠금 번호`(#pLockPin)·`번호 확인`(#pLockPinConfirm) 추가(MutationObserver + openModal 훅 + 240ms 보정). `MainActivity.java`(굵은 제목·버튼에도 앱 글꼴 유지 — setTypeface(tf, style) → plain Typeface+FAKE_BOLD · 버튼 바 5:5/8dp/44dp 헬퍼) · `ViewerFontActivity.java`(글꼴 유지 + 버튼 바 5:5 + EditText 11dp 라운드·13/11 패딩).
 
+- (신규) 328 `styles/328-v345-secret-and-manage-ui.css` (id: `secretAndManageUiV345Styles`) — v3.4.5: 프로젝트 파일 안 시크릿 카드 통일(`#projectFolderArea .secretProjectCard` — 파일 밖과 같은 문구·넓은 수정 버튼·블러 썸네일 없음) · 그룹/폴더 관리 1줄 콤팩트(`.groupManagerRow`) · 홈 프로젝트 파일 관리 1줄(`#projectFolderEditList .projectFolderEditRow`) · 연재본 파일 관리 1줄+슬림 액션(`.fix28FolderManageItem`) · 이미지 자료 필터 2줄·2열 카드(`#projectImages .gallery`) · 글꼴 설정 모달(`.studioFontDialog`) · 휴지통 [휴지통 비우기] 하단 고정(`#trash .trashEmptyBottomBtn` · 블로그 `.blogTrashFooter`). index.html: 327 뒤·307(마지막 link) 앞 로드.
+- (수정) v3.4.5: `scripts/193-v39-project-folders-and-pdf.js`(폴더 안 시크릿 카드 마크업을 파일 밖과 동일한 `secretProjectCard`·`secretProjectInner`·`secretProjectMessage`·`secretProjectActions`로 통일) · `scripts/058-fix25-privacy-scoped-trash-script.js`(그룹/폴더 관리 메타 `명 · 링크 N개`) · `scripts/108-fix28-core-script.js`(연재본 파일 관리 카드 1줄: 색상+이름 / N화+↑↓, 2줄 삭제·저장) · `scripts/119-studio-main-redesign2026-script.js`(더보기 글꼴 설정 인라인 아코디언 제거 → `openStudioFontSettings` 모달 · '창작소 · v3.4.5' 2곳)
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
@@ -378,6 +381,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **설정 · 세계관 [계급] (v3.3.0)**: `styles/324-world-rank-system20261227.css`, `scripts/324-world-rank-system20261227.js`
 - **v3.4.2 보드 4건 UI(체크박스·프로필 탭·그룹 관리 작성창 유지·연재본 버튼·PIN 4칸·블로그 별)**: `styles/326-v342-board-ui.css`, `scripts/325-v342-board-ui.js`
 - **v3.4.3 보드 4건(PIN 4+4 소라벨·아담한 박스 · 잠금 해제 창 정돈 · 네이티브 창 5:5/글꼴 · 그룹/파일 1줄화)**: `styles/327-v343-board-fix.css`, `scripts/326-v343-board-fix.js`
+- **v3.4.5(파일 안 시크릿 카드 통일 · 그룹/폴더/파일 관리 콤팩트 · 이미지 자료 2열 정리 · 글꼴 설정 모달)**: `styles/328-v345-secret-and-manage-ui.css`
 - **설정 2탭·문화·법칙·직업·특수 연동 (v3.0.0)**: `styles/312-settings-v300.css`, `scripts/312-settings-v300.js`, `scripts/238-settings-category-ui-corrected-logic.js`, `scripts/303-setting-linked-characters20261223.js`, `scripts/304-setting-character-sync20261224.js`, `scripts/309-project-global-search20261225.js`
 파일명과 원본 id에 아래 키워드가 들어간 파일을 찾으면 됩니다. 전체 순서는 위 로드 순서 목록을 보세요.
 

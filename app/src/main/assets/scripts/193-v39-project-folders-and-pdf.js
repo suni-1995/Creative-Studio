@@ -92,10 +92,10 @@
           card.style.setProperty('--pcolor',project.color||'#7b61a8');
           const secret=!!project.secretMode || (typeof isSecretMode==='function'&&isSecretMode()) || (typeof secretMode!=='undefined'&&secretMode);
           if(secret){
-            card.className='card projectCard folderSecretCard';
-            const label=document.createElement('div');label.className='v63SecretPlaceholder';label.innerHTML='<span class="v63SecretImage"></span><span class="v63SecretText"><b>비공개 프로젝트</b><small>0000. 00. 00.</small></span>';
-            const edit=document.createElement('button');edit.textContent='수정';edit.onclick=e=>{e.stopPropagation();newProject(project)};
-            card.append(label,edit);
+            /* v3.4.5: 파일 밖 시크릿 카드와 100% 같은 마크업(secretProjectCard · secretProjectInner · 문구 · 넓은 수정 버튼)을 그대로 쓴다. --pcolor 상단 라인도 유지된다. */
+            card.className=`card projectCard secretProjectCard${project.favorite?' isProjectFavorite':''}${project.lockEnabled?' hasProjectLock':''}`;
+            card.setAttribute('aria-label','시크릿 프로젝트 열기');
+            card.innerHTML=`${project.lockEnabled?'<span class="fix27ProjectLockBadge" aria-label="잠금 설정됨">🔒</span>':''}<div class="secretProjectInner"><div class="secretProjectMessage">시크릿 모드 중입니다</div><div class="projectActions secretProjectActions"><button onclick="event.stopPropagation();newProject(${encodeObj(project)})">수정</button></div></div>`;
             card.onclick=()=>openProject(project.id);
           }else{
             const cover=document.createElement(project.coverImageId?'img':'div');
