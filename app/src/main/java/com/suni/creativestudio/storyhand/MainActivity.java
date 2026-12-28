@@ -276,6 +276,11 @@ public class MainActivity extends Activity {
                     try{return blogVideoResponse(uri,request.getRequestHeaders());}
                     catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new java.util.HashMap<>(),new java.io.ByteArrayInputStream(new byte[0]));}
                 }
+                // v3.5.0: 게임 BGM/효과음 (assets/audio/games/*.mp3|*.wav) — Range 요청 지원
+                if("creative.local".equalsIgnoreCase(uri.getHost())&&path!=null&&!path.contains("..")&&path.startsWith("/audio/")&&(path.endsWith(".mp3")||path.endsWith(".wav"))){
+                    try{return assetAudioResponse(path.substring(1),path.endsWith(".mp3")?"audio/mpeg":"audio/wav",request.getRequestHeaders());}
+                    catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new java.util.HashMap<>(),new java.io.ByteArrayInputStream(new byte[0]));}
+                }
                 return shouldInterceptRequest(view,uri.toString());
             }
             @Override
@@ -318,6 +323,10 @@ public class MainActivity extends Activity {
                                 InputStream wav = getAssets().open(assetPath);
                                 return new WebResourceResponse("audio/wav", null, wav);
                             }
+                            // v3.5.0: 게임 BGM/효과음 파일 서빙 (Range 헤더가 없는 호출용)
+                            if (path.startsWith("/audio/") && (path.endsWith(".mp3") || path.endsWith(".wav"))) {
+                                return assetAudioResponse(assetPath, path.endsWith(".mp3") ? "audio/mpeg" : "audio/wav", null);
+                            }
                             // v2.9.3: 앱 내부 브랜드 이미지(홈 상단 초승달 로고 등)를 assets/img/ 에서 서빙
                             String lowerPath = path.toLowerCase(java.util.Locale.US);
                             if (lowerPath.startsWith("/img/") && (lowerPath.endsWith(".png") || lowerPath.endsWith(".webp") || lowerPath.endsWith(".jpg") || lowerPath.endsWith(".jpeg"))) {
@@ -329,6 +338,31 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception ignored) { }
                 return super.shouldInterceptRequest(view, url);
+            }
+
+            /** v3.5.0: assets의 오디오 파일을 Content-Length/Range(206) 응답으로 서빙한다. */
+            private WebResourceResponse assetAudioResponse(String assetPath,String mime,java.util.Map<String,String> requestHeaders)throws java.io.IOException{
+                byte[] data;
+                try(InputStream in=getAssets().open(assetPath);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+                    byte[] buf=new byte[256*1024];int n;
+                    while((n=in.read(buf))>=0)out.write(buf,0,n);
+                    data=out.toByteArray();
+                }
+                long total=data.length,start=0,end=total-1;String range=null;
+                if(requestHeaders!=null)for(java.util.Map.Entry<String,String> h:requestHeaders.entrySet())if("Range".equalsIgnoreCase(h.getKey()))range=h.getValue();
+                java.util.Map<String,String> headers=new java.util.HashMap<>();headers.put("Accept-Ranges","bytes");headers.put("Cache-Control","no-store");
+                boolean partial=range!=null;
+                if(partial){
+                    java.util.regex.Matcher m=java.util.regex.Pattern.compile("bytes=([0-9]*)-([0-9]*)").matcher(range.trim());
+                    if(!m.matches())start=total;
+                    else if(m.group(1).isEmpty()){long suffix=Long.parseLong(m.group(2));start=Math.max(0,total-suffix);}
+                    else{start=Long.parseLong(m.group(1));if(!m.group(2).isEmpty())end=Math.min(end,Long.parseLong(m.group(2)));}
+                    if(total<=0||start>=total||start>end){headers.put("Content-Range","bytes */"+total);return new WebResourceResponse("text/plain",null,416,"Range Not Satisfiable",headers,new java.io.ByteArrayInputStream(new byte[0]));}
+                    headers.put("Content-Range","bytes "+start+"-"+end+"/"+total);
+                }
+                long length=total>0?end-start+1:0;headers.put("Content-Length",String.valueOf(length));
+                java.io.ByteArrayInputStream body=new java.io.ByteArrayInputStream(data,(int)Math.min(start,data.length),(int)length);
+                return new WebResourceResponse(mime,null,partial?206:200,partial?"Partial Content":"OK",headers,body);
             }
 
             @Override

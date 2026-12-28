@@ -36,6 +36,13 @@
 #studioBreakroom .m3-cell.m3-spRainbow::before{content:'';position:absolute;inset:2px;border-radius:9px;background:conic-gradient(from 45deg,#ff5f6d,#ffc371,#f7f36b,#54e38e,#4fc3f7,#a26bfa,#ff5f6d);opacity:.92;box-shadow:inset 0 0 8px rgba(255,255,255,.7);animation:m3RainbowPulse 1.6s ease-in-out infinite;pointer-events:none}
 #studioBreakroom .m3-cell.m3-spRainbow .m3-ico{color:#fff;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #studioBreakroom .m3-cell.m3-spRainbow .m3-sp{background:rgba(0,0,0,.45);color:#fff}
+/* v3.5.0 신규 아이템 — 4x4 폭발(💣) · 같은 과일 랜덤(🎲) */
+#studioBreakroom .m3-cell[data-sp="blast4"]{border-color:#ff8a3d;box-shadow:inset 0 0 0 2px #ff8a3d,0 0 10px rgba(255,138,61,.55)}
+#studioBreakroom .m3-cell[data-sp="blast4"] .m3-sp{background:rgba(60,24,6,.72);color:#fff}
+#studioBreakroom .m3-cell[data-sp="lucky"]{border-color:#a982ff;box-shadow:inset 0 0 0 2px #a982ff,0 0 10px rgba(169,130,255,.5)}
+#studioBreakroom .m3-cell[data-sp="lucky"] .m3-sp{background:rgba(34,20,66,.72);color:#fff}
+#studioBreakroom .m3-blast4{position:absolute;pointer-events:none;border-radius:14px;background:radial-gradient(circle,rgba(255,255,255,.96) 0%,rgba(255,214,120,.85) 32%,rgba(255,130,70,.55) 60%,rgba(255,90,60,.2) 85%,transparent 100%);box-shadow:0 0 26px rgba(255,150,70,.85),inset 0 0 18px rgba(255,255,255,.7);animation:m3Blast4 .42s ease-out both;mix-blend-mode:screen}
+#studioBreakroom .m3-luckyPick{position:absolute;width:calc((100% - 12px) / 7 * 1.5);height:calc((100% - 12px) / 7 * 1.5);border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(200,170,255,.8) 38%,rgba(160,120,255,.35) 62%,transparent 76%);animation:m3Burst .32s ease-out both;pointer-events:none}
 /* 특수 아이템 효과 레이어 (빔/폭발/무지개 플래시) */
 #studioBreakroom .m3-fxLayer{position:absolute;inset:0;pointer-events:none;border-radius:16px;overflow:hidden;z-index:2}
 #studioBreakroom .m3-beam{position:absolute;pointer-events:none;border-radius:6px;animation:m3Beam .3s ease-out both}
@@ -53,6 +60,7 @@
 @keyframes m3Burst{0%{transform:translate(-50%,-50%) scale(.35);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.35);opacity:0}}
 @keyframes m3Flash{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
 @keyframes m3FlashAll{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@keyframes m3Blast4{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1)}65%{opacity:.85}100%{opacity:0;transform:scale(1.08)}}
 @keyframes m3RainbowPulse{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.15) saturate(1.4)}}
 #studioBreakroom .m3-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 95%,#0a0c12);border:1px solid var(--line);border-radius:16px;text-align:center;padding:16px;color:var(--ink)}
 #studioBreakroom .m3-overlayCard{font-weight:850;font-size:21px;max-width:290px;width:100%}

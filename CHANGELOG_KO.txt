@@ -2908,3 +2908,17 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 95 / versionName 3.4.6 · 119-…js '창작소 · v3.4.6'(2곳)
 - 테스트: tests/v346-ui-fixes.test.cjs 신규(시크릿 카드 grid 높이 · 휴지통 83/108px · 블로그 색상 · 설정 그룹 1행 마크업/CSS · 별 배지 제거) · 기존 회귀 버전 단언 95/3.4.6 갱신
 - versionCode 95, versionName 3.4.6로 업데이트
+
+[v3.5.0 게임 BGM 4곡 · 효과음 6종 · 60초 팡팡 3:3 4×4 폭발 · 2×2 랜덤 아이템 (versionCode 96)]
+- 게임 BGM 4곡: `app/src/main/assets/audio/games/`에 `bgm_small_moments.mp3`(4,121,073) · `bgm_pixel_playground_2.mp3`(3,742,086) · `bgm_pixel_playground_1.mp3`(3,655,302) · `bgm_pixel_break.mp3`(4,302,274) 추가. `extras/lounge/game-sfx.js`의 합성 BGM을 `<audio>` 파일 재생으로 교체 — 게임 진입 시 4곡 중 랜덤 1곡, 곡이 끝나면(`ended`) 직전 곡을 제외한 나머지 3곡 중 랜덤 1곡을 이어 재생(세션 유지), 일시정지·재개(같은 곡 위치 유지)·백그라운드/이탈 정지·브금 ON/OFF 토글 그대로 유지.
+- 효과음 6종(같은 폴더): `sfx_pop.wav`(3,130) · `sfx_powerup.wav`(31,796) · `sfx_zap.wav`(13,274) · `sfx_victory.wav`(37,970) · `sfx_success.wav`(19,888) · `sfx_gameover.wav`(48,554). `StudioGameSfx.file(name)`로 재생하며 음소거 설정(SFX OFF)이면 나오지 않음. 기존 합성음 호출은 지정 이벤트에서 제거(중복 재생 0).
+  - 파워업 `sfx_powerup.wav`: 미니 슈팅 두 줄 탄환 아이템 획득.
+  - 전기 지지직 `sfx_zap.wav`: 블록 드롭 3줄 이상 제거 · 연결 퍼즐 5개 이상 연결 제거(기존 소리 대체).
+  - 승리 팡파레 `sfx_victory.wav`: 오목·체스 승리, 지뢰찾기·스도쿠 클리어.
+  - 성공 띠링 `sfx_success.wav`: 60초 팡팡 블록 제거(개수 상관없이 매 제거마다).
+  - 게임 오버 `sfx_gameover.wav`: 2048·지뢰찾기·블록 드롭·연결 퍼즐 게임 오버, 오목·체스 패배.
+- 60초 팡팡(`extras/lounge/match3/match3.js`·`match3.css`): 가로 3 + 세로 3 교차(3:3) 매치 시 `blast4` 아이템(💣) 생성 → 발동 시 기준 주변 4열×4행(4×4) 폭발 제거·이펙트, 같은 과일 2열×2행(2×2) 사각형 매치 시 `lucky` 아이템(🎲) 생성 → 발동 시 보드 위 같은 과일 1개를 랜덤으로 추가 제거. 이동(스왑/드래그) 효과음은 `sfx_pop.wav`로 교체.
+- `MainActivity.java`: `creative.local` 경로의 `/audio/*.mp3`·`.wav`를 Content-Length/Range(206) 응답으로 서빙하는 `assetAudioResponse()` 추가.
+- 버전 표기: app/build.gradle versionCode 96 / versionName 3.5.0 · 119-…js '창작소 · v3.5.0'(2곳)
+- 테스트: tests/v350-game-audio-items.test.cjs 신규(오디오 10개 파일 존재·정확한 바이트 크기 · BGM 4곡 첫 랜덤/다음 곡 직전 곡 제외 200회 · 60초 팡팡 3:3 blast4 4×4 · 2×2 lucky 1개 제거 · 이동/효과음 매핑 및 합성음 중복 0 · MainActivity /audio 서빙) · 기존 회귀 버전 단언 96/3.5.0 갱신
+- versionCode 96, versionName 3.5.0로 업데이트

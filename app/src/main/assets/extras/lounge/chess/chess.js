@@ -224,6 +224,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
  const E=window.StudioChessEngine;
  const S=()=>window.StudioGameSfx;
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
+ const file=(n,rate=1,vol=.36)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  const AI_DELAY=240;
  let mode='normal',st=null,stStatus='PLAYING',paused=false,over=false,result=null,sel=null,targets=[],promo=null,lastMove=null,history=[],posCounts=new Map(),aiTimer=0,aiGen=0,rulesOpen=false,disposed=false;
  const moveTimers=new Set();
@@ -404,10 +405,10 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   if(s==='CHECKMATE'){
    if(mode!=='2p'){
     r.chessGames=(r.chessGames||0)+1;
-    if(winner==='백'){title='승리!';detail='체크메이트 — 백 승리';r.chessWins=(r.chessWins||0)+1;sfx('win')}
-    else{title='패배…';detail='체크메이트 — 흑 승리';sfx('lose')}
+    if(winner==='백'){title='승리!';detail='체크메이트 — 백 승리';r.chessWins=(r.chessWins||0)+1;file('victory')}
+    else{title='패배…';detail='체크메이트 — 흑 승리';file('gameover')}
     save();
-   }else{title='체크메이트';detail=winner+' 승리';sfx('win')}
+   }else{title='체크메이트';detail=winner+' 승리';file('victory')}
   }else if(s==='STALEMATE'){title='무승부';detail='스테일메이트';sfx('gameover')}
   else if(s==='DRAW_INSUFFICIENT'){title='무승부';detail='기물 부족';sfx('gameover')}
   else if(s==='DRAW_50'){title='무승부';detail='50수 규칙';sfx('gameover')}

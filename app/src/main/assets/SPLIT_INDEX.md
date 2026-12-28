@@ -376,6 +376,9 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 
 - (수정) v3.4.6: `styles/328-v345-secret-and-manage-ui.css`(파일 안 시크릿 카드 높이를 일반 폴더 카드와 동일하게 — grid `clamp(88px,25%,118px)` 정사각 ::before 자리 · 같은 테두리/padding · 390px 이하 88px/8px · 설정 '그룹 관리' 행 `#settingsGroupRows>.managedGroupRow.settingsManagedGroupRow` 1행 콤팩트 · 이미지 자료 즐겨찾기 별(원형 배지 제거, ON=`var(--theme)` OFF=빈 별) · 휴지통 버튼 프로젝트 83px/홈 108px + 목록 여백 · 블로그 휴지통 `전체 삭제` 색상 통일) · `scripts/238-settings-category-ui-corrected-logic.js`(설정 그룹 관리 행을 `.groupManagerRow` 이름+메타 `N개 · 링크 N개`+[수정][삭제] 구조로, 목록 `groupManagerList`) · `scripts/119-studio-main-redesign2026-script.js`(버전 표기 v3.4.6 2곳)
 
+- (신규) v3.5.0: `app/src/main/assets/audio/games/` — 게임 BGM 4곡(`bgm_small_moments.mp3` · `bgm_pixel_playground_2.mp3` · `bgm_pixel_playground_1.mp3` · `bgm_pixel_break.mp3`) · 효과음 6종(`sfx_pop.wav` · `sfx_powerup.wav` · `sfx_zap.wav` · `sfx_victory.wav` · `sfx_success.wav` · `sfx_gameover.wav`)
+- (수정) v3.5.0: `extras/lounge/game-sfx.js`(합성 BGM → mp3 4곡 랜덤 연속 재생 · 곡 종료 시 직전 곡 제외 랜덤 · `file()` 효과음 재생) · `extras/lounge/match3/match3.js` · `extras/lounge/match3/match3.css`(3:3 → 4×4 폭발 `blast4` · 2×2 → 같은 과일 랜덤 1개 `lucky` · 이동`pop`/블록 제거`success` 효과음) · `index.html`(2048·지뢰찾기·스도쿠·오목·미니 슈팅 효과음 교체) · `extras/lounge/blockdrop/blockdrop.js`(3줄 이상 `zap` · 게임 오버 `gameover`) · `extras/lounge/linkblast/linkblast.js`(5개 이상 `zap` · 게임 오버 `gameover`) · `extras/lounge/chess/chess.js`(승리 `victory` · 패배 `gameover`) · `MainActivity.java`(`/audio/` mp3·wav Range 서빙) · `app/build.gradle` 96/3.5.0 · `scripts/119-…js` '창작소 · v3.5.0'
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
