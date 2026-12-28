@@ -62,6 +62,8 @@ input[type="radio"]{-webkit-appearance:radio!important;appearance:auto!important
 }
 #modal #modalCard .serialToolbar button,
 #modal #modalCard .serialToolbar .appSelectButton{
+  width:auto!important;
+  min-width:0!important;
   min-height:32px!important;
   padding:4px 5px!important;
   border-radius:8px!important;
@@ -198,7 +200,7 @@ input[type="radio"]{-webkit-appearance:radio!important;appearance:auto!important
   width:30px;
   height:30px;
   line-height:1;
-  transform:translateY(-2px);
+  transform:translateY(-3px);
 }
 
 /* ---------- 7) 창작소 스타일 입력 프롬프트(붙여넣기 등) — 네이티브 prompt 대체 ---------- */
