@@ -1,0 +1,13 @@
+
+#projectList.fix27ProjectViewList > .projectCard.memoProjectCard:not(.secretProjectCard) > .projectActions {
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-template-rows:32px!important;grid-auto-flow:row!important;gap:6px!important;
+ align-items:stretch!important;
+}
+#projectList.fix27ProjectViewList > .projectCard.memoProjectCard:not(.secretProjectCard) > .projectActions > .memoCountInline {display:none!important}
+#projectList.fix27ProjectViewList > .projectCard.memoProjectCard:not(.secretProjectCard) > .projectActions > button {
+ display:flex!important;grid-column:auto!important;grid-row:1!important;
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;
+ height:32px!important;min-height:32px!important;max-height:32px!important;
+ margin:0!important;padding:2px!important;align-items:center!important;justify-content:center!important;
+}

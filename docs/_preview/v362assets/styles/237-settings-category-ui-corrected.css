@@ -1,0 +1,27 @@
+
+#projectSettings .settingsMainHeader{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;flex-wrap:nowrap!important;min-width:0}
+#projectSettings .settingsMainHeader>div:first-child{flex:0 1 auto!important;min-width:0}
+#projectSettings .settingsMainHeader h3{white-space:nowrap;font-size:16px!important}
+#projectSettings .settingsMainHeader .meta{font-size:10px}
+#projectSettings .settingsHeaderActions{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:0 0 auto;min-width:0}
+#projectSettings .settingsHeaderActions button{width:auto!important;min-width:0!important;flex:0 0 auto!important;padding:9px 5px!important;font-size:clamp(9px,2.4vw,12px)!important;white-space:nowrap!important;margin:0!important}
+#projectSettings .settingsFilterLine{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:7px;width:100%;margin:10px 0!important;align-items:stretch}
+#projectSettings .settingsFilterLine>select,#projectSettings .settingsFilterLine>input,#projectSettings .settingsFilterLine>.appSelectButton{min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important}
+#projectSettings .settingsFilterLine .appSelectButton{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 7px!important}
+#projectSettings .settingsFilterLine input{padding:10px 8px!important}
+#projectSettings .settingsCategoryStrip{display:flex!important;flex-wrap:nowrap!important;gap:7px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;width:100%;max-width:100%;padding:3px 0 10px}
+#projectSettings .settingsCategoryStrip::-webkit-scrollbar{display:none}
+#projectSettings .settingsCategoryStrip button{flex:0 0 auto!important;width:auto!important;white-space:nowrap;padding:9px 13px;border-radius:999px}
+#projectSettings .settingsCategoryStrip button.active{background:var(--theme);color:#fff}
+#projectSettings .settingsOldFilterToolbar{display:none!important}
+
+/* Give search most of the filter row; keep all three controls on one line. */
+#projectSettings .settingsFilterLine{grid-template-columns:minmax(0,.77fr) minmax(0,.83fr) minmax(0,1.65fr)!important}
+#projectSettings .settingsMainHeader .settingsHeaderActions{flex:1 1 auto;justify-content:flex-end;gap:5px}
+#projectSettings .settingsMainHeader .settingsHeaderActions button{font-size:clamp(11px,2.85vw,14px)!important;padding:11px 8px!important;min-height:43px}
+#projectSettings .settingsMainHeader>div:first-child{flex:0 1 28% !important}
+@media(max-width:390px){
+ #projectSettings .settingsMainHeader .settingsHeaderActions{gap:3px}
+ #projectSettings .settingsMainHeader .settingsHeaderActions button{font-size:11px!important;padding:10px 5px!important}
+ #projectSettings .settingsMainHeader h3{font-size:15px!important}
+}

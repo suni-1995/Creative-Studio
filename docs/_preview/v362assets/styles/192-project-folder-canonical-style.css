@@ -1,0 +1,53 @@
+
+/* uiux1v02: isolated, compact one-column horizontal cards inside project folders. */
+#projectFolderArea{display:block!important;grid-column:1/-1!important;width:100%;min-width:0;clear:both;margin:14px 0 0}
+#projectFolderArea .projectFolderManageBar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:14px 0;margin-bottom:14px}
+#projectFolderArea .projectFolderSummary{font-size:12px;color:var(--muted)}
+#projectFolderArea .projectFolderCollection{display:flex;flex-direction:column;gap:12px}
+#projectFolderArea .projectFolderBlock{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);min-width:0}
+#projectFolderArea .projectFolderBlock>summary{display:flex;align-items:center;gap:8px;padding:12px 14px;border-left:4px solid var(--folderColor);cursor:pointer;font-weight:700;list-style:none}
+#projectFolderArea .projectFolderBlock>summary::-webkit-details-marker{display:none}
+#projectFolderArea .projectFolderName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#projectFolderArea .projectFolderCount{font-size:12px;color:var(--muted);flex-shrink:0}
+#projectFolderArea .projectFolderItems{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:10px!important;width:100%!important;box-sizing:border-box!important}
+#projectFolderArea .projectFolderItems>.folderNativeCard{display:grid!important;grid-template-columns:clamp(88px,25%,118px) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;padding:10px!important;gap:10px!important;border:1px solid var(--line)!important;border-top:2px solid var(--pcolor,var(--theme))!important;border-radius:13px!important;background:var(--card)!important;box-sizing:border-box!important;overflow:hidden!important}
+#projectFolderArea .folderNativeCard>.folderCardCover{width:100%!important;height:auto!important;aspect-ratio:1/1!important;min-height:0!important;max-height:none!important;object-fit:cover!important;border-radius:10px!important;align-self:center!important;min-width:0!important}
+#projectFolderArea .folderNativeCard>.folderCoverFallback{display:grid!important;place-items:center!important;background:linear-gradient(145deg,var(--pcolor,var(--theme)),var(--card));font-size:24px;color:white}
+#projectFolderArea .folderNativeCard>.folderCardInfo{display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:3px!important;min-width:0!important;overflow:hidden!important}
+#projectFolderArea .folderNativeCard .folderCardTitle{margin:0!important;font-size:14px!important;line-height:1.35!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#projectFolderArea .folderNativeCard .folderCardDate{font-size:10px!important;line-height:1.4!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:var(--muted)!important}
+#projectFolderArea .folderNativeCard .folderCardDesc{font-size:11px!important;line-height:1.4!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:var(--muted)!important;margin-top:0!important}
+#projectFolderArea .folderNativeCard .folderCardActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin-top:auto!important;min-width:0!important;width:100%!important}
+#projectFolderArea .folderNativeCard .folderCardActions>button{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:30px!important;min-height:30px!important;margin:0!important;padding:3px!important;font-size:11px!important;border-radius:8px!important}
+#projectFolderArea .projectFolderItems>.folderSecretCard{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-height:136px!important;text-align:center!important}
+#projectFolderArea .folderSecretCard .v63SecretPlaceholder{max-width:100%;min-width:0}
+/* Folder-only secret cards follow the same compact card footprint as folder projects. */
+#projectFolderArea .projectFolderItems>.folderSecretCard{
+  position:relative!important;display:grid!important;
+  grid-template-columns:clamp(88px,25%,118px) minmax(0,1fr)!important;
+  grid-template-rows:auto!important;align-items:center!important;
+  width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;
+  max-width:none!important;margin:0!important;padding:10px!important;gap:10px!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+}
+#projectFolderArea .projectFolderItems>.folderSecretCard::before{
+  content:"";display:block;grid-column:1;grid-row:1;width:100%;aspect-ratio:1/1;
+}
+#projectFolderArea .projectFolderItems>.folderSecretCard .v63SecretPlaceholder{
+  position:absolute!important;inset:10px!important;max-width:none!important;
+  pointer-events:none!important;
+}
+#projectFolderArea .projectFolderItems>.folderSecretCard>button{
+  position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;margin:0!important;z-index:1!important;
+}
+/* uiux1v03: each folder has its own clearly separated editing panel. */
+#projectFolderEditList{display:grid!important;gap:14px!important;min-width:0!important}
+#projectFolderEditList .projectFolderEditRow{display:grid!important;grid-template-columns:minmax(0,1fr) 62px!important;gap:12px!important;align-items:center!important;padding:16px!important;margin:0!important;border:1px solid var(--line)!important;border-radius:15px!important;background:var(--card)!important;box-sizing:border-box!important;min-width:0!important}
+#projectFolderEditList .pfName{grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important}
+#projectFolderEditList .pfColor{grid-column:2!important;grid-row:1!important;width:100%!important;height:44px!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#projectFolderEditList .projectFolderEditRow>.danger{grid-column:1/-1!important;grid-row:2!important;display:block!important;width:100%!important;min-width:0!important;margin:2px 0 0!important;min-height:42px!important;box-sizing:border-box!important}
+@media(max-width:390px){#projectFolderArea .projectFolderItems>.folderNativeCard{grid-template-columns:88px minmax(0,1fr)!important;padding:8px!important;gap:8px!important}#projectFolderArea .folderNativeCard .folderCardDate{font-size:9px!important}}
+/* The home card is data-studio-project based, not an onclick="openProject" element. */
+#studioHome .homeFolderMark{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto;margin-left:5px;color:var(--folderMark,var(--theme));font-family:system-ui,sans-serif;font-size:15px;font-weight:800;line-height:1}
+#studioHome .studioFavText b .homeFolderMark,#studioHome .studioCompactText b .homeFolderMark{display:inline-flex}

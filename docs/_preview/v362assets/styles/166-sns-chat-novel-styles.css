@@ -1,0 +1,47 @@
+
+.chatModeSwitch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chatModeSwitch button{min-width:0}
+.chatTimeline{display:grid;gap:14px;padding:12px 0 20px;min-height:120px}
+.chatMessage{display:flex;align-items:flex-start;gap:9px;max-width:90%}
+.chatMessage.right{margin-left:auto;flex-direction:row-reverse}
+.chatAvatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted)}
+.chatAvatar img{width:100%;height:100%;object-fit:cover}
+.chatMessageBody{min-width:0;display:grid;gap:4px}
+.chatMessage.right .chatMessageBody{text-align:right}
+.chatName{font-size:12px;color:var(--muted)}
+.chatBubble{border-radius:14px;padding:10px 12px;background:var(--soft);text-align:left}
+.chatMessage.right .chatBubble{background:color-mix(in srgb,var(--theme) 14%,var(--card))}
+.chatText{white-space:pre-wrap;overflow-wrap:anywhere}
+.chatNarration{text-align:center;color:var(--muted);padding:8px 15px}
+.chatMessageActions{display:flex;gap:8px;margin-top:3px}
+.chatMessage.right .chatMessageActions{justify-content:flex-end}
+.chatMessageActions button{font-size:11px;min-height:26px;padding:3px 8px}
+.chatQuoteCard{display:block;width:100%;margin-top:7px;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:8px;font-size:12px;overflow-wrap:anywhere}
+.chatSideButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.chatSideButtons button{min-width:0;font-size:11px;padding:7px 3px;overflow-wrap:anywhere}
+.chatComposer{position:sticky}
+body.snsKeyboardActive:not(:has(#snsComposerText:focus)) #studioBottomNav[data-project-menu="yes"]{display:grid!important;visibility:visible!important}
+
+.chatRoomList{display:grid;gap:10px;margin-top:12px}.chatRoomListItem{display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%;padding:16px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit}.chatRoomListItem strong{font-size:15px}.chatRoomListItem span{font-size:12px;color:var(--muted)}
+.chatNovelShell .chatSubmit{width:100%;min-height:44px}
+.chatNovelShell .chatComposer{bottom:calc(var(--studioNavClearance,100px) + 12px)}
+.chatNovelShell.snsKeyboardOpen .chatComposer{bottom:12px!important}
+
+/* Keep the project navigation outside the keyboard viewport, with a compact editor. */
+body.snsKeyboardActive #studioBottomNav[data-project-menu="yes"]{display:grid!important;visibility:visible!important}
+
+.chatNovelShell .chatComposer{position:sticky!important;bottom:calc(var(--studioNavClearance,100px) + 8px)!important;gap:6px!important}
+/* Chat novel only: keep the complete composer in document flow while keyboard is open. */
+body.snsKeyboardActive #projectRecent .chatNovelShell{padding-bottom:calc(var(--studioNavClearance,100px) + 24px)!important}
+body.snsKeyboardActive #projectRecent .chatNovelShell .chatComposer{position:relative!important;bottom:auto!important;scroll-margin-bottom:calc(var(--studioNavClearance,100px) + 12px)!important}
+.chatQuickCharacter{display:grid;gap:6px;margin:0 0 8px}
+/* Compact only the chat character picker; keep general quote lists unchanged. */
+#modalCard:has(.chatCharacterOption) .snsQuoteCategory + .snsQuoteCategory{margin-top:5px!important}
+#modalCard:has(.chatCharacterOption) .snsQuoteCategory > summary{padding:9px 12px!important}
+#modalCard:has(.chatCharacterOption) .snsQuoteDocList{gap:5px!important}
+#modalCard:has(.chatCharacterOption) .chatCharacterOption{padding:8px 11px!important}
+.chatNovelShell #chatSelectedSide{text-align:center!important}
+.chatNovelShell .chatMessageActions{gap:3px;align-items:center}
+.chatNovelShell .chatMessageActions button{padding:1px 5px;min-width:24px;min-height:24px;font-size:17px;background:transparent!important;border:0!important;color:var(--muted)}
+.chatNovelShell .chatMessage.left .chatMessageActions{justify-content:flex-end}
+.chatNovelShell .chatMessage.right .chatMessageActions{justify-content:flex-start}

@@ -1,0 +1,5 @@
+
+/* Must be last: legacy styles below body previously overrode the earlier fix. */
+#music .musicPage{padding-bottom:0!important;overflow:hidden!important;min-height:0!important}
+#music #musicList{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding-bottom:220px!important;-webkit-overflow-scrolling:touch!important}
+#music #musicList>.musicTrack{flex-shrink:0!important}

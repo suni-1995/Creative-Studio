@@ -1,0 +1,1200 @@
+<!doctype html><html lang="ko" data-mode="dark"><head><meta charset="utf-8"><script src="scripts/001-boot-theme.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>창작소 : 내 손안에 이야기</title>
+<style>
+:root{--theme:#5d5870;--themeInk:#fff;--bg:#e8e5ec;--card:#f4f1f6;--ink:#302d39;--muted:#716b7b;--line:#d9d3e0;--soft:#e2dce9;--shadow:0 8px 28px rgba(40,34,50,.055);--radius:18px}*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}header{padding:22px 24px 20px;background:var(--card);color:var(--ink);position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}header:before{content:"";position:absolute;left:0;bottom:-1px;width:100%;height:2px;background:linear-gradient(90deg,var(--theme),transparent 68%);opacity:.65}header .headRow{display:flex;align-items:center;justify-content:space-between;gap:16px}header .titleWrap{flex:1;min-width:0;padding-right:8px}header h1{margin:0;font-size:20px;font-weight:760;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}header p{margin:5px 0 0;font-size:12px;color:var(--muted);letter-spacing:-.01em}.wrap{max-width:1100px;margin:auto;padding:22px 18px 44px}.tabs,.subtabs,.toolbar,.right,.chips,.miniActions,.exportRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{padding:4px;background:#eceae6;border-radius:14px;margin-bottom:24px;width:max-content;max-width:100%}.subtabs{margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid var(--line);gap:4px}.toolbar{justify-content:space-between;margin:12px 0 16px}.right{justify-content:flex-end}.toolbar h2,.card h2{margin:0;font-size:18px;letter-spacing:-.025em}button,.btn{appearance:none;border:1px solid transparent;border-radius:11px;padding:9px 13px;background:var(--soft);color:var(--ink);font-weight:680;font-size:13px;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease}button:hover,.btn:hover{border-color:color-mix(in srgb,var(--theme) 18%,var(--line));background:color-mix(in srgb,var(--theme) 7%,var(--soft))}button:active,.btn:active{transform:translateY(1px)}button.active,.primary{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 4px 14px color-mix(in srgb,var(--theme) 18%,transparent)}.tabs button{background:transparent;color:var(--muted);box-shadow:none}.tabs button.active{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 2px 8px rgba(30,25,40,.05)}.subtabs button{background:transparent;border-color:transparent;color:var(--muted);padding:8px 10px}.subtabs button.active{background:color-mix(in srgb,var(--theme) 9%,white);color:var(--theme);border-color:color-mix(in srgb,var(--theme) 14%,var(--line));box-shadow:none}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}#projectList{grid-template-columns:1fr;gap:14px}.projectCard{display:grid;gap:12px}.projectHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.projectTitleWrap{min-width:0;flex:1}.projectCard h3{margin:0 0 4px;font-size:18px;line-height:1.3;letter-spacing:-.025em;word-break:keep-all}.projectDesc{font-size:13px;color:#68646e;line-height:1.65}.projectStats{display:flex;flex-wrap:wrap;gap:8px 10px}.projectStats .statPill{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;background:#f7f5f2;border:1px solid #ebe7e1;font-size:11px;color:#625e66}.projectActions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.stack{display:grid;gap:12px}.hidden{display:none!important}.projectCard,.item{cursor:pointer;overflow:hidden;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}.projectCard{border:1px solid var(--line);border-top:3px solid var(--pcolor,var(--theme));border-left:1px solid var(--line);padding:17px 16px;background:var(--card);min-height:116px}.projectCard:hover,.item:hover{border-color:color-mix(in srgb,var(--theme) 26%,var(--line));box-shadow:0 10px 30px rgba(43,36,53,.07);transform:translateY(-1px)}.item{padding:14px 15px;border:1px solid var(--line);border-radius:15px;background:var(--card);position:relative}.item>.right{position:absolute;top:14px;right:14px;z-index:3;margin:0}.item>.right .favBtn{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(4px)}.itemCorner{position:absolute;top:14px;right:14px;z-index:3;display:flex;align-items:flex-start;gap:8px}.itemCorner .favBtn{flex:0 0 auto;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(4px)}.item.hasCornerMedia{padding-right:126px}.item.hasCornerMedia .meta,.item.hasCornerMedia .snippet{max-width:100%}.item.favorite{border-color:color-mix(in srgb,var(--theme) 36%,var(--line));box-shadow:inset 3px 0 0 var(--theme)}.meta{font-size:12px;color:var(--muted)}.snippet{font-size:13px;color:#68646e;margin-top:7px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;max-height:4.7em}.tag,.pill,.typeBadge{display:inline-block;padding:4px 8px;border-radius:999px;background:#f0eeeb;border:1px solid #e9e6e1;font-size:11px;margin:5px 4px 0 0;color:#625e66}.typeBadge{font-weight:720}.status{font-size:10px;font-weight:760;padding:4px 7px;border-radius:999px;background:color-mix(in srgb,var(--theme) 8%,#f2f1ef);color:color-mix(in srgb,var(--theme) 72%,#444)}.empty{text-align:center;color:var(--muted);padding:38px 20px;border:1px dashed #dcd8d3;border-radius:16px;background:rgba(255,255,255,.42)}.danger{background:#fff3f3;color:#a3434d;border-color:#f2dcdc}.hero{padding:21px 20px;border-radius:20px;margin-bottom:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--theme) 8%,white),#fff 72%);border:1px solid color-mix(in srgb,var(--theme) 18%,var(--line));box-shadow:var(--shadow)}.hero h2{margin:0 0 6px;font-size:22px;letter-spacing:-.03em}.crumb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:11px}.crumb button{background:transparent;border-color:var(--line)}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);outline:none;transition:border-color .16s ease,box-shadow .16s ease}input:focus,textarea:focus,select:focus{border-color:color-mix(in srgb,var(--theme) 48%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--theme) 10%,transparent)}input[type=color]{height:45px;padding:5px}textarea{min-height:220px;resize:vertical;line-height:1.72}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.search{max-width:410px}.sorter{width:auto;min-width:122px}.filterSel{width:auto;min-width:122px}.loadMore{width:100%;margin-top:4px;background:transparent;border-color:var(--line);color:var(--muted)}.thumb{width:70px;height:70px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#eee}.portrait{width:36px;height:36px;object-fit:cover;border-radius:15px;border:1px solid var(--line);display:block;flex:0 0 auto}.storyThumb{width:88px;height:66px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.thumbRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:13px}.gallery img{width:100%;height:150px;object-fit:cover;border-radius:13px}.imagePick{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-height:260px;overflow:auto}.imagePick label{border:1px solid var(--line);border-radius:12px;padding:7px;background:#faf9f7}.imagePick img{width:100%;height:78px;object-fit:cover;border-radius:9px}.pdfPreview{width:100%;height:430px;border:1px solid var(--line);border-radius:14px;background:#f4f2ef}.linkedBox{border:1px solid var(--line);border-radius:13px;padding:10px;display:grid;gap:8px;background:#fbfaf8}.checkRow{display:flex;gap:8px;align-items:center}.checkRow input{width:auto}.relationLinkRow{display:grid;grid-template-columns:auto 1fr;gap:9px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fbfaf8}.relationLinkRow input[type=checkbox]{width:auto}.rankRow{display:grid;grid-template-columns:1fr auto;gap:8px}.orgChart{display:grid;gap:10px;text-align:center;padding:14px}.orgLevel{border:1px solid color-mix(in srgb,var(--theme) 20%,var(--line));border-radius:14px;padding:10px;background:color-mix(in srgb,var(--theme) 5%,white);position:relative}.orgLevel:not(:last-child):after{content:'↓';display:block;position:absolute;left:50%;bottom:-22px;color:var(--theme);font-weight:800}.orgPeople{font-size:12px;color:var(--muted);margin-top:5px}.relViz{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:16px}.relNode{border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:#fff}.relCenter{background:var(--theme);color:var(--themeInk);font-weight:760;border-color:var(--theme)}.linkChip{border:1px solid var(--line);background:#fff;padding:5px 9px;border-radius:999px;font-size:11px;cursor:pointer}.recentGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.timelineLine{border-left:2px solid color-mix(in srgb,var(--theme) 38%,var(--line));padding-left:16px;display:grid;gap:12px}.timelineItem{position:relative}.timelineItem:before{content:'';width:9px;height:9px;border-radius:50%;background:var(--theme);position:absolute;left:-21px;top:17px;box-shadow:0 0 0 4px var(--bg)}.exportRow button{flex:1;min-width:135px}#modal{position:fixed;inset:0;background:rgba(26,23,31,.48);backdrop-filter:blur(3px);z-index:30;padding:16px;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center}#modal.centerShort{align-items:center}#modalCard{width:min(840px,100%);max-height:calc(100% - 4px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0;padding:20px;scrollbar-gutter:stable}.favBtn{padding:6px 9px;font-size:19px;background:transparent;border:0!important;box-shadow:none!important;color:var(--ink)}.trashRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#backupTrash,#backupTrash #trash,#backupTrash #trashList{min-width:0;max-width:100%;box-sizing:border-box}
+#trashList>.trashRow{min-width:0;width:100%;max-width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr) max-content}
+#trashList>.trashRow>div:first-child{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal}
+#trashList>.trashRow>div:first-child>b,#trashList>.trashRow>div:first-child>.meta{overflow-wrap:anywhere;word-break:normal;white-space:normal}
+#trashList>.trashRow>.right{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;min-width:max-content;gap:5px}
+#trashList>.trashRow>.right>button{flex:0 0 auto;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;margin:0}
+@media(max-width:320px){#trashList>.trashRow{grid-template-columns:minmax(0,1fr)}#trashList>.trashRow>.right{min-width:0;flex-wrap:wrap}}.note{font-size:12px;color:var(--muted);padding:10px 12px;background:#f7f5f2;border:1px solid #ece8e2;border-radius:11px}.musicList{display:grid;gap:9px}.musicRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;border:1px solid var(--line);border-radius:13px;padding:10px;background:#faf9f7}.musicRow audio{width:100%;min-width:0}hr{border:0;border-top:1px solid var(--line);margin:16px 0}label{font-size:13px;color:#4d4952}h3{letter-spacing:-.02em}
+@media(max-width:680px){body{font-size:14px;line-height:1.5}.item>.right,.itemCorner{top:12px;right:12px}.item.hasCornerMedia{padding-right:118px}header{padding:12px 16px 11px;min-height:58px;display:flex;align-items:center}header>div{width:100%}header h1{font-size:19px}.wrap{padding:12px 12px 28px}.tabs{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:18px}.tabs button{width:100%;padding:8px 5px;font-size:12px}.row,.row3{grid-template-columns:1fr;gap:8px}.subtabs{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:14px}.subtabs button{width:100%;padding:7px 6px}.gallery{grid-template-columns:repeat(2,1fr)}.search{max-width:none}.toolbar{align-items:flex-end;margin:9px 0 12px}.toolbar h2,.card h2{font-size:17px}.pdfPreview{height:310px}#projectList{gap:9px}.projectCard{padding:13px 12px;min-height:102px}.projectCard h3{font-size:14px}.card{padding:13px;border-radius:15px}.hero{padding:15px 14px;margin-bottom:13px}.hero h2{font-size:19px}.crumb{margin-bottom:8px}.right{gap:5px}.exportRow{display:grid;grid-template-columns:1fr}input,textarea,select{padding:10px 11px;font-size:14px;border-radius:11px}textarea{min-height:150px}.richEditor{min-height:165px;padding:11px 12px}.storyLongEditor{height:275px;min-height:275px;max-height:275px}.richToolbar{padding:6px;gap:5px;position:sticky;top:0;z-index:2}.richToolbar button,.richToolbar select{min-width:40px;min-height:40px;padding:6px 9px;font-size:12px}.musicRow{grid-template-columns:1fr;gap:7px}.musicRow .right{justify-content:flex-start}.musicRow audio{height:42px}.imagePick{max-height:190px}.pdfPagePreview{max-height:300px}#modal{padding:12px 10px;align-items:flex-start}#modal.centerShort{align-items:center}#modalCard{width:100%;max-height:calc(100% - 2px);padding:14px 13px;border-radius:18px;margin:0 auto}.stack{gap:9px}#modalCard h2{font-size:19px;margin:0 0 2px}#modalCard>.stack>.right:last-child{position:sticky;bottom:-14px;background:linear-gradient(180deg,transparent 0,var(--card) 20%);padding-top:14px;padding-bottom:2px;z-index:4}#modalCard .right button{min-height:42px}.nativePdfBox{padding:11px}.note{padding:9px 10px}.relationLinkRow{padding:8px}.rankDetailRow{gap:6px}}
+
+:root[data-mode="dark"]{--bg:#151519;--card:#1e1e23;--ink:#f2f1f5;--muted:#a6a2ad;--line:#34323a;--soft:#292830;--shadow:0 10px 30px rgba(0,0,0,.22)}
+:root[data-mode="dark"] html,:root[data-mode="dark"] body{background:var(--bg);color:var(--ink)}:root[data-mode="dark"] header{background:#1a1a1f;border-color:var(--line)}:root[data-mode="dark"] .tabs{background:#242329}
+:root[data-mode="dark"] .tabs button.active,:root[data-mode="dark"] .card,:root[data-mode="dark"] .item,:root[data-mode="dark"] .projectCard,:root[data-mode="dark"] input,:root[data-mode="dark"] textarea,:root[data-mode="dark"] select,:root[data-mode="dark"] .linkedBox,:root[data-mode="dark"] .relationLinkRow,:root[data-mode="dark"] .musicRow,:root[data-mode="dark"] .relNode,:root[data-mode="dark"] .linkChip{background:var(--card);color:var(--ink);border-color:var(--line)}
+:root[data-mode="dark"] .hero{background:linear-gradient(135deg,color-mix(in srgb,var(--theme) 13%,#1d1c22),#1d1c22 72%);border-color:color-mix(in srgb,var(--theme) 30%,var(--line))}:root[data-mode="dark"] .subtabs button.active{background:color-mix(in srgb,var(--theme) 18%,#202026);color:color-mix(in srgb,var(--theme) 65%,white)}
+:root[data-mode="dark"] .tag,:root[data-mode="dark"] .pill,:root[data-mode="dark"] .typeBadge,:root[data-mode="dark"] .status{background:#2b2a31;border-color:#3a3841;color:#ddd9e2}:root[data-mode="dark"] .snippet,:root[data-mode="dark"] label{color:#c5c1ca}:root[data-mode="dark"] .empty{background:rgba(255,255,255,.02);border-color:#3a3840}:root[data-mode="dark"] .note{background:#25242a;border-color:#35333c}:root[data-mode="dark"] .danger{background:#3a2529;color:#ffb7bf;border-color:#56343a}:root[data-mode="dark"] .imagePick label{background:#25242a}:root[data-mode="dark"] .pdfPreview{background:#222126}
+.richWrap{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--card)}.richToolbar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,var(--soft))}.richToolbar button,.richToolbar select{width:auto;min-width:44px;padding:7px 10px}.richEditor{min-height:220px;padding:13px 14px;outline:none;line-height:1.75;word-break:break-word}.storyLongEditor{min-height:360px;max-height:none;overflow:visible;scrollbar-gutter:stable}.richEditor:focus{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--theme) 35%,transparent)}.rankDetailRow{display:grid;grid-template-columns:minmax(130px,.6fr) minmax(180px,1.4fr) auto;gap:8px;align-items:start}.rankDetailRow input{min-width:0}@media(max-width:620px){.rankDetailRow{grid-template-columns:1fr auto}.rankDetailRow .rankNote{grid-column:1/-1;grid-row:2}}
+
+/* Android app shell polish */
+@media (pointer:coarse){button,.btn{min-height:44px}input,select{min-height:46px}.subtabs button,.tabs button{min-height:44px}}
+.nativePdfBox{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);display:grid;gap:10px;text-align:center}.pdfPages{display:grid;gap:12px}.pdfPreviewPage{display:grid;gap:5px}.pdfPreviewPageNo{font-size:11px;color:var(--muted);text-align:right;padding-right:2px}.pdfPagePreview{display:block;width:100%;max-height:none;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#f0efed}
+
+/* Android/mobile viewport hardening */
+html,body{min-height:100%;overscroll-behavior-y:none}
+#modal{height:var(--visual-viewport-height,100%);max-height:var(--visual-viewport-height,100%)}
+#modalCard{max-height:calc(var(--visual-viewport-height,100%) - 20px)}
+.richEditor,[contenteditable="true"]{scroll-margin-top:88px;scroll-margin-bottom:120px}
+@media(max-width:640px){
+  #modal{padding:10px 12px;align-items:flex-start}#modal.centerShort{align-items:center}
+  #modalCard{width:100%;max-height:calc(var(--visual-viewport-height,100%) - 16px);padding:16px;margin:0 auto}
+  .storyLongEditor{min-height:260px;max-height:none;overflow:visible;-webkit-overflow-scrolling:touch}
+}
+
+/* ===== 창작소 1.1 UI 정리 ===== */
+header>div{position:relative;justify-content:center!important;min-height:54px}header h1{width:calc(100% - 210px);text-align:center;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#modeToggle{position:absolute;right:0;top:50%;transform:translateY(-50%);width:104px;height:48px;padding:0 12px;display:flex;align-items:center;justify-content:center;white-space:nowrap}#modeToggle:active{transform:translateY(-50%)}
+#projectCrumb{display:none}.crumb{margin-bottom:12px}.crumb button{min-height:44px}.hero{margin-bottom:20px}
+.item{padding:16px 16px 17px;overflow:hidden}.itemTop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0}.itemTitleBlock{min-width:0;flex:1}.itemTitleLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.itemTitle{font-size:16.5px;font-weight:800;line-height:1.32;letter-spacing:-.025em;color:var(--ink);word-break:break-word}.itemActions{display:flex;gap:8px;align-items:flex-start;flex:0 0 auto}.itemActions .favBtn{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:21px;background:transparent;border:0!important;box-shadow:none!important}.itemActions .portrait{width:36px;height:36px}.itemMeta{margin-top:4px}.itemBody{clear:both;margin-top:11px;display:grid;gap:9px;min-width:0}.item .chips{gap:6px;margin:0}.item .chips:empty{display:none}.item .tag,.item .pill,.item .linkChip{margin:0}.item .snippet{margin:0;line-height:1.65;max-height:5em;color:color-mix(in srgb,var(--ink) 75%,var(--muted));font-size:13.5px}.item.hasCornerMedia{padding-right:16px!important}.itemCorner,.item>.right{position:static!important}.linkChip{padding:5px 9px;min-height:30px;background:transparent;border-color:var(--line);font-weight:650}.tag,.pill,.typeBadge{padding:4px 8px}.thumbRow{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.storyThumb{width:100%;height:64px}.gallery .item{display:block}.gallery .item img.galleryMain{width:100%;height:160px;object-fit:cover;border-radius:12px;margin-bottom:12px}
+.linkedBox{padding:12px 13px;gap:7px}.linkedBox>b{font-size:13px}.relationLinkRow{padding:10px 11px}.stack{gap:14px}
+.detailHead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.detailTitle{font-size:23px;font-weight:850;line-height:1.28;letter-spacing:-.035em}.detailMeta{color:var(--muted);font-size:13px;margin-top:5px}.detailBody{font-size:15px;line-height:1.82;word-break:break-word;white-space:normal}.detailBody:empty:before{content:'내용이 없습니다.';color:var(--muted)}.detailSection{padding:13px 0;border-top:1px solid var(--line)}.detailSection:first-of-type{border-top:0}.detailLabel{font-size:12px;font-weight:760;color:var(--muted);margin-bottom:6px}.detailFooter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:static;background:transparent;padding-top:12px;margin-top:10px}.detailFooter button{min-height:44px;padding:9px 6px}.detailPortrait{width:84px;height:84px;border-radius:18px;object-fit:cover;border:1px solid var(--line)}.detailImages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.detailImages img{width:100%;max-height:240px;object-fit:cover;border-radius:13px;border:1px solid var(--line)}.detailImages.singleImage{display:flex;justify-content:center;align-items:center}.detailImages.singleImage img{width:min(100%,460px);max-height:460px;object-fit:contain;background:#111;border-radius:18px}
+.appSelectButton{width:auto;min-width:128px;min-height:48px;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 14px;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:14px;font-weight:620}.appSelectButton:after{content:'⌄';color:var(--muted);font-size:15px}.appSelectOverlay{position:fixed;inset:0;z-index:80;background:rgba(10,9,13,.52);display:flex;align-items:center;justify-content:center;padding:16px}.appSelectPanel{width:min(520px,100%);max-height:70%;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:8px;box-shadow:0 24px 80px rgba(0,0,0,.28)}.appSelectOption{width:100%;min-height:52px;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:11px 14px;font-size:15px;border-radius:14px}.appSelectOption+.appSelectOption{border-top:1px solid var(--line);border-radius:0}.appSelectOption.selected{color:var(--theme);font-weight:800}.appSelectOption.selected:after{content:'✓';font-size:17px}select.appSelectHidden{display:none!important}
+.musicSectionTitle{display:flex;align-items:center;justify-content:space-between;gap:10px}.musicSectionTitle b{font-size:14px}
+.characterCardTop{display:grid;grid-template-columns:94px minmax(0,1fr);gap:14px;align-items:start;position:relative;padding-right:48px}.characterPortraitBig{width:94px;height:94px;object-fit:cover;border-radius:18px;border:1px solid var(--line);display:block;background:var(--soft)}.characterSummary{min-width:0;padding-top:2px}.characterSummary .itemTitleLine{margin-bottom:5px}.characterSummary .itemMeta{margin-top:0}.characterFav{position:absolute;right:0;top:0;display:flex;justify-content:flex-end}.characterFav .favBtn{width:38px;height:38px;padding:0;font-size:21px}.characterCardNoImage{grid-template-columns:minmax(0,1fr)}.characterCardNoImage .characterSummary{grid-column:1}
+@media(max-width:640px){.characterCardTop{grid-template-columns:86px minmax(0,1fr);gap:11px;padding-right:44px}.characterCardNoImage{grid-template-columns:minmax(0,1fr)}.characterPortraitBig{width:86px;height:86px;border-radius:16px}.characterFav .favBtn{width:34px;height:34px}header{padding-left:18px;padding-right:18px}header .headRow{align-items:flex-start}header .titleWrap{padding-right:0}header h1{font-size:17px}.titleWrap{min-width:0}#modeToggle{width:98px;height:46px;flex:0 0 98px}.wrap{padding-left:18px;padding-right:18px}.item{padding:15px}.itemTitle{font-size:16px}.toolbar{gap:10px}.toolbar>.right{width:100%;justify-content:flex-start}.appSelectButton{flex:1;min-width:0}.detailFooter{grid-template-columns:repeat(4,minmax(0,1fr))}.detailFooter button{font-size:12px}.thumbRow{grid-template-columns:repeat(3,minmax(0,1fr))}.projectHead{flex-direction:column;align-items:flex-start}.projectActions{justify-content:flex-end}}
+
+
+/* ===== 새 설치판 UI 정리 ===== */
+header{padding:18px 18px 17px}
+header>div{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-height:48px;position:relative}
+header h1{margin:0!important;width:auto!important;max-width:calc(100% - 94px)!important;text-align:left!important;font-size:17px!important;font-weight:800;line-height:1.3;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;letter-spacing:-.03em}
+#modeToggle{position:static!important;transform:none!important;width:82px!important;height:44px!important;min-width:82px!important;padding:0 12px!important;display:flex;align-items:center;justify-content:center;font-weight:750;white-space:nowrap}
+#modeToggle:active{transform:none!important}
+.appSelectOverlay{align-items:center;padding:14px}
+.appSelectPanel{border-radius:22px;padding:8px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.appSelectOption{font-family:inherit;color:var(--ink);background:transparent}
+.appSelectOption.selected{color:var(--theme);background:color-mix(in srgb,var(--theme) 9%,transparent)}
+#modalCard .appSelectButton{width:100%;min-width:0}
+@media(max-width:390px){header h1{font-size:15.5px!important;max-width:calc(100% - 84px)!important}#modeToggle{width:74px!important;min-width:74px!important;font-size:13px!important}}
+
+/* ===== Motion polish ===== */
+:root{--motion-fast:160ms;--motion-med:220ms;--motion-slow:320ms;--ease-out:cubic-bezier(.2,.8,.2,1);--ease-standard:cubic-bezier(.2,0,0,1)}
+body{transition:background-color var(--motion-med) ease,color var(--motion-med) ease}
+button,.btn,.item,.card,.projectCard,.appSelectButton,.tag,.pill,.typeBadge,.status{will-change:transform,opacity}
+button,.btn,.appSelectButton{transition:background var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,transform var(--motion-fast) var(--ease-out),opacity var(--motion-fast) ease}
+button:active,.btn:active,.appSelectButton:active{transform:scale(.975)}
+.projectCard,.item{transition:border-color var(--motion-med) ease,box-shadow var(--motion-med) ease,transform var(--motion-med) var(--ease-out),opacity var(--motion-med) ease}
+.projectCard:active,.item:active{transform:scale(.992)}
+.motion-enter{animation:motionFadeUp var(--motion-med) var(--ease-out) both}
+.motion-section-enter{animation:motionSectionIn 240ms var(--ease-out) both}
+.motion-page-enter{animation:motionPageIn var(--motion-slow) var(--ease-out) both}
+.motion-page-exit{animation:motionPageOut 180ms var(--ease-standard) both}
+@keyframes motionFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes motionSectionIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes motionPageIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes motionPageOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-8px)}}
+#modal{opacity:0;transition:opacity var(--motion-med) ease,backdrop-filter var(--motion-med) ease}
+#modal:not(.hidden){opacity:1}
+#modalCard{transform:translateY(14px) scale(.985);opacity:0;transition:transform var(--motion-med) var(--ease-out),opacity var(--motion-med) ease}
+#modal:not(.hidden) #modalCard{transform:none;opacity:1}
+#modal.closing{opacity:0}
+#modal.closing #modalCard{transform:translateY(8px) scale(.988);opacity:0}
+.appSelectOverlay{opacity:0;transition:opacity var(--motion-med) ease}
+.appSelectOverlay.motion-open{opacity:1}
+.appSelectPanel{transform:translateY(10px) scale(.985);opacity:0;transition:transform var(--motion-med) var(--ease-out),opacity var(--motion-med) ease}
+.appSelectOverlay.motion-open .appSelectPanel{transform:none;opacity:1}
+/* v3.0.6: 음악 정렬(#musicSort) 선택 창만 조금 위로 — 하단 고정 플레이어 카드·내비와 겹치지 않게 */
+.appSelectOverlay[data-select-id="musicSort"]{padding-bottom:calc(14px + 20vh)}
+.appSelectOverlay[data-select-id="musicSort"] .appSelectPanel{max-height:min(70vh,calc(100vh - 64px - 20vh))}
+.item.motion-stagger,.projectCard.motion-stagger{animation:motionFadeUp 260ms var(--ease-out) both}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+/* ===== 2차 개발판 확장 ===== */
+:root{--app-font:system-ui,-apple-system,"Segoe UI",sans-serif}
+body,button,input,textarea,select,.richEditor{font-family:var(--app-font)!important}
+.headerActions{display:flex;align-items:center;gap:8px;flex:0 0 auto}#fontButton{position:static;width:48px;height:48px;padding:0;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:15px;font-weight:850;z-index:3}#fontButton:active{transform:scale(.96)}
+.storyFolderBar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:4px 0 12px}.storyFolderBar .appSelectButton{width:100%}
+.folderList{display:grid;gap:8px}.folderRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 11px;border:1px solid var(--line);border-radius:12px}.folderName{font-weight:740}.folderCount{font-size:11px;color:var(--muted);margin-top:2px}
+.selectExportCard{margin-top:12px}.selectExportGroups{display:grid;gap:12px;max-height:52vh;overflow:auto;padding-right:3px}.selectExportGroup{border:1px solid var(--line);border-radius:14px;padding:10px 11px}.selectExportGroup h3{margin:0 0 8px;font-size:14px}.selectExportRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start;padding:7px 3px}.selectExportRow+.selectExportRow{border-top:1px solid var(--line)}.selectExportRow input{width:auto;margin-top:3px}.selectExportTools{display:flex;gap:8px;flex-wrap:wrap}.selectExportTools button{flex:1}
+.serialEditorWrap{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.serialToolbar{display:flex;gap:5px;flex-wrap:wrap;padding:7px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,var(--soft));position:sticky;top:0;z-index:2}.serialToolbar button,.serialToolbar select{width:auto;min-width:40px;min-height:38px;padding:6px 9px}.serialEditor{min-height:48vh;padding:16px;outline:none;line-height:1.86;word-break:break-word;font-size:15px}.serialEditor h1{font-size:1.55em;margin:.6em 0}.serialEditor h2{font-size:1.3em;margin:.6em 0}.serialEditor blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--theme);background:var(--soft)}.serialStats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.serialActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.serialCardMeta{display:flex;gap:6px;flex-wrap:wrap}.serialEpisode{font-weight:780;color:var(--theme)}
+.fontChoices{display:grid;gap:8px}.fontChoice{display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:54px}.fontSample{font-size:16px}.fontCheck{color:var(--theme);font-weight:850}
+@media(max-width:640px){#fontButton{width:44px;height:44px}header h1{width:calc(100% - 190px);font-size:16px}.serialEditor{min-height:52vh;padding:14px}.serialActions{grid-template-columns:1fr}.storyFolderBar{grid-template-columns:1fr}.selectExportGroups{max-height:48vh}}
+
+
+/* 2차 개발판 헤더 안정화 */
+header .headRow{position:relative!important;justify-content:space-between!important;align-items:center!important;gap:12px!important}
+header .titleWrap{min-width:0;flex:1;padding-right:0!important}
+header h1{width:auto!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.25!important}
+#modeToggle{position:static!important;transform:none!important;width:98px!important;height:48px!important;flex:0 0 98px!important}
+#modeToggle:active{transform:scale(.98)!important}
+@media(max-width:640px){.headerActions{gap:6px}#fontButton{width:44px;height:44px;flex:0 0 44px}#modeToggle{width:92px!important;height:44px!important;flex-basis:92px!important}header h1{font-size:16px!important}}
+
+/* ===== v2 dev fix: header / project stats ===== */
+@media(max-width:640px){
+  header .headRow{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;flex-wrap:nowrap!important}
+  header .titleWrap{flex:1 1 auto!important;min-width:0!important;padding-right:0!important}
+  header h1{font-size:14px!important;line-height:1.2!important;letter-spacing:-.055em!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important;width:auto!important}
+  .headerActions{flex:0 0 auto!important;gap:6px!important}
+  #fontButton{width:42px!important;height:44px!important;flex:0 0 42px!important}
+  #modeToggle{width:86px!important;height:44px!important;min-width:86px!important;flex:0 0 86px!important}
+  .projectStats{display:flex!important;flex-wrap:nowrap!important;gap:5px!important;overflow:hidden!important;width:100%!important}
+  .projectStats .statPill{flex:1 1 0!important;min-width:0!important;justify-content:center!important;white-space:nowrap!important;padding:5px 4px!important;font-size:9.5px!important;letter-spacing:-.03em!important}
+}
+@media(max-width:390px){
+  header h1{font-size:13px!important;letter-spacing:-.065em!important}
+  #fontButton{width:40px!important;flex-basis:40px!important}
+  #modeToggle{width:80px!important;min-width:80px!important;flex-basis:80px!important;font-size:12.5px!important}
+  .projectStats{gap:4px!important}
+  .projectStats .statPill{font-size:8.8px!important;padding:5px 2px!important}
+}
+
+/* ===== 소소한 편의 기능: 빠른 메모 / 대표 이미지 ===== */
+.quickMemoComposer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:stretch;margin-bottom:14px}.quickMemoComposer textarea{min-height:84px;max-height:150px;resize:vertical}.quickMemoComposer button{min-width:96px}.quickMemoList{display:grid;gap:9px;max-height:420px;overflow-y:auto;overscroll-behavior-y:auto;min-height:0;padding-right:3px;-webkit-overflow-scrolling:touch}.quickMemoCard{padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.quickMemoText{white-space:pre-wrap;word-break:break-word;line-height:1.7}.quickMemoFoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px}.quickMemoActions{display:flex;gap:6px}.quickMemoActions button{padding:6px 9px;min-height:34px;font-size:12px}.projectHead.hasCover{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:start}.projectCover{width:74px;height:74px;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:var(--soft)}.projectCoverPicker{display:grid;gap:8px}.projectCoverPreview{min-height:82px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:13px;background:color-mix(in srgb,var(--card) 88%,var(--soft));overflow:hidden}.projectCoverPreview img{width:100%;max-height:170px;object-fit:contain;display:block}.duplicateNotice{font-size:12px;color:var(--muted)}.detailFooter.withDuplicate{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.quickMemoComposer{grid-template-columns:1fr}.quickMemoComposer button{width:100%}.projectHead.hasCover{grid-template-columns:62px minmax(0,1fr) auto;gap:10px}.projectCover{width:62px;height:62px;border-radius:12px}.projectHead.hasCover .typeBadge{font-size:9px;padding:4px 6px}}
+
+/* ===== 프로젝트 유형 확장 ===== */
+.projectStats{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}.projectStats::-webkit-scrollbar{display:none}.projectStats .statPill{flex:0 0 auto;white-space:nowrap}
+.diaryList{display:grid;gap:12px}.diaryCard{padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--card)}.diaryDate{font-size:12px;color:var(--theme);font-weight:780;margin-bottom:4px}.diaryTitle{font-weight:800;font-size:16px}.diaryBody{margin-top:8px;color:color-mix(in srgb,var(--ink) 78%,var(--muted));white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.diaryActions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+
+/* ===== 그림일기 ===== */
+.pictureDiaryList{display:grid;gap:12px}.pictureDiaryCard{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--card);cursor:pointer}.pictureDiaryCard img{width:112px;height:112px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--soft)}.pictureDiaryDate{font-size:12px;color:var(--theme);font-weight:780}.pictureDiaryTitle{font-size:16px;font-weight:800;margin-top:3px}.pictureDiaryBody{margin-top:7px;color:color-mix(in srgb,var(--ink) 78%,var(--muted));white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.pictureDiaryPreview{display:flex;justify-content:center;align-items:center;min-height:130px;border:1px dashed var(--line);border-radius:13px;overflow:hidden;background:color-mix(in srgb,var(--card) 90%,var(--soft))}.pictureDiaryPreview img{max-width:100%;max-height:280px;object-fit:contain;display:block}@media(max-width:640px){.pictureDiaryCard{grid-template-columns:88px minmax(0,1fr);gap:11px}.pictureDiaryCard img{width:88px;height:88px}}
+
+/* ===== 고급 프로젝트 짧은 동영상 ===== */
+.videoList{display:grid;gap:12px}.videoCard{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 15px;border:1px solid var(--line);border-radius:15px;background:var(--card);cursor:pointer}.videoIcon{width:64px;height:64px;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--theme) 9%,var(--soft));font-size:28px}.videoInfo{min-width:0}.videoTitle{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.videoMeta{font-size:12px;color:var(--muted);margin-top:4px}.videoPlayer{width:100%;max-height:62vh;border-radius:14px;border:1px solid var(--line);background:#000}.videoPreviewBox{display:grid;gap:8px}.videoLimitNote{font-size:12px;color:var(--muted);line-height:1.6}.videoFav{align-self:start}.videoFav .favBtn{width:42px;height:42px}.videoFileName{word-break:break-all}
+@media(max-width:640px){.videoCard{grid-template-columns:52px minmax(0,1fr) 42px;gap:10px;padding:12px}.videoIcon{width:52px;height:52px;border-radius:12px;font-size:24px}.videoTitle{font-size:15px}.videoPlayer{max-height:52vh}}
+
+#modal.keyboardStable{align-items:flex-start!important}
+#modal.keyboardStable #modalCard{margin:0 auto!important;animation:none!important;transition:none!important}
+#modal.diaryEntryCenter,#modal.keyboardStable.diaryEntryCenter{align-items:center!important}
+#modal.diaryEntryCenter #modalCard{margin:auto!important}
+.diaryStableInput{min-height:260px!important;resize:vertical!important}
+.diaryTimelineItem{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
+.diaryTimelineItem:not(.hasImage){grid-template-columns:1fr}
+.diaryTimelineThumb{width:96px;height:96px;object-fit:cover;border-radius:13px;border:1px solid var(--line);background:var(--soft)}
+@media(max-width:640px){.diaryTimelineItem{grid-template-columns:78px minmax(0,1fr);gap:10px}.diaryTimelineThumb{width:78px;height:78px}.diaryStableInput{min-height:220px!important}}
+
+
+/* ===== fix10: 일기장 캘린더 ===== */
+#projectCalendar{width:100%;max-width:100%;min-width:0;overflow-x:hidden}.diaryCalendarWrap{display:grid;gap:14px;width:100%;max-width:100%;min-width:0;overflow:hidden}.diaryCalendarWrap>*{min-width:0;max-width:100%}.calendarHead{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0}.calendarHeadTitle{font-size:18px;font-weight:850;letter-spacing:-.02em;min-width:0;white-space:nowrap}.calendarNav{display:flex;gap:6px;flex:0 0 auto}.calendarWeek,.calendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;width:100%;max-width:100%;min-width:0;overflow:hidden}.calendarWeek>* ,.calendarGrid>*{min-width:0;max-width:100%}.calendarWeek div{text-align:center;font-size:11px;color:var(--muted);font-weight:760;padding:4px 0}.calendarDay{position:relative;width:100%;min-width:0;max-width:100%;min-height:56px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:7px 6px;text-align:left;cursor:pointer;overflow:hidden}.calendarDay.outside{opacity:.38}.calendarDay.today{border-color:color-mix(in srgb,var(--theme) 55%,var(--line));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 28%,transparent)}.calendarDay.selected{background:color-mix(in srgb,var(--theme) 10%,var(--card));border-color:var(--theme)}.calendarDateNum{font-size:12px;font-weight:800}.calendarMarks{display:flex;gap:3px;flex-wrap:wrap;margin-top:7px}.calendarMark{width:6px;height:6px;border-radius:50%;background:var(--theme)}.calendarMark.picture{background:color-mix(in srgb,var(--theme) 55%,#d96c9d)}.calendarMark.timeline{background:color-mix(in srgb,var(--theme) 45%,#4b92d1)}.calendarCount{position:absolute;right:6px;top:6px;font-size:10px;color:var(--muted)}.calendarSelected{border:1px solid var(--line);border-radius:14px;padding:13px;background:color-mix(in srgb,var(--card) 94%,var(--soft));display:grid;gap:10px}.calendarSelectedHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.calendarQuickActions{display:flex;gap:6px;flex-wrap:wrap}.calendarEntry{padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card);cursor:pointer}.calendarEntry+.calendarEntry{margin-top:7px}.calendarEntryType{font-size:10px;font-weight:800;color:var(--theme);margin-bottom:2px}.calendarEntryTitle{font-weight:760}.calendarEntryBody{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calendarLegend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.calendarLegend span{display:inline-flex;align-items:center;gap:5px}.calendarLegend i{width:7px;height:7px;border-radius:50%;background:var(--theme)}.calendarLegend .pic i{background:color-mix(in srgb,var(--theme) 55%,#d96c9d)}.calendarLegend .tl i{background:color-mix(in srgb,var(--theme) 45%,#4b92d1)}
+@media(max-width:640px){.calendarGrid,.calendarWeek{gap:3px}.calendarDay{min-height:46px;padding:5px 4px;border-radius:9px}.calendarMarks{margin-top:5px}.calendarHeadTitle{font-size:16px}.calendarNav button{padding:7px 9px;min-height:38px}.calendarQuickActions{width:100%}.calendarQuickActions button{flex:1;min-width:0;font-size:11px;padding:7px 5px}}
+
+/* ===== fix14 안정화 / 실사용 편의 ===== */
+@font-face{font-family:'StoryHandKkubulim';src:url('fonts/BMKkubulimTTF.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'StoryHandNuri';src:url('fonts/HangeulNuriR.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'StoryHandPrettyNight';src:url('fonts/Cafe24Oneprettynight-v2.0.ttf') format('truetype');font-display:swap}
+:root[data-mode="dark"] .projectCard{border-top-color:var(--pcolor,var(--theme))!important;box-shadow:inset 4px 0 0 color-mix(in srgb,var(--pcolor,var(--theme)) 78%,transparent),var(--shadow)}
+:root[data-mode="dark"] .projectCard:hover{border-top-color:var(--pcolor,var(--theme))!important}
+.calendarSelected,.calendarSelectedHead,.calendarEntry,.calendarEntry>*{min-width:0;max-width:100%}.calendarEntry{overflow:hidden}.calendarEntryTitle,.calendarEntryBody{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%}.calendarEntry img,.calendarSelected img{max-width:100%;height:auto;object-fit:contain}
+.groupBlock{border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 94%,var(--soft));overflow:hidden}.groupBlock+ .groupBlock{margin-top:12px}.groupBlock>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:800;display:flex;justify-content:space-between;gap:10px}.groupBlock>summary::-webkit-details-marker{display:none}.groupBlock>summary:after{content:'▾';color:var(--muted)}.groupBlock:not([open])>summary:after{content:'▸'}.groupItems{display:grid;gap:10px;padding:0 10px 10px}.groupCount{font-size:11px;color:var(--muted);font-weight:650}
+.storyFileIcon{width:42px;height:46px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 10%,var(--card));border:1px solid color-mix(in srgb,currentColor 28%,var(--line));font-size:24px;line-height:1}.storyIcon-default{color:var(--theme)}.storyIcon-red{color:#d85b66}.storyIcon-orange{color:#d98642}.storyIcon-yellow{color:#caa52f}.storyIcon-green{color:#57a56b}.storyIcon-blue{color:#548bd8}.storyIcon-purple{color:#8b6ed1}.storyIcon-pink{color:#d76fa2}
+.storyCopyBar{display:flex;justify-content:flex-end;margin-top:-4px}.storyLongEditor,.richEditor{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.timelineLine{position:relative;border-left:0!important;padding-left:28px!important;gap:14px!important}.timelineLine:before{content:'';position:absolute;left:10px;top:10px;bottom:10px;width:2px;background:color-mix(in srgb,var(--theme) 42%,var(--line));border-radius:2px}.timelineItem{min-width:0}.timelineItem:before{left:-22px!important;top:21px!important;width:11px!important;height:11px!important;box-shadow:0 0 0 4px var(--bg)!important;z-index:2}.timelineItem .itemBody{min-width:0}
+.personRelationList{display:grid;gap:8px}.personRelationRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}.personRelationMain{min-width:0}.personRelationLabel{font-weight:780}.personRelationArrow{color:var(--theme);font-weight:850;margin:0 5px}.personRelationEdit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}.personRelationEdit .full{grid-column:1/-1}.relationTargetBtn{text-align:left;width:100%;background:transparent;border-color:var(--line)}
+#scrollTopBtn{position:fixed;right:18px;bottom:22px;z-index:60;width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:20px;background:var(--theme);color:var(--themeInk);box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transform:translateY(8px);transition:.18s}#scrollTopBtn.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+@media(max-width:640px){.timelineLine{padding-left:24px!important}.timelineLine:before{left:8px}.timelineItem:before{left:-20px!important}.personRelationEdit{grid-template-columns:1fr}#scrollTopBtn{right:14px;bottom:16px;width:44px;height:44px}}
+
+
+/* fix22: 가계부 프로젝트 카드는 메모장보다 더 작고 단순하게 표시 (입력란 없음) */
+.projectCard.ledgerProjectCard{padding:10px 14px;min-height:0;display:block;gap:0}
+.ledgerProjectCard .ledgerProjectMain{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;min-height:52px}
+.ledgerProjectCard .projectTitleWrap{min-width:0;flex:1}
+.ledgerProjectCard h3{margin:0 0 3px;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ledgerProjectCard .meta{font-size:11px;line-height:1.2}
+.ledgerProjectCard .typeBadge{justify-self:end;align-self:start}.ledgerProjectCard .projectActions{grid-column:1/-1;margin:2px 0 0;display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:nowrap}
+.ledgerProjectCard .projectActions button{padding:7px 10px;min-width:54px;min-height:38px}
+@media(max-width:520px){.projectCard.ledgerProjectCard{padding:9px 12px}.ledgerProjectCard .ledgerProjectMain{gap:7px;min-height:48px}.ledgerProjectCard .projectActions button{padding:7px 9px;min-width:50px}}
+</style>
+<style id="fix15Styles">
+/* ===== fix15 안정화 피드백 반영 ===== */
+@font-face{font-family:'Fix15Kkubulim';src:url('file:///android_asset/fonts/BMKkubulimTTF.ttf') format('truetype'),url('fonts/BMKkubulimTTF.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Fix15PrettyNight';src:url('file:///android_asset/fonts/Cafe24Oneprettynight-v2.0.ttf') format('truetype'),url('fonts/Cafe24Oneprettynight-v2.0.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Fix15Nuri';src:url('file:///android_asset/fonts/HangeulNuriR.ttf') format('truetype'),url('fonts/HangeulNuriR.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+:root[data-mode="dark"] .projectCard{box-shadow:var(--shadow)!important;border-left-color:var(--line)!important;border-right-color:var(--line)!important;border-bottom-color:var(--line)!important;border-top:3px solid var(--pcolor,var(--theme))!important}
+:root[data-mode="dark"] .projectCard:hover{box-shadow:0 10px 30px rgba(0,0,0,.14)!important;border-left-color:var(--line)!important;border-right-color:var(--line)!important;border-bottom-color:var(--line)!important;border-top-color:var(--pcolor,var(--theme))!important}
+.groupManageBar{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}.managedGroupRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.managedGroupPreview{width:12px;height:12px;border-radius:50%;background:var(--theme)}
+.folderColorIcon{--folder:#e2b84d;position:relative;display:inline-block;width:20px;height:15px;border-radius:3px;background:var(--folder);vertical-align:-2px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.09)}.folderColorIcon:before{content:'';position:absolute;left:2px;top:-4px;width:9px;height:5px;border-radius:3px 3px 0 0;background:var(--folder)}.folderLabel{display:inline-flex;align-items:center;gap:7px}.folderColorSelect{min-width:118px}.folderRow{grid-template-columns:minmax(0,1fr) auto auto!important}.folderNameLine{display:flex;align-items:center;gap:8px;min-width:0}.storyFolderPill{display:inline-flex!important;align-items:center;gap:6px}
+.storyLongEditor{height:min(52vh,480px)!important;min-height:300px!important;max-height:52vh!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:stable;white-space:normal}
+@media(max-width:680px){.storyLongEditor{height:46vh!important;min-height:250px!important;max-height:46vh!important}.folderRow{grid-template-columns:1fr auto!important}.folderRow .folderColorSelect{grid-column:1/-1;width:100%}}
+.timelineLine{position:relative;padding-left:34px!important}.timelineLine:before{left:12px!important;top:4px!important;bottom:4px!important;width:3px!important}.timelineItem{overflow:visible!important}.timelineItem:before{left:-29px!important;top:24px!important;width:14px!important;height:14px!important;background:var(--card)!important;border:4px solid var(--theme)!important;box-shadow:0 0 0 3px var(--bg)!important}.timelineItem:after{content:'';position:absolute;left:-18px;top:30px;width:18px;height:2px;background:color-mix(in srgb,var(--theme) 46%,var(--line));z-index:1}.timelineThumb{width:96px;height:76px;object-fit:cover;border-radius:11px;border:1px solid var(--line);display:block;background:var(--soft)}.timelineItem.hasTimelineImage{padding-right:126px}.timelineItem .timelineThumb{position:absolute;right:14px;top:48px}.timelineImageEditor{display:grid;gap:9px}.timelineImagePreview{min-height:70px;border:1px dashed var(--line);border-radius:12px;padding:8px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--card) 92%,var(--soft))}.timelineImagePreview img{max-width:100%;max-height:220px;object-fit:contain;border-radius:9px}.timelineImageActions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:560px){.timelineItem.hasTimelineImage{padding-right:14px}.timelineItem .timelineThumb{position:static;width:100%;height:auto;max-height:190px;margin-top:9px;object-fit:contain}}
+.inlineRelationBox{display:grid;gap:9px;border:1px solid var(--line);border-radius:13px;padding:11px;background:color-mix(in srgb,var(--card) 95%,var(--soft))}
+</style>
+
+<link id="fix16Styles" rel="stylesheet" href="styles/004-fix16-styles.css">
+
+<link id="fix17Styles" rel="stylesheet" href="styles/005-fix17-styles.css">
+
+<link id="fix22Styles" rel="stylesheet" href="styles/006-fix22-styles.css">
+<link rel="stylesheet" href="styles/007-fix23-test-feedback-fonts.css">
+<link id="fix24Styles" rel="stylesheet" href="styles/008-fix24-styles.css">
+
+<!-- ===== FIX24: 앱 UI 텍스트 선택 방지 / 입력영역 예외 ===== -->
+<link id="fix24NoUiTextSelect" rel="stylesheet" href="styles/009-fix24-no-ui-text-select.css">
+
+
+<link id="fix28Round3MediaRemoveStyles" rel="stylesheet" href="styles/010-fix28-round3-media-remove-styles.css">
+
+<link id="v25CompactGroupLayout" rel="stylesheet" href="styles/011-v25-compact-group-layout.css">
+</head><body>
+<header><div class="headRow"><div class="titleWrap"><h1 id="appTitle">창작소 : 여러 이야기를 한 손에</h1></div><div class="headerActions"><button id="fontButton" type="button" onclick="openFontPicker()" aria-label="글꼴 설정">Aa</button><button id="modeToggle" type="button" onclick="toggleMode()">Dark</button></div></div></header>
+<div class="wrap"><div class="tabs"><button data-tab="projects" class="active">프로젝트</button><button data-tab="music">음악</button><button data-tab="backupTrash">백업·휴지통</button></div>
+<section id="projects" class="tabsec"><div id="projectHome"><div class="toolbar"><h2>프로젝트</h2></div><div class="toolbar"><select id="projectSort" class="sorter" onchange="resetLimit('projects');renderProjects()"><option value="latest">최신순</option><option value="oldest">오래된 순</option><option value="name">이름순</option></select><input id="projectSearch" class="search" placeholder="프로젝트 검색..." oninput="resetLimit('projects');renderProjects()"></div><div id="projectList" class="grid"></div><button id="projectMore" class="loadMore hidden" onclick="more('projects',renderProjects)">더 보기 +20</button></div>
+<div id="projectView" class="hidden"><div class="crumb"><button onclick="closeProject()">← 프로젝트 목록</button><span class="meta" id="projectCrumb"></span></div><div class="hero"><h2 id="projectTitle"></h2><div id="projectDesc" class="meta"></div><div id="projectAlarmCard" class="card" style="margin-top:12px"></div></div><div class="subtabs"><button data-subtab="recent" class="active">최근</button><button data-subtab="quickMemos">빠른 메모</button><button data-subtab="diaries">일기</button><button data-subtab="pictureDiaries">그림일기</button><button data-subtab="calendar">캘린더</button><button data-subtab="settings">설정</button><button data-subtab="characters">캐릭터</button><button data-subtab="relations">관계도</button><button data-subtab="images">이미지</button><button data-subtab="videos">동영상</button><button data-subtab="sources">소스파일</button><button data-subtab="sseol" class="hidden">썰</button><button data-subtab="sns" class="hidden">다른 프로젝트 인용</button><button data-subtab="stories">장문</button><button data-subtab="serials">연재본 편집</button><button data-subtab="timeline">타임라인</button></div><div id="projectRecent" class="subsec"></div><div id="projectQuickMemos" class="subsec hidden"></div><div id="projectDiaries" class="subsec hidden"></div><div id="projectPictureDiaries" class="subsec hidden"></div><div id="projectCalendar" class="subsec hidden"></div><div id="projectSettings" class="subsec hidden"></div><div id="projectCharacters" class="subsec hidden"></div><div id="projectRelations" class="subsec hidden"></div><div id="projectImages" class="subsec hidden"></div><div id="projectVideos" class="subsec hidden"></div><div id="projectSources" class="subsec hidden"></div><div id="projectSseol" class="subsec hidden"></div><div id="projectSns" class="subsec hidden"></div><div id="projectStories" class="subsec hidden"></div><div id="projectSerials" class="subsec hidden"></div><div id="projectTimeline" class="subsec hidden"></div></div></section>
+<section id="music" class="tabsec hidden"><div class="musicPage"><div class="toolbar musicHeaderBar"><div class="musicHeaderText"><h2>음악</h2><div class="meta">기기 오디오 파일의 음악을 표시합니다.</div></div><div class="uiux1v17RefreshWrap"><button type="button" class="musicRefreshBtn" onclick="refreshMusicLibrary(true)">새로고침</button><div id="musicCount" class="meta uiux1v17MusicCount">0곡</div></div></div><div id="musicPermissionBox" class="card musicPermissionBox hidden"></div><div id="musicPlayerCard" class="card musicPlayerCard"><div class="musicNowLabel">현재 재생</div><div id="musicNowTitle" class="musicNowTitle">재생 중인 곡 없음</div><div id="musicNowArtist" class="meta musicNowArtist"></div><input id="musicSeek" class="musicSeek" type="range" min="0" max="1000" value="0" oninput="previewMusicSeek(this.value)" onchange="commitMusicSeek(this.value)" onpointerup="commitMusicSeek(this.value)" ontouchend="commitMusicSeek(this.value)"><div class="musicTimes"><span id="musicCurrentTime">0:00</span><span id="musicTotalTime">0:00</span></div><div class="musicControls"><button id="musicShuffleBtn" type="button" onclick="toggleMusicShuffle()">셔플 꺼짐</button><button type="button" onclick="playPreviousMusic()" aria-label="이전곡">⏮</button><button id="musicPlayBtn" class="primary musicMainPlay" type="button" onclick="toggleMusicPlayback()" aria-label="재생">▶</button><button type="button" onclick="playNextMusic()" aria-label="다음곡">⏭</button><button id="musicRepeatBtn" type="button" onclick="cycleMusicRepeat()">반복 꺼짐</button></div></div><div class="musicListTools"><select id="musicSort" aria-label="음악 정렬" onchange="changeMusicSort(this.value)"><option value="titleAsc">제목 가나다순</option><option value="titleDesc">제목 역순</option><option value="artistAsc">아티스트순</option><option value="durationAsc">짧은 곡순</option><option value="durationDesc">긴 곡순</option><option value="dateDesc">최근 추가순</option><option value="dateAsc">오래된 추가순</option></select><label class="musicSearchField"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="musicSearch" type="search" placeholder="음악 검색" aria-label="음악 검색" oninput="filterStudioMusic(this.value)"></label><button type="button" onclick="showHiddenMusic()">숨긴 음악 관리</button></div><div id="musicList" class="stack musicList"><div class="empty">음악 탭을 열면 기기의 음악 목록을 불러옵니다.</div></div><div id="musicSelectionDock" class="musicSelectionDock"></div></div></section>
+<section id="backupTrash" class="tabsec hidden"><div class="backupTrashNav"><button id="backupTrashExportBtn" class="active" type="button" onclick="openBackupTrashPane('export')">백업 / 복원</button><button id="backupTrashTrashBtn" type="button" onclick="openBackupTrashPane('trash')">휴지통</button></div>
+<div id="export"><div class="card stack"><h2>내보내기</h2><select id="exportProject"></select><div class="exportRow"><button class="primary" onclick="exportTxt()">TXT로 내보내기</button><button class="primary" onclick="exportFullPdfV37()">PDF로 저장</button></div></div><div class="card stack backupMainCard" id="studioBackupCard" style="margin-top:12px"><div class="sbHeader"><button type="button" class="sbBackBtn" onclick="studioBackupBack()" aria-label="뒤로">←</button><h2>백업 및 복원</h2></div><section class="sbCard" id="sbFolderCard" aria-labelledby="sbFolderCardTitle"><div class="sbCardTitle" id="sbFolderCardTitle">백업 저장 위치</div><div class="sbFolderRow"><span class="sbFolderIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><div class="sbFolderText"><b id="sbFolderName">연결되지 않음</b><div class="sbFolderPath" id="sbFolderPath">백업 폴더를 선택해 주세요.</div></div><span class="sbFolderCheck" id="sbFolderCheck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.6 2.6L16 9.6"/></svg></span></div><button type="button" class="sbChangeFolderBtn" id="sbChangeFolderBtn" onclick="studioBackupChangeFolder()">저장 폴더 변경</button><div class="sbNote">앱을 삭제해도 백업 파일은 유지됩니다.<br>Download·Documents 안의 하위 폴더(예: 창작소)를 선택해 주세요.</div></section><section class="sbCard" id="sbGeneralCard" data-backup-card="general" aria-labelledby="sbGeneralTitle"><div class="sbCardTitle" id="sbGeneralTitle">전체 백업</div><div class="sbBtnRow"><button type="button" class="primary sbActionBtn" id="sbGeneralBackupBtn" onclick="studioBackupDo('general')">백업하기</button><button type="button" class="sbActionBtn sbRestoreBtn" id="sbGeneralRestoreBtn" onclick="studioBackupRestore('general')">복원하기</button></div><div class="sbInlineStatus hidden" id="sbGeneralStatus" role="status" aria-live="polite"></div><div class="sbRestorePanel hidden" id="sbRestorePanel-general"></div></section><div class="sbSplitNote">전체 백업에는 프로젝트·설정·캐릭터 등 창작소 데이터와 첨부 파일이 저장됩니다.</div><div class="backupSummaryBox sbSummary"><div id="lastBackupInfo" class="backupSummaryMain">마지막 백업: 없음</div><div id="backupFolderInfo" class="meta" hidden>백업 폴더: 확인 중…</div></div><details class="legacyBackupBox"><summary>고급 / 레거시 백업</summary><div class="stack legacyBackupBody"><div class="note">기존 JSON 백업과 자동 백업 슬롯은 호환을 위해 남겨둔 기능입니다. 일반 백업은 위의 전체 백업을 사용해 주세요.</div><button onclick="exportData()">JSON 백업</button><label class="btn" style="text-align:center">JSON 백업 복원<input type="file" accept=".json,application/json" onchange="importData(event)" hidden></label><button onclick="restoreAutoBackup()">자동 백업 슬롯 복원</button></div></details><button class="danger" onclick="resetAll()">모든 데이터 삭제</button></div></div>
+<div id="trash" class="hidden"><div class="toolbar trashHeader"><h2>휴지통</h2></div><div id="trashList" class="stack"></div><button type="button" id="trashEmptyBtn" class="danger trashEmptyBottomBtn" onclick="emptyTrash()">휴지통 비우기</button></div></section></div>
+<div id="modal" class="hidden"><div class="card" id="modalCard"></div></div>
+<script src="scripts/012-core-app.js"></script>
+
+<!-- ===== FIX24 추가: 타임라인 직접 정렬 ===== -->
+<link id="fix24TimelineOrderStyles" rel="stylesheet" href="styles/013-fix24-timeline-order-styles.css">
+<script src="scripts/014-timeline-manual-sort.js"></script>
+
+
+
+<!-- ===== FIX24 추가: 일기장 타임라인 선택모드 ===== -->
+<script src="scripts/015-timeline-diary-bulk.js"></script>
+
+
+
+<!-- ===== FIX24 3차 선택모드 보정 ===== -->
+<link id="fix24Round3SelectionStyles" rel="stylesheet" href="styles/016-fix24-round3-selection-styles.css">
+<script src="scripts/017-fix24-round3-selection-cancel.js"></script>
+
+
+
+
+<!-- ===== FIX25 hotfix: 4-digit PIN + quick memo selection offset + hierarchical manual sort ===== -->
+<link id="fix25HierarchySortHotfixStyle" rel="stylesheet" href="styles/018-fix25-hierarchy-sort-hotfix-style.css">
+<script id="fix25HierarchySortHotfixScript" src="scripts/019-fix25-hierarchy-sort-hotfix-script.js"></script>
+
+
+<script src="scripts/020-fix25-project-list-restore.js"></script>
+
+
+<script src="scripts/021-fix25-manual-order-export-pdf.js"></script>
+<script src="scripts/022-fix25-long-writing-bookmarks.js"></script>
+
+<script src="scripts/023-fix25-reader-stabilization.js"></script>
+
+<script id="fix26BookmarkPhase1" src="scripts/024-fix26-bookmark-phase1.js"></script>
+
+
+<link id="fix26WritingTypeStyle" rel="stylesheet" href="styles/025-fix26-writing-type-style.css">
+<script src="scripts/026-fix26-writing-type.js"></script>
+
+<script id="fix26StoryFolderInnerSortPatch" src="scripts/027-fix26-story-folder-inner-sort-patch.js"></script>
+
+<script id="fix26LongAnnotationInternalLinks" src="scripts/028-fix26-long-annotation-internal-links.js"></script>
+
+
+<!-- ===== FIX27 2차 테스트: UI 보정 + 2차 창작 '창작물' 보관소 ===== -->
+<link id="fix27Round2Styles" rel="stylesheet" href="styles/029-fix27-round2-styles.css">
+<script id="fix27Round2Script" src="scripts/030-fix27-round2-script.js"></script>
+
+
+<!-- ===== FIX27 2차 테스트 피드백 핫픽스 ===== -->
+<link id="fix27Round2FeedbackStyles" rel="stylesheet" href="styles/031-fix27-round2-feedback-styles.css">
+<script id="fix27Round2FeedbackScript" src="scripts/032-fix27-round2-feedback-script.js"></script>
+
+
+
+
+
+
+<!-- ===== FIX27 project list/card view toggle + lock badges ===== -->
+<link id="fix27ProjectViewModeStyle" rel="stylesheet" href="styles/033-fix27-project-view-mode-style.css">
+<script id="fix27ProjectViewModeScript" src="scripts/034-fix27-project-view-mode-script.js"></script>
+
+
+<!-- ===== FIX27 final: 창작물 대용량 붙여넣기 안정화 ===== -->
+<link id="fix27CreativeWorkLargePasteStyle" rel="stylesheet" href="styles/035-fix27-creative-work-large-paste-style.css">
+<script id="fix27CreativeWorkLargePasteFinalScript" src="scripts/036-fix27-creative-work-large-paste-final-script.js"></script>
+
+
+
+<!-- ===== FIX23 추가: 소스 원본 저장 버튼 + 캐릭터 PDF 이력서형 레이아웃 ===== -->
+<script src="scripts/037-fix23-source-download.js"></script>
+
+<!-- ===== FIX23 추가: 소스 상세 버튼 정렬 + 캐릭터 PDF 페이지/외곽선 보정 ===== -->
+<link rel="stylesheet" href="styles/038-source-detail-footer-print-layout.css">
+<script src="scripts/039-fix23-source-footer.js"></script>
+
+<!-- ===== FIX24 추가: 가계부/메모장 명칭 및 일기장 표시 개선 ===== -->
+<link id="fix24DiaryMemoPolishStyles" rel="stylesheet" href="styles/040-fix24-diary-memo-polish-styles.css">
+<script src="scripts/041-fix24-diary-memo-polish.js"></script>
+
+<!-- ===== FIX24 1차 테스트 피드백 반영 ===== -->
+<link id="fix24Round1FeedbackStyles" rel="stylesheet" href="styles/042-fix24-round1-feedback-styles.css">
+<script src="scripts/043-fix24-timeline-toolbar.js"></script>
+
+
+<!-- ===== FIX24 2차 테스트 피드백 ===== -->
+<link id="fix24Round2FeedbackStyles" rel="stylesheet" href="styles/044-fix24-round2-feedback-styles.css">
+<script src="scripts/045-fix24-special-tab-labels.js"></script>
+
+<!-- ===== FIX24 4차: 이미지 카드 선택 표시 + 뒤로가기 화면 흐름 ===== -->
+<link id="fix24Round4NavSelectionStyles" rel="stylesheet" href="styles/046-fix24-round4-nav-selection-styles.css">
+<script src="scripts/047-fix24-bulk-media-cards.js"></script>
+
+
+<!-- ===== FIX24 5차: 이미지 카드 선택 위치 + 뒤로가기 단계 + 터치 잔상 제거 ===== -->
+<link id="fix24Round5FeedbackStyles" rel="stylesheet" href="styles/048-fix24-round5-feedback-styles.css">
+<script src="scripts/049-fix24-touch-tab-ghost.js"></script>
+
+<!-- ===== FIX24 6차: 일반 프로젝트 타임라인 선택 체크 겹침 보정 ===== -->
+<link id="fix24Round6TimelineBulkCheckFix" rel="stylesheet" href="styles/050-fix24-round6-timeline-bulk-check-fix.css">
+
+
+<!-- ===== FIX24 7차 추가: 타임라인 선택 정렬 + 외부 링크 + 이미지 묶음 ===== -->
+<link id="fix24Round7FeatureStyles" rel="stylesheet" href="styles/051-fix24-round7-feature-styles.css">
+<script src="scripts/052-creative-links.js"></script>
+
+
+<!-- ===== FIX24 FINAL: 일기 폭 + 메모 선택 체크 겹침 보정 ===== -->
+<link id="fix24FinalDiaryMemoFix" rel="stylesheet" href="styles/053-fix24-final-diary-memo-fix.css">
+
+<link id="fix24MemoSelectedWholeContent" rel="stylesheet" href="styles/054-fix24-memo-selected-whole-content.css">
+
+
+<!-- ===== FIX24 final: 짧은 모달 자동 중앙 배치 ===== -->
+<link id="fix24ModalAutoCenterStyles" rel="stylesheet" href="styles/055-fix24-modal-auto-center-styles.css">
+<script src="scripts/056-fix24-modal-placement.js"></script>
+<!-- ===== FIX25 privacy + scoped trash: project lock / secret mode / trash boundary ===== -->
+<link id="fix25PrivacyScopedTrashStyles" rel="stylesheet" href="styles/057-fix25-privacy-scoped-trash-styles.css">
+<script id="fix25PrivacyScopedTrashScript" src="scripts/058-fix25-privacy-scoped-trash-script.js"></script>
+
+
+<script src="scripts/059-fix25-creative-manual-sort.js"></script>
+<script src="scripts/060-fix25-reader-bookmark-polish.js"></script>
+
+<script id="fix25ReaderAbsoluteFinal" src="scripts/061-fix25-reader-absolute-final.js"></script>
+<script src="scripts/062-fix26-backup-phase1.js"></script>
+
+<script id="fix26Phase2FinalPatch" src="scripts/063-fix26-phase2-final-patch.js"></script>
+<script id="fix26Phase2bFinalPatch" src="scripts/064-fix26-phase2b-final-patch.js"></script>
+<script id="fix26GlobalDraftAutosavePatch" src="scripts/065-fix26-global-draft-autosave-patch.js"></script>
+
+
+<script id="fix26Test5Corrections" src="scripts/066-fix26-test5-corrections.js"></script>
+
+<script id="fix26Test6WritingInputUX" src="scripts/067-fix26-test6-writing-input-ux.js"></script>
+
+
+<script id="fix26Phase3HistoryAndWritingScroll" src="scripts/068-fix26-phase3-history-and-writing-scroll.js"></script>
+
+<script id="fix26ExpandedWritingAndroidEnterFinal" src="scripts/069-fix26-expanded-writing-android-enter-final.js"></script>
+
+<script id="fix26ExpandedWritingTextareaFinal" src="scripts/070-fix26-expanded-writing-textarea-final.js"></script>
+
+<!-- ===== FIX27: basic fixes + fanwork project ===== -->
+<link id="fix27Styles" rel="stylesheet" href="styles/071-fix27-styles.css">
+<script id="fix27Fanwork" src="scripts/072-fix27-fanwork.js"></script>
+
+<script id="mp3Exp3GlobalMusicHandlers" src="scripts/073-mp3-exp3-global-music-handlers.js"></script>
+
+<!-- ===== FIX27 4차 안정화 핫픽스: 프로젝트 진입 복구 + 창작물 탭 안전 부착 ===== -->
+<link id="fix27Round4HotfixStyles" rel="stylesheet" href="styles/074-fix27-round4-hotfix-styles.css">
+<script id="fix27Round4HotfixScript" src="scripts/075-fix27-round4-hotfix-script.js"></script>
+
+
+<!-- ===== FIX27 4-1: 창작물 미리보기 + 읽기 모드 ===== -->
+<link rel="stylesheet" href="styles/076-creative-work-preview-styles.css">
+<script src="scripts/077-creative-work-preview-links.js"></script>
+
+<!-- ===== FIX27 5차 피드백: 창작물 읽기모드/선택모드/임시저장 ===== -->
+<link id="fix27CreativeWorkRound5Styles" rel="stylesheet" href="styles/078-fix27-creative-work-round5-styles.css">
+<script id="fix27CreativeWorkRound5Script" src="scripts/079-fix27-creative-work-round5-script.js"></script>
+
+<!-- ===== FIX27 6차 피드백: 창작물 선택/PDF/삭제/초안 + 2차창작 내보내기 ===== -->
+<link id="fix27Round6Styles" rel="stylesheet" href="styles/080-fix27-round6-styles.css">
+<script id="fix27Round6Script" src="scripts/081-fix27-round6-script.js"></script>
+
+
+<!-- ===== FIX27 7차 피드백: 창작물 선택 UI + 개별 TXT/PDF + 이미지 PDF 안정화 ===== -->
+<link id="fix27Round7Styles" rel="stylesheet" href="styles/082-fix27-round7-styles.css">
+<script id="fix27Round7Script" src="scripts/083-fix27-round7-script.js"></script>
+
+<!-- ===== FIX27 7-1 피드백: 창작물 선택 배치 + 이미지 PDF/초안 안정화 ===== -->
+<link id="fix27Round71Styles" rel="stylesheet" href="styles/084-fix27-round71-styles.css">
+<script id="fix27Round71Script" src="scripts/085-fix27-round71-script.js"></script>
+
+<!-- ===== FIX27 7-2: 창작물 버튼 행 안정화 ===== -->
+<link id="fix27Round72ButtonGridStyles" rel="stylesheet" href="styles/086-fix27-round72-button-grid-styles.css">
+<script id="fix27Round72ButtonGridScript" src="scripts/087-fix27-round72-button-grid-script.js"></script>
+
+<!-- ===== FIX27 8차 피드백: 이미지 PDF 첫 페이지 + 창작물 초안 복구 최종 보강 ===== -->
+<link id="fix27Round8Styles" rel="stylesheet" href="styles/088-fix27-round8-styles.css">
+<script id="fix27Round8Script" src="scripts/089-fix27-round8-script.js"></script>
+
+<!-- ===== FIX27 9차 최종 보강: 창작물 이미지 PDF 첫 장 + 영속 초안 ===== -->
+<link id="fix27Round9Styles" rel="stylesheet" href="styles/090-fix27-round9-styles.css">
+<script id="fix27Round9Script" src="scripts/091-fix27-round9-script.js"></script>
+
+<!-- ===== FIX27 late polish: PIN visibility / selection action bar / structured inline-link picker / select back cleanup ===== -->
+<link id="fix27LatePolishStyles" rel="stylesheet" href="styles/092-fix27-late-polish-styles.css">
+<script id="fix27LatePolishScript" src="scripts/093-fix27-late-polish-script.js"></script>
+
+<!-- ===== FIX27 10-1: 내부링크 소분류 스크롤 + 창작물 자동저장 제외 ===== -->
+<link id="fix27Round10FinalStyles" rel="stylesheet" href="styles/094-fix27-round10-final-styles.css">
+<script id="fix27Round10FinalScript" src="scripts/095-fix27-round10-final-script.js"></script>
+
+<!-- ===== FIX27 11-2: 프로젝트 2열 카드 정리 + 프로젝트 즐겨찾기 ===== -->
+<link id="fix27ProjectCardFavoriteStyle" rel="stylesheet" href="styles/096-fix27-project-card-favorite-style.css">
+<script id="fix27ProjectCardFavoriteScript" src="scripts/097-fix27-project-card-favorite-script.js"></script>
+
+<!-- ===== FIX27 12-1: 프로젝트 목록/2열 카드 레이아웃 안정화 ===== -->
+<link id="fix27ProjectLayoutStability121" rel="stylesheet" href="styles/098-fix27-project-layout-stability121.css">
+
+<!-- ===== FIX27 12-2: 프로젝트 즐겨찾기를 생성/수정 화면으로 이동 ===== -->
+<link id="fix27ProjectFavoriteEditor122" rel="stylesheet" href="styles/099-fix27-project-favorite-editor122.css">
+<script id="fix27ProjectFavoriteEditorScript122" src="scripts/100-fix27-project-favorite-editor-script122.js"></script>
+
+<!-- ===== FIX27 12-3: 즐겨찾기 간격 + 2열 카드 컴팩트 정렬 ===== -->
+<link id="fix27ProjectCompactLayout123" rel="stylesheet" href="styles/101-fix27-project-compact-layout123.css">
+
+<!-- ===== FIX27 12-4: 2열 카드 행 높이 통일 + 메모/가계부 정렬 ===== -->
+<link id="fix27ProjectCardUniform124" rel="stylesheet" href="styles/102-fix27-project-card-uniform124.css">
+
+<!-- ===== FIX27 final: 창작물 자동저장 완전 차단 + 대용량 글 안정화 ===== -->
+<link id="fix27CreativeWorkStabilityStyles" rel="stylesheet" href="styles/103-fix27-creative-work-stability-styles.css">
+<script id="fix27CreativeWorkStabilityFinalScript" src="scripts/104-fix27-creative-work-stability-final-script.js"></script>
+
+<!-- ===== FIX27 final: 창작물 통합 편집 + 안정 장문 입력 + 임시저장 ===== -->
+<link id="fix27CreativeWorkUnifiedStyles" rel="stylesheet" href="styles/105-fix27-creative-work-unified-styles.css">
+<script id="fix27CreativeWorkUnifiedEditor" src="scripts/106-fix27-creative-work-unified-editor.js"></script>
+
+
+<!-- ===== FIX28: lock mask / ledger selection / special cover / serial folders / comments ===== -->
+<link id="fix28CoreStyles" rel="stylesheet" href="styles/107-fix28-core-styles.css">
+<script id="fix28CoreScript" src="scripts/108-fix28-core-script.js"></script>
+
+<link id="fix30Round11BulkLayoutFix" rel="stylesheet" href="styles/109-fix30-round11-bulk-layout-fix.css">
+<script src="scripts/110-fix28-bulk-serials-selectable.js"></script>
+
+<script id="fix29ProjectStartupRenderStability" src="scripts/111-fix29-project-startup-render-stability.js"></script>
+
+
+
+<link id="mp3ExperimentRound1Style" rel="stylesheet" href="styles/112-mp3-experiment-round1-style.css">
+<script id="mp3ExperimentRound1Script" src="scripts/113-mp3-experiment-round1-script.js"></script>
+<link id="studioMainRedesign2026" rel="stylesheet" href="styles/114-studio-main-redesign2026.css">
+<link id="musicSearchAndScrollFix" rel="stylesheet" href="styles/115-music-search-and-scroll-fix.css">
+<script src="scripts/116-studio-music-filter.js"></script>
+<link id="studioWorkspaceDirect20260925" rel="stylesheet" href="styles/117-studio-workspace-direct20260925.css">
+<link id="studioMoreInlineSettings20260926" rel="stylesheet" href="styles/118-studio-more-inline-settings20260926.css">
+<script id="studioMainRedesign2026Script" src="scripts/119-studio-main-redesign2026-script.js"></script>
+
+
+<!-- Main UI follow-up: navigation, cards, overview, isolated workspace -->
+<link id="studioMainFollowup" rel="stylesheet" href="styles/120-studio-main-followup.css">
+<script id="studioMainFollowupScript" src="scripts/121-studio-main-followup-script.js"></script>
+
+<!-- Round 9: project-specific bottom navigation; existing screens and backup logic retained. -->
+<link id="studioProjectBottomNavRound9" rel="stylesheet" href="styles/122-studio-project-bottom-nav-round9.css">
+<script id="studioProjectBottomNavRound9Script" src="scripts/123-studio-project-bottom-nav-round9-script.js"></script>
+
+<!-- Round 12: single owner for project navigation, back history, and project music colour. -->
+<link id="studioRound12Styles" rel="stylesheet" href="styles/124-studio-round12-styles.css">
+<script id="studioRound12Navigation" src="scripts/125-studio-round12-navigation.js"></script>
+
+<link id="studioFinalProjectContextStyles" rel="stylesheet" href="styles/126-studio-final-project-context-styles.css">
+<script id="studioFinalProjectContextNavigation" src="scripts/127-studio-final-project-context-navigation.js"></script>
+
+
+<!-- Final back-path repair: preserve the existing music implementation; only own Android back routing. -->
+<script id="studioFinalBackPathRepair" src="scripts/128-studio-final-back-path-repair.js"></script>
+
+
+
+
+
+<!-- 2026-09-24 final visual correction: page-level project tint + force-wide longform reader. -->
+<link id="studioFinalVisualCorrection20260924B" rel="stylesheet" href="styles/129-studio-final-visual-correction20260924-b.css">
+<script id="studioFinalReaderWidthGuard20260924B" src="scripts/130-studio-final-reader-width-guard20260924-b.js"></script>
+
+<link id="studioProjectBackupAndTrashLabel20260925Safe" rel="stylesheet" href="styles/131-studio-project-backup-and-trash-label20260925-safe.css">
+
+<link id="fix19StoryFolderReaderStyle" rel="stylesheet" href="styles/132-fix19-story-folder-reader-style.css">
+<script id="fix19StoryFolderReader" src="scripts/133-fix19-story-folder-reader.js"></script>
+<link id="v29ProjectCardAlignment" rel="stylesheet" href="styles/134-v29-project-card-alignment.css">
+
+<link id="studioV31LayoutFix" rel="stylesheet" href="styles/135-studio-v31-layout-fix.css">
+
+<!-- v64: isolate compact layout to card mode; restore full-width list layout -->
+<link id="v64Corrections" rel="stylesheet" href="styles/136-v64-corrections.css">
+<link id="v66CardOnlyLayout" rel="stylesheet" href="styles/137-v66-card-only-layout.css">
+<!-- uiux1v05: requested workspace icons, collapsed link picker, compact fixed music controller, music jump -->
+<link id="uiux1v05Styles" rel="stylesheet" href="styles/138-uiux1v05-styles.css">
+<script id="uiux1v05Script" src="scripts/139-uiux1v05-script.js"></script>
+<link id="uiux1v05Flash" rel="stylesheet" href="styles/140-uiux1v05-flash.css">
+
+
+<!-- uiux1v12: selection dock width matches music mini-player; placed in document body, not JS strings -->
+<link id="uiux1v12Corrections" rel="stylesheet" href="styles/141-uiux1v12-corrections.css">
+<!-- uiux1v14: reliable music routing + compact character/theme song controls -->
+<link id="uiux1v14Styles" rel="stylesheet" href="styles/142-uiux1v14-styles.css">
+<script id="uiux1v14Script" src="scripts/143-uiux1v14-script.js"></script>
+
+
+
+<!-- uiux1v17: restore compact full music controller + clean music header -->
+<link id="uiux1v17MusicControllerFinal" rel="stylesheet" href="styles/144-uiux1v17-music-controller-final.css">
+
+<!-- uiux1v22: correct v21 nav regression + story image cards -->
+<link id="uiux1v22Correction" rel="stylesheet" href="styles/145-uiux1v22-correction.css">
+
+
+<!-- uiux1v26: story direct attachment final -->
+<link id="uiux1v26StoryDirectFinal" rel="stylesheet" href="styles/146-uiux1v26-story-direct-final.css">
+<script id="uiux1v26StoryBackupFiles" src="scripts/147-uiux1v26-story-backup-files.js"></script>
+
+<!-- uiux1v32: isolated break room / five complete mini games -->
+<link id="studioBreakroomStyles" rel="stylesheet" href="styles/148-studio-breakroom-styles.css">
+<script id="studioBreakroomScript">
+(function(){'use strict';
+const wrap=document.querySelector('.wrap'),more=document.getElementById('studioMore'),nav=document.getElementById('studioBottomNav');if(!wrap||!more||!nav)return;
+const root=document.createElement('section');root.id='studioBreakroom';root.className='tabsec hidden';wrap.appendChild(root);
+const KEY='suni.breakroom.records.v1';let rec={};try{rec=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(_){rec={}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rec))}catch(_){}};const pad=n=>String(n).padStart(2,'0');const fmt=s=>`${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`;const now=()=>performance.now();
+let current=null,cleanup=()=>{};const externalGames=new Map();function stop(){try{cleanup()}catch(_){}cleanup=()=>{};current=null}
+function addEntry(){if(!more||more.querySelector('[data-studio-action="breakroom"]'))return;const groups=more.querySelectorAll('.studioMoreGroup');const target=groups[groups.length-1]||more;const b=document.createElement('button');b.type='button';b.dataset.studioAction='breakroom';b.innerHTML='♟　휴게실 <span>›</span>';target.insertBefore(b,target.lastElementChild?.tagName==='BUTTON'?target.lastElementChild:null)}
+new MutationObserver(addEntry).observe(more,{childList:true,subtree:true});addEntry();
+function hideAll(){document.querySelectorAll('.tabsec').forEach(x=>x.classList.add('hidden'));root.classList.remove('hidden');document.body.classList.add('studioBreakroomActive');nav.style.removeProperty('display');window.scrollTo(0,0)}
+function leave(){stop();root.classList.add('hidden');document.body.classList.remove('studioBreakroomActive');nav.style.removeProperty('display');nav.querySelector('[data-studio-nav="more"]')?.click();window.scrollTo(0,0)}
+function audioToggles(){const S=window.StudioGameSfx;const s=!S||S.sfxOn(),b=!S||S.bgmOn();return `<div class="brAudio"><button type="button" class="brAudioBtn${s?' on':''}" data-audio-toggle="sfx" aria-pressed="${s}">${s?'🔊 효과음 ON':'🔇 효과음 OFF'}</button><button type="button" class="brAudioBtn${b?' on':''}" data-audio-toggle="bgm" aria-pressed="${b}">${b?'🎵 브금 ON':'🔇 브금 OFF'}</button></div>`}
+function refreshAudioToggles(){root.querySelectorAll('[data-audio-toggle]').forEach(b=>{const S=window.StudioGameSfx,on=b.dataset.audioToggle==='sfx'?(!S||S.sfxOn()):(!S||S.bgmOn());b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.textContent=b.dataset.audioToggle==='sfx'?(on?'🔊 효과음 ON':'🔇 효과음 OFF'):(on?'🎵 브금 ON':'🔇 브금 OFF')})}
+function head(title,sub='',audio=true){return `<div class="brHead"><button type="button" data-br-back>‹</button><div class="brHeadText"><h2>${title}</h2><p>${sub}</p></div>${audio?audioToggles():''}</div>`}
+function home(){stop();current='home';hideAll();const r=(k,d)=>rec[k]??d;root.innerHTML=head('휴게실','잠깐 쉬어가는 아홉 가지 미니게임',false)+`<div class="brCards">
+${[['2048','2048','◇',`최고 점수 ${Number(r('2048Score',0)).toLocaleString()}`],['mines','지뢰찾기','⚑',`최단 기록 ${r('mineBest',0)?fmt(r('mineBest',0)):'--:--'}`],['sudoku','스도쿠','▦',`최단 기록 ${r('sudokuBest',0)?fmt(r('sudokuBest',0)):'--:--'}`],['gomoku','오목','●',`승리 ${r('gomokuWin',0)}회`],['shooter','미니 슈팅','▲',`최고 점수 ${Number(r('shootScore',0)).toLocaleString()}`],...[...externalGames.values()].map(g=>[g.id,g.title,g.icon,typeof g.summary==='function'?g.summary(rec):g.summary||''])].map(x=>`<div class="brCard" data-game="${x[0]}"><div class="brIcon">${x[2]}</div><div><b>${x[1]}</b><small>${x[3]}</small></div><span>›</span></div>`).join('')}</div>`}
+root.addEventListener('click',e=>{const at=e.target.closest('[data-audio-toggle]');if(at){e.preventDefault();const S=window.StudioGameSfx;if(S){S.unlock();const isSfx=at.dataset.audioToggle==='sfx';isSfx?S.toggleSfx():S.toggleBgm();refreshAudioToggles();if(isSfx?S.sfxOn():S.bgmOn())S.play('select')}return}if(e.target.closest('[data-br-back]')){current==='home'?leave():home();return}const c=e.target.closest('[data-game]');if(c)open(c.dataset.game)});
+document.addEventListener('click',e=>{if(e.target.closest('#studioMore [data-studio-action="breakroom"]')){e.preventDefault();e.stopImmediatePropagation();home()}},true);
+function open(g){stop();current=g;const builtIn={2048:g2048,mines:mines,sudoku:sudoku,gomoku:gomoku,shooter:shooter}[g];if(builtIn){builtIn();return}const ext=externalGames.get(g);if(ext){const disposer=ext.mount({root,head,records:rec,saveRecords:save,fmt,now});cleanup=typeof disposer==='function'?disposer:()=>{};return}home()}
+window.StudioBreakroom=window.StudioBreakroom||{};window.StudioBreakroom.registerGame=function(game){if(!game||!game.id||typeof game.mount!=='function')return false;externalGames.set(game.id,game);return true};
+// 2048
+function g2048(){const GR=()=>window.StudioGameResume,GID='2048';let board=[],score=0,state='PLAYING',sx=0,sy=0,busy=false,moveTimer=0,spawned=new Set,moves=0,awaiting=false,unbindResume=null;const pos=i=>[Math.floor(i/4),i%4];const isProgress=()=>!awaiting&&(state==='PLAYING'||state==='PAUSED')&&moves>0;const summary=()=>`점수 ${score.toLocaleString()} · 최고 타일 ${Math.max(0,...board)}`;const snapshot=()=>({summary:summary(),state:{board:board.slice(),score,moves}});const persist=()=>{if(!isProgress())return;try{GR()?.save(GID,snapshot().state,summary())}catch(_){}};const clearSave=()=>{try{GR()?.clear(GID)}catch(_){}};function add(){const a=board.map((v,i)=>v?null:i).filter(v=>v!==null);if(a.length){let i=a[Math.floor(Math.random()*a.length)];board[i]=Math.random()<.9?2:4;spawned.add(i)}}function can(){if(board.includes(0))return true;for(let r=0;r<4;r++)for(let c=0;c<4;c++){let i=r*4+c;if(c<3&&board[i]===board[i+1])return true;if(r<3&&board[i]===board[i+4])return true}return false}function calc(d){let n=Array(16).fill(0),moves2=[],merges=new Set,gain=0;for(let k=0;k<4;k++){let ids=d==='L'||d==='R'?[0,1,2,3].map(c=>k*4+c):[0,1,2,3].map(r=>r*4+k);if(d==='R'||d==='D')ids=ids.slice().reverse();let src=ids.filter(i=>board[i]).map(i=>({i,v:board[i]})),out=[];for(let x=0;x<src.length;x++){if(src[x+1]&&src[x].v===src[x+1].v){let dest=ids[out.length],v=src[x].v*2;out.push(v);gain+=v;merges.add(dest);moves2.push([src[x].i,dest],[src[x+1].i,dest]);x++}else{let dest=ids[out.length];out.push(src[x].v);moves2.push([src[x].i,dest])}}out.forEach((v,j)=>n[ids[j]]=v)}return{n,moves:moves2,merges,gain}}function reset(){clearSave();clearTimeout(moveTimer);board=Array(16).fill(0);score=0;state='PLAYING';busy=false;spawned.clear();moves=0;add();add();window.StudioGameSfx?.bgmStart('puzzle');draw()}function move(d){if(state!=='PLAYING'||busy)return;let r=calc(d);if(r.n.join(',')===board.join(','))return;busy=true;window.StudioGameSfx?.play(r.gain>=64?'bigmerge':r.gain?'merge':'move');animateMove(r.moves);moveTimer=setTimeout(()=>{board=r.n;score+=r.gain;spawned.clear();add();moves++;if(!can()){clearSave();state='GAME_OVER';window.StudioGameSfx?.file('gameover');rec['2048Score']=Math.max(rec['2048Score']||0,score);rec['2048Tile']=Math.max(rec['2048Tile']||0,...board);save()}else persist();draw(r.merges);busy=false},130)}function color(v){const lv=Math.max(0,Math.log2(v||1)-1),mix=Math.min(55,7+lv*5);return`color-mix(in srgb,var(--theme) ${mix}%,var(--card))`}function shell(merges=new Set){root.innerHTML=head('2048','스와이프로 타일을 밀어 합치세요')+`<div class="brGame"><div class="brStats"><span class="brPill">점수 ${score.toLocaleString()}</span><span class="brPill">최고 ${(rec['2048Score']||0).toLocaleString()}</span><span class="brPill">최고 타일 ${rec['2048Tile']||0}</span></div><div class="brBoardCard"><div class="g2048" id="g2048"><div class="g2048Bg">${'<i></i>'.repeat(16)}</div><div class="g2048Tiles" id="gTiles"></div></div></div>${state!=='PLAYING'?`<div class="brResult">GAME OVER<button class="primary" id="g2048New">새 게임</button></div>`:''}</div>`;bind(merges)}function metrics(){let el=root.querySelector('#g2048'),w=el.clientWidth-14,g=7,sz=(w-g*3)/4;return{sz,g}}function tile(i,v,cl=''){let{sz,g}=metrics(),[r,c]=pos(i),e=document.createElement('div');e.className='gTile '+cl;e.textContent=v;e.style.cssText=`width:${sz}px;height:${sz}px;background:${color(v)};transform:translate(${c*(sz+g)}px,${r*(sz+g)}px)`;return e}function paint(merges=new Set){let box=root.querySelector('#gTiles');if(!box)return;box.innerHTML='';board.forEach((v,i)=>{if(v)box.appendChild(tile(i,v,(merges.has(i)?'merge ':'')+(spawned.has(i)?'spawn':'')))})}function animateMove(ms){let box=root.querySelector('#gTiles');if(!box)return;box.innerHTML='';ms.forEach(([from,to])=>{let v=board[from];if(!v)return;let e=tile(from,v);if(from===to)e.style.transition='none';box.appendChild(e);if(from!==to)requestAnimationFrame(()=>{let{sz,g}=metrics(),[r,c]=pos(to);e.style.transform=`translate(${c*(sz+g)}px,${r*(sz+g)}px)`})})}function bind(merges=new Set){const el=root.querySelector('#g2048');el?.addEventListener('touchstart',e=>{if(busy||state!=='PLAYING')return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});el?.addEventListener('touchend',e=>{if(busy||state!=='PLAYING')return;let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))},{passive:true});root.querySelector('#g2048New')?.addEventListener('click',()=>{clearSave();reset()});paint(merges)}function draw(merges=new Set){shell(merges);spawned.clear()}const validSaved=st=>!!st&&Array.isArray(st.board)&&st.board.length===16&&st.board.every(v=>v===0||(Number.isInteger(v)&&v>0))&&typeof st.score==='number'&&typeof st.moves==='number';function applySaved(st){clearTimeout(moveTimer);board=st.board.slice();score=st.score||0;moves=st.moves||1;state='PLAYING';busy=false;spawned.clear()}const saved=GR()?.load(GID);if(saved&&validSaved(saved.state)){awaiting=true;applySaved(saved.state);draw();GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{awaiting=false;applySaved(saved.state);window.StudioGameSfx?.bgmStart('puzzle');draw()},onNew:()=>{awaiting=false;clearSave();reset()}})}else{if(saved)clearSave();reset()}unbindResume=GR()?.attach(GID,{canSave:isProgress,onHide:()=>{window.StudioGameSfx?.pauseBgm?.()},onShow:()=>{if(state==='PLAYING'&&!awaiting)window.StudioGameSfx?.resumeBgm?.()},snapshot})||null;cleanup=()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;clearTimeout(moveTimer);state='STOPPED';busy=true;window.StudioGameSfx?.bgmStop()}}
+// Minesweeper
+function mines(){const GR=()=>window.StudioGameResume,GID='mines';const levels={초급:[9,9,10],중급:[12,12,24],고급:[16,16,40]};let level='초급',R,C,M,cells,state,started,t0,timer,flagMode=false,busy=false,anim=new Set,hitCell=-1,awaiting=false,unbindResume=null,pausedAt=0,pendingElapsed=0;const isProgress=()=>!awaiting&&started&&(state==='PLAYING'||state==='PAUSED');const elapsedMs=()=>!started?0:Math.max(0,((pausedAt||Date.now())-t0));const summary=()=>`${level} · ${cells?cells.filter(x=>x.o&&!x.m).length:0}칸 열림 · ${fmt(elapsedMs()/1000)}`;const snapshot=()=>({summary:summary(),state:{level,cells:cells.map(x=>({m:x.m,o:x.o,f:x.f,n:x.n})),elapsed:elapsedMs(),flagMode}});const persist=()=>{if(!isProgress())return;try{GR()?.save(GID,snapshot().state,summary())}catch(_){}};const clearSave=()=>{try{GR()?.clear(GID)}catch(_){}};const validSaved=st=>{if(!st||typeof st.level!=='string'||!levels[st.level]||!Array.isArray(st.cells))return false;const lv=levels[st.level];return st.cells.length===lv[0]*lv[1]&&st.cells.every(x=>x&&typeof x.m==='boolean'&&typeof x.o==='boolean'&&typeof x.f==='boolean'&&typeof x.n==='number')&&typeof st.elapsed==='number'&&st.elapsed>=0};function applySaved(st){level=st.level;[R,C,M]=levels[level];cells=st.cells.map(x=>({m:!!x.m,o:!!x.o,f:!!x.f,n:x.n||0}));flagMode=!!st.flagMode;started=true;state='PLAYING';busy=false;anim.clear();hitCell=-1;pendingElapsed=Math.max(0,st.elapsed||0);t0=Date.now()-pendingElapsed;clearInterval(timer);timer=0}function beginPlay(){awaiting=false;state='PLAYING';started=true;busy=false;t0=Date.now()-pendingElapsed;pausedAt=0;clearInterval(timer);timer=setInterval(updateTime,250);window.StudioGameSfx?.bgmStart('puzzle');draw()}function init(){clearSave();clearInterval(timer);timer=0;[R,C,M]=levels[level];cells=Array.from({length:R*C},()=>({m:false,o:false,f:false,n:0}));state='READY';started=false;busy=false;anim.clear();hitCell=-1;t0=0;pausedAt=0;pendingElapsed=0;window.StudioGameSfx?.bgmStart('puzzle');draw()}function plant(first){let safe=new Set([first]),fr=Math.floor(first/C),fc=first%C;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){let r=fr+dr,c=fc+dc;if(r>=0&&r<R&&c>=0&&c<C)safe.add(r*C+c)}let ids=[...Array(R*C).keys()].filter(i=>!safe.has(i));for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}ids.slice(0,M).forEach(i=>cells[i].m=true);cells.forEach((x,i)=>{let r=Math.floor(i/C),c=i%C,n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){let rr=r+dr,cc=c+dc;if(rr>=0&&rr<R&&cc>=0&&cc<C&&cells[rr*C+cc].m)n++}x.n=n});started=true;state='PLAYING';t0=Date.now();timer=setInterval(updateTime,250)}function updateTime(){let el=root.querySelector('#mineTime');if(el)el.textContent=fmt(elapsedMs()/1000)}function reveal(i){if(busy||state==='WIN'||state==='LOSE'||cells[i].f)return;if(!started)plant(i);if(cells[i].m){cells[i].o=true;hitCell=i;state='LOSE';window.StudioGameSfx?.file('gameover');finish(false);return}window.StudioGameSfx?.play('open');let q=[i],seen=new Set,opened=[];while(q.length){let x=q.shift();if(seen.has(x)||cells[x].f||cells[x].m)continue;seen.add(x);if(!cells[x].o)opened.push(x);cells[x].o=true;if(cells[x].n===0){let r=Math.floor(x/C),c=x%C;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){let rr=r+dr,cc=c+dc;if(rr>=0&&rr<R&&cc>=0&&cc<C)q.push(rr*C+cc)}}}anim=new Set(opened);busy=true;if(cells.filter(x=>!x.m&&x.o).length===R*C-M){finish(true);return}draw();persist();setTimeout(()=>{busy=false;anim.clear()},140)}function finish(win){clearSave();clearInterval(timer);state=win?'WIN':'LOSE';if(win)window.StudioGameSfx?.file('victory');busy=true;let sec=started?elapsedMs()/1000:0;if(win){rec.mineClear=(rec.mineClear||0)+1;let k='mineBest_'+level;rec[k]=rec[k]?Math.min(rec[k],sec):sec;rec.mineBest=rec.mineBest?Math.min(rec.mineBest,sec):sec;save()}cells.forEach(x=>{if(x.m)x.o=true});draw();setTimeout(()=>busy=false,220)}function toggle(i){if(busy||state==='WIN'||state==='LOSE'||cells[i].o)return;cells[i].f=!cells[i].f;window.StudioGameSfx?.play('flag');draw();persist()}function draw(){root.innerHTML=head('지뢰찾기','첫 칸은 안전하게 시작됩니다')+`<div class="brGame"><div class="mineTools"><select id="mineLevel">${Object.keys(levels).map(x=>`<option ${x===level?'selected':''}>${x}</option>`).join('')}</select><button id="flagMode" class="${flagMode?'active':''}">⚑ 깃발 모드</button><span class="brPill">시간 <b id="mineTime">${started?fmt(elapsedMs()/1000):'00:00'}</b></span></div><div class="brBoardCard" style="overflow:auto"><div class="mineGrid" id="mineGrid" style="grid-template-columns:repeat(${C},minmax(22px,1fr));width:min(92vw,${Math.max(320,C*30)}px)">${cells.map((x,i)=>`<button class="mineCell ${x.o?'open':''} ${x.o&&x.m?'mine':''} ${i===hitCell?'hit':''} ${x.f&&!x.o?'flag':''} ${anim.has(i)?'chain reveal':''}" data-i="${i}" style="${anim.has(i)?`animation-delay:${Math.min(80,(i%7)*8)}ms`:''}">${x.o?(x.m?'✹':(x.n||'')):(x.f?'⚑':'')}</button>`).join('')}</div></div>${state==='WIN'?`<div class="brResult">STAGE CLEAR<button class="primary" id="mineNew">새 게임</button></div>`:state==='LOSE'?`<div class="brResult">GAME OVER<button class="primary" id="mineNew">새 게임</button></div>`:''}</div>`;root.querySelector('#mineLevel').onchange=e=>{if(busy)return;level=e.target.value;init()};root.querySelector('#flagMode').onclick=()=>{if(busy)return;flagMode=!flagMode;draw()};root.querySelector('#mineGrid').onclick=e=>{let b=e.target.closest('[data-i]');if(!b||busy)return;flagMode?toggle(+b.dataset.i):reveal(+b.dataset.i)};root.querySelector('#mineNew')?.addEventListener('click',init);updateTime()}const saved=GR()?.load(GID);if(saved&&validSaved(saved.state)){awaiting=true;applySaved(saved.state);draw();GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{beginPlay()},onNew:()=>{awaiting=false;clearSave();init()}})}else{if(saved)clearSave();init()}unbindResume=GR()?.attach(GID,{canSave:isProgress,onHide:()=>{if(state==='PLAYING'&&started&&!pausedAt){pausedAt=Date.now();clearInterval(timer);timer=0;window.StudioGameSfx?.pauseBgm?.()}},onShow:()=>{if(state==='PLAYING'&&started&&pausedAt){t0+=Date.now()-pausedAt;pausedAt=0;timer=setInterval(updateTime,250);window.StudioGameSfx?.resumeBgm?.();updateTime()}},snapshot})||null;cleanup=()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;clearInterval(timer);timer=0;state='STOPPED';busy=true;window.StudioGameSfx?.bgmStop()}}
+// Sudoku fixed verified puzzle bank
+function sudoku(){const GR=()=>window.StudioGameResume,GID='sudoku';const bank=[['530070000600195000098000060800060003400803001700020006060000280000419005000080079','534678912672195348198342567859761423426853791713924856961537284287419635345286179'],['003020600900305001001806400008102900700000008006708200002609500800203009005010300','483921657967345821251876493548132976729564138136798245372689514814253769695417382'],['200080300060070084030500209000105408000000000402706000301007040720040060004010003','245981376169273584837564219976125438513498627482736951391657842728349165654812793']];let puz,sol,val,given,hinted,sel=-1,hints=3,state,t0,timer,busy=false,fx=-1,fxType='',awaiting=false,unbindResume=null,pausedAt=0,pendingElapsed=0;const digits=/^[0-9]{81}$/;const isProgress=()=>!awaiting&&state==='PLAYING'&&!!val&&(val.some((x,i)=>x!==puz[i])||hints<3);const elapsedMs=()=>Math.max(0,((pausedAt||Date.now())-t0));const summary=()=>`${fmt(elapsedMs()/1000)} 경과 · 빈칸 ${val?val.filter((x,i)=>x!==sol[i]).length:0}개 · 힌트 ${3-hints}/3`;const snapshot=()=>({summary:summary(),state:{puz,sol,val:val.join(''),given:given.slice(),hinted:hinted.slice(),hints,elapsed:elapsedMs()}});const persist=()=>{if(!isProgress())return;try{GR()?.save(GID,snapshot().state,summary())}catch(_){}};const clearSave=()=>{try{GR()?.clear(GID)}catch(_){}};const validSaved=st=>!!st&&typeof st.puz==='string'&&typeof st.sol==='string'&&typeof st.val==='string'&&digits.test(st.puz)&&digits.test(st.sol)&&digits.test(st.val)&&Array.isArray(st.given)&&st.given.length===81&&Array.isArray(st.hinted)&&st.hinted.length===81&&Number.isInteger(st.hints)&&st.hints>=0&&st.hints<=3&&typeof st.elapsed==='number'&&st.elapsed>=0;function applySaved(st){clearInterval(timer);timer=0;puz=st.puz;sol=st.sol;val=st.val.split('');given=st.given.map(Boolean);hinted=st.hinted.map(Boolean);sel=-1;hints=st.hints;state='PLAYING';busy=false;fx=-1;fxType='';pendingElapsed=Math.max(0,st.elapsed||0);t0=Date.now()-pendingElapsed;pausedAt=0}function beginPlay(){awaiting=false;state='PLAYING';busy=false;fx=-1;fxType='';t0=Date.now()-pendingElapsed;pausedAt=0;clearInterval(timer);timer=setInterval(tick,250);window.StudioGameSfx?.bgmStart('puzzle');draw();tick()}function init(){clearSave();clearInterval(timer);[puz,sol]=bank[Math.floor(Math.random()*bank.length)];val=puz.split('');given=val.map(x=>x!=='0');hinted=Array(81).fill(false);sel=-1;hints=3;state='PLAYING';busy=false;fx=-1;fxType='';pausedAt=0;pendingElapsed=0;t0=Date.now();timer=setInterval(tick,250);window.StudioGameSfx?.bgmStart('puzzle');draw()}function tick(){let e=root.querySelector('#sTime');if(e)e.textContent=fmt(elapsedMs()/1000)}function pulse(i,type){fx=i;fxType=type;draw();setTimeout(()=>{if(state==='PLAYING'){fx=-1;fxType='';busy=false;draw()}},type==='wrong'?190:150)}function input(n){if(state!=='PLAYING'||busy||sel<0||given[sel]||hinted[sel])return;val[sel]=n;window.StudioGameSfx?.play(n==='0'?'erase':'place');if(val.every((x,i)=>x===sol[i]))finish();else{persist();draw()}}function hint(){if(state!=='PLAYING'||busy||hints<=0||sel<0||given[sel]||hinted[sel]||val[sel]===sol[sel])return;val[sel]=sol[sel];hinted[sel]=true;hints--;busy=true;window.StudioGameSfx?.play('hint');if(val.every((x,i)=>x===sol[i])){finish();return}persist();pulse(sel,'hint')}function finish(){state='WIN';busy=true;clearInterval(timer);window.StudioGameSfx?.file('victory');clearSave();let sec=elapsedMs()/1000;rec.sudokuClear=(rec.sudokuClear||0)+1;rec.sudokuBest=rec.sudokuBest?Math.min(rec.sudokuBest,sec):sec;if(hints===3)rec.sudokuNoHint=(rec.sudokuNoHint||0)+1;save();draw(true)}function draw(clear=false){root.innerHTML=head('스도쿠','빈칸을 선택한 뒤 아래 숫자를 입력하세요')+`<div class="brGame"><div class="brStats"><span class="brPill">시간 <b id="sTime">${fmt(elapsedMs()/1000)}</b></span><span class="brPill">힌트 ${hints}/3</span><span class="brPill">무힌트 클리어 ${rec.sudokuNoHint||0}</span></div><div class="brBoardCard"><div class="sudoku ${clear?'clearPulse':''}" id="sudoku">${val.map((x,i)=>`<button class="sCell ${given[i]?'given':''} ${hinted[i]?'hint':''} ${''} ${sel===i?'sel':''} ${fx===i?fxType==='wrong'?'shake':fxType==='hint'?'flash':'entry':''}" data-i="${i}">${x==='0'?'':x}</button>`).join('')}</div></div><div class="sKeys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" ${state!=='PLAYING'?'disabled':''}>${n}</button>`).join('')}<button class="erase" data-n="0" ${state!=='PLAYING'?'disabled':''}>지우기</button></div><button id="sHint" ${hints<=0||state!=='PLAYING'?'disabled':''}>힌트 사용</button>${state==='WIN'?`<div class="brResult">STAGE CLEAR<button class="primary" id="sNew">새 게임</button></div>`:''}</div>`;root.querySelector('#sudoku').onclick=e=>{let b=e.target.closest('[data-i]');if(!b||state!=='PLAYING'||busy)return;sel=+b.dataset.i;window.StudioGameSfx?.play('select');draw()};root.querySelector('.sKeys').onclick=e=>{let b=e.target.closest('[data-n]');if(b)input(b.dataset.n==='0'?'0':b.dataset.n)};root.querySelector('#sHint').onclick=hint;root.querySelector('#sNew')?.addEventListener('click',init);tick()}const saved=GR()?.load(GID);if(saved&&validSaved(saved.state)){awaiting=true;applySaved(saved.state);draw();GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{beginPlay()},onNew:()=>{awaiting=false;clearSave();init()}})}else{if(saved)clearSave();init()}unbindResume=GR()?.attach(GID,{canSave:isProgress,onHide:()=>{if(state==='PLAYING'&&!pausedAt){pausedAt=Date.now();clearInterval(timer);timer=0;window.StudioGameSfx?.pauseBgm?.()}},onShow:()=>{if(state==='PLAYING'&&pausedAt){t0+=Date.now()-pausedAt;pausedAt=0;timer=setInterval(tick,250);window.StudioGameSfx?.resumeBgm?.();tick()}},snapshot})||null;cleanup=()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;clearInterval(timer);state='STOPPED';busy=true;window.StudioGameSfx?.bgmStop()}}
+// Gomoku: exact five for black, overline forbidden; double-three/four pattern simulation
+const GomokuEngine=(()=>{
+ const N=15,DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+ const at=(b,r,c)=>r>=0&&r<N&&c>=0&&c<N?b[r*N+c]:-1;
+ function count(b,r,c,p,dr,dc){let n=1;for(let s=1;at(b,r+dr*s,c+dc*s)===p;s++)n++;for(let s=1;at(b,r-dr*s,c-dc*s)===p;s++)n++;return n}
+ function win(b,r,c,p){return DIRS.some(d=>count(b,r,c,p,d[0],d[1])>=5)}
+ function winning(b,r,c,p){for(const d of DIRS){let a=[[r,c]],dr=d[0],dc=d[1];for(let k=1;at(b,r+dr*k,c+dc*k)===p;k++)a.push([r+dr*k,c+dc*k]);for(let k=1;at(b,r-dr*k,c-dc*k)===p;k++)a.unshift([r-dr*k,c-dc*k]);if(a.length>=5)return a}return[]}
+ function lineString(b,r,c,dr,dc,p){let s='';for(let k=-5;k<=5;k++){let v=at(b,r+dr*k,c+dc*k);s+=v===p?'X':v===0?'.':'O'}return s}
+ function forbidden(b,r,c){if(at(b,r,c)!==0)return true;b[r*N+c]=1;let over=DIRS.some(d=>count(b,r,c,1,d[0],d[1])>5),fours=0,threes=0;for(const[dr,dc]of DIRS){let s=lineString(b,r,c,dr,dc,1);if(/\.XXXX\.|OXXXX\.|\.XXXXO|XXX\.X|XX\.XX|X\.XXX/.test(s))fours++;if(/\.XXX\.|\.XX\.X\.|\.X\.XX\./.test(s))threes++}b[r*N+c]=0;return over||fours>=2||(fours>=1&&threes>=1)}
+ function simpleScore(b,r,c,p){if(at(b,r,c)!==0)return-1e9;b[r*N+c]=p;let sc=0;for(const d of DIRS){let n=count(b,r,c,p,d[0],d[1]);sc+=n>=5?100000:n===4?6000:n===3?700:n===2?90:8}b[r*N+c]=0;return sc}
+ function candidates(b,radius=2){let a=[];if(!b.some(Boolean))return[[7,7]];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(at(b,r,c)===0){let near=false;for(let dr=-radius;dr<=radius&&!near;dr++)for(let dc=-radius;dc<=radius;dc++){let rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N&&b[rr*N+cc]>0){near=true;break}}if(near)a.push([r,c])}return a}
+ function features(b,r,c,p){
+  if(at(b,r,c)!==0)return null;
+  b[r*N+c]=p;
+  const f={win:false,openFour:0,four:0,openThree:0,three:0,two:0,score:0};
+  for(const d of DIRS){
+   const dr=d[0],dc=d[1];
+   const n=count(b,r,c,p,dr,dc);
+   if(n>=5){f.win=true;f.score+=2000000;continue}
+   let s='';
+   for(let k=-5;k<=5;k++){const v=at(b,r+dr*k,c+dc*k);s+=v===p?'X':v===0?'.':'O'}
+   if(/\.XXXX\./.test(s)){f.openFour++;f.score+=120000}
+   else if(/\.XXXX|XXXX\.|XXX\.X|XX\.XX|X\.XXX/.test(s)){f.four++;f.score+=12000}
+   if(/\.\.XXX\.|\.XXX\.\.|\.XX\.X\.|\.X\.XX\./.test(s)){f.openThree++;f.score+=9000}
+   else if(/\.XXX\.|\.XX\.X\.|\.X\.XX\./.test(s)){f.three++;f.score+=1500}
+   if(/\.\.XX\.\.|\.\.XX\.|\.XX\.\./.test(s)){f.two++;f.score+=300}
+  }
+  b[r*N+c]=0;
+  return f;
+ }
+ function analyze(b,r,c,p){
+  const f=features(b,r,c,p);if(!f)return null;
+  let sc=f.score;
+  if(f.openFour)sc+=200000;
+  if(f.four>=2)sc+=140000;
+  if(f.four&&f.openThree)sc+=80000;
+  if(f.openThree>=2)sc+=70000;
+  return {f,score:sc};
+ }
+ function chooseNormal(b,cs,ai,human){
+  for(const [r,c] of cs){b[r*N+c]=ai;const w=win(b,r,c,ai);b[r*N+c]=0;if(w)return [r,c]}
+  for(const [r,c] of cs){if(human===1&&forbidden(b,r,c))continue;b[r*N+c]=human;const w=win(b,r,c,human);b[r*N+c]=0;if(w)return [r,c]}
+  let best=-1e12,pick=null;
+  for(const [r,c] of cs){let v=simpleScore(b,r,c,ai)+simpleScore(b,r,c,human)*1.12+Math.random()*3;if(v>best){best=v;pick=[r,c]}}
+  return pick;
+ }
+ function chooseEasy(b,cs,ai,human){
+  let pool=cs.slice();
+  const wins=cs.filter(([r,c])=>{b[r*N+c]=ai;const w=win(b,r,c,ai);b[r*N+c]=0;return w});
+  if(wins.length){if(Math.random()<0.65)return wins[Math.floor(Math.random()*wins.length)];pool=pool.filter(x=>!wins.includes(x))}
+  const blocks=cs.filter(([r,c])=>{if(human===1&&forbidden(b,r,c))return false;b[r*N+c]=human;const w=win(b,r,c,human);b[r*N+c]=0;return w});
+  if(blocks.length){if(Math.random()<0.45)return blocks[Math.floor(Math.random()*blocks.length)];pool=pool.filter(x=>!blocks.includes(x))}
+  if(!pool.length)pool=cs.slice();
+  if(Math.random()<0.35)return pool[Math.floor(Math.random()*pool.length)];
+  let best=-1e12,pick=null;
+  for(const [r,c] of pool){let v=simpleScore(b,r,c,ai)*0.7+simpleScore(b,r,c,human)*0.55+Math.random()*40;if(v>best){best=v;pick=[r,c]}}
+  return pick||pool[0];
+ }
+ function chooseHard(b,cs,ai,human){
+  for(const [r,c] of cs){b[r*N+c]=ai;const w=win(b,r,c,ai);b[r*N+c]=0;if(w)return [r,c]}
+  const blocks=[];
+  for(const [r,c] of cs){if(human===1&&forbidden(b,r,c))continue;b[r*N+c]=human;const w=win(b,r,c,human);b[r*N+c]=0;if(w)blocks.push([r,c])}
+  if(blocks.length){
+   let best=-Infinity,pick=blocks[0];
+   for(const [r,c] of blocks){const a=analyze(b,r,c,ai),d=analyze(b,r,c,human);const v=(a?a.score:0)+(d?d.score:0);if(v>best){best=v;pick=[r,c]}}
+   return pick;
+  }
+  const scored=[];
+  for(const [r,c] of cs){const a=analyze(b,r,c,ai),d=analyze(b,r,c,human);const attack=a?a.score:0,defend=d?d.score:0;scored.push({r,c,attack,defend,base:attack+defend*0.92})}
+  scored.sort((x,y)=>y.base-x.base);
+  for(const mv of scored.slice(0,6)){if(mv.attack>=80000)return [mv.r,mv.c]}
+  const root=scored.slice(0,10);
+  let best=-Infinity,pick=root.length?[root[0].r,root[0].c]:[cs[0][0],cs[0][1]];
+  for(const mv of root){
+   b[mv.r*N+mv.c]=ai;
+   const oc=candidates(b,2),os=[];
+   for(const [or,oc2] of oc){
+    if(human===1&&forbidden(b,or,oc2))continue;
+    const oa=analyze(b,or,oc2,human);if(!oa)continue;
+    os.push({r:or,c:oc2,score:oa.f.win?1e7:oa.score});
+   }
+   os.sort((x,y)=>y.score-x.score);
+   const topOpp=os.slice(0,5);
+   let worst=topOpp.length?Infinity:0;
+   for(const om of topOpp){
+    let oppVal;
+    if(om.score>=1e7){oppVal=-1e7}
+    else{
+     b[om.r*N+om.c]=human;
+     const ac=candidates(b,2),arr=[];
+     for(const [ar,ac2] of ac)arr.push({r:ar,c:ac2,s:simpleScore(b,ar,ac2,ai)});
+     arr.sort((x,y)=>y.s-x.s);
+     let bestReply=-Infinity;
+     for(const a of arr.slice(0,14)){const af=features(b,a.r,a.c,ai);if(!af)continue;if(af.score>bestReply)bestReply=af.score}
+     b[om.r*N+om.c]=0;
+     if(bestReply===-Infinity)bestReply=0;
+     oppVal=bestReply-om.score*0.9;
+    }
+    if(oppVal<worst)worst=oppVal;
+   }
+   b[mv.r*N+mv.c]=0;
+   const total=mv.base+worst*0.85;
+   if(total>best){best=total;pick=[mv.r,mv.c]}
+  }
+  return pick;
+ }
+ function chooseMove(b,level='normal',ai=2,human=1){
+  const cs=candidates(b,2);
+  if(!b.some(Boolean))return[7,7];
+  if(level==='easy')return chooseEasy(b,cs,ai,human);
+  if(level==='hard')return chooseHard(b,cs,ai,human);
+  return chooseNormal(b,cs,ai,human);
+ }
+ return {N,DIRS,at,count,win,winning,lineString,forbidden,simpleScore,candidates,features,analyze,chooseMove,chooseEasy,chooseNormal,chooseHard};
+})();
+window.StudioGomokuEngine=GomokuEngine;
+function gomoku(){const E=window.StudioGomokuEngine,N=E.N,GR=()=>window.StudioGameResume,GID='gomoku';let boardScroll={left:0,top:0};const rememberBoardScroll=()=>{const w=root.querySelector('.gomokuWrap');if(w)boardScroll={left:w.scrollLeft,top:w.scrollTop}};const restoreBoardScroll=()=>requestAnimationFrame(()=>{const w=root.querySelector('.gomokuWrap');if(w){w.scrollLeft=boardScroll.left;w.scrollTop=boardScroll.top}});let b=Array(N*N).fill(0),state='PLAYING',mode='ai',difficulty='normal',turn=1,cpuBusy=false,notice='',cpuTimer=0,lastMove=-1,winCells=[],stoneAnimUntil=0,pending=-1,winner=0,awaiting=false,unbindResume=null,hiddenPaused=false;const DIFF_LABEL={easy:'쉬움',normal:'보통',hard:'어려움'};const at=(r,c)=>r>=0&&r<N&&c>=0&&c<N?b[r*N+c]:-1;const isProgress=()=>!awaiting&&state==='PLAYING'&&b.some(Boolean);const stoneCount=()=>b.filter(Boolean).length;const summary=()=>mode==='2p'?`2인 대전 · ${turn===1?'흑 차례':'백 차례'} · ${stoneCount()}수`:`AI 대전 · 난이도 ${DIFF_LABEL[difficulty]||'보통'} · ${stoneCount()}수`;const snapshot=()=>({summary:summary(),state:{b:b.slice(),mode,difficulty,turn,lastMove}});const persist=()=>{if(!isProgress())return;try{GR()?.save(GID,snapshot().state,summary())}catch(_){}};const clearSave=()=>{try{GR()?.clear(GID)}catch(_){}};const validSaved=st=>!!st&&Array.isArray(st.b)&&st.b.length===N*N&&st.b.every(v=>v===0||v===1||v===2)&&(st.mode==='ai'||st.mode==='2p')&&['easy','normal','hard'].includes(st.difficulty)&&(st.turn===1||st.turn===2);function applySaved(st){b=st.b.slice();mode=st.mode;difficulty=st.difficulty;turn=st.turn;lastMove=typeof st.lastMove==='number'?st.lastMove:-1;state='PLAYING';cpuBusy=false;pending=-1;notice='';winCells=[];winner=0}function resetGame(withBgm=true){clearSave();clearTimeout(cpuTimer);cpuTimer=0;b=Array(N*N).fill(0);state='PLAYING';cpuBusy=false;notice='';lastMove=-1;pending=-1;winCells=[];winner=0;turn=1;hiddenPaused=false;if(withBgm)window.StudioGameSfx?.bgmStart('gomoku');draw()}function armCpu(){cpuBusy=true;draw();clearTimeout(cpuTimer);cpuTimer=setTimeout(cpu,180)}function finishGame(res,winnerP){const x=res;state=x;winner=winnerP||0;cpuBusy=false;pending=-1;clearTimeout(cpuTimer);cpuTimer=0;clearSave();window.StudioGameSfx?.bgmStop();if(mode==='2p'&&x!=='DRAW')window.StudioGameSfx?.file('victory');else if(x==='WIN')window.StudioGameSfx?.file('victory');else if(x==='LOSE')window.StudioGameSfx?.file('gameover');else window.StudioGameSfx?.play('pop');draw()}function cpu(){if(state!=='PLAYING'||mode!=='ai'||turn!==2||hiddenPaused)return;rememberBoardScroll();let pick=null;try{pick=E.chooseMove(b,difficulty,2,1)}catch(_){pick=null}if(!pick){finishGame('DRAW',0);return}let[r,c]=pick;b[r*N+c]=2;pending=-1;lastMove=r*N+c;stoneAnimUntil=now()+130;window.StudioGameSfx?.play('stone');if(E.win(b,r,c,2)){winCells=E.winning(b,r,c,2);rec.gomokuLose=(rec.gomokuLose||0)+1;save();finishGame('LOSE',2);return}if(b.every(Boolean)){rec.gomokuDraw=(rec.gomokuDraw||0)+1;save();finishGame('DRAW',0);return}turn=1;cpuBusy=false;notice='';persist();draw()}function place(r,c){if(state!=='PLAYING'||cpuBusy||at(r,c)!==0)return;if(mode==='ai'&&turn!==1)return;rememberBoardScroll();const p=turn;if(p===1&&E.forbidden(b,r,c)){notice='금수입니다 · 4-4 / 4-3 / 장목 금지';window.StudioGameSfx?.play('deny');draw();return}notice='';b[r*N+c]=p;pending=-1;lastMove=r*N+c;stoneAnimUntil=now()+130;window.StudioGameSfx?.play('stone');if(E.win(b,r,c,p)){winCells=E.winning(b,r,c,p);winner=p;if(p===1)rec.gomokuWin=(rec.gomokuWin||0)+1;else rec.gomokuLose=(rec.gomokuLose||0)+1;save();finishGame(p===1?'WIN':'LOSE',p);return}if(b.every(Boolean)){rec.gomokuDraw=(rec.gomokuDraw||0)+1;save();finishGame('DRAW',0);return}if(mode==='2p'){turn=3-p;notice='';persist();draw();return}turn=2;cpuBusy=true;persist();armCpu()}function paint(){let cv=root.querySelector('#gCanvas');if(!cv)return;let x=cv.getContext('2d');if(!x)return;let dpr=devicePixelRatio||1,w=cv.clientWidth||Math.round(cv.getBoundingClientRect?.().width||0);if(!w)return;cv.width=w*dpr;cv.height=w*dpr;x.scale(dpr,dpr);let pad=w/30,step=(w-pad*2)/(N-1);x.strokeStyle='rgba(55,45,30,.65)';x.lineWidth=1;for(let i=0;i<N;i++){x.beginPath();x.moveTo(pad,pad+i*step);x.lineTo(w-pad,pad+i*step);x.stroke();x.beginPath();x.moveTo(pad+i*step,pad);x.lineTo(pad+i*step,w-pad);x.stroke()}for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(b[r*N+c]){let rr=step*.42;if(r*N+c===lastMove&&now()<stoneAnimUntil)rr*=.72+.28*(1-(stoneAnimUntil-now())/130);x.beginPath();x.arc(pad+c*step,pad+r*step,rr,0,Math.PI*2);x.fillStyle=b[r*N+c]===1?'#171717':'#f5f5f3';x.fill();x.strokeStyle='#555';x.stroke();if(r*N+c===lastMove){x.fillStyle=b[r*N+c]===1?'#fff':'#333';x.beginPath();x.arc(pad+c*step,pad+r*step,Math.max(2,step*.09),0,Math.PI*2);x.fill()}if(winCells.some(z=>z[0]===r&&z[1]===c)){x.strokeStyle='#e0aa32';x.lineWidth=3;x.beginPath();x.arc(pad+c*step,pad+r*step,step*.47,0,Math.PI*2);x.stroke()}}if(pending>=0&&!b[pending]){let r=Math.floor(pending/N),c=pending%N;x.strokeStyle='#d94d58';x.lineWidth=3;x.beginPath();x.arc(pad+c*step,pad+r*step,step*.35,0,Math.PI*2);x.stroke();x.beginPath();x.moveTo(pad+c*step-step*.18,pad+r*step);x.lineTo(pad+c*step+step*.18,pad+r*step);x.moveTo(pad+c*step,pad+r*step-step*.18);x.lineTo(pad+c*step,pad+r*step+step*.18);x.stroke()}cv.onclick=e=>{if(state!=='PLAYING'||cpuBusy)return;if(mode==='ai'&&turn!==1)return;let q=cv.getBoundingClientRect(),xx=e.clientX-q.left,yy=e.clientY-q.top,c=Math.round((xx-pad)/step),r=Math.round((yy-pad)/step);if(r>=0&&r<N&&c>=0&&c<N&&at(r,c)===0){pending=r*N+c;notice=`${r+1}행 ${c+1}열 선택 · 아래 수 놓기 버튼으로 확정`;window.StudioGameSfx?.play('select');paint();let n=root.querySelector('.gNotice');if(n)n.textContent=notice;let btn=root.querySelector('#gPlace');if(btn)btn.disabled=false}};if(now()<stoneAnimUntil)requestAnimationFrame(paint)}function draw(){const turnText=mode==='2p'?(turn===1?'흑 차례':'백 차례'):(cpuBusy?'CPU 생각 중':(turn===2?'CPU 차례':'내 차례'));const resultLabel=state==='DRAW'?'무승부':(mode==='2p'?(winner===1?'흑 승리!':'백 승리!'):(state==='WIN'?'승리':'패배'));root.innerHTML=head('오목','흑 선공 · 3-3 허용 · 4-4 / 4-3 / 장목 금수')+`<div class="brGame"><div class="gControls"><div class="gModes" role="group" aria-label="대전 모드"><button type="button" data-g-mode="ai" aria-pressed="${mode==='ai'}" class="${mode==='ai'?'active':''}">AI 대전</button><button type="button" data-g-mode="2p" aria-pressed="${mode==='2p'}" class="${mode==='2p'?'active':''}">2인 대전</button></div><div class="gDiffs" role="group" aria-label="AI 난이도" ${mode==='2p'?'hidden':''}><button type="button" data-g-diff="easy" aria-pressed="${difficulty==='easy'}" class="${difficulty==='easy'?'active':''}">쉬움</button><button type="button" data-g-diff="normal" aria-pressed="${difficulty==='normal'}" class="${difficulty==='normal'?'active':''}">보통</button><button type="button" data-g-diff="hard" aria-pressed="${difficulty==='hard'}" class="${difficulty==='hard'?'active':''}">어려움</button></div></div><div class="brStats"><span class="brPill">승 ${rec.gomokuWin||0}</span><span class="brPill">패 ${rec.gomokuLose||0}</span><span class="brPill">무 ${rec.gomokuDraw||0}</span>${mode==='ai'?`<span class="brPill gDiffPill">난이도 ${DIFF_LABEL[difficulty]||'보통'}</span>`:''}<span class="brPill gTurnPill">${turnText}</span></div><div class="brBoardCard gomokuWrap"><div class="gomoku"><canvas id="gCanvas"></canvas></div></div><div class="gNotice">${notice||'빈 곳을 탭해 위치를 고른 뒤 수를 놓으세요'}</div>${state==='PLAYING'?`<div class="gConfirmRow"><button class="primary" id="gPlace" ${pending<0||cpuBusy?'disabled':''}>● 수 놓기</button></div>`:''}${state!=='PLAYING'?`<div class="brResult">${resultLabel}<button class="primary" id="gNew">새 게임</button></div>`:''}</div>`;requestAnimationFrame(paint);restoreBoardScroll();root.querySelectorAll('[data-g-mode]').forEach(btn=>btn.addEventListener('click',()=>{const nm=btn.dataset.gMode;if(nm===mode&&state==='PLAYING')return;window.StudioGameSfx?.play('select');mode=nm;resetGame(true)}));root.querySelectorAll('[data-g-diff]').forEach(btn=>btn.addEventListener('click',()=>{const nd=btn.dataset.gDiff;if(mode!=='ai'||(nd===difficulty&&state==='PLAYING'))return;window.StudioGameSfx?.play('select');difficulty=nd;resetGame(true)}));root.querySelector('#gPlace')?.addEventListener('click',()=>{if(pending<0||cpuBusy)return;let r=Math.floor(pending/N),c=pending%N;place(r,c)});root.querySelector('#gNew')?.addEventListener('click',()=>{window.StudioGameSfx?.play('select');resetGame(true)})}const saved=GR()?.load(GID);if(saved&&validSaved(saved.state)){awaiting=true;applySaved(saved.state);window.StudioGameSfx?.bgmStop?.();draw();GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{awaiting=false;applySaved(saved.state);window.StudioGameSfx?.bgmStart('gomoku');draw();if(mode==='ai'&&turn===2)armCpu()},onNew:()=>{awaiting=false;resetGame(true)}})}else{if(saved)clearSave();resetGame(true)}unbindResume=GR()?.attach(GID,{canSave:isProgress,onHide:()=>{if(!awaiting&&state==='PLAYING'){hiddenPaused=true;if(cpuTimer){clearTimeout(cpuTimer);cpuTimer=0}window.StudioGameSfx?.pauseBgm?.()}},onShow:()=>{if(hiddenPaused&&state==='PLAYING'){hiddenPaused=false;window.StudioGameSfx?.resumeBgm?.();if(mode==='ai'&&turn===2&&cpuBusy&&!cpuTimer)cpuTimer=setTimeout(cpu,180)}},snapshot})||null;cleanup=()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;clearTimeout(cpuTimer);cpuTimer=0;state='STOPPED';cpuBusy=false;window.StudioGameSfx?.bgmStop()}}
+// Shooter
+function shooter(){const GR=()=>window.StudioGameResume,GID='shooter';let cv,ctx,W,H,raf=0,last=0,start=0,state='PLAYING',score=0,kills=0,hp=3,inv=0,power=0,player,bullets=[],enemies=[],eb=[],items=[],fx=[],spawn=0,shot=0,shotTick=0,itemAt=0,pauseAt=0,awaiting=false,unbindResume=null,lastPersist=0,pendingSave=null;const S=()=>window.StudioGameSfx;const baseNow=()=>state==='PAUSED'?pauseAt:now();const elapsedMs=()=>Math.max(0,baseNow()-start);const isProgress=()=>!awaiting&&(state==='PLAYING'||state==='PAUSED')&&(score>0||kills>0||hp<3||elapsedMs()>2000);const summary=()=>`점수 ${score.toLocaleString()} · ♥ ${hp} · ${fmt(elapsedMs()/1000)}`;function saveState(){const B=baseNow();return{score,kills,hp,player:player?{x:player.x,y:player.y,r:player.r}:null,bullets:bullets.map(o=>({...o})),enemies:enemies.map(o=>({...o})),eb:eb.map(o=>({...o})),items:items.map(o=>({...o})),elapsed:elapsedMs(),invLeft:Math.max(0,inv-B),powerLeft:Math.max(0,power-B),spawn,shot,shotTick,itemAt}}const snapshot=()=>({summary:summary(),state:saveState()});const persist=()=>{if(!isProgress())return;try{GR()?.save(GID,saveState(),summary())}catch(_){}};const clearSave=()=>{try{GR()?.clear(GID)}catch(_){}};const validSaved=st=>!!st&&typeof st.score==='number'&&typeof st.kills==='number'&&typeof st.hp==='number'&&st.hp>0&&st.player&&typeof st.player.x==='number'&&typeof st.player.y==='number'&&Array.isArray(st.bullets)&&Array.isArray(st.enemies)&&Array.isArray(st.eb)&&Array.isArray(st.items)&&typeof st.elapsed==='number'&&st.elapsed>=0;function loadFields(st){score=st.score||0;kills=st.kills||0;hp=st.hp||3;player={x:st.player.x,y:st.player.y,r:st.player.r||12};bullets=st.bullets.map(o=>({...o}));enemies=st.enemies.map(o=>({...o}));eb=st.eb.map(o=>({...o}));items=st.items.map(o=>({...o}));fx=[];spawn=st.spawn||0;shot=st.shot||0;shotTick=st.shotTick||0;itemAt=st.itemAt||0}function setupCanvas(){cv=root.querySelector('#shootCanvas');ctx=cv?cv.getContext('2d'):null;if(cv)resize()}const onVis=()=>{if(document.hidden&&state==='PLAYING')pause()};document.addEventListener('visibilitychange',onVis);
+function applyPreview(st){loadFields(st);pendingSave={...st};state='PAUSED';pauseAt=now();start=pauseAt-(st.elapsed||0);inv=power=0}
+function beginFromSaved(){const st=pendingSave||{};const T=now();loadFields(st);start=T-(st.elapsed||0);inv=(st.invLeft||0)>0?T+st.invLeft:0;power=(st.powerLeft||0)>0?T+st.powerLeft:0;last=T;lastPersist=T;pauseAt=0;state='PLAYING';awaiting=false;drawShell();setupCanvas();root.querySelector('#shPause')?.classList.remove('brHidden');root.querySelector('#shPauseOver')?.classList.add('brHidden');root.querySelector('#shOver')?.classList.add('brHidden');S()?.bgmStart?.('shooter');paint(T,(T-start)/1000);raf=requestAnimationFrame(loop)}
+function reset(){clearSave();cancelAnimationFrame(raf);state='PLAYING';score=kills=0;hp=3;inv=power=0;bullets=[];enemies=[];eb=[];items=[];fx=[];spawn=shot=shotTick=itemAt=0;pauseAt=0;pendingSave=null;drawShell();setupCanvas();player={x:(W||0)/2,y:(H||0)-60,r:12};start=last=now();lastPersist=start;S()?.bgmStart('shooter');raf=requestAnimationFrame(loop)}
+function drawShell(){root.innerHTML=head('미니 슈팅','드래그 이동 · 자동 사격')+`<div class="brGame"><div class="shootBar"><span class="brPill">드래그로 이동 · 자동 사격</span><button type="button" class="brPauseBtn" id="shPause">⏸ 일시정지</button></div><div class="shootWrap" id="shootWrap"><canvas id="shootCanvas"></canvas><div class="shootHud"><span id="shScore">점수 0</span><span id="shHp">♥♥♥</span><span id="shTime">00:00</span></div><div class="shootPower" id="shPower"></div><div class="shootOverlay brHidden" id="shPauseOver"><div>일시정지<small style="display:block;font-size:12px;font-weight:500;margin-top:8px">잠시 멈췄어요</small><button class="primary" id="shResume">계속하기</button><button id="shRestart">다시 시작</button><button id="shExit">나가기</button></div></div><div class="shootOverlay brHidden" id="shOver"><div>GAME OVER<br><small id="shFinal"></small><button class="primary" id="shNew">새 게임</button></div></div></div><div class="brHelp">적과 적탄을 피하면서 오래 살아남으세요. 강화 아이템 ◆ 획득 시 10초간 두 줄 탄환.</div></div>`;let w=root.querySelector('#shootWrap');const move=e=>{if(state!=='PLAYING')return;let p=e.touches?e.touches[0]:e,q=w.getBoundingClientRect();player.x=Math.max(player.r,Math.min(W-player.r,(p.clientX-q.left)*W/q.width));player.y=Math.max(player.r,Math.min(H-player.r,(p.clientY-q.top)*H/q.height-36))};w.addEventListener('touchstart',move,{passive:true});w.addEventListener('touchmove',move,{passive:true});w.addEventListener('pointermove',e=>{if(e.buttons)move(e)});root.querySelector('#shNew')?.addEventListener('click',reset);root.querySelector('#shPause')?.addEventListener('click',pause);root.querySelector('#shResume')?.addEventListener('click',resume);root.querySelector('#shRestart')?.addEventListener('click',()=>{window.StudioGameSfx?.play('select');reset()});root.querySelector('#shExit')?.addEventListener('click',exitGame)}
+function exitGame(){persist();window.StudioGameSfx?.play('select');root.querySelector('[data-br-back]')?.click()}
+function pause(){if(state!=='PLAYING')return;state='PAUSED';pauseAt=now();cancelAnimationFrame(raf);raf=0;window.StudioGameSfx?.pauseBgm?.();window.StudioGameSfx?.play('pause');root.querySelector('#shPause')?.classList.add('brHidden');root.querySelector('#shPauseOver')?.classList.remove('brHidden');persist()}
+function resume(){if(state!=='PAUSED')return;let d=now()-pauseAt;start+=d;inv+=d;power+=d;last=now();lastPersist=last;pauseAt=0;state='PLAYING';root.querySelector('#shPauseOver')?.classList.add('brHidden');root.querySelector('#shPause')?.classList.remove('brHidden');window.StudioGameSfx?.play('resume');window.StudioGameSfx?.resumeBgm?.();raf=requestAnimationFrame(loop);persist()}
+function resize(){let q=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=q.width;H=q.height;if(!ctx)return;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+function hit(a,b){let dx=a.x-b.x,dy=a.y-b.y,r=(a.r||5)+(b.r||5);return dx*dx+dy*dy<r*r}
+function spawnEnemy(t){let sec=(t-start)/1000,spd=Math.min(150,52+sec*1.2),type=Math.random()<.16?'tank':Math.random()<.32?'gun':'normal';enemies.push({x:20+Math.random()*(W-40),y:-18,r:type==='tank'?16:12,hp:type==='tank'?4:type==='gun'?2:1,type,vy:spd*(type==='tank'?.65:1),fire:700+Math.random()*900})}
+function end(){if(state==='GAME_OVER')return;clearSave();state='GAME_OVER';cancelAnimationFrame(raf);raf=0;window.StudioGameSfx?.bgmStop();window.StudioGameSfx?.play('gameover');rec.shootScore=Math.max(rec.shootScore||0,score);rec.shootKills=Math.max(rec.shootKills||0,kills);rec.shootTime=Math.max(rec.shootTime||0,(now()-start)/1000);save();paint(now(),(now()-start)/1000);let f=root.querySelector('#shFinal');if(f)f.textContent='최종 '+score.toLocaleString()+' · 최고 '+(rec.shootScore||0).toLocaleString();root.querySelector('#shPause')?.classList.add('brHidden');root.querySelector('#shPauseOver')?.classList.add('brHidden');root.querySelector('#shOver')?.classList.remove('brHidden')}
+function loop(t){if(state!=='PLAYING')return;let dt=Math.min(.035,(t-last)/1000||0);last=t;if(t-lastPersist>1000){lastPersist=t;persist()}let sec=(t-start)/1000,interval=Math.max(.42,1.15-sec*.008);spawn-=dt;if(spawn<=0){spawnEnemy(t);spawn=interval}shot-=dt;if(shot<=0){if(power>t){bullets.push({x:player.x-7,y:player.y-14,vy:-360,r:3},{x:player.x+7,y:player.y-14,vy:-360,r:3})}else bullets.push({x:player.x,y:player.y-14,vy:-360,r:3});shot=.18;if((shotTick++)%2===0)window.StudioGameSfx?.play('shoot')}itemAt-=dt;if(itemAt<=0){if(Math.random()<.5)items.push({x:25+Math.random()*(W-50),y:-12,vy:65,r:9});itemAt=8+Math.random()*7}bullets.forEach(o=>o.y+=o.vy*dt);eb.forEach(o=>{o.x+=o.vx*dt;o.y+=o.vy*dt});items.forEach(o=>o.y+=o.vy*dt);fx.forEach(o=>o.t+=dt);fx=fx.filter(o=>o.t<.22);enemies.forEach(o=>{o.y+=o.vy*dt;if(o.type==='gun'){o.fire-=dt*1000;if(o.fire<=0){let dx=player.x-o.x,dy=player.y-o.y,l=Math.hypot(dx,dy)||1,s=Math.min(210,95+sec*.9);eb.push({x:o.x,y:o.y,vx:dx/l*s,vy:dy/l*s,r:4});o.fire=900+Math.random()*800}}});for(let i=bullets.length-1;i>=0;i--){let q=bullets[i];for(let j=enemies.length-1;j>=0;j--)if(hit(q,enemies[j])){bullets.splice(i,1);window.StudioGameSfx?.play('enemy');if(--enemies[j].hp<=0){score+=enemies[j].type==='tank'?300:enemies[j].type==='gun'?200:100;kills++;let dead=enemies[j];fx.push({x:dead.x,y:dead.y,t:0});enemies.splice(j,1);window.StudioGameSfx?.play('explode')}break}}if(t>inv){let hazards=[...enemies,...eb];for(let h of hazards)if(hit(player,h)){window.StudioGameSfx?.play('hit');hp--;inv=t+1000;if(enemies.includes(h))enemies.splice(enemies.indexOf(h),1);else eb.splice(eb.indexOf(h),1);if(hp<=0){end();return}break}}for(let i=items.length-1;i>=0;i--)if(hit(player,items[i])){window.StudioGameSfx?.file('powerup');power=t+10000;items.splice(i,1)}bullets=bullets.filter(o=>o.y>-30);eb=eb.filter(o=>o.y<H+30&&o.x>-30&&o.x<W+30);enemies=enemies.filter(o=>o.y<H+40);items=items.filter(o=>o.y<H+30);paint(t,sec);raf=requestAnimationFrame(loop)}
+function paint(t,sec){if(!ctx)return;ctx.clearRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<35;i++)ctx.fillRect((i*73)%W,(i*127+t*.02)%H,1,1);ctx.fillStyle='#e9f0ff';bullets.forEach(o=>ctx.fillRect(o.x-2,o.y-7,4,12));ctx.fillStyle='#ff9b9b';eb.forEach(o=>{ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.fill()});enemies.forEach(o=>{ctx.fillStyle=o.type==='tank'?'#b5a1ff':o.type==='gun'?'#ffbd78':'#f37f8c';ctx.beginPath();ctx.moveTo(o.x,o.y+o.r);ctx.lineTo(o.x-o.r,o.y-o.r);ctx.lineTo(o.x+o.r,o.y-o.r);ctx.closePath();ctx.fill()});fx.forEach(o=>{let a=1-o.t/.22;ctx.globalAlpha=Math.max(0,a);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x,o.y,8+o.t*35,0,7);ctx.stroke();ctx.globalAlpha=1});ctx.fillStyle='#ffe47c';items.forEach(o=>{ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.PI/4+t*.0012);ctx.fillRect(-7,-7,14,14);ctx.restore()});if(t>inv||Math.floor(t/90)%2===0){ctx.fillStyle='#8dd7ff';ctx.beginPath();ctx.moveTo(player.x,player.y-15);ctx.lineTo(player.x-11,player.y+12);ctx.lineTo(player.x+11,player.y+12);ctx.closePath();ctx.fill()}root.querySelector('#shScore').textContent='점수 '+score.toLocaleString();root.querySelector('#shHp').textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);root.querySelector('#shTime').textContent=fmt(sec);root.querySelector('#shPower').textContent=power>t?'두 줄 탄환 '+((power-t)/1000).toFixed(1)+'초':''}
+const saved=GR()?.load(GID);if(saved&&validSaved(saved.state)){awaiting=true;applyPreview(saved.state);drawShell();setupCanvas();paint(now(),elapsedMs()/1000);GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{beginFromSaved()},onNew:()=>{awaiting=false;clearSave();reset()}})}else{if(saved)clearSave();reset()}unbindResume=GR()?.attach(GID,{canSave:isProgress,onHide:()=>pause(),snapshot})||null;cleanup=()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;state='STOPPED';cancelAnimationFrame(raf);raf=0;document.removeEventListener('visibilitychange',onVis);window.StudioGameSfx?.bgmStop()}}
+// final back owner wrapper
+const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if(!root.classList.contains('hidden')){if(current&&current!=='home'){home();return'handled'}leave();return'handled'}return typeof previousBack==='function'?previousBack():'exit'};
+})();
+</script>
+
+<!-- uiux1v34: breakroom mobile sizing, navigation restore, project bottom spacing -->
+<link id="uiux1v34BreakroomMobileFix" rel="stylesheet" href="styles/150-uiux1v34-breakroom-mobile-fix.css">
+<script id="uiux1v34BreakroomRoutingFix" src="scripts/151-uiux1v34-breakroom-routing-fix.js"></script>
+
+
+
+
+
+
+
+<!-- uiux1v37: scoped breakroom sizing only; preserve native app scrolling -->
+<link id="uiux1v37ScopedFix" rel="stylesheet" href="styles/152-uiux1v37-scoped-fix.css">
+
+
+
+<!-- Creative project SNS thread management 20261031 -->
+<link id="creativeThreadManagementStyles" rel="stylesheet" href="styles/153-creative-thread-management-styles.css">
+<script id="creativeThreadManagementScript" src="scripts/154-creative-thread-management-script.js"></script>
+
+<!-- Long-form and serial preview footer only; reading modes and comments unchanged. -->
+<link id="studioLongPreviewStickyFooter20261103" rel="stylesheet" href="styles/155-studio-long-preview-sticky-footer20261103.css">
+<script id="studioLongPreviewStickyFooterLogic20261103" src="scripts/156-studio-long-preview-sticky-footer-logic20261103.js"></script>
+
+<!-- PDF export: thread-based sseol -->
+<script src="scripts/157-selected-export-sseol-sns-chatnovel.js"></script>
+
+<link id="snsChatTrashQuotePolish" rel="stylesheet" href="styles/158-sns-chat-trash-quote-polish.css">
+<script id="snsChatTrashQuotePolishScript" src="scripts/159-sns-chat-trash-quote-polish-script.js"></script>
+
+<link id="studioCreativeUnificationStyles" rel="stylesheet" href="styles/160-studio-creative-unification-styles.css">
+<script id="studioCreativeUnifiedFinal" src="scripts/161-studio-creative-unified-final.js"></script>
+
+</body>
+</html>
+
+<!-- SNS editor must remain in workspace, never beneath project overview. -->
+<link id="snsOverviewIsolationFix" rel="stylesheet" href="styles/162-sns-overview-isolation-fix.css">
+<link id="snsChatCaptureStyle" rel="stylesheet" href="styles/163-sns-chat-capture-style.css">
+<link id="snsChatCapturePreviewCss" rel="stylesheet" href="styles/164-sns-chat-capture-preview-css.css">
+<!-- ===== FIX29 ROUND1: SNS PROJECT MVP ===== -->
+<link id="fix29SnsStyles" rel="stylesheet" href="styles/165-fix29-sns-styles.css">
+<link id="snsChatNovelStyles" rel="stylesheet" href="styles/166-sns-chat-novel-styles.css">
+<script id="fix29SnsProject" src="scripts/167-fix29-sns-project.js"></script>
+
+<link id="fix29Round13Styles" rel="stylesheet" href="styles/168-fix29-round13-styles.css">
+<script id="fix29Round13Script" src="scripts/169-fix29-round13-script.js"></script>
+
+<!-- ===== FIX30 ROUND14: 시크릿 프로젝트 카드 최종 렌더/검증 안정화 ===== -->
+<link id="fix30Round14SecretCardStyles" rel="stylesheet" href="styles/170-fix30-round14-secret-card-styles.css">
+<script id="fix30Round14SecretCardScript" src="scripts/171-fix30-round14-secret-card-script.js"></script>
+
+
+
+<!-- ===== FIX30 round19: 타임라인 사건 분류 ===== -->
+<link id="fix30Round19TimelineCategoryStyles" rel="stylesheet" href="styles/172-fix30-round19-timeline-category-styles.css">
+<script id="fix30Round19TimelineCategoryScript" src="scripts/173-fix30-round19-timeline-category-script.js"></script>
+
+
+<link id="mp3Exp3ProjectMusicStyles" rel="stylesheet" href="styles/174-mp3-exp3-project-music-styles.css">
+
+<script id="studioHomeBackRoot2026" src="scripts/175-studio-home-back-root2026.js"></script>
+
+<link id="studioReaderWidthAndThemeChoices" rel="stylesheet" href="styles/176-studio-reader-width-and-theme-choices.css">
+
+<!-- Round 8: compact memo actions and project-scoped trash entry -->
+<link id="studioRound8Styles" rel="stylesheet" href="styles/177-studio-round8-styles.css">
+<script id="studioRound8Script" src="scripts/178-studio-round8-script.js"></script>
+
+<!-- Round 10: reserve scrollable space beneath project workspace actions. -->
+<link id="studioWorkspaceBottomClearanceRound10" rel="stylesheet" href="styles/179-studio-workspace-bottom-clearance-round10.css">
+
+<!-- Round 11: five-item project navigation, project-return history, project-colour music context -->
+<link id="studioRound11ProjectNav" rel="stylesheet" href="styles/180-studio-round11-project-nav.css">
+<script id="studioRound11ProjectNavScript" src="scripts/181-studio-round11-project-nav-script.js"></script>
+
+
+<link id="studioRound14NavStyle" rel="stylesheet" href="styles/182-studio-round14-nav-style.css">
+
+<link id="studioRound15NavVisibility" rel="stylesheet" href="styles/183-studio-round15-nav-visibility.css">
+
+
+
+<!-- Authoritative project navigation/back routing repair. This is intentionally last. -->
+<script id="studioAuthoritativeProjectBackRouting" src="scripts/184-studio-authoritative-project-back-routing.js"></script>
+
+<!-- 2026-09-24 final visual polish: flat project music gradient + wide reading body. -->
+<link id="studioFinalVisualPolish20260924" rel="stylesheet" href="styles/185-studio-final-visual-polish20260924.css">
+
+<!-- 2026-09-24 authoritative visual fix: exact rendered targets, intentionally last. -->
+<link id="studioAuthoritativeVisualFix20260924C" rel="stylesheet" href="styles/186-studio-authoritative-visual-fix20260924-c.css">
+<script id="studioAuthoritativeReaderVisualGuard20260924C" src="scripts/187-studio-authoritative-reader-visual-guard20260924-c.js"></script>
+
+<!-- 2026-09-24 final: keep every fixed selection panel above the active bottom navigation. -->
+<link id="studioSelectionAboveBottomNav20260924" rel="stylesheet" href="styles/188-studio-selection-above-bottom-nav20260924.css">
+<link id="groupExternalLinksV26" rel="stylesheet" href="styles/189-group-external-links-v26.css">
+<script id="studioSelectionAboveBottomNav20260924Script" src="scripts/190-studio-selection-above-bottom-nav20260924-script.js"></script>
+
+<!-- v35: 선택 항목 PDF 목록 레이아웃 정돈 -->
+<link id="v32SelectedExportLayout" rel="stylesheet" href="styles/191-v32-selected-export-layout.css">
+
+
+
+<link id="projectFolderCanonicalStyle" rel="stylesheet" href="styles/192-project-folder-canonical-style.css">
+<!-- ===== project folders + full PDF ===== -->
+
+<script id="v39ProjectFoldersAndPdf" src="scripts/193-v39-project-folders-and-pdf.js"></script>
+
+
+<!-- v63: compact project cards, outlined folder icons and theme-matched color chooser -->
+<link id="v63Design" rel="stylesheet" href="styles/194-v63-design.css">
+<script id="v63ColorPicker" src="scripts/195-v63-color-picker.js"></script>
+
+<link id="v66NavIconPreserve" rel="stylesheet" href="styles/196-v66-nav-icon-preserve.css">
+
+
+<!-- v67: project display corrections only. No other views are modified. -->
+<link id="v67ProjectDisplayFix" rel="stylesheet" href="styles/197-v67-project-display-fix.css">
+
+<!-- v68: targeted fixes for memo action row and two-column grid spacing -->
+<link id="v68ProjectSpacingFix" rel="stylesheet" href="styles/198-v68-project-spacing-fix.css">
+
+<!-- v70: memo buttons only. Appended outside all JavaScript. -->
+<link id="v70MemoButtonsOnly" rel="stylesheet" href="styles/199-v70-memo-buttons-only.css">
+
+<!-- v71: isolated final overrides; placed after all previous CSS/JS -->
+<link id="v71MemoDateSecretCenter" rel="stylesheet" href="styles/200-v71-memo-date-secret-center.css">
+
+<!-- v72: only single-row secret centering and memo textarea placement. Two-column untouched. -->
+<link id="v72SecretMemoCardOnly" rel="stylesheet" href="styles/201-v72-secret-memo-card-only.css">
+<!-- v75: consolidated memo card position. Only one-column memo cards; list/grid untouched. -->
+<link id="v75MemoCardLayout" rel="stylesheet" href="styles/202-v75-memo-card-layout.css">
+
+<!-- uiux1v09: music dock sizing/stacking, serial file icon restore, linked-picker spacing -->
+<link id="uiux1v09Corrections" rel="stylesheet" href="styles/203-uiux1v09-corrections.css">
+
+<!-- uiux1v10: widen music mini-player + collapse character relation picker -->
+<link id="uiux1v10Corrections" rel="stylesheet" href="styles/204-uiux1v10-corrections.css">
+<script id="uiux1v10Runtime" src="scripts/205-uiux1v10-runtime.js"></script>
+
+<!-- uiux1v13: final-priority dock alignment; fixed overlays match music-row page edges -->
+<link id="uiux1v13MusicDockWidthFinal" rel="stylesheet" href="styles/206-uiux1v13-music-dock-width-final.css">
+
+<!-- uiux1v15: final music width/routing correction -->
+<link id="uiux1v15MusicFinal" rel="stylesheet" href="styles/207-uiux1v15-music-final.css">
+<script id="uiux1v15MusicFinalScript" src="scripts/208-uiux1v15-music-final-script.js"></script>
+
+<!-- uiux1v16: music floating panels size-only correction -->
+<link id="uiux1v16MusicDockSizeOnly" rel="stylesheet" href="styles/209-uiux1v16-music-dock-size-only.css">
+
+<!-- uiux1v18 FINAL: compact full-feature floating music controller -->
+<link id="uiux1v18MusicControllerFinalPriority" rel="stylesheet" href="styles/210-uiux1v18-music-controller-final-priority.css">
+
+<!-- uiux1v19: floating music panels visual separation + vertical clearance + header order -->
+<link id="uiux1v19MusicPolishFinalPriority" rel="stylesheet" href="styles/211-uiux1v19-music-polish-final-priority.css">
+<script id="uiux1v19MusicHeaderOrder" src="scripts/212-uiux1v19-music-header-order.js"></script>
+
+<!-- uiux1v20: restore and center the complete five-button music control row -->
+<link id="uiux1v20MusicControlsCenterFix" rel="stylesheet" href="styles/213-uiux1v20-music-controls-center-fix.css">
+
+<!-- uiux1v21: story image picker repair + music docks above nav + create FAB foreground -->
+<link id="uiux1v21LayoutFix" rel="stylesheet" href="styles/214-uiux1v21-layout-fix.css">
+
+<!-- uiux1v29: character direct portrait X is integrated into the actual cportraitDirectPreview renderer above. -->
+
+<!-- uiux1v36: final Android back route owner for breakroom -->
+<script id="uiux1v36BreakroomBackRoute" src="scripts/215-uiux1v36-breakroom-back-route.js"></script>
+
+
+<!-- uiux1v38: final project bottom clearance + deterministic breakroom back route -->
+<link id="uiux1v38FinalClearance" rel="stylesheet" href="styles/216-uiux1v38-final-clearance.css">
+<script id="uiux1v38FinalBackRoute" src="scripts/217-uiux1v38-final-back-route.js"></script>
+
+
+<!-- uiux1v39: scoped scroll recovery + 2048 stable spawn animation -->
+<link id="uiux1v40BreakroomOnlyFix" rel="stylesheet" href="styles/218-uiux1v40-breakroom-only-fix.css">
+
+<!-- uiux1v42: isolated lounge games -->
+<link rel="stylesheet" href="/extras/lounge/game-resume.css">
+<script src="/extras/lounge/game-resume.js"></script>
+<link rel="stylesheet" href="/extras/lounge/blockdrop/blockdrop.css">
+<link rel="stylesheet" href="/extras/lounge/linkblast/linkblast.css">
+<link rel="stylesheet" href="/extras/lounge/chess/chess.css">
+<link rel="stylesheet" href="/extras/lounge/match3/match3.css">
+<script src="/extras/lounge/blockdrop/blockdrop.js"></script>
+<script src="/extras/lounge/linkblast/linkblast.js"></script>
+<!-- uiux1v59: chess + 60s match3 lounge games -->
+<script src="/extras/lounge/chess/chess.js"></script>
+<script src="/extras/lounge/match3/match3.js"></script>
+
+<!-- uiux1v41: isolated extras/toolbox modules -->
+<link rel="stylesheet" href="/extras/toolbox/toolbox.css">
+<script src="/extras/toolbox/toolbox-data.js"></script>
+<script src="/extras/toolbox/toolbox.js"></script>
+
+<!-- uiux1v43: isolated pastime modules -->
+<link rel="stylesheet" href="/extras/pastime/pastime.css">
+<script src="/extras/pastime/random-message/messages.js"></script>
+<script src="/extras/pastime/random-message/random-message.js"></script>
+<script src="/extras/pastime/healing-sound/healing-sound.js"></script>
+<script src="/extras/pastime/pastime.js"></script>
+
+<link id="uiux1v51-more-gomoku" rel="stylesheet" href="styles/229-uiux1v51-more-gomoku.css">
+
+<link id="uiux1v53BreakroomAudioPause" rel="stylesheet" href="styles/230-uiux1v53-breakroom-audio-pause.css">
+<script src="/extras/lounge/game-sfx.js"></script>
+
+<link id="musicScrollActualFinalFix" rel="stylesheet" href="styles/232-music-scroll-actual-final-fix.css">
+<script id="musicScrollViewportFix" src="scripts/233-music-scroll-viewport-fix.js"></script>
+
+<!-- Independent thread-based 썰 editor for creative projects; original long-form stories stay untouched. -->
+<link id="creativeSseolStyles" rel="stylesheet" href="styles/234-creative-sseol-styles.css">
+<script id="creativeSseolIntegration" src="scripts/235-creative-sseol-integration.js"></script>
+
+<link id="fixSseolQuoteAndTopButton" rel="stylesheet" href="styles/236-fix-sseol-quote-and-top-button.css">
+
+
+<!-- Settings category UI correction -->
+<link id="settingsCategoryUiCorrected" rel="stylesheet" href="styles/237-settings-category-ui-corrected.css">
+<script id="settingsCategoryUiCorrectedLogic" src="scripts/238-settings-category-ui-corrected-logic.js"></script>
+
+<!-- Long-form writing layout: category chips mirror existing folder-type filter -->
+<link id="storyCategoryLayout2026" rel="stylesheet" href="styles/239-story-category-layout2026.css">
+<script id="storyCategoryLayoutLogic2026" src="scripts/240-story-category-layout-logic2026.js"></script>
+
+<!-- Serial editor unified navigation -->
+<link id="serialUnifiedLayout2026" rel="stylesheet" href="styles/241-serial-unified-layout2026.css">
+<script id="serialUnifiedLayoutLogic2026" src="scripts/242-serial-unified-layout-logic2026.js"></script>
+
+<!-- Character toolbar and serial search results correction -->
+<link id="characterSerialRefine2026" rel="stylesheet" href="styles/243-character-serial-refine2026.css">
+<script id="characterSerialRefineLogic2026" src="scripts/244-character-serial-refine-logic2026.js"></script>
+
+<!-- Unified media/timeline filters and category inner-line cleanup -->
+<link id="unifiedMediaFilters2026" rel="stylesheet" href="styles/245-unified-media-filters2026.css">
+<script id="unifiedMediaFiltersLogic2026" src="scripts/246-unified-media-filters-logic2026.js"></script>
+
+<link id="settingsGroupManagerButtonSizing2026" rel="stylesheet" href="styles/247-settings-group-manager-button-sizing2026.css">
+
+<link id="settingsGroupRowsSpacing2026" rel="stylesheet" href="styles/248-settings-group-rows-spacing2026.css">
+
+<!-- Reader navigation: appended outside existing scripts and template strings -->
+<link id="readerNavigationLayout2026" rel="stylesheet" href="styles/249-reader-navigation-layout2026.css">
+<script id="readerNavigationLogic2026" src="scripts/250-reader-navigation-logic2026.js"></script>
+
+<link id="relationsFilterRow2026" rel="stylesheet" href="styles/251-relations-filter-row2026.css">
+<script id="relationsFilterRowLogic2026" src="scripts/252-relations-filter-row-logic2026.js"></script>
+
+<link id="creativeWorksFilterRow2026" rel="stylesheet" href="styles/253-creative-works-filter-row2026.css">
+<script id="creativeWorksFilterRowLogic2026" src="scripts/254-creative-works-filter-row-logic2026.js"></script>
+
+<!-- Fanwork-only workspace, creative work preview and timeline adjustments -->
+<link id="fanworkNovemberLayout2026" rel="stylesheet" href="styles/255-fanwork-november-layout2026.css">
+<script id="fanworkNovemberLayoutLogic2026" src="scripts/256-fanwork-november-layout-logic2026.js"></script>
+
+<link id="novemberOverviewAndFooterCorrection" rel="stylesheet" href="styles/257-november-overview-and-footer-correction.css">
+<script id="novemberOverviewAndFooterCorrectionScript" src="scripts/258-november-overview-and-footer-correction-script.js"></script>
+
+<link id="novemberStatsHorizontalScroll2026" rel="stylesheet" href="styles/259-november-stats-horizontal-scroll2026.css">
+
+<script src="extras/ledger-extension.js"></script>
+<script src="extras/project-alarm.js"></script>
+<script src="extras/diary-integration.js"></script>
+
+<link id="studioMusicBackgroundTintRemoval" rel="stylesheet" href="styles/263-studio-music-background-tint-removal.css">
+
+<script src="extras/creative-zip.js"></script>
+<script src="extras/creative-import.js"></script>
+
+<link rel="stylesheet" href="styles/266-project-create-type-choices.css">
+<script src="scripts/267-project-create-types.js"></script>
+
+<link id="projectCreateLayoutPolish" rel="stylesheet" href="styles/268-project-create-layout-polish.css">
+
+
+<link id="responsiveProjectAndChatCapture20261210" rel="stylesheet" href="styles/269-responsive-project-and-chat-capture20261210.css">
+
+<link rel="stylesheet" href="extras/blog/blog.css">
+<script src="extras/blog/blog-editor.js"></script>
+<script src="extras/blog/blog.js"></script>
+
+<link rel="stylesheet" href="extras/standalone-memos.css">
+<script src="extras/standalone-memos.js"></script>
+
+<link id="studioLightPaletteV200" rel="stylesheet" href="styles/273-studio-light-palette-v200.css">
+<link id="studioSocialPolish20261216" rel="stylesheet" href="styles/274-studio-social-polish20261216.css">
+
+<link id="studioCharacterFlags20261216" rel="stylesheet" href="styles/275-studio-character-flags20261216.css">
+
+<link id="studioBulkVideoCharacterLayout20261217" rel="stylesheet" href="styles/276-studio-bulk-video-character-layout20261217.css">
+
+<link id="studioDarkDateTimeIndicators20261219" rel="stylesheet" href="styles/277-studio-dark-date-time-indicators20261219.css">
+<script id="studioSocialResume20261219" src="scripts/278-studio-social-resume20261219.js"></script>
+
+<script id="studioResumeSurface20261220" src="scripts/279-studio-resume-surface20261220.js"></script>
+
+<script id="characterStatGraph20261220" src="scripts/280-character-stat-graph20261220.js"></script>
+
+<link id="personRelationVizStyle20261220" rel="stylesheet" href="styles/281-person-relation-viz-style20261220.css">
+<script id="personRelationViz20261220" src="scripts/282-person-relation-viz20261220.js"></script>
+
+<!-- Sort preference persistence: keep chosen sort mode across app restarts and backup/restore -->
+<script id="sortPrefsPersist20261220" src="scripts/283-sort-prefs-persist20261220.js"></script>
+
+<!-- 캐릭터별 타임라인 (전체 타임라인 / 개별 타임라인) -->
+<script src="extras/character-timeline.js"></script>
+
+<!-- 음악 창 진입 자동 스크롤 + 상단 음악 알림 탭 진입 -->
+<style id="musicAutoScrollNotificationStyles20261221">
+/* 자동 스크롤은 위치만 이동합니다. 대상 곡 카드에 별도의 outline/선을 덧그리지 않습니다. */
+</style>
+<script id="musicAutoScrollNotification20261221" src="scripts/286-music-auto-scroll-notification20261221.js"></script>
+
+<!-- PDF 내보내기: 능력치 그래프 · 관련 인물 · 캐릭터별 개별 타임라인 (v2.1.3) -->
+<script id="pdfExportCharacterExtras20261221" src="scripts/287-pdf-export-character-extras20261221.js"></script>
+
+<!-- ===== 글 저장소 IndexedDB 이중 저장·자동 이관 (v2.2.0) ===== -->
+<script id="dbStorageIdb20261221" src="scripts/288-db-storage-idb20261221.js"></script>
+
+<!-- ===== PDF 첫 장 내용 맞춤 (v2.2.0) ===== -->
+<script id="pdfFirstPageFit20261221" src="scripts/289-pdf-first-page-fit20261221.js"></script>
+
+<!-- ===== 스킬 기능: 설정 공통 스킬 + 캐릭터 공통/개별 스킬 + PDF/TXT (v2.3.0) ===== -->
+<link id="characterSkillStyles20261222" rel="stylesheet" href="styles/290-character-skill-styles20261222.css">
+<script id="characterSkillSystem20261222" src="scripts/291-character-skill-system20261222.js"></script>
+
+<!-- ===== v2.4.0: 캐릭터 분기별 프로필 + 스킬 모달 스크롤 위치 유지 ===== -->
+<style id="characterBranchProfilesStyles20261222">
+.charProfileTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:2px 0 6px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--soft);min-width:0}
+/* v2.4.1: 캐릭터 상세 상단 이름·그룹·태그·탭 사이 간격을 균형 있게 조인다 */
+.stack.charProfileStack{gap:8px}
+.charProfileStack>.detailHead{padding-bottom:2px}
+.charProfileStack>.chips{gap:6px;margin:0}
+.charProfileStack>.chips .pill,.charProfileStack>.chips .tag{margin:0}
+.charProfileTab{min-height:42px;padding:8px 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted);font-size:13.5px;font-weight:800;letter-spacing:-.01em;box-shadow:none;min-width:0}
+.charProfileTab:hover{border-color:transparent;background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+.charProfileTab.active{background:var(--theme);color:var(--themeInk);border-color:var(--theme);box-shadow:0 3px 12px color-mix(in srgb,var(--theme) 22%,transparent)}
+.charProfilePane{display:grid;gap:12px;min-width:0}
+.charProfilePane.hidden{display:none!important}
+.charBranchPane{min-width:0}
+.charBranchList{display:grid;gap:12px;min-width:0}
+.charBranchEmpty{line-height:1.6}
+.branchProfileCard{display:grid;gap:0;padding:14px 12px 12px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 90%,var(--soft));min-width:0}
+.branchProfileHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;padding:0 0 12px}
+.branchProfileTitleWrap{min-width:0;flex:1 1 140px}
+.branchProfileTitle{font-size:15.5px;font-weight:850;letter-spacing:-.02em;line-height:1.35;overflow-wrap:anywhere}
+.branchProfilePeriod{margin-top:2px;overflow-wrap:anywhere}
+.branchProfileActions{display:flex;gap:6px;flex-wrap:wrap}
+.branchProfileActions button{min-height:36px;padding:5px 10px;font-size:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-weight:750}
+.branchProfileCard .detailSection{padding:14px 0;border-top:1px solid var(--line)}
+.branchProfileCard .detailSection:last-child{padding-bottom:0}
+.branchProfileCard .characterStatHead,.branchProfileCard .characterSkillHead{margin-bottom:10px}
+.branchProfileCard .branchBodySection{padding-top:14px;border-top:1px solid var(--line)}
+/* v2.4.1: 분기별 능력치 그래프도 현재 프로필과 같은 핑크/마젠타 테두리·꼭짓점 변수를 사용 */
+.branchStatSection{--statStroke:color-mix(in srgb,var(--theme) 68%,var(--ink));--statFill:color-mix(in srgb,var(--theme) 26%,transparent)}
+.branchProfileCard .branchBodySection .detailBody{white-space:normal;overflow-wrap:anywhere;line-height:1.7}
+.branchAddBtn{width:100%;display:flex;align-items:center;justify-content:center;min-height:50px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--theme) 55%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--theme) 7%,var(--card));color:var(--ink);font-weight:850;font-size:14.5px;letter-spacing:-.01em}
+.branchAddBtn:active{background:color-mix(in srgb,var(--theme) 15%,var(--card))}
+.branchProfileEditor textarea{min-height:150px}
+.branchProfileEmptyText{color:var(--muted)}
+@media(max-width:360px){.branchProfileActions{width:100%}.branchProfileActions button{flex:1 1 0}}
+</style>
+<script id="characterBranchProfiles20261222" src="scripts/293-character-branch-profiles20261222.js"></script>
+
+<!-- ===== v2.4.2: 캐릭터 상세 그룹·태그를 초상화 옆 왼쪽 칸 아래로 이동 (한 줄 가로 스크롤) ===== -->
+<style id="characterIdentityChipsStyle20261222">
+/* v2.4.2: 이름·나이 칸 아래에 그룹·태그를 합쳐 한 줄로 두고, 길면 줄바꿈 대신 옆으로 슬라이드 */
+.stack.charProfileStack>.detailHead.characterDetailHead{min-width:0}
+.stack.charProfileStack>.detailHead.characterDetailHead>.characterHeadMain{flex:1 1 auto;min-width:0}
+.stack.charProfileStack>.detailHead.characterDetailHead>.detailPortrait{flex:0 0 auto}
+.charProfileIdentityRow{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0;max-width:100%;margin-top:8px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:thin;overscroll-behavior-x:contain}
+.charProfileIdentityRow .pill,.charProfileIdentityRow .tag{flex:0 0 auto;margin:0;white-space:nowrap}
+.charProfileIdentityRow::-webkit-scrollbar{height:4px}
+.charProfileIdentityRow::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 36%,transparent);border-radius:999px}
+</style>
+<script id="characterIdentityChipsScript20261222" src="scripts/295-character-identity-chips-script20261222.js"></script>
+
+<!-- ===== v2.4.6: 연재본 파일 카드 통일(▼ 열기/▲ 접기·내부 직접 정렬) + 장문·연재본 상세 창 2×2 버튼 ===== -->
+<link id="lateNightPolish246Styles20261222" rel="stylesheet" href="styles/296-late-night-polish-v246.css">
+<script id="lateNightPolish246Script20261222" src="scripts/297-late-night-polish-v246.js"></script>
+
+<!-- ===== v2.5.0: 연재본 떡밥 노트 (회차 목록 | 떡밥 노트 · 화별/캐릭터/폴더 연결 · PDF/TXT) ===== -->
+<link id="serialForeshadowNotesStyles20261223" rel="stylesheet" href="styles/298-serial-foreshadow-notes20261223.css">
+<script id="serialForeshadowNotesScript20261223" src="scripts/299-serial-foreshadow-notes20261223.js"></script>
+
+<!-- ===== v2.5.1: 떡밥 노트 선택모드 (길게 탭 → 선택 · PDF 내보내기 · 삭제 · 상태 변경) ===== -->
+<link id="serialForeshadowSelectionStyles20261223" rel="stylesheet" href="styles/300-serial-foreshadow-selection20261223.css">
+<script id="serialForeshadowSelectionScript20261223" src="scripts/301-serial-foreshadow-selection20261223.js"></script>
+
+<!-- ===== v2.5.2: 작업공간 상세 화면 앱 복귀 보호 (개별 타임라인·인물관계·떡밥 노트 빈 화면 복구 · 복원) ===== -->
+<link id="studioWorkspaceResumeStyles20261223" rel="stylesheet" href="styles/302-studio-workspace-resume20261223.css">
+<script id="studioWorkspaceResumeScript20261223" src="scripts/302-studio-workspace-resume20261223.js"></script>
+
+<!-- ===== v2.5.3: 떡밥 노트 휴지통 이동 · 설정 상세 연동 캐릭터 (프로필 버튼) ===== -->
+<link id="settingLinkedCharactersStyles20261223" rel="stylesheet" href="styles/303-setting-linked-characters20261223.css">
+<script id="settingLinkedCharactersScript20261223" src="scripts/303-setting-linked-characters20261223.js"></script>
+
+<!-- ===== v2.5.5: 설정 ↔ 캐릭터 양방향 연동 (연동 캐릭터 선택 칸 · 저장 시 캐릭터 반영) ===== -->
+<link id="settingCharacterSyncStyles20261224" rel="stylesheet" href="styles/304-setting-character-sync20261224.css">
+<script id="settingCharacterSyncScript20261224" src="scripts/304-setting-character-sync20261224.js"></script>
+
+<!-- ===== v2.6.0: 장문 문장 보관함 ([장문 보관함] | [문장 보관함] · 분류/검색/정렬 · 원본 장문·캐릭터 연결 · 본문 선택 담기 · PDF/TXT) ===== -->
+<link id="longSentenceVaultStyles20261224" rel="stylesheet" href="styles/305-long-sentence-vault20261224.css">
+<script id="longSentenceVaultScript20261224" src="scripts/305-long-sentence-vault20261224.js"></script>
+
+<!-- ===== v2.6.1: 장문 보관함 선택모드 · 이미지 확대/개별·전체 저장 · 동영상 3분·자동재생·초반 프레임 썸네일 ===== -->
+<link id="mediaStorySelectV261Styles20261224" rel="stylesheet" href="styles/306-media-and-story-select-v261.css">
+<script id="mediaStorySelectV261Script20261224" src="scripts/306-media-and-story-select-v261.js"></script>
+
+<!-- ===== v2.7.0: 조직도 계급별 캐릭터 연동 (계급마다 캐릭터 선택 피커 · 상세 이름+[프로필] · PDF/TXT) ===== -->
+<link id="orgRankCharactersStyles20261225" rel="stylesheet" href="styles/308-org-rank-characters20261225.css">
+<script id="orgRankCharactersScript20261225" src="scripts/308-org-rank-characters20261225.js"></script>
+
+<!-- ===== v2.8.0: 프로젝트 내 전체 검색 (작업 공간 탭 · 빠른 메모 아래/문서 작업 위 한 줄 검색란 · 분류별 결과) ===== -->
+<link id="projectGlobalSearchStyles20261225" rel="stylesheet" href="styles/309-project-global-search20261225.css">
+<script id="projectGlobalSearchScript20261225" src="scripts/309-project-global-search20261225.js"></script>
+
+<!-- ===== v2.9.1: 백업 및 복원 개편(더보기=전체 백업만 · 블로그 내부 모달=같은 디자인) · 인라인 진행 표시 · 첫 실행 권한 설정 ===== -->
+<link id="backupAndPermissionsStyles20261225" rel="stylesheet" href="styles/310-backup-and-permissions20261225.css">
+<script id="backupAndPermissionsScript20261225" src="scripts/310-backup-and-permissions20261225.js"></script>
+
+<!-- ===== v3.0.0: 설정 2탭([세계관 설정]|[기본 설정]) · 문화·법칙↔지역 · 직업(복수)·특수↔캐릭터 양방향 연동 · 전역 검색 연동 ===== -->
+<link id="settingsV300Styles" rel="stylesheet" href="styles/312-settings-v300.css">
+<script id="settingsV300Script" src="scripts/312-settings-v300.js"></script>
+
+<!-- ===== v3.0.3: 백업·복원·저장 안전성 보강 (첨부 전수 수집·무결성 매니페스트·복원 전 안전 백업·롤백·저장 버전) ===== -->
+<script id="backupSafetyV303Script" src="scripts/313-backup-safety-v303.js"></script>
+
+<!-- ===== v2.9.3: 창작소 대표 이미지(유리 초승달) — 홈 상단 로고 다크/라이트 자동 전환 ===== -->
+<link id="brandingV293Styles" rel="stylesheet" href="styles/311-branding-v293.css">
+
+<!-- ===== v3.0.5: 판타지 사전 스타일 (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="fantasyDictStyles20261226" rel="stylesheet" href="styles/315-fantasy-dict20261226.css">
+
+<!-- ===== v3.0.9: 이름 및 명칭 생성기 스타일 (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="nameGenStyles20261226" rel="stylesheet" href="styles/317-name-gen20261226.css">
+
+<!-- ===== v3.1.0: 창작 프로젝트 전용 모션 스타일(318) · 음악 검색창 핀셋 수정(319) (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="projectMotionStyles20261226" rel="stylesheet" href="styles/318-project-motion20261226.css">
+<link id="musicSearchFieldFix20261226" rel="stylesheet" href="styles/319-music-search-field20261226.css">
+
+<!-- ===== v3.1.14: 조직도 내부 관계도 스타일(322) (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="orgRelationChartStyles20261227" rel="stylesheet" href="styles/322-org-relation-chart20261227.css">
+
+<!-- ===== v3.2.2: 더보기 화면 한 화면 맞춤 압축(323) — #studioMore 전용 스코프 (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="studioMoreCompactStyles20261227" rel="stylesheet" href="styles/323-studio-more-compact20261227.css">
+
+<!-- ===== v3.3.0: 설정 · 세계관 [계급] 시스템 스타일(324) (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="worldRankSystemStyles20261227" rel="stylesheet" href="styles/324-world-rank-system20261227.css">
+
+<!-- ===== v3.4.0: 생성·수정 창 고급 디자인 통일(325) · 더보기 전체 화면 균형 · 도구함/휴게실 미세 스크롤 제거 · 메모 작성 바 여백 (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="modalDesignPolishV340Styles" rel="stylesheet" href="styles/325-modal-design-polish-v340.css">
+
+<!-- ===== v3.4.2: 보드 4건 UI — 체크박스 넘침 · 캐릭터 프로필 탭 · 연재본 툴바/하단 버튼 · PIN 4칸 박스 · 블로그 별 (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="boardUiV342Styles" rel="stylesheet" href="styles/326-v342-board-ui.css">
+
+<!-- ===== v3.4.3: PIN 4+4 소라벨·잠금 해제 창 정돈·그룹/파일 카드 1줄화 (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="boardFixV343Styles" rel="stylesheet" href="styles/327-v343-board-fix.css">
+
+<!-- ===== v3.4.5: 파일 안 시크릿 카드 통일 · 그룹/폴더/파일 관리 콤팩트 · 이미지 자료 2열 갤러리 · 글꼴 설정 모달(328) (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="secretAndManageUiV345Styles" rel="stylesheet" href="styles/328-v345-secret-and-manage-ui.css">
+
+<!-- ===== v3.6.2: 앱 전체 하단 고정 버튼 바 불투명 마감 — 버튼 위/아래로 내용 비침 0(329) (307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="opaqueStickyFootersV362Styles" rel="stylesheet" href="styles/329-v362-opaque-sticky-footers.css">
+
+<!-- ===== v2.6.4: 창작소 전체 선택모드 통일 (문장 보관함 디자인: ✓ 배지 없음 · 테마 테두리+옅은 배경 · 내용 이동 없음) ===== -->
+<link id="unifiedSelectModeStyles20261225" rel="stylesheet" href="styles/307-unified-select-mode20261225.css">
+
+<!-- ===== v3.0.5: 판타지 사전 데이터(314)·UI/로직(315) ===== -->
+<script id="fantasyDictData20261226" src="scripts/314-fantasy-dict-data20261226.js"></script>
+<script id="fantasyDictScript20261226" src="scripts/315-fantasy-dict20261226.js"></script>
+
+<!-- ===== v3.0.9: 이름 및 명칭 생성기 데이터(316)·UI/로직(317) ===== -->
+<script id="nameGenData20261226" src="scripts/316-name-gen-data20261226.js"></script>
+<script id="nameGenScript20261226" src="scripts/317-name-gen20261226.js"></script>
+
+<!-- ===== v3.1.0: 창작 프로젝트 전용 모션(318) · 프로젝트 알림 탭 → 프로젝트 개요 이동(319) ===== -->
+<script id="projectMotionScript20261226" src="scripts/318-project-motion20261226.js"></script>
+<script id="projectNotificationOpenScript20261226" src="scripts/319-project-notification-open20261226.js"></script>
+
+<!-- ===== v3.1.5: 프로젝트별 창작 데이터 ZIP 내보내기(320) — PC 웹 ↔ 앱 왕복 편집 (전체 백업과 분리) ===== -->
+<script id="creativeExportScript20261226" src="scripts/320-creative-export20261226.js"></script>
+
+<!-- ===== v3.1.7: 프로젝트 내부 '백업' 화면에서 프로젝트 내보내기 + 백업 및 복원 함께 표시(321) ===== -->
+<script id="projectBackupExportScript20261227" src="scripts/321-project-backup-export-v317.js"></script>
+
+<!-- ===== v3.1.14: 조직도 내부 관계도(322) — 구조 아래 인물 배치(최대 14명) + 관계 화살표(직선/점선·방향·색·설명) · 복수 관계도 ===== -->
+<script id="orgRelationChartScript20261227" src="scripts/322-org-relation-chart20261227.js"></script>
+
+<!-- ===== v3.1.17: 조직도 내부 관계도 PDF(323) — 조직도 PDF(전체·선택·일괄·개별)에 컴팩트 카드(글씨와 화살표만) · 322 SVG 빌더 재사용 ===== -->
+<script id="orgRelationPdfScript20261227" src="scripts/323-org-relation-pdf20261227.js"></script>
+
+<!-- ===== v3.3.0: 설정 · 세계관 [계급] 시스템(324) — 계급 명칭·등급 목록 · 캐릭터 현재/분기 프로필 복수 계급 · 등급별 관련 캐릭터 · PDF/TXT ===== -->
+<script id="worldRankSystemScript20261227" src="scripts/324-world-rank-system20261227.js"></script>
+
+<!-- ===== v3.4.2: 보드 4건 UI·동작 보강(325 스크립트) — 그룹 관리 작성창 유지 · 연재본 하단 버튼 · 캐릭터 하단 순서 · PIN 4칸 · 네이티브 select 정리 ===== -->
+<script id="boardUiV342Script" src="scripts/325-v342-board-ui.js"></script>
+
+<!-- ===== v3.4.3: 잠금 설정 PIN 4+4 소라벨(326 스크립트) — 잠금 번호 / 번호 확인 ===== -->
+<script id="boardFixV343Script" src="scripts/326-v343-board-fix.js"></script>
+
+<!-- ===== v3.6.1: 스케줄 알림 탭 → 앱 첫 화면(홈)으로 진입(327 스크립트) — 일정 미리보기·수정 창 없이 홈 전환 ===== -->
+<script id="scheduleAlarmHomeV361Script" src="scripts/327-v361-schedule-alarm-home.js"></script>

@@ -1,0 +1,35 @@
+/* v2.9.3: 창작소 대표 이미지 — 홈 상단 유리 초승달 & 별빛 로고 (다크/라이트 즉시 자동 전환) */
+#studioHome .studioBrand .studioLogo{
+  position:relative;
+  width:44px;
+  height:44px;
+  flex:0 0 auto;
+  padding:0;
+  border-radius:12px;
+  overflow:hidden;
+  background:transparent;
+  display:block;
+  box-shadow:none;
+}
+#studioHome .studioLogo .studioLogoImg{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+  border-radius:inherit;
+  pointer-events:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+/* 다크 모드: cs-logo-dark 기반 타일 · 라이트 모드: cs-logo-light 기반 타일 */
+#studioHome .studioLogo .studioLogoLight{display:none}
+:root[data-mode="dark"] #studioHome .studioLogo .studioLogoDark{display:block}
+:root[data-mode="dark"] #studioHome .studioLogo .studioLogoLight{display:none}
+:root:not([data-mode="dark"]) #studioHome .studioLogo .studioLogoDark{display:none}
+:root:not([data-mode="dark"]) #studioHome .studioLogo .studioLogoLight{display:block}
+@media(max-width:640px){
+  #studioHome .studioBrand .studioLogo{width:44px;height:44px;border-radius:12px}
+}

@@ -1,0 +1,25 @@
+
+/* 비PDF 소스 상세: 빈 자리 없이 닫기/원본 저장/수정을 한 줄에 정렬 */
+#modalCard .detailFooter.sourceDetailFooter{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+}
+#modalCard .detailFooter.sourceDetailFooter > span:empty{display:none!important}
+
+/* 캐릭터 PDF는 카드형 외곽 박스를 쓰지 않고 문서처럼 자연스럽게 이어지게 */
+@media print{
+  .projectEntry.isCharacter{
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    background:transparent!important;
+    padding-left:0!important;
+    padding-right:0!important;
+    overflow:visible!important;
+    break-before:auto!important;
+    page-break-before:auto!important;
+  }
+  .projectEntry.isCharacter + .projectEntry.isCharacter{
+    break-before:page!important;
+    page-break-before:always!important;
+  }
+}

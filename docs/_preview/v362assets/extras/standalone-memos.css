@@ -1,0 +1,134 @@
+
+#studioStandaloneMemo{max-width:820px;margin:auto;padding:5px 0 calc(var(--memo-composer-height,84px) + 12px);min-width:0}
+#studioStandaloneMemo .standaloneMemoHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px}
+#studioStandaloneMemo .standaloneMemoHeader h2{margin:0;flex:none}
+#standaloneMemoSearch{width:min(55%,280px);min-width:0}
+#standaloneMemoList{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+#standaloneMemoList>.empty{grid-column:1/-1}
+.standaloneMemoColumn{display:flex;flex-direction:column;gap:10px;min-width:0}
+#studioStandaloneMemo .standaloneMemoCard{padding:12px 12px 8px!important;min-width:0;min-height:0!important;height:auto!important;margin:0;display:flex;flex-direction:column;gap:6px}
+#studioStandaloneMemo .standaloneMemoBody{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;text-align:left;font:inherit;line-height:1.55;color:inherit;background:none;border:0;box-shadow:none;padding:0;min-height:0!important;height:auto!important;min-width:0;width:100%;display:block!important;margin:0!important}
+.standaloneMemoFoot{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:2px 0 0!important;padding:0!important;min-height:0!important}
+.standaloneMemoFoot .meta{font-size:10px;overflow-wrap:anywhere}
+#studioStandaloneMemo .standaloneMemoFoot button{background:transparent!important;color:inherit;box-shadow:none!important;border:1px solid currentColor;padding:3px 6px!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;font-size:10px!important;line-height:1.3!important;border-radius:6px!important}
+#studioStandaloneMemo .standaloneMemoComposer{position:fixed;z-index:205;bottom:var(--memo-bottom,76px);left:0;right:0;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:8px max(14px,calc((100vw - 820px)/2)) 26px;background:var(--card);border-top:1px solid var(--line);box-sizing:border-box}
+#studioStandaloneMemo.hidden .standaloneMemoComposer{display:none!important}
+#standaloneMemoInput{flex:1;min-width:0;min-height:44px;max-height:144px;resize:vertical;margin:0;font:inherit}
+#standaloneMemoSave{flex:none;min-height:44px;margin:0}
+#studioBottomNav [data-studio-nav="memo"] .studioNavIcon:before{content:''!important;display:block!important;width:23px;height:23px;background:currentColor;mask:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="black" d="M5 2h14a2 2 0 0 1 2 2v12l-6 6H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h10V7zm0 4v2h10v-2zm0 4v2h6v-2zm8 1v4l4-4z"/%3E%3C/svg%3E') center/contain no-repeat;-webkit-mask:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="black" d="M5 2h14a2 2 0 0 1 2 2v12l-6 6H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h10V7zm0 4v2h10v-2zm0 4v2h6v-2zm8 1v4l4-4z"/%3E%3C/svg%3E') center/contain no-repeat}
+body:has(#studioStandaloneMemo:not(.hidden)) header{display:none!important}
+#projectHome{scroll-margin-top:12px}
+
+/* Compact note cards and a theme-aware palette. */
+#studioStandaloneMemo .standaloneMemoCardActions{display:flex;gap:4px;margin-left:auto;flex:none}
+#studioStandaloneMemo .standaloneMemoBody:hover{background:none!important}
+#studioStandaloneMemo .standaloneMemoFoot .meta{font-size:9px!important;line-height:1.35;margin:0!important;padding:0!important;min-width:0}
+#studioStandaloneMemo .standaloneMemoColored,#modalCard .standaloneMemoColored{background:var(--memo-color)!important;color:var(--memo-ink)!important;border-color:color-mix(in srgb,var(--memo-ink) 28%,var(--memo-color))!important}
+#studioStandaloneMemo .standaloneMemoColored .meta{color:inherit!important;opacity:.92}
+#studioStandaloneMemo .standaloneMemoPalette,#modalCard .standaloneMemoPalette{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,14px);min-width:0;flex-wrap:wrap;padding:2px 0}
+#modalCard .standaloneMemoDialogPalette{justify-content:flex-start;padding:6px 0 2px}
+#studioStandaloneMemo .standaloneMemoSwatch,#modalCard .standaloneMemoSwatch{position:relative;background:var(--swatch)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:50%!important;width:23px!important;height:23px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:2px!important;flex:0 0 23px}
+#studioStandaloneMemo .standaloneMemoSwatch[aria-pressed="true"],#modalCard .standaloneMemoSwatch[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+#studioStandaloneMemo .standaloneMemoSwatchRainbow,#modalCard .standaloneMemoSwatchRainbow{background:conic-gradient(#ff6b6b,#ffb84d,#ffe45c,#6bd97a,#4fc3f7,#7c6bff,#e066ff,#ff6b9d,#ff6b6b)!important;border-color:color-mix(in srgb,var(--ink) 30%,transparent)!important}
+.standaloneMemoSwatchRainbow.has-custom:after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--custom-picked,#fff);border:1px solid #ffffffb3;pointer-events:none}
+.standaloneMemoColorInput{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;opacity:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;border:0!important;pointer-events:none!important}
+#studioStandaloneMemo .standaloneMemoInputRow{display:flex;align-items:flex-end;gap:8px;min-width:0}
+#studioStandaloneMemo #standaloneMemoInput{resize:none}
+body:has(#modal:not(.hidden)) #studioStandaloneMemo .standaloneMemoComposer{visibility:hidden!important;pointer-events:none!important}
+#modalCard .standaloneMemoDialog{gap:10px!important;min-width:0}
+#modalCard .standaloneMemoDialog h2{margin:0}
+#modalCard .standaloneMemoPreviewText{white-space:pre-wrap;overflow-wrap:anywhere;min-height:42px;line-height:1.65;padding:14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+#modalCard .standaloneMemoPreviewDate{font-size:11px;text-align:right}
+#modalCard .standaloneMemoDialogActions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;position:sticky;bottom:0;padding:8px 0 2px;background:var(--card);z-index:5}
+#modalCard .standaloneMemoDialogActions button{min-width:0!important;width:100%!important;min-height:40px!important;padding:8px 4px!important;margin:0!important}
+#modalCard #standaloneMemoEdit{min-height:100px!important;height:clamp(100px,calc(var(--visual-viewport-height, 100vh) * .32),220px)!important;max-height:220px!important;resize:none}
+#modalCard .standaloneMemoDialogPalette{margin:0;justify-content:center}
+
+/* A note card is an excerpt; the full note remains available in the preview. */
+#studioStandaloneMemo .standaloneMemoExcerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;max-height:9.3em;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:ellipsis}
+#studioStandaloneMemo .standaloneMemoCard{position:relative;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#studioStandaloneMemo .standaloneMemoBody{touch-action:pan-y}
+#studioStandaloneMemo .standaloneMemoSelectionBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px;padding:2px 0 7px;border-bottom:1px solid var(--line)}
+#studioStandaloneMemo .standaloneMemoSelectionBar.hidden{display:none!important}
+#studioStandaloneMemo .standaloneMemoSelectionBar button{min-width:0!important;width:100%!important;min-height:34px!important;padding:6px 4px!important;margin:0!important;font-size:12px!important}
+#studioStandaloneMemo .standaloneMemoSelectionBar button:disabled{opacity:.42}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoCardActions{visibility:hidden;pointer-events:none}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoCard{outline:2px solid transparent;outline-offset:1px}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoCard.standaloneMemoSelected{outline-color:var(--ink)!important;box-shadow:0 0 0 1px var(--bg),0 0 0 3px var(--ink)!important}
+#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoInputRow,#studioStandaloneMemo.standaloneMemoSelecting .standaloneMemoPalette{opacity:.65;pointer-events:none}
+#studioStandaloneMemo.standaloneMemoSelecting{padding-bottom:calc(var(--memo-composer-height,190px) + 24px)!important}
+#modalCard .standaloneMemoPreviewText{max-height:none;overflow:visible;user-select:text;-webkit-user-select:text}
+
+/* Preview only: scroll the complete memo inside its own clipped body.
+   The title, date and action row are outside the scrolling region. */
+#modalCard:has(.standaloneMemoPreviewText){overflow:hidden!important;scrollbar-gutter:auto!important}
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText){display:flex!important;flex-direction:column;min-height:0;max-height:calc(var(--visual-viewport-height,100dvh) - 72px);overflow:hidden}
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>h2,
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>.standaloneMemoPreviewDate{flex:0 0 auto}
+#modalCard .standaloneMemoDialog>.standaloneMemoPreviewText{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#modalCard .standaloneMemoDialog:has(.standaloneMemoPreviewText)>.standaloneMemoDialogActions{flex:0 0 auto;position:static!important;bottom:auto!important;z-index:auto;background:var(--card)!important;padding:0!important}
+
+/* Light mode uses pastel variants without changing the saved color identifier. */
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoColored,
+html[data-mode="light"] #modalCard .standaloneMemoColored{
+ background:var(--memo-light-color,var(--memo-color))!important;
+ color:var(--memo-light-ink,var(--ink))!important;
+ border-color:color-mix(in srgb,var(--memo-light-ink,var(--ink)) 24%,var(--memo-light-color,var(--memo-color)))!important
+}
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoColored .meta,
+html[data-mode="light"] #modalCard .standaloneMemoColored .meta{color:inherit!important;opacity:.88}
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch,
+html[data-mode="light"] #modalCard .standaloneMemoSwatch{
+ background:var(--swatch-light,var(--swatch))!important;
+ border-color:color-mix(in srgb,var(--ink) 24%,var(--swatch-light,var(--swatch)))!important
+}
+html[data-mode="light"] #studioStandaloneMemo .standaloneMemoSwatch.standaloneMemoSwatchRainbow,
+html[data-mode="light"] #modalCard .standaloneMemoSwatch.standaloneMemoSwatchRainbow{
+ background:conic-gradient(#ff6b6b,#ffb84d,#ffe45c,#6bd97a,#4fc3f7,#7c6bff,#e066ff,#ff6b9d,#ff6b6b)!important;
+ border-color:color-mix(in srgb,var(--ink) 30%,transparent)!important
+}
+
+/* Standalone calendar subpage. */
+#studioStandaloneMemo .standaloneMemoHeader{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+#studioStandaloneMemo #standaloneMemoSearch{width:100%;max-width:280px;justify-self:center}
+#standaloneCalendarOpen,#studioCalendarBack{font-size:12px;white-space:nowrap;padding:8px 10px;min-width:0;margin:0}
+#studioStandaloneMemo.studioCalendarActive{padding-bottom:16px}
+#studioStandaloneMemo.studioCalendarActive>.standaloneMemoHeader,
+#studioStandaloneMemo.studioCalendarActive>#standaloneMemoList,
+#studioStandaloneMemo.studioCalendarActive>.standaloneMemoComposer{display:none!important}
+#studioStandaloneCalendar{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#studioStandaloneCalendar.hidden{display:none!important}
+#studioStandaloneCalendar .studioCalendarHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px}
+#studioStandaloneCalendar .studioCalendarHeader h2{margin:0}
+#studioStandaloneCalendar #projectCalendar{display:block!important;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+@media(max-width:360px){#studioStandaloneMemo .standaloneMemoHeader{gap:5px}#standaloneCalendarOpen{padding:7px 6px;font-size:11px}}
+
+/* Independent ledger view, without sharing diary or project DOM hosts. */
+#studioStandaloneCalendar .studioCalendarHeader{gap:6px}
+#studioStandaloneCalendar .studioCalendarButtons{display:flex;gap:6px;align-items:center;flex-shrink:0}
+#studioLedgerMode,#studioCalendarBack{font-size:12px;white-space:nowrap;padding:8px 9px;min-width:0}
+#studioLedgerSlot,#studioLedgerSlot>div{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#studioLedgerSlot.hidden,#studioCalendarSlot.hidden{display:none!important}
+#studioLedgerSlot .studioLedgerActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#studioLedgerSlot .studioLedgerActions button{width:100%;min-width:0}
+#studioLedgerSlot .studioLedgerViewBack{margin-bottom:12px}
+#studioLedgerSlot .studioLedgerLegend{display:flex;gap:8px 12px;flex-wrap:wrap;margin:8px 0 12px;font-size:11px}
+#studioLedgerSlot .studioLedgerDots{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}
+#studioLedgerSlot .studioLedgerDot{width:6px;height:6px;border-radius:50%;display:inline-block;background:currentColor}
+#studioLedgerSlot .studioLedgerMemoDetails{margin-top:14px}
+#studioLedgerSlot .studioLedgerMemoDetails>summary{cursor:pointer;padding:8px 0}
+#studioLedgerSlot .ledgerExtEntryCard{margin-bottom:16px}
+#studioLedgerSlot .ledgerCalGrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+#studioLedgerSlot .ledgerCalDay{min-width:0;overflow:hidden}
+@media(max-width:640px){#studioLedgerSlot .ledgerCalDay{min-height:46px!important;padding:5px 3px!important}#studioLedgerSlot .ledgerCalDay .money{display:none!important}}
+@media(max-width:360px){#studioLedgerMode,#studioCalendarBack{font-size:11px;padding:7px 6px}}
+
+/* Standalone ledger uses the same markers in its legend and date cells. */
+#studioLedgerSlot .studioLedgerLegend>span{display:inline-flex;align-items:center;gap:4px}
+#studioLedgerSlot .studioLedgerLegend .studioLedgerDot{width:7px;height:7px;flex:0 0 7px}
+/* v3.1.13: 선택 모드에서도 체크 배지 자리(52px)를 예약하지 않는다. 307 통일 선택모드가 ✓ 배지를 숨기므로
+   좌우 여백을 미선택(.ledgerEntry padding 11px 12px)과 똑같이 고정해 제목·부제·금액이 밀리지 않게 한다. */
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelectable{padding-left:12px!important}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelected:after{content:none!important;display:none!important}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry.bulkSelectable>div:first-child{min-width:0;overflow-wrap:anywhere}
+body.bulkSelecting #studioLedgerSlot .ledgerEntry .ledgerAmount{flex-shrink:0}

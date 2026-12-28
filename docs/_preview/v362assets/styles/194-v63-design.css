@@ -1,0 +1,35 @@
+
+/* Secret projects retain their geometry. Only the edit button is visible. */
+#projectList>.secretProjectCard>.fix27ProjectGridCover{filter:blur(9px)!important;opacity:.55!important}
+#projectList>.secretProjectCard>.projectHead,
+#projectList>.secretProjectCard>.projectDesc{display:flex!important;filter:blur(6px)!important;opacity:.55!important;user-select:none!important}
+#projectList.fix27ProjectViewCards>.secretProjectCard>.projectDesc{display:-webkit-box!important}
+#projectList>.secretProjectCard .projectActions{filter:none!important;opacity:1!important}
+#projectList.fix27ProjectViewCards>.secretProjectCard .projectActions{grid-template-columns:1fr!important}
+#projectList.fix27ProjectViewList>.secretProjectCard>.fix27ProjectGridCover{display:block!important;filter:blur(9px)!important}
+#projectList.fix27ProjectViewList>.secretProjectCard>.projectHead{display:flex!important}
+.folderSecretCard{display:flex!important;gap:9px!important;align-items:center!important}
+.folderSecretCard .v63SecretPlaceholder{display:flex;gap:9px;align-items:center;min-width:0;flex:1;filter:blur(7px);opacity:.55}
+.v63SecretImage{width:76px;height:76px;flex:none;border-radius:10px;background:linear-gradient(135deg,var(--folderColor),var(--soft))}
+.v63SecretText{display:grid;gap:7px;min-width:0}.v63SecretText b,.v63SecretText small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Outlined folder shape from the reference image. */
+.projectFolderBlock>summary .projectFolderName:before,.fix28FolderIcon:before{
+ content:''!important;display:inline-block!important;position:relative!important;
+ width:19px!important;height:14px!important;margin-right:8px!important;
+ border:2px solid currentColor!important;border-radius:3px!important;background:transparent!important;
+ clip-path:none!important;vertical-align:-3px!important;box-sizing:border-box!important;
+}
+.projectFolderBlock>summary .projectFolderName:before{color:var(--folderColor)}
+.fix28FolderIcon{background:transparent!important;border:2px solid var(--folderColor)!important;border-radius:3px!important;height:14px!important;width:19px!important}
+.fix28FolderIcon:before{position:absolute!important;left:1px!important;top:-5px!important;width:9px!important;height:5px!important;border:2px solid var(--folderColor)!important;border-bottom:0!important;border-radius:3px 3px 0 0!important;margin:0!important}
+/* Native color input is intercepted so the OS's white picker does not open. */
+.v63ColorBackdrop{position:fixed;inset:0;z-index:100000;background:rgba(10,10,17,.68);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}
+.v63ColorDialog{width:min(380px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 18px 70px #0005;display:grid;gap:16px}
+.v63ColorDialog h3{margin:0;font-size:19px}.v63ColorGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.v63ColorSwatch{aspect-ratio:1.4;border:2px solid var(--line);border-radius:11px;min-width:0;padding:0}
+.v63ColorSwatch.selected{outline:3px solid var(--theme);outline-offset:2px}
+.v63ColorWheel{width:min(240px,100%);aspect-ratio:1;border-radius:50%;margin:0 auto;position:relative;background:conic-gradient(red,#ff0,lime,cyan,blue,magenta,red);border:7px solid var(--line);touch-action:none}
+.v63ColorWheel:after{content:'';position:absolute;inset:23%;border-radius:50%;background:var(--card);pointer-events:none}
+.v63ColorDialog input[type=range]{width:100%;accent-color:var(--theme)}
+.v63ColorDialog .right{display:flex;justify-content:flex-end}
+

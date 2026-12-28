@@ -1,0 +1,21 @@
+
+#modalCard .cwUnifiedTypeRow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:9px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--soft)}
+#modalCard .cwUnifiedTypeRow>span{font-size:12px;font-weight:800;color:var(--muted)}
+#modalCard .cwUnifiedSection{display:grid;gap:9px}
+#modalCard .cwUnifiedBodyPreview{height:min(22vh,230px);min-height:140px;max-height:230px;overflow:auto;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.78;color:var(--ink);user-select:text;-webkit-user-select:text}
+#modalCard .cwUnifiedHidden{display:none!important}
+#modalCard .cwUnifiedSaveButton{font-size:0!important}
+#modalCard .cwUnifiedSaveButton::before{content:'저장';font-size:14px}
+#modalCard .cwUnifiedActions{display:block!important;width:100%!important;position:sticky;bottom:-14px;background:linear-gradient(180deg,transparent 0,var(--card) 20%);padding-top:14px;padding-bottom:2px;z-index:4}
+#modalCard .cwUnifiedActionRow{display:grid!important;gap:8px!important;width:100%!important;margin:0 0 8px!important}
+#modalCard .cwUnifiedActionRow:last-child{margin-bottom:0!important}
+#modalCard .cwUnifiedActionRow.cwFour{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#modalCard .cwUnifiedActionRow.cwThree{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#modalCard .cwUnifiedActionRow>button{min-height:44px!important;min-width:0!important;width:100%!important;margin:0!important}
+#modalCard .cwUnifiedDraftStatus{justify-self:end;width:max-content;max-width:100%;margin:4px 0 2px auto;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:10px;font-weight:800;line-height:1.2}
+#modalCard .cwUnifiedDraftStatus[data-state="draft"]{color:var(--theme);background:color-mix(in srgb,var(--theme) 8%,var(--soft))}
+#modalCard .cwUnifiedDraftStatus[data-state="saving"]{opacity:.72}
+#modalCard .cwUnifiedDraftStatus[data-state="error"]{color:#b64e58;background:#fff3f3;border-color:#f0d7da}
+.cwUnifiedWritingOverlay{position:fixed;inset:0;z-index:160;background:var(--bg);padding:14px;display:flex;flex-direction:column;gap:10px}
+.cwUnifiedWritingOverlay .fix26WritingExpandHead{flex:0 0 auto}.cwUnifiedWritingOverlay .fix26WritingExpandTextarea{flex:1 1 auto;height:auto!important;min-height:0!important}.cwUnifiedWritingOverlay .fix26WritingExpandFoot{flex:0 0 auto}
+@media(max-width:640px){#modalCard .cwUnifiedActions{grid-template-columns:repeat(3,minmax(0,1fr))}.cwUnifiedWritingOverlay{padding:10px}}

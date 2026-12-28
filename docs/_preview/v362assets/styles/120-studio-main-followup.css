@@ -1,0 +1,25 @@
+
+/* Settings are available from More; remove duplicate global header. */
+body>header,.wrap>header{display:none!important}
+#studioBottomNav{grid-template-columns:repeat(5,minmax(0,1fr))!important;justify-items:center!important}
+#studioBottomNav>button{width:100%;min-width:0;justify-self:center;position:relative}
+#studioBottomNav>button[data-studio-nav="create"]{align-self:center;justify-content:center;transform:none}
+#studioBottomNav .studioPlus{margin:-14px auto 0!important;display:grid!important;place-items:center;line-height:1!important;flex:none}
+/* Root navigation only: elevated create button with its own caption. */
+#studioBottomNav:not([data-project-context="yes"]):not([data-project-menu="yes"]) {overflow:visible}
+#studioBottomNav:not([data-project-context="yes"]):not([data-project-menu="yes"])>button[data-studio-nav="create"]{position:relative;align-self:stretch;justify-content:flex-end;gap:0;padding:0 0 4px;font-size:11px;line-height:1.2;white-space:nowrap}
+#studioBottomNav:not([data-project-context="yes"]):not([data-project-menu="yes"])>button[data-studio-nav="create"] .studioPlus{position:absolute;top:-35px;left:50%;transform:translateX(-50%);margin:0!important;width:62px;height:62px;border-radius:50%;font-size:34px;line-height:1;box-sizing:border-box}
+#studioBottomNav:not([data-project-context="yes"]):not([data-project-menu="yes"])>button[data-studio-nav="create"]>span:last-child:not(.studioPlus){display:block;margin-top:40px;font-size:11px;line-height:1.2;color:inherit}
+#projectList .projectStats{display:none!important}
+#projectList .projectActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;gap:10px!important}
+#projectList .projectActions>button{width:100%!important;min-width:0!important;max-width:none!important;flex:1!important;margin:0!important}
+#studioHub .studioOverviewStats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#studioHub .studioOverviewStats .projectStats{display:flex!important;flex-wrap:wrap;gap:8px}
+#studioHub .studioOverviewStats .statPill{max-width:100%}
+#projectView.studioWorkspaceDetail>.hero,#projectView.studioWorkspaceDetail>.crumb,#projectView.studioWorkspaceDetail>#studioHub,#projectView.studioWorkspaceDetail>.subtabs{display:none!important}
+#projectView.studioWorkspaceDetail>.subsec{display:none!important}
+#projectView.studioWorkspaceDetail>.subsec.studioWorkspaceActive{display:block!important}
+#studioWorkspaceBack{display:none;margin:10px 0 18px;width:100%;align-items:center;gap:10px}
+#projectView.studioWorkspaceDetail #studioWorkspaceBack{display:flex}
+#musicSelectionDock:not(:empty){bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;z-index:250!important;max-height:min(220px,36dvh)!important}
+@media(max-width:680px){#studioBottomNav .studioPlus{margin-top:-14px!important}}

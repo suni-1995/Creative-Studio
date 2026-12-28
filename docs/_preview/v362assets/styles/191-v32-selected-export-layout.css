@@ -1,0 +1,21 @@
+
+#selectedExportCard{gap:12px}
+/* v3.3.2: 항목 목록 박스 — 고정 최대 높이 + 안쪽 스크롤(그룹 details가 잘리지 않도록 행은 max-content)
+   012의 `.selectExportGroups{max-height:none!important}` 보다 우선하도록 !important + id 스코프 */
+#selectedExportCard .selectExportGroups{display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;margin:0;padding:0;max-height:clamp(260px,50vh,460px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
+#selectedExportCard .selectExportSubgroup23{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+#selectedExportCard .selectExportSubgroup23>summary{min-height:44px;padding:8px 11px;display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--theme) 12%,var(--card));cursor:pointer}
+#selectedExportCard .fix25ExportGroupTitle{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+#selectedExportCard .fix25ExportGroupTitle>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
+#selectedExportCard .selectExportSubgroup23>summary>.meta{flex:0 0 auto;margin-left:auto;font-size:12px}
+#selectedExportCard .selectExportSubgroup23 .selectExportRows{padding:2px 10px 6px;background:var(--card)}
+/* v3.3.2: 항목 행 슬림화 — 한눈에 더 많이 보이도록 상하 패딩·간격·체크박스·부제 간격 축소 */
+#selectedExportCard .selectExportGroup{padding:8px 10px}
+#selectedExportCard .selectExportGroup h3{margin:0 0 4px;font-size:13px}
+#selectedExportCard .selectExportRow{display:grid;grid-template-columns:17px minmax(0,1fr);gap:8px;align-items:center;padding:4px 2px;min-height:0;line-height:1.3}
+#selectedExportCard .selectExportRow input,#selectedExportCard .fix25ExportGroupPick{width:16px;height:16px;flex-shrink:0;margin:0}
+#selectedExportCard .selectExportRow span{min-width:0;overflow:hidden}
+#selectedExportCard .selectExportRow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;line-height:1.35}
+#selectedExportCard .selectExportRow .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;font-size:11px;line-height:1.3}
+#selectedExportCard .selectExportTools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#selectedExportCard .selectExportTools button{min-width:0}

@@ -1,0 +1,31 @@
+
+.groupPanelMeta{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.groupExternalTrigger{min-height:29px;padding:4px 9px;border:1px solid var(--line);border-radius:9px;font-size:12px;white-space:nowrap;background:var(--card);color:var(--theme)}
+.groupExternalEditor{display:grid;gap:9px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.groupExternalRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;gap:7px;align-items:center}
+.groupExternalRow input{min-width:0}
+.groupExternalView{display:grid;gap:9px}
+.groupExternalVisit{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;overflow-wrap:anywhere}
+/* v27: long group/folder and external-link labels never resize the card. */
+.groupPanelTitleRow{min-width:0;width:100%;align-items:center}
+.groupPanelTitle{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.groupPanelMeta{flex:0 0 auto;min-width:0;max-width:45%;gap:6px}
+.groupPanelCount{flex:0 0 auto;white-space:nowrap}
+.groupExternalTrigger{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.storyFolderPanel .groupPanelTitle{display:flex;align-items:center;flex:1 1 0;overflow:hidden;white-space:nowrap;flex-wrap:nowrap}
+.storyFolderPanel .storyFolderHead{display:flex;align-items:center;min-width:0;max-width:100%;flex:1 1 0;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.storyFolderPanel .groupPanelNameText{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.storyFolderPanel .fix26FolderPanelType{flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.storyFolderPanel .storyFolderHeaderActions{min-width:0;flex:0 0 auto;gap:6px}
+.groupManagerInfo{flex:1 1 0;min-width:0}
+.groupManagerName:not(.groupManagerFolderName){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.groupManagerFolderName{max-width:100%;overflow:hidden}
+.groupManagerFolderName span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.groupExternalVisit{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:normal}
+.groupExternalVisit>span:first-child{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.groupExternalVisit>span:last-child{flex:0 0 auto}
+.groupExternalRow{min-width:0;max-width:100%}
+.groupExternalRow input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-overflow:ellipsis}
+@media(max-width:480px){.groupPanelMeta{max-width:49%}.storyFolderPanel .groupPanelMeta{max-width:56%}.storyFolderPanel .fix19StoryReadButton{padding:7px 8px}}
+
+@media(max-width:480px){.groupExternalRow{grid-template-columns:1fr auto}.groupExternalRow .groupExternalUrl{grid-column:1;grid-row:2}.groupExternalRow .danger{grid-column:2;grid-row:1/3}}

@@ -1,0 +1,18 @@
+
+/* v2.6.4: 일기장 타임라인 선택모드 — 선택해도 카드 내용은 이동하지 않는다. */
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody{
+  margin-left:0!important;
+}
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .snippet,
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .chips,
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .tag,
+body.bulkSelecting #timelineList .diaryTimelineItem.bulkSelected > .itemBody > .pill{
+  margin-left:0!important;
+}
+
+/* v2.6.4: 연재본 선택모드 — 선택해도 카드 내용은 이동하지 않는다. */
+body.bulkSelecting #serialsList .item.bulkSelected > .itemBody,
+body.bulkSelecting #serialsList .item.bulkSelected > .itemBody .serialCardMeta,
+body.bulkSelecting #serialsList .item.bulkSelected > .itemBody .snippet{
+  margin-left:0!important;
+}

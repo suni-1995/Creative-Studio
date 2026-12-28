@@ -1,0 +1,70 @@
+
+/* 프로젝트별 즐겨찾기 / 잠금 표시는 목록형·카드형 공통 */
+.projectCard .fix27ProjectFavoriteBtn{
+  position:absolute;z-index:9;top:13px;right:13px;
+  width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,transparent);
+  color:var(--muted);font-size:19px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.10)
+}
+.projectCard .fix27ProjectFavoriteBtn.isFavorite{color:#e7b93f;background:color-mix(in srgb,#e7b93f 12%,var(--card));border-color:color-mix(in srgb,#e7b93f 38%,var(--line))}
+.projectCard.hasProjectLock .fix27ProjectFavoriteBtn{right:54px}
+.projectCard .fix27ProjectLockBadge{top:13px;right:13px}
+
+/* 즐겨찾기 프로젝트가 있을 때 일반 프로젝트와 가볍게 구분 */
+.fix27ProjectFavoriteDivider{grid-column:1/-1;width:100%;height:1px;background:var(--line);margin:4px 0 2px;position:relative}
+.fix27ProjectFavoriteDivider:before{content:'즐겨찾기';position:absolute;left:0;top:-18px;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.02em;background:var(--bg);padding-right:8px}
+
+/* 카드형 공통 */
+#projectList.fix27ProjectViewCards>.projectCard{min-height:0!important}
+#projectList.fix27ProjectViewCards .fix27ProjectGridCover{height:124px!important;margin-bottom:10px!important}
+#projectList.fix27ProjectViewCards .projectTitleWrap h3{padding-right:0!important}
+#projectList.fix27ProjectViewCards .projectDesc{
+  display:block!important;margin:8px 2px 0!important;padding:0!important;
+  min-height:20px!important;font-size:11px!important;line-height:1.45!important;color:var(--muted)!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important
+}
+#projectList.fix27ProjectViewCards .projectStats{display:none!important}
+#projectList.fix27ProjectViewCards .projectActions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;margin-top:10px!important;width:100%!important
+}
+#projectList.fix27ProjectViewCards .projectActions>button{width:100%!important;min-width:0!important;min-height:38px!important;padding:8px 5px!important;font-size:11px!important}
+
+/* 메모장은 카드형에서 설명 자리 대신 한 줄 빠른 입력 */
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick{
+  display:block!important;margin:8px 0 0!important;padding:0!important;background:transparent!important;border:0!important
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick textarea{
+  display:block!important;width:100%!important;height:38px!important;min-height:38px!important;max-height:38px!important;
+  resize:none!important;overflow:hidden!important;padding:9px 10px!important;border-radius:10px!important;
+  font-size:11px!important;line-height:18px!important;white-space:nowrap!important
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectDesc{display:none!important}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectActions{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectActions .memoCountInline{
+  grid-column:1/-1!important;justify-self:start!important;margin:0 0 1px!important
+}
+
+/* 가계부도 일반 카드와 같은 5:5 버튼 */
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain{display:flex!important;flex-direction:column!important;flex:1!important}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectActions{margin-top:auto!important}
+
+/* 시크릿 프로젝트의 기존 정책: 목록에서는 수정만 노출 */
+#projectList.fix27ProjectViewCards>.secretProjectCard .projectActions{grid-template-columns:1fr!important;margin-top:auto!important}
+#projectList.fix27ProjectViewCards>.secretProjectCard .projectDesc{display:none!important}
+
+/* 카드형에서는 별/잠금이 대표 영역 위에 잘 보이게 */
+#projectList.fix27ProjectViewCards .fix27ProjectFavoriteBtn{top:18px;right:18px;background:rgba(20,20,24,.72);color:#fff;border-color:rgba(255,255,255,.18)}
+#projectList.fix27ProjectViewCards .fix27ProjectFavoriteBtn.isFavorite{color:#ffd867;background:rgba(20,20,24,.82);border-color:rgba(255,216,103,.5)}
+#projectList.fix27ProjectViewCards .hasProjectLock .fix27ProjectFavoriteBtn{right:58px}
+#projectList.fix27ProjectViewCards .fix27ProjectLockBadge{top:18px;right:18px}
+
+@media(max-width:430px){
+  #projectList.fix27ProjectViewCards .fix27ProjectGridCover{height:112px!important}
+  #projectList.fix27ProjectViewCards>.projectCard{padding:9px!important}
+  #projectList.fix27ProjectViewCards .projectActions{gap:5px!important}
+  #projectList.fix27ProjectViewCards .projectActions>button{font-size:10px!important;padding:7px 3px!important}
+}

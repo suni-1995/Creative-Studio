@@ -18,7 +18,7 @@ const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
 const mode=qs.get('mode')||'dark';
 const view=qs.get('view')||'character-edit';
 const scroll=qs.get('scroll')||'bottom'; /* bottom | mid | top | number */
-const base=`https://cdn.statically.io/gh/suni-1995/Creative-Studio@${sha}/app/src/main/assets/`;
+const base='https://suni-1995.github.io/Creative-Studio/_preview/v362assets/';
 const f=document.getElementById('appframe');
 const rep=document.getElementById('pv-report');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -32,7 +32,9 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     const r=await fetch(base+'index.html');
     if(!r.ok) throw new Error('index fetch '+r.status);
     const html=await r.text();
-    const docHtml=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/="\/(extras\/)/g,'="$1');
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/="\/(extras\/)/g,'="$1');
+    const bust=qs.get('bust')||String(Date.now());
+    docHtml=docHtml.replace(/(href|src)="((?:styles|scripts|extras)\/(?:[^"?#]+))"/g, `$1="$2?v=${bust}"`);
     f.style.width=w+'px'; f.style.height=h+'px';
     const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
     f.srcdoc=docHtml;

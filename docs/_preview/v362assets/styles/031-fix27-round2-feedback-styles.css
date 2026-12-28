@@ -1,0 +1,8 @@
+
+.fanworkOriginHomeBox{margin-top:12px;padding:12px 13px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--theme) 5%,var(--card));display:grid;gap:8px}
+.fanworkOriginHomeBox .fanworkOriginHomeTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;color:var(--ink)}
+.fanworkOriginHomeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fanworkOriginHomeCell{min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.fanworkOriginHomeCell span{display:block;font-size:10px;color:var(--muted);font-weight:760;margin-bottom:3px}.fanworkOriginHomeCell b{display:block;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.fanworkOriginHomeNote{font-size:12px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:640px){.fanworkOriginHomeGrid{grid-template-columns:1fr 1fr}.fanworkOriginHomeCell.noteCell{grid-column:1/-1}}

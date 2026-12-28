@@ -1,0 +1,12 @@
+
+#projectCharacters #characterGroupManageBar{display:none!important}
+#projectCharacters .characterUnifiedHead{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px;flex-wrap:nowrap!important}
+#projectCharacters .characterUnifiedHead>div:first-child{min-width:0;flex:1 1 auto}
+#projectCharacters .characterUnifiedHead h3{font-size:16px!important;white-space:nowrap}
+#projectCharacters .characterUnifiedActions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+#projectCharacters .characterUnifiedActions button{width:auto!important;min-width:0!important;margin:0!important;padding:11px 7px!important;white-space:nowrap!important;font-size:clamp(10px,2.7vw,13px)!important}
+#projectCharacters .characterUnifiedFilters{display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,.85fr) minmax(0,1.65fr);gap:7px;margin:10px 0;align-items:stretch}
+#projectCharacters .characterUnifiedFilters>*{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important}
+#projectCharacters .characterUnifiedFilters>.appSelectButton{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:10px 7px!important}
+#projectSerials .serialSearchResults>.item{margin-bottom:10px}
+@media(max-width:390px){#projectCharacters .characterUnifiedActions{gap:3px}#projectCharacters .characterUnifiedActions button{font-size:10px!important;padding:10px 5px!important}}

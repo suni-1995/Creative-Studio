@@ -1,0 +1,12 @@
+
+body.studioDetail #studioBottomNav[data-project-menu="yes"]{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;z-index:210}
+body.studioDetail.snsKeyboardActive:not(:has(#snsComposerText:focus)) #studioBottomNav[data-project-menu="yes"]{display:grid!important}
+body.snsKeyboardActive #projectRecent .snsComposer{position:sticky;bottom:6px}
+body.snsKeyboardActive #projectRecent .snsProjectShell{padding-bottom:24px}
+body.studioDetail .wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+#studioBottomNav[data-project-menu="yes"]>button{width:100%;min-width:0;padding:5px 0;font-size:10px;white-space:nowrap}
+#studioBottomNav[data-project-menu="yes"] [data-studio-nav="trash"],#studioBottomNav[data-project-menu="yes"] [data-studio-nav="trash"] .studioNavIcon{color:#d94b56!important}
+body.studioProjectMusicContext #music .musicPage{background:linear-gradient(180deg,color-mix(in srgb,var(--studio-project-music-color) 17%,var(--bg)),var(--bg) 580px)!important;border-radius:18px}
+body.studioProjectMusicContext #music #musicPlayerCard{background:linear-gradient(135deg,color-mix(in srgb,var(--studio-project-music-color) 25%,var(--card)),var(--card) 90%)!important}
+body.studioProjectMusicContext #music{background:linear-gradient(180deg,color-mix(in srgb,var(--studio-project-music-color,#7b61a8) 13%,var(--bg,#1b1b20)),transparent 580px)!important}
+body.studioProjectMusicContext #music .musicCover:not(:has(img)),body.studioProjectMusicContext #music .musicArtwork:not(:has(img)){background:linear-gradient(135deg,color-mix(in srgb,var(--studio-project-music-color,#7b61a8) 32%,var(--card,#25252b)),var(--card,#25252b))!important}

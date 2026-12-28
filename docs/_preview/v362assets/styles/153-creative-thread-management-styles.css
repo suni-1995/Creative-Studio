@@ -1,0 +1,20 @@
+
+#backupTrash .backupTrashNav.creativeThreadNav{display:flex!important;gap:7px!important;flex-wrap:wrap}
+#backupTrash .creativeThreadNav button{flex:1;min-width:0}
+#creativeThreadManager{padding:12px 0}
+#creativeThreadManager .creativeThreadRow{display:flex;gap:12px;align-items:center;padding:13px;margin:8px 0;border:1px solid var(--line,#7774);border-radius:12px;cursor:pointer}
+#creativeThreadManager .creativeThreadRow span{min-width:0;overflow-wrap:anywhere}
+#creativeThreadManager .creativeThreadRow input{flex-shrink:0}
+#creativeThreadManager .creativeThreadActions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}
+/* Creative 썰: keyboard dismissed means project navigation must return. */
+body.studioDetail:not(.snsKeyboardActive) #studioBottomNav[data-project-menu="yes"]{display:grid!important;visibility:visible!important}
+#creativeThreadManager .creativeThreadRow{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important}
+#creativeThreadManager #creativeThreadRows{display:flex!important;flex-direction:column!important;gap:8px!important}
+#creativeThreadManager #creativeThreadRows .creativeThreadRow{margin:0!important;padding:12px 14px!important;min-height:0!important}
+#creativeThreadManager #creativeThreadRows .creativeThreadRow span .meta{margin-top:3px!important}
+#creativeThreadManager .creativeThreadRow input.creativeThreadPick{appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;margin:0!important;padding:0!important;position:static!important}
+#creativeThreadManager .creativeThreadRow span{display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;text-align:left!important;writing-mode:horizontal-tb!important;white-space:normal!important}
+#creativeThreadManager .creativeThreadActions input[type="checkbox"]{appearance:auto!important;-webkit-appearance:checkbox!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;flex:none!important;margin:0 8px 0 0!important;vertical-align:middle!important}
+#creativeThreadManager .creativeThreadActions label{display:flex!important;align-items:center!important;white-space:nowrap!important}
+
+body.studioProjectBackupOnly #backupTrash .backupTrashNav.creativeThreadNav{display:flex!important}

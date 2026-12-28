@@ -1,0 +1,87 @@
+
+/* One-column card: the original projectHead image is the image source.
+   Avoid the empty duplicate grid cover hiding that image. */
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.folderNativeCard){
+ --v67-cover:clamp(100px,25vw,152px);
+ --v67-gap:12px;
+ --v67-pad:12px;
+ display:block!important;position:relative!important;
+ height:calc(var(--v67-cover) + 2 * var(--v67-pad))!important;
+ min-height:0!important;max-height:none!important;
+ padding:var(--v67-pad)!important;box-sizing:border-box!important;
+ overflow:hidden!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard)>.fix27ProjectGridCover{display:none!important}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectHead{
+ display:block!important;position:static!important;min-height:0!important;
+ padding:0!important;margin:0 0 0 calc(var(--v67-cover) + var(--v67-gap))!important;
+ width:calc(100% - var(--v67-cover) - var(--v67-gap))!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectHead>.projectCover{
+ display:block!important;position:absolute!important;top:var(--v67-pad)!important;left:var(--v67-pad)!important;
+ width:var(--v67-cover)!important;height:var(--v67-cover)!important;
+ object-fit:cover!important;border-radius:12px!important;margin:0!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectHead:not(.hasCover):before{
+ content:""!important;display:block!important;position:absolute!important;
+ top:var(--v67-pad)!important;left:var(--v67-pad)!important;
+ width:var(--v67-cover)!important;height:var(--v67-cover)!important;
+ background:linear-gradient(135deg,var(--pcolor,#777),#35303d)!important;border-radius:12px!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard) .projectTitleWrap{
+ width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard) .projectTitleWrap h3,
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard) .projectTitleWrap .meta{
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.ledgerProjectCard)>.projectDesc{
+ position:absolute!important;top:calc(var(--v67-pad) + var(--v67-cover) * .43)!important;
+ left:calc(var(--v67-pad) + var(--v67-cover) + var(--v67-gap))!important;
+ right:var(--v67-pad)!important;max-height:2.5em!important;
+ min-height:0!important;margin:0!important;padding:0!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard)>.projectActions{
+ display:grid!important;position:absolute!important;
+ left:calc(var(--v67-pad) + var(--v67-cover) + var(--v67-gap))!important;
+ right:var(--v67-pad)!important;bottom:var(--v67-pad)!important;
+ width:auto!important;margin:0!important;padding:0!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;
+ align-items:stretch!important;z-index:3!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard)>.projectActions>button{
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;height:32px!important;min-height:32px!important;
+ margin:0!important;padding:2px!important;font-size:11px!important;
+}
+#projectList.fix27ProjectViewList>.memoProjectCard>.projectMemoQuick{
+ display:block!important;position:absolute!important;
+ left:calc(var(--v67-pad) + var(--v67-cover) + var(--v67-gap))!important;
+ right:var(--v67-pad)!important;top:calc(var(--v67-pad) + var(--v67-cover) * .42)!important;
+ width:auto!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;
+ overflow:hidden!important;
+}
+#projectList.fix27ProjectViewList>.memoProjectCard>.projectMemoQuick textarea{
+ display:block!important;box-sizing:border-box!important;width:100%!important;
+ height:32px!important;min-height:32px!important;max-height:32px!important;
+ padding:5px 7px!important;resize:none!important;
+}
+#projectList.fix27ProjectViewList>.memoProjectCard>.projectActions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#projectList.fix27ProjectViewList>.memoProjectCard .memoCountInline,
+#projectList.fix27ProjectViewList>.memoProjectCard .fix26GlobalDraftStatus,
+#projectList.fix27ProjectViewList>.memoProjectCard .fix26GlobalDraftStatusInline{display:none!important}
+/* Two-column original arrangement: only equalize card sizes, including memo cards. */
+#projectList.fix27ProjectViewCards{align-items:stretch!important;grid-auto-rows:1fr!important}
+#projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard):not(.folderNativeCard){
+ box-sizing:border-box!important;height:100%!important;min-height:0!important;
+ align-self:stretch!important;display:flex!important;flex-direction:column!important;
+}
+#projectList.fix27ProjectViewCards>.projectCard:not(.secretProjectCard)>.projectActions,
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectActions{
+ margin-top:auto!important;flex-shrink:0!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick{flex:0 0 auto!important}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick textarea{height:38px!important;min-height:38px!important;max-height:38px!important}
+#projectList.fix27ProjectViewCards>.memoProjectCard .fix26GlobalDraftStatus,
+#projectList.fix27ProjectViewCards>.memoProjectCard .fix26GlobalDraftStatusInline{display:none!important}

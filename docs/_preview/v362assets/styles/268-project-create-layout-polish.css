@@ -1,0 +1,20 @@
+
+#projectList.fix27ProjectViewList>.memoProjectCard.hasProjectLock .fix27ProjectLockBadge{top:8px!important;right:18px!important}
+#modalCard .projectCreateCompact{gap:10px!important}
+#modalCard .projectCreateCompact>div:has(>#ptype){gap:6px!important}
+#modalCard .projectCreateTypeChoices{padding:2px 0!important;gap:6px 12px!important;margin:0!important}
+#modalCard .projectCreateCompact #ptypeHelperNote{margin:0!important}
+#modalCard .projectCreateCompact #pdesc{min-height:80px!important}
+#modalCard .projectCreateCompact .projectCreateHidden{display:none!important}
+#modalCard .projectCreateCompact #ptype+ .appSelectButton{display:none!important}
+#modalCard .projectCreateDirectCover #pcover,
+#modalCard .projectCreateDirectCover #pcover+ .appSelectButton{display:none!important}
+#modalCard .projectCreateDirectCover #projectCoverPreview:not(:has(img)){display:none!important}
+#modalCard .projectCreateDirectCover{gap:6px!important}
+#modalCard .projectCreateDirectCover #fix28SpecialCoverUpload{gap:6px!important}
+#modalCard .stack:has(>#projectPinGateInput){gap:10px!important}
+#modalCard .stack:has(>#projectPinGateInput)>#projectPinGateError:empty{display:none!important}
+#modalCard .stack:has(>#projectPinGateInput)>#projectPinGateError{min-height:0!important;margin:0!important;padding:0!important}
+#modalCard .stack:has(>#projectPinGateInput)>.right{margin-top:0!important;padding-top:0!important;min-height:0!important;position:static!important}
+#modalCard .projectHintGate{margin:0!important;padding:0!important}
+#modalCard .projectHintGate .note{margin:4px 0 0!important}

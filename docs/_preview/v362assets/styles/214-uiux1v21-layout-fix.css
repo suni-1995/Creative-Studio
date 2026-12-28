@@ -1,0 +1,44 @@
+
+/* Story/longform editor: undo the old thumbnail-strip sizing and keep each image as a normal card. */
+#modalCard .linkedBox .imagePick{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:10px!important;max-height:360px!important;overflow-y:auto!important;padding:4px!important;
+}
+#modalCard .linkedBox .imagePick>label{
+ display:grid!important;grid-template-rows:96px minmax(28px,auto)!important;
+ width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;
+ padding:8px!important;gap:7px!important;border-radius:13px!important;overflow:hidden!important;
+ align-items:stretch!important;
+}
+#modalCard .linkedBox .imagePick>label>img{
+ display:block!important;width:100%!important;height:96px!important;min-height:96px!important;max-height:96px!important;
+ object-fit:cover!important;border-radius:9px!important;margin:0!important;padding:0!important;
+}
+#modalCard .linkedBox .imagePick>label>div{
+ display:flex!important;align-items:center!important;gap:7px!important;width:100%!important;min-width:0!important;
+ min-height:28px!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+}
+#modalCard .linkedBox .imagePick>label>div input[type="checkbox"]{
+ width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;flex:0 0 18px!important;margin:0!important;
+}
+@media(max-width:420px){
+ #modalCard .linkedBox .imagePick>label{grid-template-rows:86px minmax(28px,auto)!important}
+ #modalCard .linkedBox .imagePick>label>img{height:86px!important;min-height:86px!important;max-height:86px!important}
+}
+/* Player hugs the bottom navigation; selection mode follows directly above it. */
+#musicPlayerCard.musicPlayerCard{
+ bottom:calc(var(--studio-bottom-nav-clearance,88px) + 6px)!important;
+ z-index:320!important;
+}
+#musicSelectionDock:not(:empty){
+ bottom:calc(var(--studio-bottom-nav-clearance,88px) + 192px)!important;
+ z-index:325!important;
+}
+/* The centre + button must visually sit in front of floating music UI. */
+#studioBottomNav{z-index:330!important;overflow:visible!important}
+#studioBottomNav>button[data-studio-nav="create"]{z-index:345!important;position:relative!important}
+#studioBottomNav>button[data-studio-nav="create"] .studioPlus{z-index:350!important;position:relative!important}
+body:has(#modal:not(.hidden)) #studioBottomNav{z-index:20!important}
+#music .musicPage{padding-bottom:292px!important}
+/* uiux1v58: device-music delete confirmation must stay above selection/player/nav layers. */
+#musicDeleteConfirmDialog.musicDeleteConfirmLayer{z-index:1000!important}
