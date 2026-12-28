@@ -2041,7 +2041,8 @@
     return candidate;
   }
 
-  /* ===== v3.1.16: 조직도 '내부 관계도'(relationCharts) PC 미리보기 — 앱 322와 같은 배치·타이트한 바깥 우회 곡선 ===== */
+  /* ===== v3.1.16: 조직도 '내부 관계도'(relationCharts) PC 미리보기 — 앱 322와 같은 배치·타이트한 바깥 우회 곡선 =====
+     v3.6.5: 위·아래 행 자리 ↔ 좌우 열 곡선 규칙(가까운 쪽 바깥 괄호 곡선 · 먼 쪽 안쪽 직선)도 앱 322와 동일하게 반영 */
   function relChartF1(v) { return (Math.round(Number(v) * 10) / 10).toFixed(1); }
   function relChartPreviewHtml(chart, charItems, seq) {
     const members = (Array.isArray(chart.members) ? chart.members : []).slice(0, 14);
@@ -2103,6 +2104,11 @@
       return nd;
     });
     const arrows = (Array.isArray(chart.arrows) ? chart.arrows : []).filter(a => a && nodeById.has(String(a.from)) && nodeById.has(String(a.to)) && String(a.from) !== String(a.to));
+    /* v3.6.5: 위·아래 행 자리(가장 위·아래 행)와 좌우 열 구분 */
+    const minCy = Math.min(...nodes.map(nd => nd.cy)), maxCy = Math.max(...nodes.map(nd => nd.cy));
+    const isRowNode = nd => nd.cy <= minCy + 0.5 || nd.cy >= maxCy - 0.5;
+    const columnSideOf = nd => isRowNode(nd) ? '' : (nd.cx < W / 2 ? 'left' : 'right');
+    const rowSideOf = nd => isRowNode(nd) ? (nd.cx < W / 2 - 0.5 ? 'left' : (nd.cx > W / 2 + 0.5 ? 'right' : '')) : '';
     const entries = arrows.map((a, order) => {
       const A = nodeById.get(String(a.from)), B = nodeById.get(String(a.to));
       const e = { a, A, B, order, bypass: false, side: '', skipped: [], span: 0, lane: -1, clearance: 0 };
@@ -2110,6 +2116,16 @@
         const lo = Math.min(A.cy, B.cy), hi = Math.max(A.cy, B.cy);
         e.skipped = nodes.filter(nd => nd !== A && nd !== B && Math.abs(nd.cx - A.cx) < 0.75 && nd.cy > lo + 0.5 && nd.cy < hi - 0.5);
         if (e.skipped.length) { e.bypass = true; e.span = e.skipped.length; e.side = A.cx <= W / 2 ? 'left' : 'right'; }
+      } else if (isRowNode(A) !== isRowNode(B)) {
+        /* v3.6.5: 위·아래 행 자리 ↔ 좌우 열 — 가까운 쪽(같은 side)은 바깥 괄호 곡선, 먼 쪽은 직선 */
+        const R = isRowNode(A) ? A : B, C = isRowNode(A) ? B : A;
+        const rs = rowSideOf(R), cs = columnSideOf(C);
+        if (rs && cs && rs === cs) {
+          const lo = Math.min(R.cy, C.cy), hi = Math.max(R.cy, C.cy);
+          e.bypass = true; e.side = rs;
+          e.skipped = nodes.filter(nd => nd !== R && nd !== C && !isRowNode(nd) && columnSideOf(nd) === rs && nd.cy > lo + 0.5 && nd.cy < hi - 0.5);
+          e.span = e.skipped.length;
+        }
       }
       return e;
     });
@@ -2146,7 +2162,7 @@
       const dir = e.side === 'left' ? -1 : 1;
       const p1 = { x: e.A.cx + dir * (e.A.w / 2 + EDGE_GAP), y: e.A.cy };
       const p2 = { x: e.B.cx + dir * (e.B.w / 2 + EDGE_GAP), y: e.B.cy };
-      const columnNodes = nodes.filter(nd => Math.abs(nd.cx - e.A.cx) < 0.75);
+      const columnNodes = nodes.filter(nd => !isRowNode(nd) && columnSideOf(nd) === e.side);
       const baseX = e.side === 'left' ? Math.min(...columnNodes.map(nd => nd.cx - nd.w / 2)) : Math.max(...columnNodes.map(nd => nd.cx + nd.w / 2));
       const clearance = Math.min(BYPASS_MAX_OUT, e.clearance || BYPASS_CLEARANCE);
       const targetX = baseX + dir * clearance;
@@ -2154,13 +2170,19 @@
       const at = (t, cx) => { const u = 1 - t; return { x: u * u * u * p1.x + 3 * u * u * t * cx + 3 * u * t * t * cx + t * t * t * p2.x, y: u * u * u * p1.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p2.y }; };
       const out = x => x * dir;
       const outMin = out(baseX) + clearance, outMax = out(baseX) + BYPASS_MAX_OUT;
+      const targetOut = out(targetX);
       for (let pass = 0; pass < BYPASS_PASSES; pass++) {
-        let outExt = -Infinity;
-        for (let i = 0; i <= 32; i++) { const o = out(at(i / 32, ctrlX).x); if (o > outExt) outExt = o; }
-        const want = Math.max(outMin, Math.min(outExt, outMax));
+        let outExt = -Infinity, tE = 0.5;
+        for (let i = 0; i <= 32; i++) { const t = i / 32, o = out(at(t, ctrlX).x); if (o > outExt) { outExt = o; tE = t; } }
+        const want = Math.max(outMin, Math.min(targetOut, outMax));
         const diff = want - outExt;
         if (Math.abs(diff) <= 0.1) break;
-        ctrlX += dir * (diff / 0.75);
+        /* v3.6.5: 극점 t에서 ∂x/∂ctrlX=3u·t — 비대칭 끝점(위·아래 행 ↔ 열)도 차선 clearance에 맞춘다 */
+        const slope = dir * 3 * (1 - tE) * tE;
+        if (Math.abs(slope) < 0.05) break;
+        let step = diff / slope;
+        if (step > 120) step = 120; else if (step < -120) step = -120;
+        ctrlX += step;
       }
       for (let i = 0; i <= 32; i++) { const pt = at(i / 32, ctrlX); if (pt.x < minX) minX = pt.x; if (pt.x > maxX) maxX = pt.x; }
       segs.push({ a: e.a, d: `M ${relChartF1(p1.x)} ${relChartF1(p1.y)} C ${relChartF1(ctrlX)} ${relChartF1(p1.y)} ${relChartF1(ctrlX)} ${relChartF1(p2.y)} ${relChartF1(p2.x)} ${relChartF1(p2.y)}` });

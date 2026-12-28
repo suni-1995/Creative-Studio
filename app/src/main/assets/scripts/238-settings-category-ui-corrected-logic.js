@@ -24,8 +24,13 @@
  function groups(){return (db.settingGroups||[]).filter(g=>g.project===currentProjectId)}
  function allowedTypes(){return activeCat!=='All'?[activeCat]:tabTypes(activeTab)}
  function groupInView(g,allowed){
+  // v3.6.5: 이 프로젝트에 항목이 있는 그룹은 항목의 분류(탭)로 소속을 판단한다 — 다른 탭에만 항목이 있는 그룹이
+  //          현재 탭에 0개로 섞이지 않게. 프로젝트에 항목이 아예 없는 빈 그룹은 저장된 분류(없으면 현재 탭)로 보여 준다.
+  if(!g)return false;
+  const docs=(db.settings||[]).filter(x=>x.project===currentProjectId&&x.group===g.name);
+  if(docs.length)return docs.some(x=>allowed.includes(cat(x)));
   if(g.category)return allowed.includes(g.category);
-  return (db.settings||[]).some(x=>x.project===currentProjectId&&x.group===g.name&&allowed.includes(cat(x)));
+  return true;
  }
  function ensureState(){
   if(stateProject!==currentProjectId){stateProject=currentProjectId;activeTab='world';activeCat='All'}
@@ -149,7 +154,14 @@
   for(const x of arr){const name=String(x.group||'').trim();if(!name){plain.push(x);continue}if(!byGroup.has(name))byGroup.set(name,[]);byGroup.get(name).push(x)}
   const rendered=plain.map(item).join('');
   // Show all saved groups in this tab(category), and only matching groups.
-  const visibleGroups=groups().filter(g=>groupInView(g,allowed));
+  let visibleGroups=groups().filter(g=>groupInView(g,allowed));
+  // v3.6.5: 직접 정렬순이면 저장된 그룹 순서(categoryGroupOrder.settings)의 상대 순서대로 — 다른 탭에 숨긴 그룹의 자리는 건드리지 않는다.
+  if(String(v('settingsSort')||'')==='manual'){
+   const p=(db.projects||[]).find(x=>x.id===currentProjectId);
+   const ord=(p&&p.categoryGroupOrder&&Array.isArray(p.categoryGroupOrder.settings))?p.categoryGroupOrder.settings:[];
+   const rank=g=>{const i=ord.indexOf('g:'+g.id);return i<0?99999:i};
+   visibleGroups=visibleGroups.slice().sort((a,b)=>rank(a)-rank(b)||((a.created||0)-(b.created||0)));
+  }
   const panels=visibleGroups.map(g=>{
    const docs=(byGroup.get(g.name)||[]).filter(x=>allowed.includes(cat(x)));
    byGroup.delete(g.name);
@@ -232,7 +244,10 @@
  };
  const originalGroupSave=window.saveGroupLinksModal;
  if(typeof originalGroupSave==='function')window.saveGroupLinksModal=function(kind,id){
-  const category=kind==='settings'?(groups().find(g=>g.id===id)?.category||document.getElementById('settingGroupCategory')?.value||chosen()):'';
+  // v3.6.5: 항목이 있는 그룹은 실제 항목의 분류를 우선 사용해 현재 탭 분류가 엉뚱하게 덮어쓰지 않게 한다(완전 빈 그룹만 선택 분류 저장)
+  const g0=kind==='settings'?groups().find(g=>g.id===id):null;
+  const doc=kind==='settings'&&g0?(db.settings||[]).find(x=>x.project===currentProjectId&&x.group===g0.name):null;
+  const category=kind==='settings'?(g0?.category||(doc?cat(doc):'')||document.getElementById('settingGroupCategory')?.value||chosen()):'';
   const result=originalGroupSave.apply(this,arguments);
   if(kind==='settings'&&category&&category!=='All'){
    const g=groups().find(g=>g.id===id);if(g&&!g.category){g.category=category;persist()}

@@ -1,4 +1,7 @@
-// ===== v3.1.18: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// ===== v3.6.5: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// v3.6.5: 위·아래 행(2명씩 배치되는 자리) ↔ 좌우 열 화살표 곡선 규칙 —
+//          가까운 쪽(왼쪽 자리↔왼쪽 열 · 오른쪽 자리↔오른쪽 열)은 바깥쪽 둥근 괄호형 3차 Bézier 우회 곡선,
+//          먼 쪽(왼쪽 자리↔오른쪽 열 · 오른쪽 자리↔왼쪽 열)은 안쪽 직선. 기존 같은 열 우회의 차선(계단식)·viewBox 확장 규칙을 그대로 공유한다.
 // v3.1.18: '내부 관계도' 섹션 맨 하단(코멘트 바로 위)에 작고 은은한 안내 문구 한 줄 추가 —
 //          '최대 14명 · PDF 시 관계 화살표 최대 30개(3열) 표시' (다크/라이트 모두 --muted 11px 보조 글씨).
 // v3.1.16: ① 같은 열 비인접 우회 곡선을 타이트한 괄호형 C 곡선으로 고정 — 노드 바깥 변에서 1차선 14px·차선당 +10px·최대 +44px,
@@ -369,11 +372,11 @@
     return { x:a*p0.x+b*c1.x+c*c2.x+d*p3.x, y:a*p0.y+b*c1.y+c*c2.y+d*p3.y };
   }
   function cubicExtent(p0, c1, c2, p3){
-    const out={ minX:Math.min(p0.x,p3.x), maxX:Math.max(p0.x,p3.x), minY:Math.min(p0.y,p3.y), maxY:Math.max(p0.y,p3.y) };
+    const out={ minX:Math.min(p0.x,p3.x), maxX:Math.max(p0.x,p3.x), minY:Math.min(p0.y,p3.y), maxY:Math.max(p0.y,p3.y), minXt:0, maxXt:0 };
     for(let i=1;i<32;i++){
-      const pt=cubicAt(p0,c1,c2,p3,i/32);
-      if(pt.x<out.minX) out.minX=pt.x;
-      if(pt.x>out.maxX) out.maxX=pt.x;
+      const t=i/32, pt=cubicAt(p0,c1,c2,p3,t);
+      if(pt.x<out.minX){ out.minX=pt.x; out.minXt=t; }
+      if(pt.x>out.maxX){ out.maxX=pt.x; out.maxXt=t; }
       if(pt.y<out.minY) out.minY=pt.y;
       if(pt.y>out.maxY) out.maxY=pt.y;
     }
@@ -382,19 +385,39 @@
   /* arrows: [{id,from,to,dir,color,style,label}] — 같은 두 인물(무순 쌍) 사이 여러 화살표는 quadratic Bézier로 오프셋
      v3.1.15: 같은 열(좌끼리·우끼리) 비인접 화살표는 바깥쪽 여백으로 우회하는 3차 Bézier(계단식 깊이) */
   function computeArrowGeometry(arrows, nodes){
+    if(!nodes||!nodes.length) return new Map();
     const nodeById=new Map(nodes.map(n=>[String(n.memberId), n]));
     const indexById=new Map(nodes.map(n=>[String(n.memberId), n.index]));
     const valid=(arrows||[]).filter(a=>nodeById.has(String(a.from))&&nodeById.has(String(a.to))&&String(a.from)!==String(a.to));
+    /* v3.6.5: 위·아래 행 자리(가장 위 행 · 가장 아래 행)와 좌우 열 구분.
+       위·아래 행 사이 중간 y의 노드가 좌우 열 노드다. */
+    const minCy=Math.min(...nodes.map(n=>n.cy)), maxCy=Math.max(...nodes.map(n=>n.cy));
+    const isRowNode=n=>n.cy<=minCy+0.5||n.cy>=maxCy-0.5;
+    const columnSideOf=n=>isRowNode(n)?'':(n.cx<W/2?'left':'right');
+    const rowSideOf=n=>isRowNode(n)?(n.cx<W/2-0.5?'left':(n.cx>W/2+0.5?'right':'')):'';
     const entries=valid.map((a,order)=>{
       const A=nodeById.get(String(a.from)), B=nodeById.get(String(a.to));
-      const e={ arrow:a, A, B, ai:indexById.get(String(a.from)), bi:indexById.get(String(a.to)), order, bypass:false, side:'', skipped:[], span:0, lane:-1, clearance:0 };
+      const e={ arrow:a, A, B, ai:indexById.get(String(a.from)), bi:indexById.get(String(a.to)), order, kind:'', bypass:false, side:'', skipped:[], span:0, lane:-1, clearance:0 };
       if(Math.abs(A.cx-B.cx)<COLUMN_EPS && Math.abs(A.cy-B.cy)>0.5){
         const lo=Math.min(A.cy,B.cy), hi=Math.max(A.cy,B.cy);
         e.skipped=nodes.filter(n=>n!==A && n!==B && Math.abs(n.cx-A.cx)<COLUMN_EPS && n.cy>lo+0.5 && n.cy<hi-0.5);
         if(e.skipped.length){
           e.bypass=true;
+          e.kind='column';
           e.span=e.skipped.length;
           e.side=(A.cx<=W/2)?'left':'right';
+        }
+      }else if(isRowNode(A)!==isRowNode(B)){
+        /* v3.6.5: 위·아래 행 자리 ↔ 좌우 열 — 가까운 쪽(같은 side)은 바깥 괄호 곡선, 먼 쪽은 직선(일반 그룹) */
+        const R=isRowNode(A)?A:B, C=isRowNode(A)?B:A;
+        const rs=rowSideOf(R), cs=columnSideOf(C);
+        if(rs && cs && rs===cs){
+          const lo=Math.min(R.cy,C.cy), hi=Math.max(R.cy,C.cy);
+          e.bypass=true;
+          e.kind='rowcol';
+          e.side=rs;
+          e.skipped=nodes.filter(n=>n!==R && n!==C && !isRowNode(n) && columnSideOf(n)===rs && n.cy>lo+0.5 && n.cy<hi-0.5);
+          e.span=e.skipped.length;
         }
       }
       return e;
@@ -450,7 +473,7 @@
           p2=edgePoint(B, A.cx, A.cy, EDGE_GAP);
           d=`M ${f1(p1.x)} ${f1(p1.y)} L ${f1(p2.x)} ${f1(p2.y)}`;
         }
-        geo.set(String(a.id), { arrow:a, d, curved, offset, ctrlX, ctrlY, start:p1, end:p2, bypass:false, side:'', lane:-1, span:0 });
+        geo.set(String(a.id), { arrow:a, d, curved, offset, ctrlX, ctrlY, start:p1, end:p2, kind:'', bypass:false, side:'', lane:-1, span:0 });
       });
     }
     /* 같은 열 비인접: 바깥쪽 여백으로 완만하게 우회하는 3차 Bézier — 바깥쪽 옆 변에서 출발·도착
@@ -462,8 +485,10 @@
       const dir=e.side==='left'?-1:1;
       const p1={ x:A.cx+dir*(A.w/2+EDGE_GAP), y:A.cy };
       const p2={ x:B.cx+dir*(B.w/2+EDGE_GAP), y:B.cy };
-      /* 기준선: 같은 열(왼쪽 열·오른쪽 열) 전체 노드의 바깥 변 중 가장 바깥쪽 — 같은 쪽 곡선들이 서로 겹치지 않는 동심 괄호가 된다 */
-      const columnNodes=nodes.filter(n=>Math.abs(n.cx-A.cx)<COLUMN_EPS);
+      /* 기준선: 같은 쪽(왼쪽/오른쪽) 열 전체 노드의 바깥 변 중 가장 바깥쪽 — 같은 쪽 곡선들이 서로 겹치지 않는 동심 괄호가 된다
+         (v3.6.5: 위·아래 행 ↔ 열 곡선도 같은 열 기준선·차선을 공유한다) */
+      const sideColumnNodes=nodes.filter(n=>!isRowNode(n)&&columnSideOf(n)===e.side);
+      const columnNodes=sideColumnNodes.length?sideColumnNodes:nodes.filter(n=>Math.abs(n.cx-A.cx)<COLUMN_EPS);
       const baseX=e.side==='left'
         ? Math.min(...columnNodes.map(n=>n.cx-n.w/2))
         : Math.max(...columnNodes.map(n=>n.cx+n.w/2));
@@ -475,16 +500,25 @@
       for(let pass=0;pass<BYPASS_ADJUST_PASSES;pass++){
         const c1={ x:curveX, y:p1.y }, c2={ x:curveX, y:p2.y };
         const ext=cubicExtent(p1,c1,c2,p2);
-        const outExt=out(e.side==='left'?ext.minX:ext.maxX);
-        const want=Math.max(outMin, Math.min(outExt, outMax));
+        const left=e.side==='left';
+        const extX=left?ext.minX:ext.maxX;
+        const tE=left?ext.minXt:ext.maxXt;
+        const outExt=out(extX);
+        const want=Math.max(outMin, Math.min(targetX*dir, outMax));
         const diff=want-outExt;
         if(Math.abs(diff)<=0.1) break;
-        curveX+=dir*(diff/0.75);
+        /* v3.6.5: 괄호형 C 곡선의 x(t)=u³p1x+3ut·curveX+t³p2x — 극점 t에서 ∂x/∂curveX=3u·t(≤0.75).
+           위·아래 행에서 오는 비대칭 끝점에서도 차선 clearance에 맞도록 극점 기울기로 보정한다. */
+        const slope=dir*3*(1-tE)*tE;
+        if(Math.abs(slope)<0.05) break;
+        let step=diff/slope;
+        if(step>120) step=120; else if(step<-120) step=-120;
+        curveX+=step;
       }
       const c1={ x:curveX, y:p1.y }, c2={ x:curveX, y:p2.y };
       const d=`M ${f1(p1.x)} ${f1(p1.y)} C ${f1(c1.x)} ${f1(c1.y)} ${f1(c2.x)} ${f1(c2.y)} ${f1(p2.x)} ${f1(p2.y)}`;
       const ext=cubicExtent(p1,c1,c2,p2);
-      geo.set(String(a.id), { arrow:a, d, curved:true, offset:0, ctrlX:curveX, ctrlY:(p1.y+p2.y)/2, start:p1, end:p2, bypass:true, side:e.side, lane:e.lane, span:e.span, clearance, ext });
+      geo.set(String(a.id), { arrow:a, d, curved:true, offset:0, ctrlX:curveX, ctrlY:(p1.y+p2.y)/2, start:p1, end:p2, kind:e.kind, bypass:true, side:e.side, lane:e.lane, span:e.span, clearance, ext });
     }
     return geo;
   }
@@ -534,7 +568,7 @@
       const fromName=nameById.get(String(a.from))||'';
       const toName=nameById.get(String(a.to))||'';
       const title=`${fromName} ${DIR_SYMBOL[a.dir]} ${toName}${a.label?' · '+a.label:''}`;
-      return `<g class="rcEdge" data-rc-arrow="${escAttr(a.id)}" data-rc-from="${escAttr(a.from)}" data-rc-to="${escAttr(a.to)}" data-rc-dir="${a.dir}" data-rc-style="${a.style}" data-rc-color="${a.color}" data-rc-label="${escAttr(a.label)}" data-rc-curved="${g.curved?1:0}" data-rc-curve-offset="${g.offset}" data-rc-bypass="${g.bypass?1:0}" data-rc-bypass-side="${g.side||''}" data-rc-bypass-lane="${g.lane>=0?g.lane:''}" data-rc-bypass-span="${g.span||0}">`
+      return `<g class="rcEdge" data-rc-arrow="${escAttr(a.id)}" data-rc-from="${escAttr(a.from)}" data-rc-to="${escAttr(a.to)}" data-rc-dir="${a.dir}" data-rc-style="${a.style}" data-rc-color="${a.color}" data-rc-label="${escAttr(a.label)}" data-rc-curved="${g.curved?1:0}" data-rc-curve-offset="${g.offset}" data-rc-bypass="${g.bypass?1:0}" data-rc-bypass-side="${g.side||''}" data-rc-bypass-lane="${g.lane>=0?g.lane:''}" data-rc-bypass-span="${g.span||0}" data-rc-bypass-kind="${g.kind||''}">`
         +`<title>${esc(title)}</title>`
         +`<path class="rcEdgeLine is-${a.color}${a.style==='dashed'?' is-dashed':''}" d="${g.d}"${startM}${endM}/>`
         +`</g>`;

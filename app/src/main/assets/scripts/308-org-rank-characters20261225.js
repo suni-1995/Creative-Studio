@@ -98,13 +98,13 @@
         const chars=ids.map(id=>getDoc('characters',id)).filter(Boolean)
           .map(c=>({ id:c.id, name:trim(c.name)||'이름 없음' }));
         const charsHtml=chars.length?rankCharRowsHtml(chars, r.id||'', interactive):'';
-        return `<div class="linkedBox" style="text-align:center"><b>${esc(rank)}</b>`
+        return `<div class="linkedBox orgRankBlock" style="text-align:center"><b>${esc(rank)}</b>`
           +(notes[i]?`<div class="meta" style="margin-top:5px">${esc(notes[i])}</div>`:'')
           +charsHtml
           +(i<ranks.length-1?'<div class="meta" style="margin-top:6px">↓</div>':'')
           +`</div>`;
       }).join('');
-      return `<div class="stack" style="margin-top:10px">${blocks}</div>`;
+      return `<div class="stack orgRankStack" style="margin-top:10px">${blocks}</div>`;
     }
     const members=String(r.members||r.people||'').split(',').map(x=>x.trim()).filter(Boolean);
     if(!members.length) return '<div class="meta">대상을 입력하면 관계 미리보기가 표시됩니다.</div>';

@@ -396,6 +396,12 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (신규) v3.6.4: `scripts/329-v364-relation-btn-profile-backstack.js` (id: `relationBtnProfileBackstackV364Script`) — 캐릭터 프로필 이동 히스토리 스택 `window.__csCharNavStack`(최대 20): `viewDoc('characters', id)` 래핑으로 프로필 A 위에서 B 를 열면 A 의 `{charId, tab('current'|'branch'), scrollTop}` 를 push · `handleNativeBack`/Escape/헤더 `←`(`window.csCharacterProfileBack`)로 한 단계 pop 복귀(스택이 비면 기존처럼 모달 완전 종료) · 하위 레이어(`#prTargetPickerLayer` · `#rcCharPickerLayer` → 먼저 닫음 · `.appSelectOverlay`/`#csImageViewer` → 기존 체인) · 프로필 위 하위 모달(관계 편집·수정 등 `openModal` 래핑)은 뒤로가기 시 프로필로 복귀하고 스택 유지 · `closeModal` 래핑으로 `[닫기]`/완전 종료 시 스택 초기화 · 목록 등 직접 열기 시 스택 초기화 · 293 분기 탭/스크롤 복원(`captureContext`) 연동 · 328 버튼 구조를 `.prTargetPickLeft` + `.prTargetPickCaret` 로 분리
   · `scripts/328-v363-relation-picker-org-layout.js`(`targetButtonInner` — `.prTargetPickLeft`/`.prTargetPickCaret` 분리 마크업) · `index.html`(331 CSS · 329 JS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.4' 2곳) · `app/build.gradle` 103/3.6.4
 
+- (신규) v3.6.5: `styles/332-v365-compact-ui.css` (id: `compactUiV365Styles`, 로드 순서 331 뒤 · 307 마지막 link 앞) — ① 조직도 편집 `계급 구조 → 캐릭터 추가` 펼침 영역 정돈(내부 패딩·gap 10px · 안내글 12px/1.45/margin 0 · sticky 헤더 배경 통일 · 검색창 38px · 선택 칩·그룹 헤더 38px) ② 조직도 상세 `구조` 슬림 캐릭터 행(36px · padding 5px 6px 5px 10px · gap 5px · [프로필] 28px/12px/3px 10px · 계급 카드 헤더·간격 컴팩트) ③ `연결 문서` 컴팩트 칩(`.detailSection .chips .linkChip` min-height 0 · padding 5px 10px · radius 8px · 12px · gap 6px · line-height 1.3). CSS 전용.
+  · `scripts/322-org-relation-chart20261227.js`: v3.6.5 위·아래 행 ↔ 좌우 열 곡선 규칙 — 가까운 쪽(같은 side) 바깥 괄호형 3차 Bézier(`kind='rowcol'`) · 먼 쪽 안쪽 직선 · 같은 쪽 차선/기준선/viewBox 확장 공유 · 극점 기울기 보정(`cubicExtent` minXt/maxXt) · `data-rc-bypass-kind`
+  · `scripts/308-org-rank-characters20261225.js`: `relationViz` 계급 카드에 `orgRankBlock` · 래퍼에 `orgRankStack` 클래스 추가(표시 구조·데이터 그대로)
+  · `scripts/238-settings-category-ui-corrected-logic.js`: v3.6.5 설정 직접 정렬 탭별 그룹 분리 — `groupInView` 항목 분류(탭) 우선·빈 그룹만 저장 분류(없으면 현재 탭) · `renderSettings` manual 일 때 `categoryGroupOrder.settings` 상대 순서 유지 · `saveGroupLinksModal` 항목 있는 그룹은 실제 항목 분류 우선
+  · `docs/app.js`(PC 미리보기 동일 규칙) · `docs/index.html`(`app.js?v=28`) · `index.html`(332 CSS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.5' 2곳) · `app/build.gradle` 104/3.6.5
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
