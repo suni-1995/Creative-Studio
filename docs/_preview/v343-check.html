@@ -49,23 +49,22 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     const now=1798380000000;
     try{
       win.eval(`(()=>{
-        if(!db.projects.some(p=>p.id==='p1')){
-          db.projects.push({id:'p1',name:'디자인 테스트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:${now},updated:${now},timelineCategories:[]});
-          ['마계','72종의 악마','악마 외 종족','악마의 분류','마계체제'].forEach((n,i)=>db.settingGroups.push({id:'sg'+i,name:n,project:'p1',created:${now}+i,linkedIds:[]}));
-          ['아카데미','마계 귀족'].forEach((n,i)=>db.characterGroups.push({id:'cg'+i,name:n,project:'p1',created:${now}+i,linkedIds:[]}));
-          db.storyFolders.push({id:'sf1',name:'장문 모음',project:'p1',color:'yellow',created:${now},linkedIds:[]});
-          db.storyFolders.push({id:'sf2',name:'아주 긴 이름의 장문 폴더 테스트',project:'p1',color:'blue',created:${now}+1,linkedIds:[]});
-          db.serialFolders.push({id:'sef1',name:'시즌 1',project:'p1',color:'#7b61a8',order:0,created:${now}});
-          db.serialFolders.push({id:'sef2',name:'시즌 2',project:'p1',color:'#c98a5a',order:1,created:${now}+1});
-          db.settings.push({id:'s1',project:'p1',title:'아틀란티스',type:'세계관',group:'마계',key:'s_atl',tags:'세계관',body:'본문입니다',bodyHtml:'<p>본문입니다. 아틀란티스는 바다 아래 잠든 고대 왕국입니다.</p>',status:'초안',favorite:false,linkedIds:[],rankName:'',rankTiers:[],era:'',lawArticles:[],gradeList:[],baseStats:{},created:${now},updated:${now}});
-          db.settings.push({id:'s2',project:'p1',title:'72종의 악마 목록',type:'종족',group:'72종의 악마',key:'s_dev',tags:'',body:'본문',bodyHtml:'<p>본문</p>',status:'초안',favorite:false,linkedIds:[],created:${now},updated:${now}});
-          db.characters.push({id:'c1',project:'p1',name:'클로드',alias:'아리아',age:'20',role:'주인공',group:'아카데미',tags:'주연',body:'내용',bodyHtml:'<p>내용입니다.</p>',raceId:'',regionId:'',classificationId:'',linkedIds:[],jobIds:[],specialIds:[],specialGradeMap:{},linkedRanks:[],statGraph:null,commonSkills:[],individualSkills:[],branchProfiles:[],relationIds:[],relationNotes:{},relationRanks:{},musicTracks:[],portraitId:'',status:'확정',favorite:false,key:'char_claude',created:${now},updated:${now}});
-          db.stories.push({id:'st1',project:'p1',title:'첫 장문',folderId:'sf1',tags:'',body:'장문 본문입니다.',bodyHtml:'<p>장문 본문입니다.</p>',status:'초안',favorite:false,created:${now},updated:${now}});
-          db.serials.push({id:'se1',project:'p1',title:'첫 화',episode:'1화',folderId:'sef1',tags:'',body:'연재 본문',bodyHtml:'<p>연재 본문입니다.</p>',status:'초안',favorite:false,created:${now},updated:${now}});
-          persist();
-        }
-        if(!db.projects.some(p=>p.id==='p2')) db.projects.push({id:'p2',name:'잠금 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
-        if(!db.projects.some(p=>p.id==='p3')) db.projects.push({id:'p3',name:'시크릿 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,secretMode:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
+        const ensure=(name,obj)=>{ if(!Array.isArray(db[name])) db[name]=[]; const i=db[name].findIndex(x=>x&&x.id===obj.id); if(i>=0) db[name][i]=Object.assign({}, db[name][i], obj); else db[name].push(obj); };
+        ensure('projects',{id:'p1',name:'디자인 테스트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:${now},updated:${now},timelineCategories:[]});
+        ['마계','72종의 악마','악마 외 종족','악마의 분류','마계체제'].forEach((n,i)=>ensure('settingGroups',{id:'sg'+i,name:n,project:'p1',created:${now}+i,linkedIds:[]}));
+        ['아카데미','마계 귀족'].forEach((n,i)=>ensure('characterGroups',{id:'cg'+i,name:n,project:'p1',created:${now}+i,linkedIds:[]}));
+        ensure('storyFolders',{id:'sf1',name:'장문 모음',project:'p1',color:'yellow',created:${now},linkedIds:[]});
+        ensure('storyFolders',{id:'sf2',name:'아주 긴 이름의 장문 폴더 테스트',project:'p1',color:'blue',created:${now}+1,linkedIds:[]});
+        ensure('serialFolders',{id:'sef1',name:'시즌 1',project:'p1',color:'#7b61a8',order:0,created:${now}});
+        ensure('serialFolders',{id:'sef2',name:'시즌 2',project:'p1',color:'#c98a5a',order:1,created:${now}+1});
+        ensure('settings',{id:'s1',project:'p1',title:'아틀란티스',type:'세계관',group:'마계',key:'s_atl',tags:'세계관',body:'본문입니다',bodyHtml:'<p>본문입니다. 아틀란티스는 바다 아래 잠든 고대 왕국입니다.</p>',status:'초안',favorite:false,linkedIds:[],rankName:'',rankTiers:[],era:'',lawArticles:[],gradeList:[],baseStats:{},created:${now},updated:${now}});
+        ensure('settings',{id:'s2',project:'p1',title:'72종의 악마 목록',type:'종족',group:'72종의 악마',key:'s_dev',tags:'',body:'본문',bodyHtml:'<p>본문</p>',status:'초안',favorite:false,linkedIds:[],created:${now},updated:${now}});
+        ensure('characters',{id:'c1',project:'p1',name:'클로드',alias:'아리아',age:'20',role:'주인공',group:'아카데미',tags:'주연',body:'내용',bodyHtml:'<p>내용입니다.</p>',raceId:'',regionId:'',classificationId:'',linkedIds:[],jobIds:[],specialIds:[],specialGradeMap:{},linkedRanks:[],statGraph:null,commonSkills:[],individualSkills:[],branchProfiles:[],relationIds:[],relationNotes:{},relationRanks:{},musicTracks:[],portraitId:'',status:'확정',favorite:false,key:'char_claude',created:${now},updated:${now}});
+        ensure('stories',{id:'st1',project:'p1',title:'첫 장문',folderId:'sf1',tags:'',body:'장문 본문입니다.',bodyHtml:'<p>장문 본문입니다.</p>',status:'초안',favorite:false,created:${now},updated:${now}});
+        ensure('stories',{id:'st2',project:'p1',title:'긴 폴더의 장문',folderId:'sf2',tags:'',body:'장문 본문입니다.',bodyHtml:'<p>장문 본문입니다.</p>',status:'초안',favorite:false,created:${now}+1,updated:${now}+1});
+        ensure('serials',{id:'se1',project:'p1',title:'첫 화',episode:'1화',folderId:'sef1',tags:'',body:'연재 본문',bodyHtml:'<p>연재 본문입니다.</p>',status:'초안',favorite:false,created:${now},updated:${now}});
+        ensure('projects',{id:'p2',name:'잠금 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
+        ensure('projects',{id:'p3',name:'시크릿 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,secretMode:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
         persist();
         currentProjectId='p1';
       })()`);
