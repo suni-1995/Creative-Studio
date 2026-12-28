@@ -740,258 +740,60 @@ public class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private android.graphics.Typeface appDialogTypeface() {
-        String key = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE).getString("viewer_font", "system");
-        try {
-            switch (key == null ? "system" : key) {
-                case "mono": return android.graphics.Typeface.createFromAsset(getAssets(), "fonts/BMKkubulimTTF.ttf");
-                case "light": return android.graphics.Typeface.createFromAsset(getAssets(), "fonts/Cafe24Oneprettynight-v2.0.ttf");
-                case "condensed": return android.graphics.Typeface.createFromAsset(getAssets(), "fonts/HangeulNuriR.ttf");
-                case "serif": return android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL);
-                default: return android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL);
-            }
-        } catch (Exception e) {
-            return android.graphics.Typeface.DEFAULT;
-        }
-    }
-
-    private void applyDialogFont(View view, android.graphics.Typeface typeface) {
-        if (view == null || typeface == null) return;
-        if (view instanceof TextView) {
-            TextView t = (TextView) view;
-            int style = t.getTypeface() == null ? android.graphics.Typeface.NORMAL : t.getTypeface().getStyle();
-            // v3.4.3: TextView.setTypeface(tf, style)는 기기에서 Typeface.create(tf, style)로 다시 만들어
-            // createFromAsset 글꼴을 기본 글꼴로 되돌린다(굵은 제목·버튼에 앱 글꼴이 빠지던 원인).
-            // 커스텀 글꼴은 그대로 얹고 굵기만 페인트 합성 굵게(FAKE_BOLD)로 살린다.
-            boolean wantBold = (style & android.graphics.Typeface.BOLD) != 0
-                    || (t.getPaintFlags() & android.graphics.Paint.FAKE_BOLD_TEXT_FLAG) != 0;
-            t.setTypeface(typeface);
-            int flags = t.getPaintFlags();
-            if (wantBold) flags |= android.graphics.Paint.FAKE_BOLD_TEXT_FLAG;
-            else flags &= ~android.graphics.Paint.FAKE_BOLD_TEXT_FLAG;
-            t.setPaintFlags(flags);
-        }
-        if (view instanceof android.view.ViewGroup) {
-            android.view.ViewGroup group = (android.view.ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) applyDialogFont(group.getChildAt(i), typeface);
-        }
-    }
-
-    private void styleAppDialogButton(android.widget.Button button, int fill, int ink, int line) {
-        if (button == null) return;
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(fill);
-        bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), line);
-        button.setBackground(bg);
-        button.setTextColor(ink);
-        button.setAllCaps(false);
-        button.setMinHeight(dp(44));
-        button.setPadding(dp(16), 0, dp(16), 0);
-    }
-
-    /** v3.4.3: 하단 버튼 바 — 버튼 2개를 5:5 균등 폭, 사이 8dp, 높이 44dp, 같은 모서리로 정렬한다. */
-    private void layoutAppDialogButtons(AlertDialog dialog) {
-        if (dialog == null) return;
-        android.widget.Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        android.widget.Button neg = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-        android.widget.Button neu = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-        android.widget.Button anchor = pos != null ? pos : (neg != null ? neg : neu);
-        if (anchor == null) return;
-        android.view.ViewParent vp = anchor.getParent();
-        if (!(vp instanceof LinearLayout)) return;
-        LinearLayout bar = (LinearLayout) vp;
-        bar.setPadding(dp(18), dp(6), dp(18), dp(16));
-        boolean vertical = bar.getOrientation() == LinearLayout.VERTICAL;
-        int gap = dp(4); // 양쪽 4dp씩 = 버튼 사이 8dp
-        int count = 0;
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            if (bar.getChildAt(i) instanceof android.widget.Button) count++;
-        }
-        if (count == 0) return;
-        int seen = 0;
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            android.view.View child = bar.getChildAt(i);
-            if (!(child instanceof android.widget.Button)) continue;
-            android.widget.Button b = (android.widget.Button) child;
-            int marginStart = seen == 0 ? 0 : gap;
-            int marginEnd = seen == count - 1 ? 0 : gap;
-            b.setAllCaps(false);
-            b.setSingleLine(true);
-            b.setMinWidth(0);
-            b.setMinimumWidth(0);
-            if (vertical) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
-                lp.setMargins(0, marginStart, 0, marginEnd);
-                b.setLayoutParams(lp);
-            } else {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-                lp.setMargins(marginStart, 0, marginEnd, 0);
-                b.setLayoutParams(lp);
-            }
-            seen++;
-        }
-    }
-
-    private void styleAppDialogFrame(AlertDialog dialog, boolean dark, int surface, int line) {
-        if (dialog.getWindow() != null) {
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(surface);
-            bg.setCornerRadius(dp(22));
-            bg.setStroke(dp(1), line);
-            dialog.getWindow().setBackgroundDrawable(bg);
-            dialog.getWindow().getDecorView().setPadding(dp(8), dp(4), dp(8), dp(6));
-        }
-        View decor = dialog.getWindow() != null ? dialog.getWindow().getDecorView() : null;
-        applyDialogFont(decor, appDialogTypeface());
-    }
-
+    /** v3.4.4: 모든 네이티브 창은 순수 커스텀 카드(AppDialog)로 띄운다. */
     private void showAppDialog(String message, JsResult result, boolean confirmDialog) {
         // JS confirm()/alert() pauses the WebView JavaScript thread, so never call
         // evaluateJavascript() from here. The current theme is cached by setSystemBars().
         runOnUiThread(() -> {
             boolean dark = appDarkMode;
-            int surface = Color.parseColor(dark ? "#1D1C22" : "#F4F1F6");
             int text = Color.parseColor(dark ? "#F2F1F5" : "#242328");
-            int muted = Color.parseColor(dark ? "#C5C1CA" : "#706B75");
-            int line = Color.parseColor(dark ? "#35333C" : "#E5E2DF");
-            int accent = Color.parseColor(dark ? "#786C94" : "#5D5870");
-            int secondary = Color.parseColor(dark ? "#292830" : "#EFEDE9");
-
-            AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this)
-                    .setMessage(message == null ? "" : message)
-                    .setPositiveButton("확인", (dialog, which) -> result.confirm());
-            if (confirmDialog) {
-                builder.setNegativeButton("취소", (dialog, which) -> result.cancel());
-            }
-
-            AlertDialog dialog = builder.create();
-            dialog.setCanceledOnTouchOutside(false);
-            dialog.setOnCancelListener(d -> {
-                if (confirmDialog) result.cancel();
-                else result.confirm();
-            });
-            dialog.setOnShowListener(d -> {
-                styleAppDialogFrame(dialog, dark, surface, line);
-                TextView msg = dialog.findViewById(android.R.id.message);
-                if (msg != null) {
-                    msg.setTextColor(text);
-                    msg.setTextSize(16);
-                    msg.setLineSpacing(0f, 1.2f);
-                    msg.setPadding(dp(24), dp(22), dp(24), dp(14));
-                    applyDialogFont(msg, appDialogTypeface());
-                }
-                styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), accent, Color.WHITE, line);
-                if (confirmDialog) {
-                    styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
-                }
-                layoutAppDialogButtons(dialog);
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.WHITE);
-                if (confirmDialog) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(text);
-            });
-            dialog.show();
+            AppDialog.CardBuilder b = AppDialog.card(MainActivity.this)
+                    .message(message == null ? "" : message, text, 16f)
+                    .positive("확인", (dialog, which) -> result.confirm())
+                    .canceledOnTouchOutside(false)
+                    .onCancel(() -> {
+                        if (confirmDialog) result.cancel();
+                        else result.confirm();
+                    });
+            if (confirmDialog) b.negative("취소", (dialog, which) -> result.cancel());
+            b.show();
         });
     }
 
     private void showPromptDialog(String message, String defaultValue, android.webkit.JsPromptResult result) {
         // Android WebView has no default onJsPrompt override here; without this the system's
-        // plain white prompt appears. Same dark/light frame + app font as alert/confirm.
+        // plain white prompt appears. Same dark/light card + app font as alert/confirm.
         runOnUiThread(() -> {
             boolean dark = appDarkMode;
-            int surface = Color.parseColor(dark ? "#1D1C22" : "#F4F1F6");
-            int field = Color.parseColor(dark ? "#2A2931" : "#FFFFFF");
             int text = Color.parseColor(dark ? "#F2F1F5" : "#242328");
-            int muted = Color.parseColor(dark ? "#C5C1CA" : "#706B75");
-            int line = Color.parseColor(dark ? "#35333C" : "#E5E2DF");
-            int accent = Color.parseColor(dark ? "#786C94" : "#5D5870");
-            int secondary = Color.parseColor(dark ? "#292830" : "#EFEDE9");
-            int fieldBorder = Color.parseColor(dark ? "#3B3947" : "#D9D2E4");
 
             android.widget.EditText input = new android.widget.EditText(MainActivity.this);
             input.setSingleLine(true);
             input.setText(defaultValue == null ? "" : defaultValue);
             input.setSelection(input.getText().length());
-            input.setTextColor(text);
-            input.setHintTextColor(muted);
-            input.setTextSize(15);
-            GradientDrawable fieldBg = new GradientDrawable();
-            fieldBg.setColor(field);
-            fieldBg.setCornerRadius(dp(12));
-            fieldBg.setStroke(dp(1), fieldBorder);
-            input.setBackground(fieldBg);
-            input.setPadding(dp(14), dp(12), dp(14), dp(12));
 
-            LinearLayout box = new LinearLayout(MainActivity.this);
-            box.setOrientation(LinearLayout.VERTICAL);
-            box.setPadding(dp(22), dp(10), dp(22), dp(6));
-            TextView label = new TextView(MainActivity.this);
-            label.setText(message == null ? "" : message);
-            label.setTextColor(text);
-            label.setTextSize(15);
-            label.setLineSpacing(0f, 1.2f);
-            label.setPadding(dp(2), dp(8), dp(2), dp(12));
-            box.addView(label);
-            box.addView(input, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-            AlertDialog dialog = new AlertDialog.Builder(MainActivity.this)
-                    .setView(box)
-                    .setPositiveButton("확인", (d, which) -> result.confirm(input.getText().toString()))
-                    .setNegativeButton("취소", (d, which) -> result.cancel())
-                    .create();
-            dialog.setCanceledOnTouchOutside(false);
-            dialog.setOnCancelListener(d -> result.cancel());
-            dialog.setOnShowListener(d -> {
-                styleAppDialogFrame(dialog, dark, surface, line);
-                styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), accent, Color.WHITE, line);
-                styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
-                layoutAppDialogButtons(dialog);
-            });
-            dialog.show();
+            AlertDialog dialog = AppDialog.card(MainActivity.this)
+                    .message(message == null ? "" : message, text, 15f)
+                    .view(input)
+                    .positive("확인", (d, which) -> result.confirm(input.getText().toString()))
+                    .negative("취소", (d, which) -> result.cancel())
+                    .canceledOnTouchOutside(false)
+                    .onCancel(() -> result.cancel())
+                    .show();
             input.requestFocus();
-        });
-    }
-
-    private void loadLocalApp() {
-        try (InputStream in = getAssets().open("index.html"); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
-            int n;
-            while ((n = in.read(buffer)) >= 0) out.write(buffer, 0, n);
-            String html = out.toString("UTF-8");
-            // Detachable video library menu; all library data remains outside project backups.
-            // Video menu injection disabled pending startup compatibility fix.
-            webView.loadDataWithBaseURL("https://creative.local/", html, "text/html", "UTF-8", null);
-        } catch (Exception e) {
-            webView.loadData("<h2>창작소를 불러오지 못했습니다.</h2>", "text/html", "UTF-8");
-        }
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
-        if (webView == null) return;
-        webView.evaluateJavascript("(window.handleNativeBack?window.handleNativeBack():'exit')", value -> {
-            if (value == null || value.contains("exit")) {
-                showExitConfirmation();
+            if (dialog != null && dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
             }
         });
     }
 
     private void showExitConfirmation() {
         if (isFinishing()) return;
-
-        boolean dark = appDarkMode;
-        int surface = Color.parseColor(dark ? "#1D1C22" : "#F4F1F6");
-        int text = Color.parseColor(dark ? "#F2F1F5" : "#242328");
-        int muted = Color.parseColor(dark ? "#C5C1CA" : "#706B75");
-        int line = Color.parseColor(dark ? "#35333C" : "#E5E2DF");
-        int accent = Color.parseColor(dark ? "#786C94" : "#5D5870");
-        int secondary = Color.parseColor(dark ? "#292830" : "#EFEDE9");
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("앱 종료")
-                .setMessage("앱을 종료하시겠습니까?")
-                .setNegativeButton("아니오", null)
-                .setPositiveButton("예", (d, which) -> {
+        AppDialog.card(this)
+                .title("앱 종료")
+                .message("앱을 종료하시겠습니까?")
+                .negative("아니오", null)
+                .positive("예", (d, which) -> {
                     // Finish the task, not just the current WebView history. The next launch
                     // creates a fresh Activity, shows the splash, then starts at project list.
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
@@ -1000,36 +802,8 @@ public class MainActivity extends Activity {
                         finish();
                     }
                 })
-                .create();
-
-        dialog.setCanceledOnTouchOutside(false);
-        dialog.setOnShowListener(d -> {
-            // v3.4.3: showAppDialog·showPromptDialog 와 같은 프레임·버튼·글꼴 헬퍼를 그대로 쓴다.
-            styleAppDialogFrame(dialog, dark, surface, line);
-
-            int titleId = getResources().getIdentifier("alertTitle", "id", "android");
-            TextView title = titleId != 0 ? dialog.findViewById(titleId) : null;
-            if (title != null) {
-                title.setTextColor(text);
-                title.setTextSize(19);
-            }
-            View exitDecor = dialog.getWindow() != null ? dialog.getWindow().getDecorView() : null;
-            applyDialogFont(exitDecor, appDialogTypeface());
-
-            TextView msg = dialog.findViewById(android.R.id.message);
-            if (msg != null) {
-                msg.setTextColor(muted);
-                msg.setTextSize(15);
-                msg.setLineSpacing(0f, 1.2f);
-            }
-
-            android.widget.Button noButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-            android.widget.Button yesButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            styleAppDialogButton(noButton, secondary, text, line);
-            styleAppDialogButton(yesButton, accent, Color.WHITE, line);
-            layoutAppDialogButtons(dialog);
-        });
-        dialog.show();
+                .canceledOnTouchOutside(false)
+                .show();
     }
 
     @Override

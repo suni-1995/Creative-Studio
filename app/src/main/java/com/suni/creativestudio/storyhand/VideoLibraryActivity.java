@@ -402,8 +402,8 @@ public class VideoLibraryActivity extends ViewerFontActivity {
     private void confirmSelectedDelete() {
         if(copying||exporting)return;
         if(selected.isEmpty()){toast("선택한 영상이 없습니다.");return;}
-        fontDialog().setTitle("선택 영상 삭제").setMessage(selected.size()+"개 선택 항목을 삭제할까요? 폴더 안의 영상도 모두 삭제됩니다. 원본은 삭제되지 않습니다.")
-            .setNegativeButton("취소",null).setPositiveButton("삭제",(d,w)->{
+        fontDialog().title("선택 영상 삭제").message(selected.size()+"개 선택 항목을 삭제할까요? 폴더 안의 영상도 모두 삭제됩니다. 원본은 삭제되지 않습니다.")
+            .negative("취소",null).positive("삭제",(d,w)->{
                 int failures=0;
                 java.util.LinkedHashSet<String> targets=new java.util.LinkedHashSet<>();
                 for(String key:selected){if(key.startsWith("folder:")){String folder=key.substring(7);for(int j=0;j<videos.length();j++){JSONObject o=videos.optJSONObject(j);if(o!=null&&folder.equals(o.optString("folder")))targets.add(o.optString("id"));}}else targets.add(key);}
@@ -514,14 +514,14 @@ public class VideoLibraryActivity extends ViewerFontActivity {
     private void editFolder(String id){
         if(copying||exporting)return;
         EditText input=new EditText(this);input.setSingleLine(true);if(id!=null)input.setText(folders.optString(id));
-        fontDialog().setTitle(id==null?"폴더 생성":"폴더 이름 수정").setView(input).setNegativeButton("취소",null).setPositiveButton("저장",(d,w)->{
+        fontDialog().title(id==null?"폴더 생성":"폴더 이름 수정").view(input).negative("취소",null).positive("저장",(d,w)->{
             String name=input.getText().toString().trim();if(name.isEmpty()||name.contains("/")||name.contains("\\")||name.equals(".")||name.equals("..")){toast("올바른 폴더 이름을 입력해 주세요.");return;}
             try{folders.put(id==null?UUID.randomUUID().toString():id,name);if(!saveFolders())toast("폴더 저장 실패");render();}catch(Exception e){toast("폴더 저장 실패");}
         }).show();
     }
     private void moveVideo(String id){
         ArrayList<String> ids=folderIds();ids.add(0,"");ArrayList<String> names=new ArrayList<>();for(String f:ids)names.add(f.isEmpty()?"폴더 없음":folders.optString(f));
-        fontDialog().setTitle("폴더 이동").setItems(names.toArray(new String[0]),(d,w)->{int i=indexOf(id);if(i<0)return;try{videos.optJSONObject(i).put("folder",ids.get(w));if(!save())toast("이동 저장 실패");render();}catch(Exception e){toast("이동 실패");}}).show();
+        fontDialog().title("폴더 이동").items(names.toArray(new String[0]),(d,w)->{int i=indexOf(id);if(i<0)return;try{videos.optJSONObject(i).put("folder",ids.get(w));if(!save())toast("이동 저장 실패");render();}catch(Exception e){toast("이동 실패");}}).show();
     }
     private void addFolderRow(String id){
         String key="folder:"+id;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(8),dp(10),dp(8));row.setBackground(selected.contains(key)?selectedShape(16):rounded(surface,stroke,16));
@@ -681,8 +681,8 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         EditText edit = new EditText(this);
         edit.setSingleLine(true);
         edit.setText(videos.optJSONObject(i).optString("title"));
-        fontDialog().setTitle("영상 제목 수정").setView(edit)
-            .setNegativeButton("취소", null).setPositiveButton("저장", (d, w) -> {
+        fontDialog().title("영상 제목 수정").view(edit)
+            .negative("취소", null).positive("저장", (d, w) -> {
                 String value = edit.getText().toString().trim();
                 if (value.isEmpty()) { toast("제목을 입력해 주세요."); return; }
                 try { videos.optJSONObject(indexOf(id)).put("title", value); if (!save()) throw new IOException("목록 저장 실패"); render(); }
@@ -691,9 +691,9 @@ public class VideoLibraryActivity extends ViewerFontActivity {
     }
 
     private void confirmDelete(String id) {
-        fontDialog().setTitle("영상 삭제")
-            .setMessage("앱에 복사된 영상 파일을 삭제합니다. 원본 파일은 삭제하지 않습니다.")
-            .setNegativeButton("취소", null).setPositiveButton("삭제", (d, w) -> delete(id)).show();
+        fontDialog().title("영상 삭제")
+            .message("앱에 복사된 영상 파일을 삭제합니다. 원본 파일은 삭제하지 않습니다.")
+            .negative("취소", null).positive("삭제", (d, w) -> delete(id)).show();
     }
 
     private void delete(String id) {
@@ -713,9 +713,9 @@ public class VideoLibraryActivity extends ViewerFontActivity {
     @Override public void onBackPressed() {
         if(exporting){toast("다운로드가 완료될 때까지 기다려 주세요.");return;}
         if (copying) {
-            fontDialog().setMessage("영상 등록을 취소하시겠습니까?")
-                .setNegativeButton("계속 등록", null)
-                .setPositiveButton("등록 취소", (d, w) -> cancelled = true).show();
+            fontDialog().message("영상 등록을 취소하시겠습니까?")
+                .negative("계속 등록", null)
+                .positive("등록 취소", (d, w) -> cancelled = true).show();
             return;
         }
         if(selectionMode){exitSelection();return;}

@@ -146,8 +146,8 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   void selectAll(){for(int i=0;i<books.length();i++){JSONObject b=books.optJSONObject(i);if(b!=null)selected.add(b.optString("id"));}render();}
   void confirmSelectedDelete(){
     if(selected.isEmpty()){toast("선택한 문서가 없습니다.");return;}
-    fontDialog().setTitle("선택 문서 삭제").setMessage(selected.size()+"개 ZIP 문서를 앱에서 삭제할까요? 원본은 삭제되지 않습니다.")
-      .setNegativeButton("취소",null).setPositiveButton("삭제",(d,w)->{deleteSelected();}).show();
+    fontDialog().title("선택 문서 삭제").message(selected.size()+"개 ZIP 문서를 앱에서 삭제할까요? 원본은 삭제되지 않습니다.")
+      .negative("취소",null).positive("삭제",(d,w)->{deleteSelected();}).show();
   }
   void deleteSelected(){
     JSONArray kept=new JSONArray();int failed=0;
@@ -679,7 +679,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   }
   void rename(JSONObject b){
     EditText input=new EditText(this);input.setSingleLine(true);input.setText(bookTitle(b));
-    fontDialog().setTitle("문서 이름 수정").setView(input).setNegativeButton("취소",null).setPositiveButton("저장",(d,w)->{
+    fontDialog().title("문서 이름 수정").view(input).negative("취소",null).positive("저장",(d,w)->{
       String value=input.getText().toString().trim();
       if(value.isEmpty()){toast("이름을 입력해 주세요.");return;}
       try{b.put("title",value);save();render();}catch(Exception ignored){}
@@ -687,7 +687,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   }
   void confirmDelete(String id){
     JSONObject b=book(id);if(b==null)return;
-    fontDialog().setTitle("문서 삭제").setMessage("앱에 복사된 ZIP 문서를 삭제할까요? 원본 파일은 삭제하지 않습니다.").setNegativeButton("취소",null).setPositiveButton("삭제",(d,w)->{
+    fontDialog().title("문서 삭제").message("앱에 복사된 ZIP 문서를 삭제할까요? 원본 파일은 삭제하지 않습니다.").negative("취소",null).positive("삭제",(d,w)->{
       JSONArray next=new JSONArray();for(int j=0;j<books.length();j++){JSONObject o=books.optJSONObject(j);if(o!=null&&!id.equals(o.optString("id")))next.put(o);}
       File f=file(b);if(f!=null&&f.exists())f.delete();
       getSharedPreferences(PREF,0).edit().remove("page_"+id).apply();
