@@ -402,6 +402,15 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
   · `scripts/238-settings-category-ui-corrected-logic.js`: v3.6.5 설정 직접 정렬 탭별 그룹 분리 — `groupInView` 항목 분류(탭) 우선·빈 그룹만 저장 분류(없으면 현재 탭) · `renderSettings` manual 일 때 `categoryGroupOrder.settings` 상대 순서 유지 · `saveGroupLinksModal` 항목 있는 그룹은 실제 항목 분류 우선
   · `docs/app.js`(PC 미리보기 동일 규칙) · `docs/index.html`(`app.js?v=28`) · `index.html`(332 CSS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.5' 2곳) · `app/build.gradle` 104/3.6.5
 
+- (신규) v3.6.6: `styles/333-v366-board-fixes.css` (id: `boardFixesV366Styles`, 로드 순서 332 뒤 · 307 마지막 link 앞) — ② 선택모드 하단 바 6열 그리드(1줄 `[취소][모두 선택하기][선택 삭제]` 2칸씩 · 2줄 `[PDF 내보내기][상태 변경]` 3칸씩 5:5 · 한쪽 숨김 시 풀폭 · `#bulkSelectAllBtn[data-cs-all-on="1"]` 강조) ③ 앱·프로젝트 휴지통 `#trashEmptyShelf`(fixed 풀폭 `var(--bg)` 불투명 선반 z-index 204 · `#trashList` 하단 여백 200/240px) · 블로그 휴지통 `.blogTrashFooter` 불투명 배경+위/아래 box-shadow 확장+`.blogTrashMain` 하단 여백.
+- (신규) v3.6.6: `scripts/330-v366-detail-footer-order.js` (id: `detailFooterOrderV366Script`) — 앱 전체 6버튼 상세 푸터(`#modalCard .detailFooter`, PDF·TXT·수정·닫기 포함 6개 이상)를 DOM 순서만 바꿔 1줄 `PDF / 복제 / 수정(primary)` · 2줄 `TXT / 복사 / 닫기` 로 통일(조직도·타임라인 교정, 뒤로가기 보조 버튼은 닫기 뒤, 4버튼 장문/연재본·문장 보관함은 제외). `viewDoc`/`viewSerial`/`openModal` 래핑 + `#modalCard` MutationObserver.
+- (신규) v3.6.6: `scripts/331-v366-selection-fix-allselect.js` (id: `selectionFixAllSelectV366Script`) — 선택모드 두 번 탭 버그 수정(`enterBulkSelection` 래핑으로 잔여 `bulkLongTriggered`·`bulkSuppressClickUntil` 리셋 · 길게 누른 카드 유령 click만 touchend 후 350ms 1회 무시 · touchend에서 `fix18TouchTriggered` 정리 · 설정/캐릭터/관계도 렌더 후 `decorateBulkSelectable` 보강) + 하단 선택 바 가운데 `[모두 선택하기]`/`[전체 해제]`(`#bulkSelectAllBtn`, 보이는 `[data-bulk-kind]` 카드 전체 토글, PDF는 2줄 상태 변경 옆 보존).
+- (신규) v3.6.6: `scripts/332-v366-trash-shelf.js` (id: `trashShelfV366Script`) — 앱·프로젝트 휴지통 고정 [휴지통 비우기] 버튼 뒤 `#trashEmptyShelf` 불투명 풀폭 선반을 버튼 rect 기준으로 동기화(renderTrash·openBackupTrashPane 래핑 · 클릭/리사이즈/스크롤/MutationObserver).
+- (신규) v3.6.6: `scripts/333-v366-project-nav-history.js` (id: `projectNavHistoryV366Script`) — 휴지통 들어가기 직전 프로젝트 화면(개요·작업 공간 허브·작업 공간 상세 subtab·하위 탭)을 스냅샷해 휴지통 뒤로가기/`[← 작업 공간]`에서 그대로 복원 후 184의 `__studioTrashReturned` 단축 플래그 정리 → 이후 `상세 → 작업 공간 → 개요 → 홈` 정상 체인.
+- (신규) v3.6.6: `scripts/334-v366-doc-backstack.js` (id: `docBackstackV366Script`) — 상세 문서 연결 뒤로가기 스택 `window.__csDocNavStack`(최대 30): `viewDoc`·`viewSerial`·`svOpenDetail`·`sfOpenNoteDetail`·`ctViewEntry` 래핑 · 이전 문서 `{kind,id,scrollTop(·characters tab)}` push · `handleNativeBack`/Escape/헤더 `←`(`.csDocNavBack`) 역순 복귀 · 하위 레이어 먼저 닫기(다른 문서 위 openModal 하위 모달은 원래 문서 복귀) · `closeModal` 스택 초기화 · 캐릭터 A→B→C는 329 유지, 캐릭터→다른 종류 전환 시 329 스택을 통합 스택으로 인계.
+  · `scripts/238-settings-category-ui-corrected-logic.js`: v3.6.6 직접 정렬 종료 순간 `renderSettings` 조기 반환이 058의 탭 무시 렌더로 빠지던 실제 원인 수정 — `baseRender()` 후 `.fix25OrderList`/`.categorySortNotice`가 실제로 그려졌을 때만 유지하고 아니면 탭 필터 렌더로 진행
+  · `index.html`(333 CSS · 330~334 JS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.6' 2곳) · `app/build.gradle` 105/3.6.6
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`

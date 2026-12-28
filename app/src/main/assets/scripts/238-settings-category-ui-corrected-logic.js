@@ -145,8 +145,15 @@
   if(!creative())return baseRender();
   ensureState();
   // Keep the existing input node stable while typing; rebuilding the toolbar blurs Android keyboards.
-  // Keep the existing direct-sort interface intact.
-  if(document.getElementById('fix25Sort_settings')?.textContent?.trim()==='정렬 완료')return baseRender();
+  // v3.6.6: 버튼이 '정렬 완료'일 때 059의 직접 정렬 화면(renderTop)을 유지하되 —
+  //   직접 정렬을 끝내는 순간(toggleTop이 state.top을 먼저 비우고 renderSettings를 부르는 동안 버튼 글자는 아직 '정렬 완료')에는
+  //   059→058의 탭 무시 렌더(모든 그룹 노출)가 그대로 남지 않게 아래 탭 필터 렌더로 이어간다.
+  //   (v3.6.5에서 groupInView를 고쳐도 이 경로가 058 렌더로 빠져 기본 설정 그룹이 0개로 섞여 보이던 실제 원인)
+  if(document.getElementById('fix25Sort_settings')?.textContent?.trim()==='정렬 완료'){
+   baseRender();
+   const directList=document.querySelector('#settingsList .fix25OrderList, #settingsList .categorySortNotice');
+   if(directList)return;
+  }
   const arr=listData('settings',['title','type','tags','body','status','group']);
   const host=document.getElementById('settingsList');if(!host)return;
   const allowed=allowedTypes();

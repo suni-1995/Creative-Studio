@@ -1,0 +1,71 @@
+/* ===== v3.6.6 (333 CSS): ② 선택모드 하단 바 배치([모두 선택하기] 가운데 · PDF 2줄 보존)
+   · ③ 휴지통 비우기 버튼 뒤 100% 불투명 풀폭 선반 (앱·프로젝트·블로그 3곳) ===== */
+
+/* ---------- ② 선택모드 하단 바 ----------
+   1줄: [취소] [모두 선택하기] [선택 삭제]   (6열 그리드에서 2칸씩)
+   2줄: [PDF 내보내기] [상태 변경]           (3칸씩 = 5:5, 한쪽이 숨겨지면 보이는 쪽이 풀폭) */
+#bulkSelectBar .right{
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:7px!important;
+  width:100%!important;
+  flex-wrap:nowrap!important;
+}
+#bulkSelectBar .right>button{
+  min-width:0!important;
+  width:100%!important;
+  padding:10px 6px!important;
+  font-size:12px!important;
+  line-height:1.2!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:clip!important;
+}
+#bulkSelectBar .right>.csBulkCancelBtn{grid-column:1 / span 2!important;grid-row:1!important}
+#bulkSelectBar .right>#bulkSelectAllBtn{grid-column:3 / span 2!important;grid-row:1!important}
+#bulkSelectBar .right>.csBulkDeleteBtn{grid-column:5 / span 2!important;grid-row:1!important}
+#bulkSelectBar .right>.csBulkPdfBtn{grid-column:1 / span 3!important;grid-row:2!important}
+#bulkSelectBar .right>#studioBulkStatusBtn{grid-column:4 / span 3!important;grid-row:2!important}
+#bulkSelectBar .right>button:not(.csBulkCancelBtn):not(#bulkSelectAllBtn):not(.csBulkDeleteBtn):not(.csBulkPdfBtn):not(#studioBulkStatusBtn){grid-column:1 / -1!important;grid-row:3!important}
+#bulkSelectBar #bulkSelectAllBtn[data-cs-all-on="1"]{
+  border-color:color-mix(in srgb,var(--theme) 55%,var(--line))!important;
+  background:color-mix(in srgb,var(--theme) 16%,var(--card))!important;
+  color:color-mix(in srgb,var(--theme) 85%,var(--ink))!important;
+}
+#bulkSelectBar #bulkSelectAllBtn[disabled]{opacity:.45}
+/* 2줄에 혼자 남는 경우(장문·문장 보관함: 상태 변경 숨김 / 메모 프로젝트: PDF 숨김) 풀폭 유지 */
+#bulkSelectBar .right:has(>#studioBulkStatusBtn[hidden])>.csBulkPdfBtn,
+#bulkSelectBar .right:has(>#studioBulkStatusBtn[style*="none"])>.csBulkPdfBtn{grid-column:1 / -1!important}
+#bulkSelectBar .right:has(>.csBulkPdfBtn[style*="none"])>#studioBulkStatusBtn{grid-column:1 / -1!important}
+
+/* ---------- ③ 앱·프로젝트 휴지통: [휴지통 비우기] 버튼 뒤 불투명 풀폭 선반 ----------
+   버튼(position:fixed, 좌우 16px 여백) 뒤로 리스트 항목이 비치지 않도록,
+   버튼 바로 위 12px ~ 화면 아래 끝까지 100% 불투명 var(--bg) 선반(#trashEmptyShelf)을 깐다.
+   z-index: 선반 204 < 버튼 205 < 하단 내비 210 (내비는 그대로 위에 보인다). */
+#trashEmptyShelf{
+  position:fixed!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  z-index:204!important;
+  display:none;
+  background:var(--bg)!important;
+  background-image:none!important;
+  pointer-events:none!important;
+}
+#trashEmptyShelf.show{display:block!important}
+#trash .trashEmptyBottomBtn{z-index:205!important}
+#trash #trashList{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}
+body:has(#studioBottomNav:not([data-project-context="yes"]):not([data-project-menu="yes"])) #trash #trashList{
+  padding-bottom:calc(240px + env(safe-area-inset-bottom,0px))!important;
+}
+
+/* 블로그 휴지통: 하단 고정 [전체 삭제] 바 뒤에도 100% 불투명 풀폭 배경 + 위/아래 확장으로
+   버튼 위·아래·양옆 어느 틈으로도 게시글 행이 비치지 않게 마감한다. */
+#blogRoot .blogTrashFooter{
+  background:var(--bg)!important;
+  background-image:none!important;
+  box-shadow:0 -14px 0 0 var(--bg),0 24px 0 0 var(--bg)!important;
+  z-index:3!important;
+}
+#blogRoot .blogTrashMain{padding-bottom:calc(var(--blog-draft-nav-height,66px) + 128px)!important}
