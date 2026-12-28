@@ -59,8 +59,23 @@ async function handle(id, options){
   state.last=record; state.calls++;
   if(!key){ record.status='empty'; return record; }
 
-  // 일반(비프로젝트) 알림 · 캘린더 스케줄 알림은 기존 처리 그대로.
-  if(key.indexOf('diary-schedule:')===0||legacyOwner(key)){
+  // v3.6.1: 캘린더 스케줄 알림은 일정 미리보기·수정 창이 아니라 앱 첫 화면(홈)으로 연다.
+  if(key.indexOf('diary-schedule:')===0){
+    record.status='home';
+    try{
+      if(typeof window.openStudioHomeFromNotification==='function'){
+        const result=window.openStudioHomeFromNotification({source:opts.source||'notification',id:key});
+        record.home=!!(result&&result.home);
+      }else{
+        if(typeof closeModal==='function') closeModal();
+        if(typeof window.studioSwitchPage==='function') window.studioSwitchPage('home');
+        record.home=true;
+      }
+    }catch(_){}
+    return record;
+  }
+  // 일반(비프로젝트) 알림은 기존 처리 그대로.
+  if(legacyOwner(key)){
     record.status='delegated';
     try{ if(typeof previous==='function') previous.call(window, key, opts); }catch(_){}
     return record;

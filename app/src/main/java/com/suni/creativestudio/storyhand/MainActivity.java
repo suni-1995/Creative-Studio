@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PROJECT_ALARM_NOTIFICATION = 1010;
     private String pendingAlarmProjectId = null;
     private String pendingAlarmProjectTab = null;
+    private boolean pendingStudioHome = false;
     private boolean pendingOpenMusicPlayer = false;
     private String pendingMusicUri = "";
     private String pendingMusicTitle = "";
@@ -137,6 +138,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         ProjectAlarm.channel(this);
         captureAlarmProjectIntent(getIntent());
+        captureStudioHomeIntent(getIntent());
         captureMusicNotificationIntent(getIntent());
 
         // Restore the last selected appearance before the splash is drawn.
@@ -373,6 +375,7 @@ public class MainActivity extends Activity {
                 if (url != null && url.startsWith("https://creative.local/")) {
                     appPageLoaded = true;
                     openPendingAlarmProject();
+                    openPendingStudioHome();
                     openPendingMusicPlayer();
                     try (InputStream videoMenu = getAssets().open("extras/video-library-menu.js");
                          ByteArrayOutputStream videoMenuBytes = new ByteArrayOutputStream()) {
@@ -489,6 +492,7 @@ public class MainActivity extends Activity {
         }
         evalJs("window.syncNativeMusicState&&window.syncNativeMusicState()");
         openPendingAlarmProject();
+        openPendingStudioHome();
         openPendingMusicPlayer();
         if (android.os.Build.VERSION.SDK_INT >= 31) ProjectAlarm.restore(this);
     }
@@ -546,8 +550,10 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         captureAlarmProjectIntent(intent);
+        captureStudioHomeIntent(intent);
         captureMusicNotificationIntent(intent);
         openPendingAlarmProject();
+        openPendingStudioHome();
         openPendingMusicPlayer();
     }
 
@@ -561,6 +567,15 @@ public class MainActivity extends Activity {
         pendingAlarmProjectId = id;
         String tab = intent.getStringExtra("open_project_tab");
         pendingAlarmProjectTab = (tab == null || tab.isEmpty()) ? "overview" : tab;
+    }
+
+    /** v3.6.1: 스케줄 알림 탭 → 앱 첫 화면(홈) 이동 표시를 intent extra에서 읽는다. */
+    private void captureStudioHomeIntent(Intent intent) {
+        if (intent == null) return;
+        if (intent.getBooleanExtra("open_studio_home", false)) {
+            pendingStudioHome = true;
+            intent.removeExtra("open_studio_home");
+        }
     }
 
     private void captureMusicNotificationIntent(Intent intent) {
@@ -598,6 +613,13 @@ public class MainActivity extends Activity {
         String tabQuoted = JSONObject.quote(tab);
         // v3.1.0: 프로젝트 알림이면 {tab:'overview', source:'notification'}을 함께 넘겨 창작 프로젝트 개요로 바로 이동한다.
         evalJs("(function retryAlarmProject(n){if(window.openAlarmProjectFromNotification){try{window.openAlarmProjectFromNotification(" + quoted + ",{tab:" + tabQuoted + ",source:'notification'});}catch(e){}}else if(n<30){setTimeout(function(){retryAlarmProject(n+1)},200)}})(0)");
+    }
+
+    /** v3.6.1: 스케줄 알림 탭 → 어떤 화면(일정 수정 창 포함)이 열려 있어도 앱 첫 화면(홈)으로 전환한다. */
+    private void openPendingStudioHome() {
+        if (!pendingStudioHome || webView == null || !appPageLoaded) return;
+        pendingStudioHome = false;
+        evalJs("(function retryStudioHome(n){if(window.openStudioHomeFromNotification){try{window.openStudioHomeFromNotification({source:'notification'});}catch(e){}}else if(n<30){setTimeout(function(){retryStudioHome(n+1)},200)}})(0)");
     }
 
     @Override

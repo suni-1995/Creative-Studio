@@ -102,9 +102,14 @@ final class ProjectAlarm {
         String name=x.optString("name","프로젝트"),message=x.optString("message","").trim();
         if(message.isEmpty())message="설정한 "+name+(name.contains("프로젝트")?"":" 프로젝트")+" 알람 시간입니다.";
         channel(c);
-        Intent launch=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("alarm_project_id",id);
-        // v3.1.0: 프로젝트 알림을 탭하면 해당 프로젝트 개요로 바로 이동한다(알림 유형=project · projectId · open_project_tab=overview).
-        if(isProjectAlarm(id))launch.putExtra("notification_type","project").putExtra("project_id",id).putExtra("open_project_id",id).putExtra("open_project_tab","overview");
+        Intent launch=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if(isProjectAlarm(id)){
+            // v3.1.0: 프로젝트 알림을 탭하면 해당 프로젝트 개요로 바로 이동한다(알림 유형=project · projectId · open_project_tab=overview).
+            launch.putExtra("alarm_project_id",id).putExtra("notification_type","project").putExtra("project_id",id).putExtra("open_project_id",id).putExtra("open_project_tab","overview");
+        }else{
+            // v3.6.1: 스케줄 알림을 탭하면 일정 수정 창이 아니라 앱 첫 화면(홈)으로 연다. 일정 id·수정 트리거는 담지 않는다.
+            launch.putExtra("open_studio_home",true).putExtra("notification_type","schedule");
+        }
         PendingIntent open=PendingIntent.getActivity(c,code(id),launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
         b.setSmallIcon(com.suni.creativestudio.storyhand.R.mipmap.ic_launcher).setContentTitle(name).setContentText(message).setAutoCancel(false).setContentIntent(open).setOnlyAlertOnce("once".equals(x.optString("repeat")));
