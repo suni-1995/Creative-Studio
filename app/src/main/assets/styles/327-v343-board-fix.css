@@ -155,8 +155,7 @@
   white-space:nowrap;
   font-size:14.5px;
   line-height:1.4;
-}
-:is(#settingsList, #charactersList, #storiesList, #serialsList)>.groupPanel .groupPanelMeta{
+}:is(#settingsList, #charactersList, #storiesList, #serialsList)>.groupPanel .groupPanelMeta{
   flex:0 0 auto;
   min-width:0;
   max-width:70%;
@@ -169,18 +168,48 @@
   line-height:1.3;
   white-space:nowrap;
 }
+:is(#storiesList, #serialsList)>.groupPanel>.groupPanelHead{
+  padding:8px 2px 8px 12px!important;
+}
+:is(#storiesList, #serialsList)>.groupPanel>.groupPanelHead>.groupPanelTitleRow{
+  gap:6px!important;
+}
+:is(#storiesList, #serialsList)>.groupPanel .groupPanelTitle{
+  font-size:14px;
+  gap:4px;
+}
+:is(#storiesList, #serialsList)>.groupPanel .storyFolderHead{
+  gap:6px!important;
+}
+:is(#storiesList, #serialsList)>.groupPanel .storyFolderHead .folderColorIcon{
+  flex:0 0 auto;
+  width:17px;
+  height:13px;
+}
+:is(#storiesList, #serialsList)>.groupPanel .fix26FolderPanelType{
+  flex:0 0 auto;
+  margin:0!important;
+  padding:2px 5px!important;
+  font-size:10px!important;
+  line-height:1.15!important;
+}
+:is(#storiesList, #serialsList)>.groupPanel .groupPanelMeta{
+  max-width:calc(100% - 78px);
+  gap:4px;
+}
+:is(#storiesList, #serialsList)>.groupPanel .groupPanelCount{font-size:11px}
 :is(#storiesList, #serialsList)>.groupPanel .storyFolderHeaderActions{
   min-width:0;
   flex:0 0 auto;
-  gap:6px!important;
+  gap:4px!important;
 }
 :is(#storiesList, #serialsList)>.groupPanel .fix19StoryReadButton{
   flex:0 0 auto;
   margin:0;
-  min-height:32px!important;
-  padding:5px 9px!important;
-  border-radius:9px!important;
-  font-size:11.5px!important;
+  min-height:30px!important;
+  padding:4px 7px!important;
+  border-radius:8px!important;
+  font-size:11px!important;
   line-height:1.2!important;
   white-space:nowrap;
 }
@@ -209,6 +238,11 @@
   border-color:color-mix(in srgb,var(--theme) 40%,var(--line))!important;
   background:color-mix(in srgb,var(--theme) 12%,var(--card))!important;
   color:var(--theme);
+}
+/* 폴더형(장문·연재본)은 읽기모드 버튼이 함께 있어 좁은 화면에서도 이름이 덜 잘리도록 여백을 더 아낀다 */
+:is(#storiesList, #serialsList)>.groupPanel>.groupPanelToggle{
+  margin:7px 8px 7px 2px;
+  padding:5px 9px!important;
 }
 :is(#settingsList, #charactersList, #storiesList, #serialsList)>.groupPanel>.groupPanelBody{
   flex:1 0 100%;
