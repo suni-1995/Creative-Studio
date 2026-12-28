@@ -224,7 +224,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
  const E=window.StudioChessEngine;
  const S=()=>window.StudioGameSfx;
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
- const file=(n,rate=1,vol=.36)=>{try{S()?.file(n,rate,vol)}catch(_){}};
+ const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  const AI_DELAY=240;
  let mode='normal',st=null,stStatus='PLAYING',paused=false,over=false,result=null,sel=null,targets=[],promo=null,lastMove=null,history=[],posCounts=new Map(),aiTimer=0,aiGen=0,rulesOpen=false,disposed=false;
  const moveTimers=new Set();

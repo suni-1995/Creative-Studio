@@ -41,14 +41,16 @@ const map={
  tick:()=>tone(660,.04,.1,'sine')
 };
 function play(n){if(!sfxOn)return;try{(map[n]||map.move)()}catch(_){}}
+/* v3.5.1: user-set volume balance — BGM 30%, SFX files 60% (synth SFX keep their own balance). */
+const BGM_VOL=.30,SFX_VOL=.60;
 const wavPool=new Set();
-function wav(name,rate=1,vol=.36){if(!sfxOn)return;try{let a=new Audio('/extras/lounge/sfx/'+name+'.wav');wavPool.add(a);a.volume=vol;a.playbackRate=rate;a.onended=()=>wavPool.delete(a);const p=a.play();if(p&&p.catch)p.catch(()=>wavPool.delete(a))}catch(_){}}
+function wav(name,rate=1,vol=SFX_VOL){if(!sfxOn)return;try{let a=new Audio('/extras/lounge/sfx/'+name+'.wav');wavPool.add(a);a.volume=vol;a.playbackRate=rate;a.onended=()=>wavPool.delete(a);const p=a.play();if(p&&p.catch)p.catch(()=>wavPool.delete(a))}catch(_){}}
 function stopWavs(){wavPool.forEach(a=>{try{a.pause();a.currentTime=0}catch(_){}});wavPool.clear()}
 /* v3.5.0: user-supplied sound files bundled in app/src/main/assets/audio/games/.
    These replace the old synth sounds only for the events the user chose. */
 const SFX_DIR='/audio/games/';
 const FILE_SFX={pop:'sfx_pop.wav',powerup:'sfx_powerup.wav',zap:'sfx_zap.wav',victory:'sfx_victory.wav',success:'sfx_success.wav',gameover:'sfx_gameover.wav'};
-function file(name,rate=1,vol=.36){
+function file(name,rate=1,vol=SFX_VOL){
  if(!sfxOn)return;
  const f=FILE_SFX[name];if(!f)return;
  try{let a=new Audio(SFX_DIR+f);wavPool.add(a);a.volume=vol;a.playbackRate=rate;a.onended=()=>wavPool.delete(a);const p=a.play();if(p&&p.catch)p.catch(()=>wavPool.delete(a))}catch(_){}
@@ -83,6 +85,7 @@ function openTrack(id){
  try{a=new Audio(bgmUrl(id))}catch(_){}
  if(!a){bgmRunning=false;return}
  bgmAudio=a;
+ try{a.volume=BGM_VOL}catch(_){}
  try{a.loop=false}catch(_){}
  try{a.preload='auto'}catch(_){}
  a.onended=()=>{
@@ -129,6 +132,7 @@ window.StudioGameSfx={
  bgmTrack:()=>bgmTrack,
  bgmPaused:()=>bgmPaused,
  bgmIds:()=>TRACK_IDS.slice(),
+ bgmVolume:()=>BGM_VOL,sfxVolume:()=>SFX_VOL,
  bgmPlaying:()=>!!bgmRunning,
  bgmAudioEl:()=>bgmAudio,
  unlock:()=>{const c=C();if(c&&c.state==='suspended')c.resume().catch(()=>{})}

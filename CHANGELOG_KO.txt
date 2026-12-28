@@ -2922,3 +2922,13 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 96 / versionName 3.5.0 · 119-…js '창작소 · v3.5.0'(2곳)
 - 테스트: tests/v350-game-audio-items.test.cjs 신규(오디오 10개 파일 존재·정확한 바이트 크기 · BGM 4곡 첫 랜덤/다음 곡 직전 곡 제외 200회 · 60초 팡팡 3:3 blast4 4×4 · 2×2 lucky 1개 제거 · 이동/효과음 매핑 및 합성음 중복 0 · MainActivity /audio 서빙) · 기존 회귀 버전 단언 96/3.5.0 갱신
 - versionCode 96, versionName 3.5.0로 업데이트
+
+[v3.5.1 게임 BGM 30% · 효과음 60% 음량 밸런스 · 60초 팡팡 6×6 폭발 · 🎲 랜덤 아이템 콤보 (versionCode 97)]
+- 게임 음량 밸런스(`extras/lounge/game-sfx.js`): BGM(`bgm_*.mp3`) `<audio>` 볼륨을 `0.30`(30%), 효과음 파일(`sfx_*.wav`·휴게실 wav) 볼륨을 `0.60`(60%)으로 지정 — 사용자 지정 비율. 합성 효과음(`tone`/`noise`)은 기존 밸런스 유지. `StudioGameSfx.bgmVolume()`/`sfxVolume()` 추가, 블록 드롭·연결 퍼즐·체스·60초 팡팡의 효과음 기본 볼륨도 0.6으로 통일.
+- 60초 팡팡(`extras/lounge/match3/match3.js`·`match3.css`):
+  - 콤보 A: `blast4`(4×4 폭탄 💣) 두 개를 과일 종류 상관없이 스왑하면 스왑 대상 위치 기준 6×6(최대 36칸, 7×7 보드 경계 안 유지) 폭발(`blast6`) + 이펙트 + 점수 + `sfx_success.wav`.
+  - 콤보 B: `lucky`(2×2 🎲)를 다른 특수 아이템(`row`·`col`·`bomb`·`blast4`·`rainbow`)과 과일 종류 상관없이 스왑하면 두 스왑 칸을 제외한 보드 위 랜덤 위치에서 상대 아이템 효과를 그대로 발동(예: 🎲+💣 → 랜덤 위치 4×4 폭발, 🎲+줄 → 랜덤 위치 줄 제거). 🎲+🎲는 보드 위 랜덤 2칸 제거.
+  - 도움말 문구에 콤보 안내를 짧게 추가하고, 최상단 엔진 주석에 v3.5.1 콤보 규칙을 기록.
+- 버전 표기: app/build.gradle versionCode 97 / versionName 3.5.1 · 119-…js '창작소 · v3.5.1'(2곳)
+- 테스트: tests/v351-game-volume-combos.test.cjs 신규(BGM 볼륨 0.30 · 효과음 파일 볼륨 0.60 정확 일치 · blast4+blast4 다른 과일 → 6×6 36칸 · lucky+blast4/row/col/bomb/rainbow/lucky → 랜덤 위치 발동 · UI 이펙트·도움말) · 기존 버전 단언 97/3.5.1 갱신
+- versionCode 97, versionName 3.5.1로 업데이트

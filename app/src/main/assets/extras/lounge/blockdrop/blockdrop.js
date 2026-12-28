@@ -3,8 +3,8 @@ api.registerGame({id:'blockdrop',title:'블록 드롭',icon:'▣',summary:r=>`�
  let state='READY',board=[],bag=[],cur=null,next=null,score=0,lines=0,raf=0,last=0,fall=0,lockAt=0,lockMoves=0,clearing=false,timers=new Set(),pendingInputs=[],holdStops=new Set(),pauseAt=0,deferred=[];
  const S=()=>window.StudioGameSfx;
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
- const wav=(n,rate=1,vol=.38)=>{try{S()?.wav(n,rate,vol)}catch(_){}};
- const file=(n,rate=1,vol=.38)=>{try{S()?.file(n,rate,vol)}catch(_){}};
+ const wav=(n,rate=1,vol=.6)=>{try{S()?.wav(n,rate,vol)}catch(_){}};
+ const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  const onVis=()=>{if(document.hidden&&state==='PLAYING')pause()};
  document.addEventListener('visibilitychange',onVis);
  const later=(f,n)=>{let t=setTimeout(()=>{timers.delete(t);if(state==='PAUSED'){deferred.push(f);return}f()},n);timers.add(t);return t};

@@ -8,8 +8,8 @@ api.registerGame({id:'linkblast',title:'연결 퍼즐',icon:'✦',summary:r=>`�
  document.addEventListener('visibilitychange',onVis);
  const later=(f,n)=>{let t=setTimeout(()=>{timers.delete(t);if(state==='PAUSED'){deferred.push(f);return}f()},n);timers.add(t)};
  const rnd=()=>Math.floor(Math.random()*5);
- const snd=(name,rate=1)=>{try{S()?.wav(name,rate,.36)}catch(_){}};
- const file=(n,rate=1,vol=.36)=>{try{S()?.file(n,rate,vol)}catch(_){}};
+ const snd=(name,rate=1)=>{try{S()?.wav(name,rate,.6)}catch(_){}};
+ const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  function reset(){clearAll();deferred=[];pauseAt=0;board=Array.from({length:R},(_,y)=>Array.from({length:C},()=>y<3?null:rnd()));state='PLAYING';busy=false;path=[];score=0;bestLink=0;start=Date.now();pressure=0;shuffleLeft=3;pendingRaise=false;ensurePlayableBoard();timer=setInterval(tick,250);S()?.bgmStart('linkblast');draw()}
  function tick(){if(state!=='PLAYING')return;let sec=(Date.now()-start)/1000;let el=root.querySelector('#lbTime');if(el)el.textContent=fmt(sec);pressure+=.25;let limit=Math.max(8,13-Math.floor(sec/75));if(pressure>=limit){pressure=0;if(path.length||busy)pendingRaise=true;else raiseRow()}}
  function raiseRow(){if(state!=='PLAYING')return;if(path.length||busy){pendingRaise=true;return}pendingRaise=false;if(board[0].some(v=>v!==null)){end();return}busy=true;board.shift();board.push(makePlayableRow());newCells=new Set(Array.from({length:C},(_,x)=>(R-1)*C+x));paint();snd('land');later(()=>{newCells.clear();busy=false;paint();flushPendingRaise()},230)}
