@@ -54,6 +54,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     try{
       win.eval(`(()=>{
         const now=${now};
+        ['projects','characters','relations','characterRelations','characterGroups','settings','stories','serials','timeline','images','sources','trash','storyFolders','serialFolders','videos','quickMemos','diaries','pictureDiaries','recentViews'].forEach(k=>{ db[k]=[]; });
         const baseChar=(id,name,extra)=>Object.assign({
           id, project:'p1', name, alias:'', age:'', role:'', tags:'', body:name+'의 내용', bodyHtml:name+'의 내용',
           raceId:'', regionId:'', classificationId:'', linkedIds:[], jobIds:[], specialIds:[], specialGradeMap:{}, linkedRanks:[],
@@ -233,7 +234,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
           };
         });
         const foot=mc.querySelector('.fix26StickyEditFooter,.stack>.right:last-child');
-        out.footerInfo=foot?{rect:rect(foot),sel:foot.className,cs:cs(foot,['position','bottom','z-index','background-color','padding-bottom','box-shadow']),after:cs(foot,'::after')}:null;
+        out.footerInfo=foot?{rect:rect(foot),sel:foot.className,cs:cs(foot,['position','bottom','z-index','background-color','padding-bottom','box-shadow'])}:null;
         if(foot){
           out.afterCs=(()=>{const c=win.getComputedStyle(foot,'::after');return {content:c.content,position:c.position,top:c.top,height:c.height,background:c.backgroundColor,left:c.left,right:c.right,zIndex:c.zIndex,pointerEvents:c.pointerEvents};})();
         }

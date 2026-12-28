@@ -10,8 +10,74 @@
 /* ---------- ① 인물 관계 상대 캐릭터 그룹형 피커 ---------- */
 #prTargetPickerLayer{
   --prPickAccent:color-mix(in srgb,var(--theme) 52%,var(--ink));
+  /* 앱 런타임이 :root 인라인으로 --soft 를 밝은 색(color-mix(theme 13%, white))으로 덮어쓰기 때문에
+     다크 모드에서 322 피커의 --soft 기반 배경(닫기 버튼·스크롤 영역·열린 그룹 헤더)이 흰색이 되어
+     흰 글씨가 묻히는 문제가 있다. 이 레이어 안에서는 밝기별 전용 토큰으로 고정해 대비를 보장한다. */
+  --prPickDialogBg:#fbfafd;
+  --prPickScrollBg:#f2eff7;
+  --prPickGroupBg:#ffffff;
+  --prPickHeadBg:#f4f1fa;
+  --prPickOpenHeadBg:#eae6f4;
+  --prPickRowBg:#ffffff;
+  --prPickBorder:#d9d2e4;
+  --prPickInk:#2f2b3b;
+  --prPickMuted:#6f6980;
+}
+:root[data-mode="dark"] #prTargetPickerLayer{
+  --prPickDialogBg:#1c1b21;
+  --prPickScrollBg:#16151b;
+  --prPickGroupBg:#23222b;
+  --prPickHeadBg:#262531;
+  --prPickOpenHeadBg:#2e2c3d;
+  --prPickRowBg:#272630;
+  --prPickBorder:#3b3947;
+  --prPickInk:#f3f1f7;
+  --prPickMuted:#9d98ac;
 }
 #prTargetPickerLayer.prPickLayer{z-index:80}
+#prTargetPickerLayer .rcPickDialog{
+  background:var(--prPickDialogBg);
+  border-color:var(--prPickBorder);
+  color:var(--prPickInk);
+}
+#prTargetPickerLayer .rcPickTitleWrap b,
+#prTargetPickerLayer .rcPickGroupName b{color:var(--prPickInk)}
+#prTargetPickerLayer .rcPickSub,
+#prTargetPickerLayer .rcPickGroupCount,
+#prTargetPickerLayer .rcPickNote{color:var(--prPickMuted)}
+#prTargetPickerLayer .rcPickClose{
+  background:var(--prPickRowBg);
+  border-color:var(--prPickBorder);
+  color:var(--prPickInk);
+}
+#prTargetPickerLayer .rcPickSearch{
+  background:var(--prPickRowBg);
+  border-color:var(--prPickBorder);
+  color:var(--prPickInk);
+}
+#prTargetPickerLayer .rcPickScroll{
+  background:var(--prPickScrollBg);
+  border-color:var(--prPickBorder);
+}
+#prTargetPickerLayer details.rcPickGroup{
+  background:var(--prPickGroupBg);
+  border-color:var(--prPickBorder);
+}
+#prTargetPickerLayer details.rcPickGroup>summary.rcPickGroupHead{
+  background:var(--prPickHeadBg);
+  color:var(--prPickInk);
+}
+#prTargetPickerLayer details.rcPickGroup>summary.rcPickGroupHead:after{color:var(--prPickMuted)}
+#prTargetPickerLayer details.rcPickGroup[open]>summary.rcPickGroupHead{
+  background:var(--prPickOpenHeadBg);
+  border-bottom-color:var(--prPickBorder);
+}
+#prTargetPickerLayer .rcPickRow{
+  background:var(--prPickRowBg);
+  border-color:var(--prPickBorder);
+  color:var(--prPickInk);
+}
+#prTargetPickerLayer .rcPickRowRole{color:var(--prPickMuted)}
 #prTargetPickerLayer .prPickDialog{
   width:min(460px,100%);
   max-height:min(86vh,680px);
@@ -47,7 +113,7 @@
   padding:2px 7px;
   border:1px solid color-mix(in srgb,var(--prPickAccent) 55%,var(--line));
   border-radius:999px;
-  background:color-mix(in srgb,var(--prPickAccent) 14%,var(--card));
+  background:color-mix(in srgb,var(--prPickAccent) 14%,var(--prPickGroupBg));
   color:var(--prPickAccent);
   font-size:10px;
   font-weight:800;
@@ -57,7 +123,7 @@
 }
 #prTargetPickerLayer .prPickRow.is-current{
   border-color:var(--prPickAccent)!important;
-  background:color-mix(in srgb,var(--prPickAccent) 13%,var(--card))!important;
+  background:color-mix(in srgb,var(--prPickAccent) 13%,var(--prPickRowBg))!important;
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--prPickAccent) 45%,transparent)!important;
   opacity:1!important;
 }
@@ -258,8 +324,12 @@
     overflow:hidden!important;
   }
   body.studioBreakroomActive #studioBreakroom:has(.gomokuWrap)>.brHead{
-    margin-bottom:6px!important;
+    /* 150 CSS 의 .brHead + .brGame{margin-top:-8px} 규칙과 합쳐 실제 간격 6px 이 되도록 14px */
+    margin-bottom:14px!important;
     row-gap:6px!important;
+  }
+  #studioBreakroom:has(.gomokuWrap)>.brHead + .brGame{
+    margin-top:-8px!important;
   }
   #studioBreakroom:has(.gomokuWrap)>.brHead .brAudio{
     gap:6px!important;
