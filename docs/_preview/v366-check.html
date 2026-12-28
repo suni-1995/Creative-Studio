@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v366 preview check</title>
+<style>
+html,body{margin:0;padding:0;background:#0b0b10;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA='89026e6';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const view=qs.get('view')||'footer';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={view,mode,w,h,sha:SHA};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep({status:'fetching'});
+function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),bottom:+r.bottom.toFixed(1),right:+r.right.toFixed(1),top:+r.top.toFixed(1)};}
+function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.getComputedStyle(el);const o={};props.forEach(p=>o[p]=c.getPropertyValue(p));return o;}
+(async()=>{
+  try{
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof newCharacter==='function' && typeof newProject==='function' && typeof studioSwitchPage!=='undefined'"); }catch(_){ } if(ready) break; await sleep(100); }
+    await sleep(700);
+    out.appReady=!!win.eval("typeof db==='object' && typeof newCharacter==='function'");
+    out.has330=!!win.eval("typeof window.csV366FixDetailFooter==='function'");
+    out.has331=!!win.eval("typeof window.csV366BulkSelectAll==='function'");
+    out.has332=!!win.eval("typeof window.csV366SyncTrashShelf==='function'");
+    out.has333=!!win.eval("typeof window.csV366RestoreProjectNav==='function'");
+    out.has334=!!win.eval("typeof window.csV366DocBack==='function'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{
+      doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
+      if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){}
+    }catch(_){}
+    const now=1798460000000;
+    win.eval(`(()=>{
+      const now=${now};
+      db.projects.push({id:'p1',name:'v3.6.6 검증',desc:'',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[],sortPrefs:{settings:'manual'},categoryGroupOrder:{}});
+      const R=(id,title)=>({id,project:'p1',title,kind:'소속',members:'',ranks:[],rankNotes:[],body:title+'의 설명 본문입니다.',bodyHtml:title+'의 설명 본문입니다.',tags:'',status:'확정',favorite:false,linkedIds:[],created:now,updated:now,relationCharts:[]});
+      db.relations.push(R('r1','루미나스 아카데미'), R('r2','황도 십이관'), R('r3','셀레스티안 부대'), R('r4','무명집단'), R('r5','마계 삼대전군'), R('r6','아카데미 교사진'));
+      const trashTitles=['셀레스티안 부대','무명집단','황도군 제1기관','특수기관 연합','마계체제 의회','아카데미 기숙사','루미나스 학생회','대립조직 그림자','삼대전군 사령부','마계등급 심의회','악마 왕가','아카데미 도서관'];
+      trashTitles.forEach((t,i)=>db.trash.push({id:'tr'+i,kind:'relations',data:R('trash'+i,t),deletedAt:now-i*1000}));
+      persist(); renderAll();
+    })()`);
+    await sleep(200);
+
+    const modal=()=>doc.getElementById('modal');
+    const card=()=>doc.getElementById('modalCard');
+    async function waitModalOpen(){ for(let i=0;i<200;i++){ if(!modal().classList.contains('hidden')) return true; await sleep(50); } return false; }
+
+    if(view==='footer'){
+      win.eval("viewDoc('relations','r1')");
+      await waitModalOpen();
+      await sleep(700);
+      const foot=card().querySelector('.detailFooter');
+      out.title=(card().querySelector('.detailTitle')||{}).textContent||'';
+      out.footerText=(foot?foot.textContent:'').replace(/\s+/g,' ').trim();
+      out.buttons=[...card().querySelectorAll('.detailFooter > button')].map(b=>({text:b.textContent.replace(/\s+/g,' ').trim(),cls:b.className,primary:b.classList.contains('primary'),rect:rect(b),bg:getComputedStyle(b).backgroundColor,color:getComputedStyle(b).color}));
+      out.footClass=foot?foot.className:'';
+      out.footRect=rect(foot);
+      out.footCs=foot?cs(foot,['display','grid-template-columns','gap']):null;
+      out.modalVisible=!modal().classList.contains('hidden');
+    } else if(view==='trash'){
+      win.eval("openProject('p1')");
+      for(let i=0;i<160;i++){ if(doc.querySelector('#studioBottomNav [data-studio-nav="trash"]')) break; await sleep(50); }
+      await sleep(400);
+      doc.querySelector('#studioBottomNav [data-studio-nav="trash"]').click();
+      for(let i=0;i<160;i++){ const t=doc.getElementById('trash'); const l=doc.getElementById('trashList'); if(t && !t.classList.contains('hidden') && l && l.querySelectorAll('.trashRow,.trashItem,.item').length>4) break; await sleep(50); }
+      await sleep(800);
+      const shelf=doc.getElementById('trashEmptyShelf');
+      const btn=doc.querySelector('#trash .trashEmptyBottomBtn');
+      const list=doc.getElementById('trashList');
+      out.shelfExists=!!shelf;
+      out.shelfShown=shelf?getComputedStyle(shelf).display!=='none':false;
+      out.shelfRect=rect(shelf);
+      out.shelfCs=shelf?cs(shelf,['position','z-index','background-color','pointer-events','left','right','bottom','top']):null;
+      out.buttonRect=rect(btn);
+      out.buttonText=btn?btn.textContent.trim():'';
+      out.buttonCs=btn?cs(btn,['position','z-index','bottom','left','right','background-color']):null;
+      out.listRect=rect(list);
+      out.listPaddingBottom=list?getComputedStyle(list).paddingBottom:null;
+      out.rowCount=list?list.children.length:0;
+      out.trashVisible=!doc.getElementById('trash').classList.contains('hidden');
+      out.docScrollTop=doc.getElementById('modalCard').scrollTop;
+      // 스크롤 컨테이너가 따로 있으면 맨 아래로 내려 목록 항목이 버튼 뒤로 오게 한다
+      if(list && list.scrollHeight>list.clientHeight+4){ list.scrollTop=list.scrollHeight; await sleep(250); out.scrolledList=true; }
+      out.listScroll=list?{scrollTop:list.scrollTop,scrollHeight:list.scrollHeight,clientHeight:list.clientHeight}:null;
+    } else if(view==='selection'){
+      win.eval("openProject('p1')");
+      for(let i=0;i<160;i++){ if(doc.querySelector('#studioHubTabs [data-hub="workspace"]')) break; await sleep(50); }
+      await sleep(400);
+      doc.querySelector('#studioHubTabs [data-hub="workspace"]').click();
+      await sleep(300);
+      doc.querySelector('#studioHub [data-hub-open="relations"]').click();
+      for(let i=0;i<160;i++){ if(doc.querySelectorAll('#relationsList .item[data-bulk-kind="relations"]').length>=3) break; await sleep(50); }
+      await sleep(500);
+      win.eval("(()=>{ const cards=[...document.querySelectorAll('#relationsList .item')]; enterBulkSelection(cards[0]); toggleBulkSelection(cards[1]); updateBulkUI(); })()");
+      await sleep(500);
+      const bar=doc.getElementById('bulkSelectBar');
+      const right=bar?bar.querySelector('.right'):null;
+      out.barShown=bar?bar.classList.contains('show'):false;
+      out.barRect=rect(bar);
+      out.barClass=bar?bar.className:'';
+      out.rightCs=right?cs(right,['display','grid-template-columns','gap','width']):null;
+      out.buttons=right?[...right.querySelectorAll(':scope > button')].map(b=>({text:b.textContent.replace(/\s+/g,' ').trim(),id:b.id,cls:b.className,rect:rect(b),display:getComputedStyle(b).display,hidden:!!b.hidden,onclick:(b.getAttribute('onclick')||'').slice(0,60)})):[];
+      out.count=(doc.getElementById('bulkSelectCount')||{}).textContent||'';
+      out.active=win.eval('bulkSelection.active');
+      out.selected=win.eval('bulkSelection.items.size');
+      out.meta=(bar&&bar.querySelector('.meta'))?bar.querySelector('.meta').textContent.trim():'';
+      out.allLabel=(doc.getElementById('bulkSelectAllBtn')||{}).textContent||'';
+      out.cardsDecorated=[...doc.querySelectorAll('#relationsList .item')].map(c=>!!c.dataset.bulkKind);
+    }
+    await sleep(200);
+    out.status='done';
+    setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
