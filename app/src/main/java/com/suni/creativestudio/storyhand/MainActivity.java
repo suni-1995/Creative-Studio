@@ -397,6 +397,12 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, android.webkit.JsPromptResult result) {
+                showPromptDialog(message, defaultValue, result);
+                return true;
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
@@ -734,15 +740,71 @@ public class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    private android.graphics.Typeface appDialogTypeface() {
+        String key = getSharedPreferences("creative_studio_prefs", MODE_PRIVATE).getString("viewer_font", "system");
+        try {
+            switch (key == null ? "system" : key) {
+                case "mono": return android.graphics.Typeface.createFromAsset(getAssets(), "fonts/BMKkubulimTTF.ttf");
+                case "light": return android.graphics.Typeface.createFromAsset(getAssets(), "fonts/Cafe24Oneprettynight-v2.0.ttf");
+                case "condensed": return android.graphics.Typeface.createFromAsset(getAssets(), "fonts/HangeulNuriR.ttf");
+                case "serif": return android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL);
+                default: return android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL);
+            }
+        } catch (Exception e) {
+            return android.graphics.Typeface.DEFAULT;
+        }
+    }
+
+    private void applyDialogFont(View view, android.graphics.Typeface typeface) {
+        if (view == null || typeface == null) return;
+        if (view instanceof TextView) {
+            TextView t = (TextView) view;
+            int style = t.getTypeface() == null ? android.graphics.Typeface.NORMAL : t.getTypeface().getStyle();
+            t.setTypeface(typeface, style);
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) applyDialogFont(group.getChildAt(i), typeface);
+        }
+    }
+
+    private void styleAppDialogButton(android.widget.Button button, int fill, int ink, int line) {
+        if (button == null) return;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fill);
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), line);
+        button.setBackground(bg);
+        button.setTextColor(ink);
+        button.setAllCaps(false);
+        button.setMinHeight(dp(46));
+        button.setPadding(dp(16), 0, dp(16), 0);
+    }
+
+    private void styleAppDialogFrame(AlertDialog dialog, boolean dark, int surface, int line) {
+        if (dialog.getWindow() != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(surface);
+            bg.setCornerRadius(dp(22));
+            bg.setStroke(dp(1), line);
+            dialog.getWindow().setBackgroundDrawable(bg);
+            dialog.getWindow().getDecorView().setPadding(dp(8), dp(4), dp(8), dp(6));
+        }
+        View decor = dialog.getWindow() != null ? dialog.getWindow().getDecorView() : null;
+        applyDialogFont(decor, appDialogTypeface());
+    }
+
     private void showAppDialog(String message, JsResult result, boolean confirmDialog) {
         // JS confirm()/alert() pauses the WebView JavaScript thread, so never call
         // evaluateJavascript() from here. The current theme is cached by setSystemBars().
         runOnUiThread(() -> {
             boolean dark = appDarkMode;
-            int surface = Color.parseColor(dark ? "#1E1E23" : "#F4F1F6");
+            int surface = Color.parseColor(dark ? "#1D1C22" : "#F4F1F6");
             int text = Color.parseColor(dark ? "#F2F1F5" : "#242328");
-            int muted = Color.parseColor(dark ? "#B2AEB8" : "#706B75");
-            int accent = Color.parseColor(dark ? "#A98BE0" : "#6E5A91");
+            int muted = Color.parseColor(dark ? "#C5C1CA" : "#706B75");
+            int line = Color.parseColor(dark ? "#35333C" : "#E5E2DF");
+            int accent = Color.parseColor(dark ? "#786C94" : "#5D5870");
+            int secondary = Color.parseColor(dark ? "#292830" : "#EFEDE9");
 
             AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this)
                     .setMessage(message == null ? "" : message)
@@ -758,25 +820,108 @@ public class MainActivity extends Activity {
                 else result.confirm();
             });
             dialog.setOnShowListener(d -> {
-                if (dialog.getWindow() != null) {
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setColor(surface);
-                    bg.setCornerRadius(dp(22));
-                    dialog.getWindow().setBackgroundDrawable(bg);
-                }
+                styleAppDialogFrame(dialog, dark, surface, line);
                 TextView msg = dialog.findViewById(android.R.id.message);
                 if (msg != null) {
                     msg.setTextColor(text);
                     msg.setTextSize(16);
                     msg.setLineSpacing(0f, 1.2f);
-                    msg.setPadding(dp(24), dp(22), dp(24), dp(10));
+                    msg.setPadding(dp(24), dp(22), dp(24), dp(14));
+                    applyDialogFont(msg, appDialogTypeface());
                 }
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accent);
+                styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), accent, Color.WHITE, line);
                 if (confirmDialog) {
-                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted);
+                    styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
+                }
+                View posParent = dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
+                if (posParent instanceof LinearLayout) {
+                    LinearLayout bar = (LinearLayout) posParent;
+                    bar.setPadding(dp(18), dp(6), dp(18), dp(16));
+                    android.widget.Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    android.widget.Button neg = confirmDialog ? dialog.getButton(AlertDialog.BUTTON_NEGATIVE) : null;
+                    pos.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
+                    if (neg != null) {
+                        neg.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
+                        LinearLayout.LayoutParams negLp = (LinearLayout.LayoutParams) neg.getLayoutParams();
+                        negLp.setMargins(0, 0, dp(6), 0); neg.setLayoutParams(negLp);
+                        LinearLayout.LayoutParams posLp = (LinearLayout.LayoutParams) pos.getLayoutParams();
+                        posLp.setMargins(dp(6), 0, 0, 0); pos.setLayoutParams(posLp);
+                    }
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.WHITE);
+                if (confirmDialog) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(text);
+            });
+            dialog.show();
+        });
+    }
+
+    private void showPromptDialog(String message, String defaultValue, android.webkit.JsPromptResult result) {
+        // Android WebView has no default onJsPrompt override here; without this the system's
+        // plain white prompt appears. Same dark/light frame + app font as alert/confirm.
+        runOnUiThread(() -> {
+            boolean dark = appDarkMode;
+            int surface = Color.parseColor(dark ? "#1D1C22" : "#F4F1F6");
+            int field = Color.parseColor(dark ? "#2A2931" : "#FFFFFF");
+            int text = Color.parseColor(dark ? "#F2F1F5" : "#242328");
+            int muted = Color.parseColor(dark ? "#C5C1CA" : "#706B75");
+            int line = Color.parseColor(dark ? "#35333C" : "#E5E2DF");
+            int accent = Color.parseColor(dark ? "#786C94" : "#5D5870");
+            int secondary = Color.parseColor(dark ? "#292830" : "#EFEDE9");
+            int fieldBorder = Color.parseColor(dark ? "#3B3947" : "#D9D2E4");
+
+            android.widget.EditText input = new android.widget.EditText(MainActivity.this);
+            input.setSingleLine(true);
+            input.setText(defaultValue == null ? "" : defaultValue);
+            input.setSelection(input.getText().length());
+            input.setTextColor(text);
+            input.setHintTextColor(muted);
+            input.setTextSize(15);
+            GradientDrawable fieldBg = new GradientDrawable();
+            fieldBg.setColor(field);
+            fieldBg.setCornerRadius(dp(12));
+            fieldBg.setStroke(dp(1), fieldBorder);
+            input.setBackground(fieldBg);
+            input.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+            LinearLayout box = new LinearLayout(MainActivity.this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(22), dp(10), dp(22), dp(6));
+            TextView label = new TextView(MainActivity.this);
+            label.setText(message == null ? "" : message);
+            label.setTextColor(text);
+            label.setTextSize(15);
+            label.setLineSpacing(0f, 1.2f);
+            label.setPadding(dp(2), dp(8), dp(2), dp(12));
+            box.addView(label);
+            box.addView(input, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            AlertDialog dialog = new AlertDialog.Builder(MainActivity.this)
+                    .setView(box)
+                    .setPositiveButton("확인", (d, which) -> result.confirm(input.getText().toString()))
+                    .setNegativeButton("취소", (d, which) -> result.cancel())
+                    .create();
+            dialog.setCanceledOnTouchOutside(false);
+            dialog.setOnCancelListener(d -> result.cancel());
+            dialog.setOnShowListener(d -> {
+                styleAppDialogFrame(dialog, dark, surface, line);
+                styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), accent, Color.WHITE, line);
+                styleAppDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), secondary, text, line);
+                View posParent = dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
+                if (posParent instanceof LinearLayout) {
+                    LinearLayout bar = (LinearLayout) posParent;
+                    bar.setPadding(dp(18), dp(6), dp(18), dp(16));
+                    android.widget.Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    android.widget.Button neg = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+                    pos.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
+                    neg.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1f));
+                    LinearLayout.LayoutParams negLp = (LinearLayout.LayoutParams) neg.getLayoutParams();
+                    negLp.setMargins(0, 0, dp(6), 0); neg.setLayoutParams(negLp);
+                    LinearLayout.LayoutParams posLp = (LinearLayout.LayoutParams) pos.getLayoutParams();
+                    posLp.setMargins(dp(6), 0, 0, 0); pos.setLayoutParams(posLp);
                 }
             });
             dialog.show();
+            input.requestFocus();
         });
     }
 
@@ -848,6 +993,8 @@ public class MainActivity extends Activity {
                 title.setTextColor(text);
                 title.setTextSize(19);
             }
+            View exitDecor = dialog.getWindow() != null ? dialog.getWindow().getDecorView() : null;
+            applyDialogFont(exitDecor, appDialogTypeface());
 
             TextView msg = dialog.findViewById(android.R.id.message);
             if (msg != null) {
@@ -2594,6 +2741,12 @@ public class MainActivity extends Activity {
                 getSharedPreferences("creative_studio_prefs",MODE_PRIVATE).edit().putString("viewer_font",key).apply();
                 startActivity(new Intent(MainActivity.this, VideoLibraryActivity.class).putExtra("viewer_font",key));
             }));
+        }
+
+        @JavascriptInterface
+        public void setViewerFont(String key) {
+            String safe = key == null ? "system" : key;
+            getSharedPreferences("creative_studio_prefs", MODE_PRIVATE).edit().putString("viewer_font", safe).apply();
         }
 
         @JavascriptInterface

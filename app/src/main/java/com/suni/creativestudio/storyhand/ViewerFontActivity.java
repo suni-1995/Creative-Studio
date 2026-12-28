@@ -3,7 +3,9 @@ package com.suni.creativestudio.storyhand;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -63,11 +65,67 @@ public class ViewerFontActivity extends Activity {
         View root=findViewById(android.R.id.content);
         if(root!=null){applyFont(root);root.getViewTreeObserver().addOnGlobalLayoutListener(()->applyFont(root));}
     }
+    private int dp(float value){ return Math.round(value * getResources().getDisplayMetrics().density); }
+    private void styleDialogButton(android.widget.Button button,int fill,int ink,int line){
+        if(button==null)return;
+        GradientDrawable bg=new GradientDrawable();
+        bg.setColor(fill);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),line);
+        button.setBackground(bg);button.setTextColor(ink);button.setAllCaps(false);
+        button.setMinHeight(dp(46));button.setPadding(dp(16),0,dp(16),0);
+    }
+    private void tintDialogViews(View view,int ink,int sub,int field,int fieldBorder){
+        if(view==null)return;
+        if(view instanceof android.widget.EditText){
+            android.widget.EditText e=(android.widget.EditText)view;
+            e.setTextColor(ink);e.setHintTextColor(sub);
+            GradientDrawable bg=new GradientDrawable();bg.setColor(field);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),fieldBorder);
+            e.setBackground(bg);e.setPadding(dp(12),dp(10),dp(12),dp(10));
+        }else if(view instanceof android.widget.Button){
+            /* 버튼은 styleDialogButton 에서 색을 지정한다. */
+        }else if(view instanceof TextView){
+            ((TextView)view).setTextColor(ink);
+        }
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)tintDialogViews(group.getChildAt(i),ink,sub,field,fieldBorder);
+        }
+    }
+    private void styleViewerDialog(AlertDialog dialog){
+        if(dialog==null)return;
+        boolean dark=getSharedPreferences("creative_studio_prefs",MODE_PRIVATE).getBoolean("dark_mode",false);
+        int surface=Color.parseColor(dark?"#1D1C22":"#F4F1F6");
+        int field=Color.parseColor(dark?"#2A2931":"#FFFFFF");
+        int text=Color.parseColor(dark?"#F2F1F5":"#242328");
+        int muted=Color.parseColor(dark?"#C5C1CA":"#706B75");
+        int line=Color.parseColor(dark?"#35333C":"#E5E2DF");
+        int accent=Color.parseColor(dark?"#786C94":"#5D5870");
+        int secondary=Color.parseColor(dark?"#292830":"#EFEDE9");
+        int fieldBorder=Color.parseColor(dark?"#3B3947":"#D9D2E4");
+        try{
+            if(dialog.getWindow()!=null){
+                GradientDrawable bg=new GradientDrawable();
+                bg.setColor(surface);bg.setCornerRadius(dp(22));bg.setStroke(dp(1),line);
+                dialog.getWindow().setBackgroundDrawable(bg);
+                dialog.getWindow().getDecorView().setPadding(dp(8),dp(4),dp(8),dp(6));
+            }
+        }catch(Exception ignored){ }
+        View decor=dialog.getWindow()!=null?dialog.getWindow().getDecorView():null;
+        if(decor!=null)tintDialogViews(decor,text,muted,field,fieldBorder);
+        int titleId=getResources().getIdentifier("alertTitle","id","android");
+        TextView title=titleId!=0?dialog.findViewById(titleId):null;
+        if(title!=null){title.setTextColor(text);title.setTextSize(19);}
+        TextView msg=dialog.findViewById(android.R.id.message);
+        if(msg!=null){msg.setTextColor(muted);msg.setTextSize(15);msg.setLineSpacing(0f,1.2f);}
+        styleDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE),accent,Color.WHITE,line);
+        styleDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE),secondary,text,line);
+        styleDialogButton(dialog.getButton(AlertDialog.BUTTON_NEUTRAL),secondary,text,line);
+    }
     protected AlertDialog.Builder fontDialog(){
         return new AlertDialog.Builder(this){
             @Override public AlertDialog show(){
                 AlertDialog dialog=super.show();
                 if(dialog.getWindow()!=null){View decor=dialog.getWindow().getDecorView();applyFont(decor);decor.getViewTreeObserver().addOnGlobalLayoutListener(()->applyFont(decor));}
+                styleViewerDialog(dialog);
                 return dialog;
             }
         };

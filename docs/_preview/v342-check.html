@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v342 preview check</title>
+<style>
+html,body{margin:0;padding:0;background:#0b0b10;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const sha=qs.get('sha')||'main';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const view=qs.get('view')||'serial-edit-top';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${sha}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={view,mode,w,h,sha};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep({status:'fetching'});
+function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),bottom:+r.bottom.toFixed(1),right:+r.right.toFixed(1)};}
+function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.getComputedStyle(el);const o={};props.forEach(p=>o[p]=c.getPropertyValue(p));return o;}
+(async()=>{
+  try{
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    const docHtml=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<120 && !(win.db && typeof win.studioSwitchPage==='function');i++) await sleep(100);
+    await sleep(900);
+    out.appReady=!!(win.db&&win.studioSwitchPage);
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{
+      doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
+      if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){}
+    }catch(_){}
+    const now=1798380000000;
+    try{
+      win.eval(`(()=>{
+        if(!db.projects.some(p=>p.id==='p1')){
+          db.projects.push({id:'p1',name:'디자인 테스트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:${now},updated:${now},timelineCategories:[]});
+          db.settings.push({id:'s1',project:'p1',title:'아틀란티스',type:'세계관',group:'',key:'s_atl',tags:'세계관',body:'본문입니다',bodyHtml:'<p>본문입니다. 아틀란티스는 바다 아래 잠든 고대 왕국입니다.</p>',status:'초안',favorite:false,linkedIds:['c1'],rankName:'아틀란티스 작위',rankTiers:[],era:'마법 시대',lawArticles:[],gradeList:[],baseStats:{},created:${now},updated:${now}});
+          db.settingGroups.push({id:'sg1',name:'해양 왕국',category:'세계관',project:'p1',created:${now},linkedIds:[]});
+          db.characters.push({id:'c1',project:'p1',name:'클로드',alias:'아리아',age:'20',role:'주인공',tags:'주연',body:'내용',bodyHtml:'<p>내용입니다.</p>',raceId:'',regionId:'',classificationId:'',linkedIds:['s1'],jobIds:[],specialIds:[],specialGradeMap:{},linkedRanks:[],statGraph:{str:3},commonSkills:[],individualSkills:[],branchProfiles:[{id:'bp1',title:'1부',period:'입학 전',statGraph:null,commonSkills:[],individualSkills:[],linkedRanks:[],body:'분기',bodyHtml:'분기'}],relationIds:[],relationNotes:{},relationRanks:{},musicTracks:[],portraitId:'',status:'확정',favorite:false,key:'char_claude',created:${now},updated:${now}});
+          db.serials.push({id:'se1',project:'p1',title:'1화',episode:'1화',tags:'',body:'연재 본문',bodyHtml:'<p>연재 본문입니다.</p>',status:'초안',favorite:false,created:${now},updated:${now}});
+          db.projects.push({id:'p2',name:'잠금 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,lockSalt:'salt',lockHash:'badhash',created:${now},updated:${now},timelineCategories:[]});
+          persist();
+        }
+        currentProjectId='p1';
+      })()`);
+    }catch(e){ out.seedErr=String(e); }
+    await sleep(200);
+    if(view==='home-blog'){
+      win.studioSwitchPage('home');
+      await sleep(500);
+    } else if(view==='serial-edit-top'||view==='serial-edit-bottom'){
+      win.eval("newSerial(getDoc('serials','se1'))");
+      await sleep(700);
+      if(view==='serial-edit-bottom'){ const c=doc.getElementById('modalCard'); c.scrollTop=c.scrollHeight; await sleep(250); }
+    } else if(view==='serial-new-bottom'){
+      win.eval("newSerial()");
+      await sleep(700);
+      const c=doc.getElementById('modalCard'); c.scrollTop=c.scrollHeight; await sleep(250);
+    } else if(view==='char-detail'||view==='char-detail-bottom'||view==='char-detail-branch'){
+      win.eval("viewDoc('characters','c1')");
+      await sleep(900);
+      if(view==='char-detail-branch'){ win.eval("csSetCharacterProfileTab('c1','branch')"); await sleep(250); }
+      if(view==='char-detail-bottom'){ const c=doc.getElementById('modalCard'); c.scrollTop=c.scrollHeight; await sleep(250); }
+    } else if(view==='project-lock'){
+      win.eval("newProject(getDoc('projects','p1'))");
+      await sleep(800);
+      win.eval("(()=>{const cb=document.getElementById('pLockEnabled');cb.checked=true;toggleProjectLockFields();const p=document.getElementById('pLockPin');p.value='12';p.dispatchEvent(new Event('input',{bubbles:true}));p.focus();})()");
+      await sleep(300);
+      const c=doc.getElementById('modalCard'); const box=doc.querySelector('.projectPrivacyBox'); if(box) c.scrollTop=Math.max(0,box.offsetTop-120); await sleep(250);
+    } else if(view==='pin-gate'){
+      win.eval("openProject('p2')");
+      await sleep(900);
+      win.eval("(()=>{const g=document.getElementById('projectPinGateInput'); if(g){g.value='123'; g.dispatchEvent(new Event('input',{bubbles:true})); g.focus();}})()");
+      await sleep(300);
+    } else if(view==='setting-groups'||view==='setting-groups-back'){
+      win.eval("newSetting(getDoc('settings','s1'))");
+      await sleep(800);
+      win.eval("document.getElementById('stitle').value='작성 중 제목'; [...document.querySelectorAll('#modalCard button')].find(b=>b.textContent.trim()==='그룹 관리')?.click()");
+      await sleep(600);
+      if(view==='setting-groups-back'){ win.eval("closeModal()"); await sleep(400); }
+    } else if(view==='char-edit'){
+      win.eval("newCharacter(getDoc('characters','c1'))");
+      await sleep(700);
+      win.eval("(()=>{const cb=document.querySelector('#modalCard input[type=checkbox]'); if(cb){cb.checked=true;}})()");
+      await sleep(200);
+    }
+    await sleep(300);
+    const de=doc.documentElement, bd=doc.body;
+    out.vp={iw:win.innerWidth,ih:win.innerHeight};
+    out.overflowX=de.scrollWidth>win.innerWidth+0.5;
+    const mc=doc.getElementById('modalCard');
+    if(mc){
+      out.modal={hidden:doc.getElementById('modal').classList.contains('hidden'),scroll:{sh:mc.scrollHeight,ch:mc.clientHeight,top:mc.scrollTop}};
+    }
+    if(view.startsWith('serial-edit')||view==='serial-new-bottom'){
+      const tb=doc.querySelector('#modalCard .serialToolbar');
+      if(tb){
+        const kids=[...tb.children].filter(el=>getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0);
+        const tops=[...new Set(kids.map(k=>Math.round(k.getBoundingClientRect().top)))].sort((a,b)=>a-b);
+        out.toolbar={rows:tops.length,children:kids.map(k=>({tag:k.tagName,txt:(k.textContent||'').trim().slice(0,8),r:rect(k)})),rect:rect(tb),sw:tb.scrollWidth,cw:tb.clientWidth};
+      }
+      const foot=doc.querySelector('#modalCard .right');
+      const btns=[...foot.querySelectorAll(':scope>button')];
+      out.footer={cls:foot.className,labels:btns.map(b=>b.textContent.trim()),rects:btns.map(rect),cols:getComputedStyle(foot).gridTemplateColumns,rows:[...new Set(btns.map(b=>Math.round(b.getBoundingClientRect().top)))].length,serialActions:!!doc.querySelector('#modalCard .serialActions'),head:doc.querySelector('#modalCard .csSerialHead')?.innerText};
+    }
+    if(view.startsWith('char-detail')){
+      const tabs=[...doc.querySelectorAll('#modalCard .charProfileTab')];
+      out.tabs=tabs.map(t=>({txt:t.textContent.trim(),cls:t.className,r:rect(t),bg:getComputedStyle(t).backgroundImage||getComputedStyle(t).backgroundColor,color:getComputedStyle(t).color,border:getComputedStyle(t).borderColor}));
+      const foot=doc.querySelector('#modalCard .detailFooter');
+      if(foot){const btns=[...foot.querySelectorAll(':scope>button')]; out.footer={labels:btns.map(b=>b.textContent.trim()),rects:btns.map(rect),rows:[...new Set(btns.map(b=>Math.round(b.getBoundingClientRect().top)))].length};}
+    }
+    if(view==='home-blog'){
+      const star=doc.querySelector('#studioHome .studioBlogEntranceStar'), ent=doc.querySelector('#studioHome .studioBlogEntrance');
+      out.blog={star:rect(star),entrance:rect(ent),starCenterY:star?+(star.getBoundingClientRect().top+star.getBoundingClientRect().height/2).toFixed(1):null,entranceCenterY:ent?+(ent.getBoundingClientRect().top+ent.getBoundingClientRect().height/2).toFixed(1):null,starCs:cs(star,['display','align-items','justify-content','transform','font-size','height','width'])};
+    }
+    if(view==='project-lock'||view==='char-edit'){
+      const cb=doc.querySelector('#modalCard input[type=checkbox]');
+      out.checkbox=cb?{r:rect(cb),cs:cs(cb,['width','height','padding','border-width','appearance','accent-color','background-color']),parent:rect(cb.parentElement),parentOverflow:getComputedStyle(cb.parentElement).overflow}:null;
+      const wraps=[...doc.querySelectorAll('#modalCard .csPinWrap')];
+      out.pins=wraps.map(w=>{const inp=w.querySelector('input');const boxes=[...w.querySelectorAll('.csPinBox')];return {id:inp.id,type:inp.type,wrap:rect(w),input:rect(inp),boxes:boxes.map(b=>({txt:b.textContent,cls:b.className,r:rect(b),bg:getComputedStyle(b).backgroundColor,border:getComputedStyle(b).borderColor,shadow:getComputedStyle(b).boxShadow}))};});
+    }
+    if(view==='pin-gate'){
+      const w=doc.querySelector('#modalCard .csPinWrap'); const inp=w&&w.querySelector('input');
+      out.gate=w?{id:inp.id,type:inp.type,maxlength:inp.maxLength,wrap:rect(w),boxes:[...w.querySelectorAll('.csPinBox')].map(b=>({txt:b.textContent,cls:b.className,r:rect(b),bg:getComputedStyle(b).backgroundColor,border:getComputedStyle(b).borderColor,shadow:getComputedStyle(b).boxShadow}))}:null;
+      const h2=doc.querySelector('#modalCard h2'); out.gateTitle=h2?h2.textContent.trim():null;
+    }
+    if(view.startsWith('setting-groups')){
+      const h2=doc.querySelector('#modalCard h2'); out.setting={h2:h2?h2.textContent.trim():null,park:!!doc.getElementById('cs342EditorPark'),parkTitle:doc.getElementById('cs342EditorPark')?.querySelector('#stitle')?.value||null,title:doc.getElementById('stitle')?.value||null,sgroup:[...(doc.querySelectorAll('#sgroup option')||[])].map(o=>o.textContent),modalHidden:doc.getElementById('modal').classList.contains('hidden')};
+      out.askOrGroup={nativeSelects:[...doc.querySelectorAll('#modalCard select')].filter(s=>!s.classList.contains('appSelectHidden')).map(s=>s.id||s.title||s.className)};
+    }
+    // any overflow inside modal
+    if(mc){
+      const cr=mc.getBoundingClientRect();
+      out.modal.hOverflow=[...mc.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>cr.right+1||r.left<cr.left-1)}).slice(0,8).map(e=>({cls:String(e.className||e.tagName).slice(0,40),r:rect(e)}));
+    }
+    out.status='done';
+    setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
