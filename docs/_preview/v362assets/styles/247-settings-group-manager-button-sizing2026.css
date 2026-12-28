@@ -1,0 +1,1 @@
+.settingsManagedGroupRow{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:8px!important;align-items:center}.settingsManagedGroupRow>b{min-width:0;overflow-wrap:anywhere}.settingsManagedGroupRow>button{width:auto!important;min-width:64px!important;max-width:100px!important;flex:none!important;padding:10px 12px!important;margin:0!important}

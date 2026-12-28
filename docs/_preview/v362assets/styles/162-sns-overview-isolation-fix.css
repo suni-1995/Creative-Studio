@@ -1,0 +1,2 @@
+
+#projectView:has(#studioHubTabs [data-hub="overview"].active) #projectRecent{display:none!important}

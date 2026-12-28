@@ -1,0 +1,24 @@
+
+#musicPlayerCard.musicPlayerCard{
+ position:fixed!important;left:20px!important;right:20px!important;bottom:calc(var(--studio-bottom-nav-clearance,88px) + 12px)!important;
+ width:auto!important;max-width:none!important;height:174px!important;min-height:174px!important;transform:none!important;
+ padding:12px 16px!important;margin:0!important;box-sizing:border-box!important;z-index:260!important;border-radius:20px!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;
+ overflow:visible!important;box-shadow:0 10px 34px rgba(0,0,0,.30)!important;
+}
+#musicPlayerCard .musicNowLabel{display:block!important;flex:0 0 auto!important;font-size:10px!important;line-height:14px!important;color:var(--muted)!important;margin:0!important}
+#musicPlayerCard .musicNowArtist{display:none!important}
+#musicPlayerCard .musicNowTitle{display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;font-size:14px!important;font-weight:700!important;line-height:19px!important;height:19px!important;margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#musicPlayerCard .musicSeek{display:block!important;flex:0 0 18px!important;width:100%!important;height:18px!important;min-height:18px!important;margin:2px 0 0!important;padding:0!important}
+#musicPlayerCard .musicTimes{display:flex!important;flex:0 0 12px!important;width:100%!important;justify-content:space-between!important;align-items:center!important;font-size:10px!important;line-height:12px!important;color:var(--muted)!important;margin:-2px 0 0!important}
+#musicPlayerCard .musicControls{display:grid!important;flex:0 0 42px!important;width:100%!important;height:42px!important;grid-template-columns:minmax(64px,1fr) 42px 46px 42px minmax(64px,1fr)!important;align-items:stretch!important;gap:7px!important;margin:3px 0 0!important}
+#musicPlayerCard .musicControls button{display:block!important;width:100%!important;min-width:0!important;height:42px!important;min-height:42px!important;max-height:42px!important;padding:0 6px!important;margin:0!important;border-radius:12px!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important}
+#musicPlayerCard .musicControls button[aria-label="이전곡"],#musicPlayerCard .musicControls button[aria-label="다음곡"]{font-size:14px!important}
+#musicPlayerCard .musicMainPlay{width:46px!important;min-width:46px!important;font-size:16px!important}
+#musicSelectionDock:not(:empty){position:fixed!important;left:20px!important;right:20px!important;width:auto!important;max-width:none!important;transform:none!important;bottom:calc(var(--studio-bottom-nav-clearance,88px) + 198px)!important;z-index:275!important;box-sizing:border-box!important}
+#musicSelectionDock:not(:empty)>.musicSelectionPanel{width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important}
+#music .musicPage{padding-bottom:300px!important}
+@media(max-width:390px){
+ #musicPlayerCard.musicPlayerCard,#musicSelectionDock:not(:empty){left:14px!important;right:14px!important}
+ #musicPlayerCard .musicControls{grid-template-columns:minmax(56px,1fr) 38px 44px 38px minmax(56px,1fr)!important;gap:5px!important}
+}

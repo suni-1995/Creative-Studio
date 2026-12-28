@@ -1,0 +1,13 @@
+
+body.bulkSelecting #charactersList .bulkSelected .characterCardTop.characterCardNoImage {
+  padding-right:0;
+}
+body.bulkSelecting #charactersList .bulkSelected .characterCardNoImage .characterSummary .itemTitleLine {
+  min-height:28px;padding-right:44px;
+}
+body.bulkSelecting #charactersList .bulkSelected .characterCardNoImage .characterSummary .itemMeta {
+  margin-left:0!important;
+}
+body.bulkSelecting #charactersList .bulkSelected .characterSummary .studioCharacterUpdated {
+  display:inline-block;white-space:nowrap;max-width:100%;
+}

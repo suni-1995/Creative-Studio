@@ -1,0 +1,7 @@
+
+#modalCard .studioSnsLinkChoice{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;min-height:44px!important;padding:10px 12px!important;margin:0!important;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+#modalCard .studioSnsLinkChoice input[type="checkbox"]{appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px!important;max-height:20px!important;margin:0!important;padding:0!important;position:static!important;accent-color:var(--theme)}
+#modalCard .studioSnsLinkChoice span{display:block!important;flex:1 1 auto!important;min-width:0!important;text-align:left!important;overflow-wrap:anywhere}
+body.studioDetail.snsKeyboardActive #studioBottomNav[data-project-menu="yes"]{display:grid!important;visibility:visible!important}
+body.snsKeyboardActive :is(#projectSseol,#projectSns) .snsProjectShell:not(.chatNovelShell){padding-bottom:24px!important}
+body.snsKeyboardActive :is(#projectSseol,#projectSns) .snsProjectShell:not(.chatNovelShell) .snsComposer{position:relative!important;bottom:auto!important;margin-top:0!important;scroll-margin-bottom:calc(var(--studio-bottom-nav-clearance,88px) + 12px)!important}

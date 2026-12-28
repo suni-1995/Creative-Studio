@@ -1,0 +1,6 @@
+
+body.studioDetail #studioBottomNav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#studioBottomNav [data-studio-nav="trash"]{color:#e16b73!important}
+#studioBottomNav [data-studio-nav="trash"] .studioNavIcon{color:#e16b73!important}
+body.studioProjectMusicContext #music .musicPage{background:linear-gradient(180deg,color-mix(in srgb,var(--studio-project-music-color) 14%,var(--card)),transparent 400px);border-radius:18px}
+body.studioProjectMusicContext #music .musicPlayerCard{background:linear-gradient(135deg,color-mix(in srgb,var(--studio-project-music-color) 18%,var(--card)),var(--card) 85%)}

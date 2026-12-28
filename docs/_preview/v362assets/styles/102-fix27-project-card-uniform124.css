@@ -1,0 +1,99 @@
+
+/* 같은 행의 두 카드는 높이를 맞추되, 행 자체는 내용에 필요한 만큼만 사용 */
+#projectList.fix27ProjectViewCards{
+  align-items:stretch!important;
+  grid-auto-rows:auto!important;
+}
+#projectList.fix27ProjectViewCards>.projectCard{
+  height:100%!important;
+  min-height:0!important;
+  align-self:stretch!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+
+/* 공통: 버튼은 카드의 맨 아래에 붙이고 버튼 높이는 모두 동일 */
+#projectList.fix27ProjectViewCards>.projectCard>.projectActions,
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectActions{
+  margin-top:auto!important;
+  padding-top:10px!important;
+}
+#projectList.fix27ProjectViewCards .projectActions>button{
+  height:40px!important;
+  min-height:40px!important;
+  max-height:40px!important;
+  padding:0 8px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+
+/* 메모장: 옆 일반 카드와 동일 높이. 카드형에서는 자동저장/메모 개수 표시 숨김 */
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick{
+  margin:8px 0 0!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick .fix26GlobalDraftStatus,
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectMemoQuick .fix26GlobalDraftStatusInline,
+#projectList.fix27ProjectViewCards>.memoProjectCard>.fix26GlobalDraftStatus,
+#projectList.fix27ProjectViewCards>.memoProjectCard>.fix26GlobalDraftStatusInline,
+#projectList.fix27ProjectViewCards>.memoProjectCard .memoCountInline{
+  display:none!important;
+}
+#projectList.fix27ProjectViewCards>.memoProjectCard .projectActions{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:6px!important;
+  margin-top:auto!important;
+  padding-top:10px!important;
+}
+
+/* 가계부: 일반 프로젝트 카드와 같은 흐름으로 정렬 */
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  flex:1 1 auto!important;
+  width:100%!important;
+  padding:0 2px!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .projectTitleWrap{
+  width:100%!important;
+  text-align:left!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .projectTitleWrap h3,
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .projectTitleWrap .meta{
+  text-align:left!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .typeBadge{
+  align-self:flex-start!important;
+  margin:7px 0 0!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .projectDesc{
+  width:100%!important;
+  margin:8px 2px 0!important;
+  text-align:left!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+#projectList.fix27ProjectViewCards>.ledgerProjectCard .ledgerProjectMain>.projectActions{
+  width:100%!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+
+/* 일반/일기/가계부 2버튼은 같은 비율 */
+#projectList.fix27ProjectViewCards>.projectCard:not(.memoProjectCard) .projectActions{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+
+@media(max-width:430px){
+  #projectList.fix27ProjectViewCards .projectActions>button{
+    height:38px!important;
+    min-height:38px!important;
+    max-height:38px!important;
+    font-size:11px!important;
+  }
+}

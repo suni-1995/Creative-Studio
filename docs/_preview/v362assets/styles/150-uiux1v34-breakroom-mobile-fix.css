@@ -1,0 +1,20 @@
+
+body.studioBreakroomActive #studioBottomNav{display:none!important}
+#studioBreakroom{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+#studioBreakroom .brGame,#studioBreakroom .brBoardCard,#studioBreakroom .brStats,#studioBreakroom .mineTools{min-width:0;max-width:100%;box-sizing:border-box}
+#studioBreakroom .brBoardCard{width:100%;overflow:hidden}
+#studioBreakroom .g2048,#studioBreakroom .sudoku,#studioBreakroom .mineGrid{width:100%!important;max-width:100%!important;box-sizing:border-box}
+#studioBreakroom .g2048{max-width:430px!important}
+#studioBreakroom .sudoku{max-width:440px!important}
+#studioBreakroom .mineGrid{max-width:440px!important}
+#studioBreakroom .mineCell{width:100%!important;height:auto!important;aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;padding:0!important}
+#studioBreakroom .sCell{width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:1/1!important}
+#studioBreakroom .sKeys{width:100%;max-width:100%;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#studioBreakroom .sKeys button{min-width:0!important;width:100%!important}
+@media (min-height:720px){
+ #studioBreakroom>.brGame{min-height:calc(100dvh - 185px);align-content:center}
+ #studioBreakroom>.brHead + .brGame{margin-top:-8px}
+}
+/* Keep scrollable project content clear of the fixed nav, without the oversized blank tail. */
+body.studioDetail .wrap{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}
+body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.studioWorkspaceDetail{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}

@@ -1,0 +1,18 @@
+
+/* 내부 링크 선택기의 각 소분류는 항목이 많아도 자체 세로 스크롤 가능 */
+.fix27InlinePicker .linkedSubgroupRows{
+  max-height:260px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+  padding-right:4px;
+}
+.fix27InlinePicker .linkedSubgroup{overflow:visible!important}
+.fix27InlinePicker .linkedCategoryBody{overflow:visible!important}
+/* 창작물은 사용자 요청에 따라 임시 자동저장 대상에서 제외 */
+#modalCard:has(#cwTitle) .fix26GlobalDraftStatus,
+#modalCard:has(#cwImageTitle) .fix26GlobalDraftStatus,
+#modalCard:has(#cwTitle) .fix26DraftStatus,
+#modalCard:has(#cwImageTitle) .fix26DraftStatus{display:none!important}
