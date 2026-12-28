@@ -51,8 +51,12 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     const now=1798380000000;
     try{
       win.eval(`(()=>{
+        if(!Array.isArray(db.projectFolders))db.projectFolders=[];
+        if(!db.projectFolders.some(f=>f.id==='pf1'))db.projectFolders.push({id:'pf1',name:'작품 파일',color:'#6f6a7d'});
+        if(db.projects.some(p=>p.id==='p1')){
+          const _p=db.projects.find(p=>p.id==='p1');_p.color='${pcolor}';_p.projectFolderId='pf1';persist();
+        }
         if(!db.projects.some(p=>p.id==='p1')){
-          db.projectFolders=[{id:'pf1',name:'작품 파일',color:'#6f6a7d'}];
           db.projects.push({id:'p1',name:'디자인 테스트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'${pcolor}',projectFolderId:'pf1',created:${now},updated:${now},timelineCategories:[]});
           db.settings.push({id:'s1',project:'p1',title:'아틀란티스',type:'세계관',group:'',key:'s_atl',tags:'세계관',body:'본문입니다',bodyHtml:'<p>본문입니다. 아틀란티스는 바다 아래 잠든 고대 왕국입니다.</p>',status:'초안',favorite:false,linkedIds:['c1'],rankName:'아틀란티스 작위',rankTiers:[{id:'t_hwang',name:'황가',desc:'아틀라티스 고국의 황가'},{id:'t_baek',name:'백작',desc:'귀족 가문의 작위'}],era:'마법 시대',lawArticles:[{title:'제1조',detail:'바다의 법'}],gradeList:[{name:'A',desc:'x'}],baseStats:{str:5},created:${now},updated:${now}});
           db.characters.push({id:'c1',project:'p1',name:'클로드',alias:'아리아',age:'20',role:'주인공',tags:'주연',body:'내용',bodyHtml:'<p>내용입니다.</p>',raceId:'',regionId:'',classificationId:'',linkedIds:['s1'],jobIds:[],specialIds:[],specialGradeMap:{},linkedRanks:[],statGraph:{str:3},commonSkills:[],individualSkills:[{name:'검술',desc:'x'}],branchProfiles:[{id:'bp1',title:'1부',period:'입학 전',statGraph:null,commonSkills:[],individualSkills:[],linkedRanks:[],body:'분기',bodyHtml:'분기'}],relationIds:[],relationNotes:{},relationRanks:{},musicTracks:[],portraitId:'',status:'확정',favorite:false,key:'char_claude',created:${now},updated:${now}});
