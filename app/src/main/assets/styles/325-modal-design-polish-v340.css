@@ -438,6 +438,9 @@
 #modal #modalCard .right>button{flex:1 1 0;min-width:0}
 #modal #modalCard .fix26StickyEditFooter{gap:8px!important}
 #modal #modalCard .fix26StickyEditFooter:not(.fix26CharacterFiveFooter){grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}
+/* 068의 5버튼(6열·2행) 템플릿은 5버튼이 실제로 있을 때만 유지하고, 남아 있는 클래스(2~3버튼: 캐릭터·장문 등)는 한 줄 균등 배분으로 되돌린다 */
+#modal #modalCard .fix26CharacterFiveFooter:not(:has(>button[data-fix26-area="txt"])){grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;grid-template-areas:none!important}
+#modal #modalCard .fix26CharacterFiveFooter:not(:has(>button[data-fix26-area="txt"]))>button{grid-area:auto!important}
 #modal #modalCard .fix26StickyEditFooter>button{min-width:0}
 #modal #modalCard .csSubDelBtn{flex:0 0 auto}
 

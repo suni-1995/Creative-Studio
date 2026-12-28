@@ -42,7 +42,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     out.appReady=!!(typeof win.studioSwitchPage==='function'&&win.document.getElementById('studioMore'));
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     try{ if(typeof win.setMode==='function') win.setMode(mode); else doc.documentElement.dataset.mode=mode; }catch(_){ doc.documentElement.dataset.mode=mode; }
-    try{ const st=doc.createElement('style'); st.textContent='html{scrollbar-width:none!important}html::-webkit-scrollbar,#modalCard::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}#modalCard{scrollbar-gutter:auto!important;scrollbar-width:none!important}'; doc.head.appendChild(st); }catch(_){}
+    try{ const st=doc.createElement('style'); st.textContent='html,#modal,#modalCard{scrollbar-width:none!important}html::-webkit-scrollbar,#modal::-webkit-scrollbar,#modalCard::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}#modalCard{scrollbar-gutter:auto!important}'; doc.head.appendChild(st); }catch(_){}
     // dismiss startup overlays (splash / permission onboarding) for screenshots
     try{
       doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
