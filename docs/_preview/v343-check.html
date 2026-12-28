@@ -37,9 +37,9 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     f.srcdoc=docHtml;
     await loaded;
     const win=f.contentWindow, doc=f.contentDocument;
-    for(let i=0;i<150 && !(win.db && typeof win.studioSwitchPage==='function');i++) await sleep(100);
-    await sleep(900);
-    out.appReady=!!(win.db&&win.studioSwitchPage);
+    for(let i=0;i<450;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof openProject==='function' && typeof cs343EnsurePinLabels==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
+    await sleep(700);
+    out.appReady=!!win.eval("typeof db==='object' && typeof cs343EnsurePinLabels==='function'");
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     doc.documentElement.dataset.mode=mode;
     try{
