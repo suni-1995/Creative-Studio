@@ -50,6 +50,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     try{
       doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
       if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){}
+      Object.keys(win.localStorage||{}).forEach(k=>{ if(/resume|snapshot|workspace|lastScreen/i.test(k)){ try{ win.localStorage.removeItem(k); }catch(_){} } });
     }catch(_){}
     const now=1798460000000;
     win.eval(`(()=>{
