@@ -37,9 +37,9 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     f.srcdoc=docHtml;
     await loaded;
     const win=f.contentWindow, doc=f.contentDocument;
-    for(let i=0;i<120 && !(win.db && typeof win.studioSwitchPage==='function');i++) await sleep(100);
-    await sleep(900);
-    out.appReady=!!(win.db&&win.studioSwitchPage);
+    for(let i=0;i<100 && !(typeof win.studioSwitchPage==='function' && win.document && win.document.getElementById('studioMore') && win.document.querySelector('#studioHome'));i++) await sleep(80);
+    await sleep(320);
+    out.appReady=!!(typeof win.studioSwitchPage==='function'&&win.document.getElementById('studioMore'));
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     doc.documentElement.dataset.mode=mode;
     // dismiss startup overlays (splash / permission onboarding) for screenshots
