@@ -233,8 +233,9 @@
 }
 #modal #modalCard .richToolbar .appSelectButton,
 #modal #modalCard .serialToolbar .appSelectButton{
+  flex:0 0 auto!important;
   width:auto!important;
-  min-width:96px!important;
+  min-width:0!important;
   min-height:36px!important;
   padding:5px 10px 5px 12px!important;
   border-radius:9px!important;
