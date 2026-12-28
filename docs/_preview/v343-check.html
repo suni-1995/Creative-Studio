@@ -67,7 +67,6 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
         if(!db.projects.some(p=>p.id==='p2')) db.projects.push({id:'p2',name:'잠금 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
         if(!db.projects.some(p=>p.id==='p3')) db.projects.push({id:'p3',name:'시크릿 프로젝트',desc:'설명',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',lockEnabled:true,secretMode:true,lockSalt:'salt',lockHash:'badhash',lockHint:'내가 아는 단서',created:${now},updated:${now},timelineCategories:[]});
         persist();
-        }
         currentProjectId='p1';
       })()`);
     }catch(e){ out.seedErr=String(e); }
