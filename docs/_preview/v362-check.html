@@ -103,6 +103,24 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
       } else if(view==='trash'){
         win.eval("try{switchTo('backup')}catch(_){}; try{document.getElementById('backupTrashTrashBtn').click()}catch(_){}; try{renderTrash()}catch(_){}");
         await sleep(800);
+      } else if(view==='import'){
+        const payload={format:'creative-studio-import',version:1,projectId:'p1',items:[]};
+        for(let i=0;i<14;i++)payload.items.push({kind:i%3===0?'characters':(i%3===1?'settings':'timeline'),key:'k'+i,name:'가져온 항목 '+(i+1),title:'가져온 항목 '+(i+1),body:'가져온 본문입니다. '+(i+1),type:'세계관'});
+        win.eval(`(()=>{
+          window.__importJson=${JSON.stringify(JSON.stringify(payload))};
+          const origClick=HTMLInputElement.prototype.click;
+          HTMLInputElement.prototype.click=function(){
+            if(this.type==='file'){
+              const f=new File([window.__importJson],'creative.json',{type:'application/json'});
+              try{Object.defineProperty(this,'files',{value:[f],configurable:true})}catch(_){}
+              try{Promise.resolve(this.onchange&&this.onchange()).catch(()=>{})}catch(_){}
+              return;
+            }
+            return origClick.apply(this,arguments);
+          };
+          studioCreativeImport();
+        })()`);
+        await sleep(1200);
       }
     };
     await openView();
@@ -117,7 +135,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
       out.overflowX=de.scrollWidth>win.innerWidth+0.5;
       const modal=doc.getElementById('modal');
       if(mc && modal && !modal.classList.contains('hidden')){
-        const footSel='.fix26StickyEditFooter,.detailFooter,.studioLongPreviewActions,.fanworkPreviewActions2026,.cwUnifiedActions,.standaloneMemoDialogActions,.readerNavigation2026';
+        const footSel='.fix26StickyEditFooter,.detailFooter,.studioLongPreviewActions,.fanworkPreviewActions2026,.cwUnifiedActions,.standaloneMemoDialogActions,.readerNavigation2026,.creativeImportFooter';
         const foot=mc.querySelector(footSel);
         const sh=mc.scrollHeight, ch=mc.clientHeight;
         const maxTop=Math.max(0,sh-ch);
