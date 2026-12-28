@@ -66,6 +66,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
         }
         currentProjectId='p1';
       })()`);
+      if(!view.startsWith('modal-')){ try{ win.eval("currentProjectId='';"); }catch(_){} }
     }catch(e){ out.seedErr=String(e); }
     await sleep(150);
     // scenario

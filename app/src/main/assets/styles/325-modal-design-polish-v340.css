@@ -1,0 +1,597 @@
+/* ===== v3.4.0 (325): 생성·수정 창 고급 디자인 통일 · 더보기 전체 화면 균형 · 도구함/휴게실 미세 스크롤 제거 · 메모 작성 바 여백 =====
+   - 데이터·저장·비즈니스 로직 변경 없음. 순수 CSS 전용.
+   - 대상: 프로젝트 만들기/수정 · 설정(세계관/지역/종족/분류/문화/법칙/계급/기본) · 캐릭터(현재/분기별 프로필)
+           · 관계도/조직도/타임라인 · 장문/연재본/썰/문장 보관함/떡밥 노트 생성·수정 창
+   - 기존 307 선택모드 · 318 모션 · 321 스크롤 · 322 피커/곡선 · 323 더보기 · 324 계급 · 290 공통 스킬 스크롤 규칙은 건드리지 않는다.
+   - 모든 모달 규칙은 #modal #modalCard (2중 id) 스코프로 기존 064/296/306 !important 규칙보다 우선한다. */
+
+/* ---------- 1) 디자인 토큰 (라이트 / 다크 완벽 대칭) ---------- */
+:root{
+  --md325-radius:18px;
+  --md325-field-radius:11px;
+  --md325-surface:#fbfafd;
+  --md325-surface-2:#f6f3fa;
+  --md325-border:#ded8e7;
+  --md325-hairline:rgba(63,53,92,.11);
+  --md325-field:#f6f3fa;
+  --md325-field-border:#d9d2e4;
+  --md325-field-focus:#746a9b;
+  --md325-ring:rgba(116,106,155,.17);
+  --md325-label:#6a6478;
+  --md325-sub:#7d778c;
+  --md325-ink:#2f2b3b;
+  --md325-shadow:0 18px 46px rgba(45,37,70,.14),0 2px 8px rgba(45,37,70,.05);
+  --md325-section:#f5f2f9;
+  --md325-section-border:rgba(63,53,92,.11);
+  --md325-btn:#f3f0f8;
+  --md325-btn-border:#d7d0e4;
+  --md325-btn-ink:#373347;
+  --md325-primary-1:#6d6691;
+  --md325-primary-2:#5d5870;
+  --md325-primary-border:#57516a;
+  --md325-primary-ink:#ffffff;
+  --md325-primary-shadow:0 6px 16px rgba(72,60,112,.22);
+  --md325-danger-bg:#fdf1f3;
+  --md325-danger-border:#efd0d6;
+  --md325-danger-ink:#a84753;
+  --md325-editor:#fcfbfe;
+  --md325-toolbar:#f2eff8;
+  --md325-sel:rgba(93,88,112,.08);
+  --md325-accent:#5d5870;
+  --md325-card-border:rgba(63,53,92,.10);
+  --md325-card-shadow:0 1px 2px rgba(45,37,70,.04);
+}
+:root[data-mode="dark"]{
+  --md325-surface:linear-gradient(180deg,#23222b 0%,#1c1b21 100%);
+  --md325-surface-2:#24232b;
+  --md325-border:rgba(255,255,255,.10);
+  --md325-hairline:rgba(255,255,255,.075);
+  --md325-field:#272630;
+  --md325-field-border:#3b3947;
+  --md325-field-focus:#a39ac4;
+  --md325-ring:rgba(160,148,205,.24);
+  --md325-label:#b0abbf;
+  --md325-sub:#9994a8;
+  --md325-ink:#f3f1f7;
+  --md325-shadow:0 22px 54px rgba(0,0,0,.52),0 2px 10px rgba(0,0,0,.32);
+  --md325-section:#25242c;
+  --md325-section-border:rgba(255,255,255,.08);
+  --md325-btn:#2b2a34;
+  --md325-btn-border:rgba(255,255,255,.14);
+  --md325-btn-ink:#eae8f1;
+  --md325-primary-1:#7b70a2;
+  --md325-primary-2:#5d5870;
+  --md325-primary-border:#8176a8;
+  --md325-primary-ink:#ffffff;
+  --md325-primary-shadow:0 8px 20px rgba(0,0,0,.35);
+  --md325-danger-bg:#302026;
+  --md325-danger-border:#5c3a44;
+  --md325-danger-ink:#f4adb6;
+  --md325-editor:#19181e;
+  --md325-toolbar:#232229;
+  --md325-sel:rgba(255,255,255,.07);
+  --md325-accent:#a79dcc;
+  --md325-card-border:rgba(255,255,255,.085);
+  --md325-card-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+
+/* ---------- 2) 모달 골격 · 헤더 · 여백 리듬 ---------- */
+#modal #modalCard:not(.fix26P2ReaderCard){
+  padding:18px 16px 16px!important;
+  border-radius:18px!important;
+  border:1px solid var(--md325-border)!important;
+  background:var(--md325-surface)!important;
+  color:var(--md325-ink);
+  box-shadow:var(--md325-shadow)!important;
+}
+@media (max-width:680px){
+  #modal{padding:12px 10px}
+  #modal #modalCard:not(.fix26P2ReaderCard){
+    padding:18px 16px 16px!important;
+    border-radius:18px!important;
+  }
+}
+#modal #modalCard>.stack{gap:14px}
+#modal #modalCard .stack>h2:first-child,
+#modal #modalCard .stack>div:first-child>h2:first-child{
+  margin:0!important;
+  padding:0 2px 12px!important;
+  font-size:17px!important;
+  font-weight:700!important;
+  letter-spacing:-.02em!important;
+  line-height:1.3!important;
+  color:var(--md325-ink)!important;
+  border-bottom:1px solid var(--md325-hairline);
+}
+#modal #modalCard .stack>div:first-child:has(>h2:first-child){
+  display:grid;
+  gap:4px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--md325-hairline);
+}
+#modal #modalCard .stack>div:first-child:has(>h2:first-child)>h2{margin:0!important;padding:0 2px!important;border-bottom:0!important}
+#modal #modalCard .stack>div:first-child:has(>h2:first-child)>.meta{margin:0;padding:0 2px;font-size:12px;color:var(--md325-sub)}
+
+/* 라벨 위계: 12.5px / 600 · 흐린 라벤더 그레이 · 앞 간격 6px 통일 */
+#modal #modalCard .meta:has(+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),+select,+textarea,+button.appSelectButton,+div.row,+div.row3){
+  margin-top:0!important;
+  margin-bottom:-8px!important;
+  padding:0 2px;
+  font-size:12.5px!important;
+  font-weight:600!important;
+  letter-spacing:-.01em!important;
+  line-height:1.4!important;
+  color:var(--md325-label)!important;
+}
+#modal #modalCard .timelineCategoryField>span{
+  display:block;
+  margin:0 0 6px;
+  padding:0 2px;
+  font-size:12.5px;
+  font-weight:600;
+  letter-spacing:-.01em;
+  color:var(--md325-label);
+}
+#modal #modalCard .meta{color:var(--md325-sub)}
+#modal #modalCard .detailLabel{color:var(--md325-label);font-weight:700;letter-spacing:-.005em}
+
+/* ---------- 3) 입력 필드 · 셀렉트 · 텍스트영역 전면 통일 ---------- */
+#modal #modalCard input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
+#modal #modalCard select:not(.appSelectHidden),
+#modal #modalCard textarea{
+  background:var(--md325-field)!important;
+  border:1px solid var(--md325-field-border)!important;
+  border-radius:var(--md325-field-radius)!important;
+  color:var(--md325-ink)!important;
+  font-size:14px!important;
+  line-height:1.5;
+  transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease;
+}
+#modal #modalCard input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
+#modal #modalCard select:not(.appSelectHidden),
+#modal #modalCard .appSelectButton{
+  min-height:46px;
+  padding:10px 12px;
+}
+#modal #modalCard textarea{padding:11px 12px;line-height:1.65}
+#modal #modalCard input::placeholder,
+#modal #modalCard textarea::placeholder{color:color-mix(in srgb,var(--md325-sub) 86%,transparent);font-weight:500}
+#modal #modalCard .appSelectButton{
+  width:100%!important;
+  min-width:0!important;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 12px 10px 13px!important;
+  border:1px solid var(--md325-field-border)!important;
+  border-radius:var(--md325-field-radius)!important;
+  background:var(--md325-field)!important;
+  color:var(--md325-ink)!important;
+  font-size:14px!important;
+  font-weight:600!important;
+  text-align:left;
+  line-height:1.35;
+  box-shadow:none!important;
+}
+#modal #modalCard .appSelectButton:after{flex:0 0 auto;color:var(--md325-sub);font-size:14px;line-height:1}
+#modal #modalCard input:focus,
+#modal #modalCard select:not(.appSelectHidden):focus,
+#modal #modalCard textarea:focus,
+#modal #modalCard .appSelectButton:focus-visible{
+  outline:none!important;
+  border-color:var(--md325-field-focus)!important;
+  box-shadow:0 0 0 3px var(--md325-ring)!important;
+}
+#modal #modalCard .appSelectButton:after{color:var(--md325-sub)}
+/* 체크박스·라디오는 크기/폭을 건드리지 않는다(절대 width:100% 금지) */
+#modal #modalCard input[type="checkbox"],
+#modal #modalCard input[type="radio"]{
+  accent-color:var(--md325-accent);
+}
+#modal #modalCard .checkRow{display:flex;align-items:center;gap:8px;min-height:34px;font-size:13.5px;font-weight:600;color:var(--md325-ink)}
+#modal #modalCard .checkRow input[type="checkbox"],
+#modal #modalCard .checkRow input[type="radio"]{flex:0 0 auto;margin:0}
+
+/* ---------- 4) 리치 에디터 (설정·캐릭터·관계도·타임라인·장문·연재본) ---------- */
+#modal #modalCard .richWrap,
+#modal #modalCard .serialEditorWrap{
+  border:1px solid var(--md325-field-border)!important;
+  border-radius:12px!important;
+  background:var(--md325-editor)!important;
+  overflow:hidden;
+}
+#modal #modalCard .richToolbar,
+#modal #modalCard .serialToolbar{
+  padding:7px 8px!important;
+  gap:6px!important;
+  background:var(--md325-toolbar)!important;
+  border-bottom:1px solid var(--md325-hairline)!important;
+}
+#modal #modalCard .richToolbar button,
+#modal #modalCard .serialToolbar button{
+  min-height:36px!important;
+  padding:5px 10px!important;
+  border:1px solid transparent!important;
+  border-radius:9px!important;
+  background:transparent!important;
+  color:var(--md325-ink)!important;
+  font-size:12.5px!important;
+  font-weight:650!important;
+  box-shadow:none!important;
+}
+#modal #modalCard .richToolbar button:hover,
+#modal #modalCard .serialToolbar button:hover{background:var(--md325-sel)!important;border-color:var(--md325-hairline)!important}
+#modal #modalCard .richToolbar select:not(.appSelectHidden),
+#modal #modalCard .serialToolbar select:not(.appSelectHidden){
+  width:auto!important;
+  min-height:36px!important;
+  padding:5px 26px 5px 10px!important;
+  border-radius:9px!important;
+  background:var(--md325-btn)!important;
+  border-color:var(--md325-hairline)!important;
+  font-size:12.5px!important;
+}
+#modal #modalCard .richToolbar .appSelectButton,
+#modal #modalCard .serialToolbar .appSelectButton{
+  width:auto!important;
+  min-width:96px!important;
+  min-height:36px!important;
+  padding:5px 10px 5px 12px!important;
+  border-radius:9px!important;
+  background:var(--md325-btn)!important;
+  border-color:var(--md325-hairline)!important;
+  font-size:12.5px!important;
+}
+#modal #modalCard .richEditor,
+#modal #modalCard .serialEditor{
+  background:var(--md325-editor)!important;
+  color:var(--md325-ink)!important;
+  line-height:1.75;
+}
+#modal #modalCard .longWritingHelperBar button,
+#modal #modalCard .storyCopyBar button,
+#modal #modalCard .serialActions button,
+#modal #modalCard .serialStats .meta{font-size:12px}
+#modal #modalCard .serialStats{color:var(--md325-sub)}
+
+/* ---------- 5) 섹션 그룹핑 — 과한 중첩 테두리 걷어내기 ---------- */
+#modal #modalCard .linkedBox:not(details),
+#modal #modalCard .inlineRelationBox,
+#modal #modalCard .projectPrivacyBox,
+#modal #modalCard .fanworkOriginBox{
+  border:1px solid var(--md325-card-border)!important;
+  border-radius:14px!important;
+  padding:13px 13px 14px!important;
+  gap:9px!important;
+  background:var(--md325-section)!important;
+  box-shadow:none!important;
+}
+#modal #modalCard .linkedBox:not(details)>b,
+#modal #modalCard .inlineRelationBox>b,
+#modal #modalCard .fanworkOriginBox>b{font-size:13px;font-weight:700;letter-spacing:-.01em;color:var(--md325-ink)}
+#modal #modalCard details.linkedBox,
+#modal #modalCard details.uiux1v05LinkedBox{
+  border:1px solid var(--md325-card-border)!important;
+  border-radius:14px!important;
+  background:var(--md325-section)!important;
+  box-shadow:none!important;
+  overflow:hidden;
+}
+#modal #modalCard details.linkedBox>summary,
+#modal #modalCard details.uiux1v05LinkedBox>summary{
+  min-height:46px;
+  padding:12px 14px!important;
+  align-items:center;
+  gap:10px;
+  color:var(--md325-ink);
+}
+#modal #modalCard details.linkedBox>summary b,
+#modal #modalCard details.uiux1v05LinkedBox>summary b{font-size:13px;font-weight:700;letter-spacing:-.01em}
+#modal #modalCard details.linkedBox[open]>summary,
+#modal #modalCard details.uiux1v05LinkedBox[open]>summary{border-bottom:1px solid var(--md325-hairline)}
+#modal #modalCard details.linkedBox>summary:after,
+#modal #modalCard details.uiux1v05LinkedBox>summary:after{color:var(--md325-sub);font-size:14px}
+#modal #modalCard .projectPrivacyBox .projectCreatePrivacySection{
+  border:1px solid var(--md325-card-border);
+  border-radius:12px;
+  padding:11px 11px 12px;
+  background:var(--md325-surface-2);
+  gap:7px;
+}
+#modal #modalCard .projectPrivacyBox .privacyHelp{color:var(--md325-sub);line-height:1.6}
+#modal #modalCard .projectCreateTypeChoices{padding:2px 2px 4px!important;gap:8px 14px!important}
+#modal #modalCard .projectCreateTypeChoices label{font-size:13px;font-weight:600;color:var(--md325-ink);gap:7px}
+#modal #modalCard .fix27ProjectFavoriteEditBox{
+  border:1px solid var(--md325-card-border)!important;
+  border-radius:13px!important;
+  padding:11px 12px!important;
+  background:var(--md325-section)!important;
+}
+#modal #modalCard .fix27ProjectFavoriteEditText span{color:var(--md325-sub);line-height:1.5}
+#modal #modalCard .externalLinkRow{gap:7px}
+#modal #modalCard .externalLinkRow button{padding:0 12px!important}
+#modal #modalCard .note{
+  border:1px solid var(--md325-card-border);
+  border-radius:11px;
+  padding:10px 12px;
+  background:var(--md325-section);
+  color:var(--md325-sub);
+  line-height:1.55;
+}
+
+/* 유형 확장 필드(문화 시대 · 법칙 조항 · 계급 등급 · 직업 기본 스탯) */
+#modal #modalCard .csTypeBlock{
+  padding:13px 13px 14px!important;
+  border:1px solid var(--md325-card-border)!important;
+  border-radius:14px!important;
+  background:var(--md325-section)!important;
+  gap:9px!important;
+}
+#modal #modalCard .csSubCard,
+#modal #modalCard .wrTierEditCard{
+  padding:11px 11px 12px!important;
+  border:1px solid var(--md325-card-border)!important;
+  border-radius:12px!important;
+  background:var(--md325-surface-2)!important;
+  gap:8px!important;
+}
+#modal #modalCard .csSubDelBtn{
+  min-height:34px!important;
+  padding:5px 10px!important;
+  border:1px solid var(--md325-danger-border)!important;
+  border-radius:9px!important;
+  background:var(--md325-danger-bg)!important;
+  color:var(--md325-danger-ink)!important;
+  font-size:12px!important;
+  font-weight:680!important;
+  box-shadow:none!important;
+}
+#modal #modalCard .wrTierMoveBtn{
+  min-width:34px;
+  min-height:34px!important;
+  padding:4px 8px!important;
+  border:1px solid var(--md325-btn-border)!important;
+  border-radius:9px!important;
+  background:var(--md325-btn)!important;
+  color:var(--md325-btn-ink)!important;
+  font-weight:780;
+  box-shadow:none!important;
+}
+#modal #modalCard .wrTierMoveBtn:disabled{opacity:.38}
+#modal #modalCard .csSubAddBtn{
+  min-height:44px!important;
+  border:1px dashed color-mix(in srgb,var(--theme) 50%,var(--line))!important;
+  border-radius:11px!important;
+  background:color-mix(in srgb,var(--theme) 7%,transparent)!important;
+  color:var(--md325-ink)!important;
+  font-size:13.5px!important;
+  font-weight:700!important;
+}
+#modal #modalCard .csSubHead .csSubNum{color:var(--md325-sub);font-weight:800}
+#modal #modalCard .wrRankNameNote{color:var(--md325-sub)}
+/* 계급 복수 선택 피커(324) · 연동 캐릭터 접기(304) · 공용 피커(312) — 안쪽 스크롤 규칙은 그대로 두고 표면만 정돈 */
+#modal #modalCard details.wrPicker,
+#modal #modalCard details.csRelPicker,
+#modal #modalCard details.settingCharSyncSection,
+#modal #modalCard details.orgRankCharPicker{
+  border:1px solid var(--md325-card-border)!important;
+  border-radius:14px!important;
+  background:var(--md325-section)!important;
+}
+#modal #modalCard details.wrPicker>summary.wrPickerSummary,
+#modal #modalCard details.csRelPicker>summary.csRelSummary,
+#modal #modalCard details.settingCharSyncSection>summary,
+#modal #modalCard details.orgRankCharPicker>summary{
+  min-height:46px;
+  padding:12px 14px!important;
+}
+#modal #modalCard .wrPickerScroll,
+#modal #modalCard .csRelScroll,
+#modal #modalCard .settingCharSyncScroll,
+#modal #modalCard .orgRankCharScroll{
+  border-color:var(--md325-card-border)!important;
+  background:var(--md325-editor)!important;
+  border-radius:12px!important;
+}
+#modal #modalCard .wrTierPickRow,
+#modal #modalCard .csRelRow,
+#modal #modalCard .settingCharSyncRow,
+#modal #modalCard .orgRankCharPickRow{border-radius:10px}
+
+/* 조직도 계급 구조 행 */
+#modal #modalCard .rankDetailRow{
+  padding:10px!important;
+  border:1px solid var(--md325-card-border)!important;
+  border-radius:12px!important;
+  background:var(--md325-surface-2)!important;
+  gap:7px!important;
+}
+
+/* ---------- 6) 버튼 위계 — 기본(딥 라벤더) · 보조(1px 보더) · 위험(로즈) ---------- */
+#modal #modalCard button:not(.appSelectButton):not(.appSelectOption):not(.favBtn):not(.wrTierMoveBtn):not(.csSubDelBtn):not(.wrRankCharProfileBtn):not(.richToolbar button):not(.serialToolbar button){
+  min-height:44px;
+  padding:9px 14px;
+  border:1px solid var(--md325-btn-border);
+  border-radius:11px;
+  background:var(--md325-btn);
+  color:var(--md325-btn-ink);
+  font-size:13.5px;
+  font-weight:680;
+  letter-spacing:-.01em;
+  box-shadow:none;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .15s ease,border-color .15s ease,transform .12s ease;
+}
+#modal #modalCard button:not(.appSelectButton):not(.appSelectOption):not(.favBtn):not(.wrTierMoveBtn):not(.csSubDelBtn):not(.wrRankCharProfileBtn):not(.richToolbar button):not(.serialToolbar button):active{transform:translateY(1px)}
+#modal #modalCard button.primary:not(.appSelectButton):not(.appSelectOption){
+  border-color:var(--md325-primary-border)!important;
+  background:linear-gradient(180deg,var(--md325-primary-1) 0%,var(--md325-primary-2) 100%)!important;
+  color:var(--md325-primary-ink)!important;
+  box-shadow:var(--md325-primary-shadow)!important;
+}
+#modal #modalCard button.danger:not(.appSelectButton):not(.appSelectOption){
+  border-color:var(--md325-danger-border)!important;
+  background:var(--md325-danger-bg)!important;
+  color:var(--md325-danger-ink)!important;
+}
+#modal #modalCard .right{gap:8px}
+#modal #modalCard .right>button{flex:1 1 0;min-width:0}
+#modal #modalCard .fix26StickyEditFooter{gap:8px!important}
+#modal #modalCard .fix26StickyEditFooter>button{flex:1 1 0}
+#modal #modalCard .csSubDelBtn{flex:0 0 auto}
+
+/* ---------- 7) 다크/라이트 미세 보정 ---------- */
+:root[data-mode="dark"] #modal #modalCard input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
+:root[data-mode="dark"] #modal #modalCard textarea{color-scheme:dark}
+:root[data-mode="light"] #modal #modalCard{color-scheme:light}
+:root[data-mode="dark"] #modal #modalCard .detailLabel,
+:root[data-mode="dark"] #modal #modalCard .meta{color:var(--md325-sub)}
+
+/* ===================================================================== */
+/* 8) 더보기(#studioMore) — 한 화면 꽉 찬 고급스러운 균형 배치 (스크롤 없음) */
+/*    - 상단 바~하단 내비 사이 가용 높이를 flex column space-between 으로 정확히 채운다.
+/*    - 323 압축 규칙은 유지하고, 화면 높이에 비례한 clamp() 로 쾌적하게 확대/축소한다. */
+/* ===================================================================== */
+body:has(#studioMore:not(.hidden)) .wrap{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}
+#studioMore{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:space-between!important;
+  gap:0!important;
+  min-height:calc(100dvh - 106px - env(safe-area-inset-bottom,0px))!important;
+  max-width:820px;
+  margin:0 auto!important;
+  padding:0 2px 2px!important;
+  box-sizing:border-box;
+}
+#studioMore>h2{
+  margin:clamp(2px,.5dvh,5px) 2px clamp(2px,.9dvh,8px)!important;
+  padding:0!important;
+  font-size:clamp(20px,2.6dvh,24px)!important;
+  font-weight:750!important;
+  line-height:1.22!important;
+  letter-spacing:-.025em!important;
+  color:var(--ink)!important;
+  text-align:left;
+}
+#studioMore .studioMoreGroup{
+  margin:0!important;
+  padding:clamp(6px,.95dvh,9px) clamp(12px,3.3vw,18px) clamp(5px,.82dvh,7px)!important;
+  border-radius:clamp(14px,2dvh,17px)!important;
+  border:1px solid var(--md325-card-border)!important;
+  background:var(--card)!important;
+  box-shadow:var(--md325-card-shadow);
+}
+#studioMore .studioSettingsGroup{padding:clamp(6px,.95dvh,9px) clamp(12px,3.3vw,18px) clamp(5px,.82dvh,7px)!important}
+#studioMore .studioMoreGroup h3{
+  margin:0 2px clamp(2px,.5dvh,5px)!important;
+  padding:0!important;
+  font-size:clamp(11.5px,1.5dvh,13px)!important;
+  font-weight:680!important;
+  line-height:1.3!important;
+  letter-spacing:.01em;
+  color:var(--muted)!important;
+}
+#studioMore .studioSettingsTitle{
+  padding:clamp(1px,.4dvh,4px) 2px clamp(3px,.8dvh,7px)!important;
+  font-size:clamp(13.5px,1.75dvh,15px)!important;
+  font-weight:700!important;
+  line-height:1.35!important;
+  letter-spacing:-.01em;
+  color:var(--ink)!important;
+}
+#studioMore .studioThemeInline{gap:clamp(6px,1.2dvh,10px)!important}
+#studioMore .studioThemeInline button{
+  min-height:clamp(38px,5.25dvh,46px)!important;
+  padding:6px 4px!important;
+  border:1px solid var(--md325-btn-border)!important;
+  border-radius:12px!important;
+  background:var(--soft)!important;
+  color:var(--ink)!important;
+  font-size:clamp(13px,1.7dvh,15px)!important;
+  font-weight:680!important;
+  line-height:1.2!important;
+}
+#studioMore .studioThemeInline button.selected{
+  background:color-mix(in srgb,var(--theme) 14%,var(--card))!important;
+  color:var(--ink)!important;
+  border-color:color-mix(in srgb,var(--theme) 60%,var(--line))!important;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--theme) 42%,transparent),0 4px 12px color-mix(in srgb,var(--theme) 13%,transparent)!important;
+}
+#studioMore .studioSettingsCompact .studioFontToggle{
+  min-height:clamp(38px,5.25dvh,46px)!important;
+  margin-top:clamp(2px,.8dvh,7px)!important;
+  padding:6px 2px 4px!important;
+  font-size:clamp(13px,1.7dvh,15px)!important;
+  font-weight:650!important;
+  color:var(--ink)!important;
+  border-top:1px solid var(--md325-hairline)!important;
+}
+#studioMore .studioFontInline button{
+  min-height:clamp(40px,5.6dvh,48px)!important;
+  padding:8px 2px!important;
+  font-size:clamp(13px,1.7dvh,15px)!important;
+  border-bottom-color:var(--md325-hairline)!important;
+}
+#studioMore .studioMoreGroup:not(.studioSettingsGroup)>button{
+  min-height:clamp(38px,5.25dvh,46px)!important;
+  padding:clamp(6px,1.05dvh,10px) 2px!important;
+  font-size:clamp(13.5px,1.75dvh,15.5px)!important;
+  font-weight:640!important;
+  line-height:1.25!important;
+  letter-spacing:-.005em;
+  color:var(--ink)!important;
+  border-bottom:1px solid var(--md325-hairline)!important;
+}
+#studioMore .studioMoreGroup:not(.studioSettingsGroup)>button:last-child{border-bottom:0!important}
+#studioMore .studioMoreGroup:not(.studioSettingsGroup)>button>span:last-child{color:var(--muted)}
+#studioMore .studioMoreVersion{
+  margin:0!important;
+  padding:clamp(1px,.4dvh,4px) 0 clamp(0px,.5dvh,4px)!important;
+  font-size:clamp(10px,1.25dvh,12px)!important;
+  line-height:1.5!important;
+  letter-spacing:.01em;
+  color:var(--muted)!important;
+  text-align:center;
+  opacity:.92;
+}
+/* 아주 낮은 화면(360×640 등): 한 화면에 들어가도록 안전 유연 축소(내용은 자르지 않음) */
+@media (max-height:700px){
+  #studioMore .studioMoreGroup{padding-top:5px!important;padding-bottom:4px!important}
+  #studioMore .studioMoreGroup h3{margin-bottom:2px!important}
+  #studioMore .studioSettingsTitle{padding-top:0!important;padding-bottom:2px!important}
+  #studioMore .studioThemeInline button,
+  #studioMore .studioSettingsCompact .studioFontToggle,
+  #studioMore .studioMoreGroup:not(.studioSettingsGroup)>button{min-height:36px!important;padding-top:5px!important;padding-bottom:5px!important}
+  #studioMore .studioSettingsCompact .studioFontToggle{margin-top:2px!important}
+  #studioMore>h2{margin-top:0!important;margin-bottom:4px!important;font-size:19px!important}
+  #studioMore .studioMoreVersion{padding-top:0!important;padding-bottom:0!important}
+}
+
+/* ===================================================================== */
+/* 9) 도구함 · 휴게실(미니게임) — 불필요한 미세 스크롤 0, 한 화면 정확히 맞춤 */
+/* ===================================================================== */
+/* 도구함: 하단 내비 실제 높이(동적 clearance) + 14px 만 남기고 한 화면에 정확히 맞춘다 */
+body.studioToolboxActive .wrap{padding-bottom:calc(var(--studio-bottom-nav-clearance,75px) + 14px)!important}
+body.studioToolboxActive #studioToolbox.stxShortTool,
+body.studioToolboxActive #studioToolbox.spShortView{
+  min-height:calc(100dvh - 26px - var(--studio-bottom-nav-clearance,75px))!important;
+}
+/* 휴게실: 하단 내비가 숨겨지는 화면이므로 그 여백을 걷어내고 게임 무대가 남은 높이를 정확히 채운다 */
+body.studioBreakroomActive .wrap{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+body.studioBreakroomActive #studioBreakroom{
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:calc(100dvh - 26px - env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box;
+}
+body.studioBreakroomActive #studioBreakroom>.brHead{flex:0 0 auto}
+body.studioBreakroomActive #studioBreakroom>.brGame{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  align-content:center;
+}
+
+/* ===================================================================== */
+/* 10) 메모 하단 작성 바 — + 원형 버튼과 텍스트 박스 사이 여유 3~4px (v306 깜박임 방지 규칙은 유지) */
+/* ===================================================================== */
+#studioStandaloneMemo .standaloneMemoComposer{padding-bottom:30px}

@@ -2809,3 +2809,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 88 / versionName 3.3.2 · 119-…js '창작소 · v3.3.2'(2곳)
 - 테스트: tests/v332-picker-scroll-audit.test.cjs 신규(스크롤 규칙 정적 단언 + jsdom 동작) · 기존 핵심 회귀 버전 단언 88/3.3.2 갱신
 - versionCode 88, versionName 3.3.2로 업데이트
+
+[v3.4.0 전체 생성·수정 창 고급 디자인 통일 + 더보기 전체 화면 균형 + 도구함/휴게실 미세 스크롤 제거 + 메모 작성 바 여백]
+- 신규 `styles/325-modal-design-polish-v340.css` (index.html에서 324 뒤 · 307 선택모드 CSS는 마지막 <link> 유지) — 데이터·저장·로직 변경 없는 순수 CSS 디자인 충실화
+  - 생성·수정 창 공통 골격: #modalCard 모서리 18px · 1px 헤어라인 테두리 · 절제된 그림자 · 안쪽 패딩 18px 16px · 헤더(17px/700/-0.02em + 하단 헤어라인) · 14px 수직 리듬
+  - 라벨 12.5px/600 흐린 라벤더 그레이(margin-bottom 6px) · 입력·셀렉트·텍스트영역·`.appSelectButton` 높이/패딩/모서리 11px/표면 층위/포커스 1px + 3px 소프트 라벤더 링 전면 통일 (체크박스·라디오는 크기/폭 미변경 — width:100% 금지)
+  - 섹션 그룹핑: `.linkedBox`·접기 피커(details)·`.csTypeBlock`·`.csSubCard`·`.wrTierEditCard`·`.rankDetailRow`·프라이버시/즐겨찾기 박스 · 리치 에디터(`richWrap`/`richToolbar`/`richEditor`/`serialEditorWrap`) 표면 정돈 (안쪽 스크롤 규칙은 유지)
+  - 버튼 위계: 기본(딥 라벤더 그라데이션) · 보조(1px 보더) · 위험(로즈) 44px/11px 통일, `.right`·`.fix26StickyEditFooter` 버튼 균등 배분
+  - 다크(딥 옵시디언/차콜 + 소프트 라벤더) · 라이트(웜 화이트/아이보리 + 슬레이트 잉크 + 소프트 바이올렛) 토큰 완전 대칭
+  - 대상: 프로젝트 만들기/수정 · 설정(세계관/지역/종족/분류/문화/법칙/계급/기본) · 캐릭터 현재/분기별 프로필 · 관계도/조직도(내부 관계도 포함)/타임라인 · 장문/연재본/썰/문장 보관함/떡밥 노트 생성·수정 창
+- `더보기(#studioMore)` — 한 화면 꽉 찬 고급스러운 균형 배치(스크롤 없음): flex column space-between + `min-height: calc(100dvh - 106px - env(safe-area-inset-bottom))`, 화면 높이 비례 `clamp()` 로 카드 여백·섹션 제목·테마 버튼·메뉴 행 확대, 맨 아래 `창작소 · v3.4.0` 하단 바 위 배치. 700px 이하 낮은 화면은 자동 축소(내용 잘림 없음). 323 압축 규칙은 유지.
+- `도구함`·`휴게실(미니게임)` 미세 스크롤 제거: 도구함 short tool 화면 `.wrap` 하단 여백을 실제 내비 높이(동적 clearance)+14px 로, `#studioToolbox` 최소 높이를 정확히 한 화면에 맞춤. 휴게실은 숨겨진 하단 내비용 94px 여백을 걷어내고 `#studioBreakroom` flex 로 게임 무대가 남은 높이를 정확히 채움(한 화면, 불필요한 스크롤 0).
+- 메모 하단 작성 바: `#studioStandaloneMemo .standaloneMemoComposer` padding-bottom 26px→30px — `+` 원형 버튼과 텍스트 박스 사이 4px 여유(텍스트 박스가 약 4px 위로 · v306 깜박임 방지 규칙 그대로 유지).
+- 버전 표기: app/build.gradle versionCode 89 / versionName 3.4.0 · 119-…js '창작소 · v3.4.0'(2곳)
+- 테스트: tests/v340-modal-design-polish.test.cjs 신규(정적 + jsdom 동작) · 기존 핵심 회귀 버전 단언 89/3.4.0 갱신
+- versionCode 89, versionName 3.4.0로 업데이트
