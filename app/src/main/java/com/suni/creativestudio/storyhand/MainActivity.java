@@ -787,6 +787,31 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void loadLocalApp() {
+        try (InputStream in = getAssets().open("index.html"); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) >= 0) out.write(buffer, 0, n);
+            String html = out.toString("UTF-8");
+            // Detachable video library menu; all library data remains outside project backups.
+            // Video menu injection disabled pending startup compatibility fix.
+            webView.loadDataWithBaseURL("https://creative.local/", html, "text/html", "UTF-8", null);
+        } catch (Exception e) {
+            webView.loadData("<h2>창작소를 불러오지 못했습니다.</h2>", "text/html", "UTF-8");
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (webView == null) return;
+        webView.evaluateJavascript("(window.handleNativeBack?window.handleNativeBack():'exit')", value -> {
+            if (value == null || value.contains("exit")) {
+                showExitConfirmation();
+            }
+        });
+    }
+
     private void showExitConfirmation() {
         if (isFinishing()) return;
         AppDialog.card(this)
