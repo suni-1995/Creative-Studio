@@ -2897,3 +2897,14 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: app/build.gradle versionCode 94 / versionName 3.4.5 · 119-…js '창작소 · v3.4.5'(2곳)
 - 테스트: tests/v345-secret-manage-ui.test.cjs 신규(파일 안 시크릿 카드 동일 구조/클래스 · 328 로드 순서/id/SPLIT_INDEX · 관리 모달 마크업/CSS · 갤러리 CSS · 글꼴 모달 · 버전 94/3.4.5) · 기존 회귀 버전 단언 94/3.4.5 갱신
 - versionCode 94, versionName 3.4.5로 업데이트
+
+[v3.4.6 미세 UI 5건 — 파일 안 시크릿 카드 높이 · 휴지통 버튼 높이/색상 · 설정 그룹 1행 · 이미지 별 (versionCode 95)]
+- 파일 안 시크릿 카드 높이 통일: `#projectFolderArea .projectFolderItems>.projectCard.secretProjectCard`를 일반 폴더 카드(`.folderNativeCard`)와 같은 grid(1열 `clamp(88px,25%,118px)` 정사각 빈 ::before 자리 + 2열) · 같은 테두리(1px + 상단 2px `--pcolor`) · 같은 padding 10px로 바꿔, 시크릿 내용(`secretProjectInner`)은 두 열을 가로질러 가운데 정렬. 390px 이하에서는 일반 카드와 같이 88px/padding 8px. 이제 같은 파일 안 일반 프로젝트 카드와 높이가 자동으로 같아짐.
+- 앱 휴지통 `[휴지통 비우기]`: 홈 내비 `+` 원형 버튼 윗끝(웹뷰 바닥에서 98px) 위 10px에 오도록 `bottom: calc(108px + safe-area)`로 낮춤(기존 116px, 너무 떠 있음). `#trashList` 아래 여백 190→180px.
+- 프로젝트 휴지통 `[휴지통 비우기]`: 블로그 휴지통 배치(내비 위 12px) 기준으로 `bottom: calc(83px + safe-area)`로 올림(기존 76px, 너무 붙음). 목록 아래 여백 150px 유지.
+- 블로그 휴지통 `[전체 삭제]` 버튼 색상을 앱·프로젝트 휴지통(danger)과 통일: 라이트 `#fff3f3`/`#a3434d`/`#f2dcdc`, 다크 `#3a2529`/`#ffb7bf`/`#56343a`.
+- 설정 '그룹 관리' 1행 정리: 238 스크립트의 행 마크업을 다른 관리 창과 같은 `.groupManagerRow`(이름 + 작은 메타 `N개 · 링크 N개` + `[수정][삭제]`) 구조로 바꾸고 목록에 `groupManagerList` 적용, 328 CSS가 옛 247/248 버튼 크기(64px/10px 12px)를 덮어 콤팩트 버튼(최소 56px · 8px 12px · 12px)으로 통일.
+- 이미지 자료 즐겨찾기 별: 원형 배지·테두리·블러 배경을 제거하고 별만 표시(40px 정사각 고정 · inline-flex 글자 중앙 · system-ui · 27px). 즐겨찾기 ON = 프로젝트 색(`var(--theme)` ★), OFF = 은은한 빈 별(☆, 반투명 흰색), 가독성용 옅은 text-shadow.
+- 버전 표기: app/build.gradle versionCode 95 / versionName 3.4.6 · 119-…js '창작소 · v3.4.6'(2곳)
+- 테스트: tests/v346-ui-fixes.test.cjs 신규(시크릿 카드 grid 높이 · 휴지통 83/108px · 블로그 색상 · 설정 그룹 1행 마크업/CSS · 별 배지 제거) · 기존 회귀 버전 단언 95/3.4.6 갱신
+- versionCode 95, versionName 3.4.6로 업데이트

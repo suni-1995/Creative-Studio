@@ -207,14 +207,15 @@
   const types=tabTypes(activeTab);
   const selType=types.includes(current)?current:types[0];
   const opts=types.map(t=>'<option value="'+t+'" '+(t===selType?'selected':'')+'>'+t+'</option>').join('');
-  openModal('<div class="stack"><h2>그룹 관리</h2><select id="settingGroupCategory" onchange="settingsGroupRefresh()">'+opts+'</select><div class="row"><input id="settingGroupNewName" placeholder="그룹 이름"><button class="primary" onclick="settingsGroupAdd()">+ 그룹 추가</button></div><div id="settingsGroupRows"></div><div class="right"><button onclick="closeModal()">닫기</button></div></div>');
+  openModal('<div class="stack"><h2>그룹 관리</h2><select id="settingGroupCategory" onchange="settingsGroupRefresh()">'+opts+'</select><div class="row"><input id="settingGroupNewName" placeholder="그룹 이름"><button class="primary" onclick="settingsGroupAdd()">+ 그룹 추가</button></div><div id="settingsGroupRows" class="groupManagerList"></div><div class="right"><button onclick="closeModal()">닫기</button></div></div>');
   try{syncAppSelect(document.getElementById('settingGroupCategory'))}catch(_){}
   settingsGroupRefresh();
  };
  window.settingsGroupRefresh=function(){
   const type=document.getElementById('settingGroupCategory')?.value,el=document.getElementById('settingsGroupRows');if(!el)return;
   const arr=groups().filter(g=>g.category===type||(!g.category&&(db.settings||[]).some(x=>x.project===currentProjectId&&x.group===g.name&&cat(x)===type)));
-  el.innerHTML=arr.map(g=>'<div class="managedGroupRow settingsManagedGroupRow"><b>'+esc(g.name)+'</b><button onclick="openGroupLinksModal(\'settings\',\''+g.id+'\')">수정</button><button class="danger" onclick="settingsGroupDelete(\''+g.id+'\')">삭제</button></div>').join('')||'<div class="empty">이 분류에 그룹이 없습니다.</div>';
+  // v3.4.6: 다른 그룹/폴더 관리 창(캐릭터 그룹 · 썰/장문 폴더)과 같은 콤팩트 1행 카드 — 이름 + 작은 메타(N개 · 링크 N개) + [수정][삭제]
+  el.innerHTML=arr.map(g=>{const count=(db.settings||[]).filter(x=>x.project===currentProjectId&&x.group===g.name).length;return '<div class="groupManagerRow managedGroupRow settingsManagedGroupRow"><div class="groupManagerInfo"><div class="groupManagerName">'+esc(g.name)+'</div><div class="groupManagerMeta">'+count+'개 · 링크 '+((g.linkedIds||[]).length)+'개</div></div><div class="groupManagerActions"><button onclick="openGroupLinksModal(\'settings\',\''+g.id+'\')">수정</button><button class="danger" onclick="settingsGroupDelete(\''+g.id+'\')">삭제</button></div></div>'}).join('')||'<div class="empty">이 분류에 그룹이 없습니다.</div>';
  };
  window.settingsGroupAdd=function(){
   const name=document.getElementById('settingGroupNewName')?.value.trim(),type=document.getElementById('settingGroupCategory')?.value;

@@ -374,6 +374,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (신규) 328 `styles/328-v345-secret-and-manage-ui.css` (id: `secretAndManageUiV345Styles`) — v3.4.5: 프로젝트 파일 안 시크릿 카드 통일(`#projectFolderArea .secretProjectCard` — 파일 밖과 같은 문구·넓은 수정 버튼·블러 썸네일 없음) · 그룹/폴더 관리 1줄 콤팩트(`.groupManagerRow`) · 홈 프로젝트 파일 관리 1줄(`#projectFolderEditList .projectFolderEditRow`) · 연재본 파일 관리 1줄+슬림 액션(`.fix28FolderManageItem`) · 이미지 자료 필터 2줄·2열 카드(`#projectImages .gallery`) · 글꼴 설정 모달(`.studioFontDialog`) · 휴지통 [휴지통 비우기] 하단 고정(`#trash .trashEmptyBottomBtn` · 블로그 `.blogTrashFooter`). index.html: 327 뒤·307(마지막 link) 앞 로드.
 - (수정) v3.4.5: `scripts/193-v39-project-folders-and-pdf.js`(폴더 안 시크릿 카드 마크업을 파일 밖과 동일한 `secretProjectCard`·`secretProjectInner`·`secretProjectMessage`·`secretProjectActions`로 통일) · `scripts/058-fix25-privacy-scoped-trash-script.js`(그룹/폴더 관리 메타 `명 · 링크 N개`) · `scripts/108-fix28-core-script.js`(연재본 파일 관리 카드 1줄: 색상+이름 / N화+↑↓, 2줄 삭제·저장) · `scripts/119-studio-main-redesign2026-script.js`(더보기 글꼴 설정 인라인 아코디언 제거 → `openStudioFontSettings` 모달 · '창작소 · v3.4.5' 2곳)
 
+- (수정) v3.4.6: `styles/328-v345-secret-and-manage-ui.css`(파일 안 시크릿 카드 높이를 일반 폴더 카드와 동일하게 — grid `clamp(88px,25%,118px)` 정사각 ::before 자리 · 같은 테두리/padding · 390px 이하 88px/8px · 설정 '그룹 관리' 행 `#settingsGroupRows>.managedGroupRow.settingsManagedGroupRow` 1행 콤팩트 · 이미지 자료 즐겨찾기 별(원형 배지 제거, ON=`var(--theme)` OFF=빈 별) · 휴지통 버튼 프로젝트 83px/홈 108px + 목록 여백 · 블로그 휴지통 `전체 삭제` 색상 통일) · `scripts/238-settings-category-ui-corrected-logic.js`(설정 그룹 관리 행을 `.groupManagerRow` 이름+메타 `N개 · 링크 N개`+[수정][삭제] 구조로, 목록 `groupManagerList`) · `scripts/119-studio-main-redesign2026-script.js`(버전 표기 v3.4.6 2곳)
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
