@@ -3119,3 +3119,14 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 111 / versionName 3.7.2 · `index.html` 337 스타일시트(`homeTabSlideV372Styles`, 336 뒤 · 307 마지막 link 유지) · `scripts/119-…js` '창작소 · v3.7.2'(2곳) · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v372-home-tab-slide.test.cjs` 신규.
 - versionCode 111, versionName 3.7.2로 업데이트
+[v3.7.3 홈 4탭 슬라이드 시 메모 · 음악 하단 고정 바 위아래 들썩임/깜박임 수정 (versionCode 112)]
+- ① 증상(사용자 제보): v3.7.2 설치 후 홈 4탭 슬라이드 전환은 잘 되지만, 슬라이드로 이동하면 "메모의 하단 부분과 음악의 하단 부분이 위아래로 들썩… 한두 번 정도 깜박인다". (메모 탭 하단 고정 작성 바 = 색상 팔레트+입력창+저장 버튼, 음악 탭 하단 고정 미니 플레이어 = 현재 재생+곡 제목+슬라이더+셔플/이전/재생/다음/반복)
+- ② 원인: `transform`/`will-change` 가 걸린 조상은 `position:fixed` 자손의 containing block 이 된다(CSS 규격). v3.7.2 `scripts/336-v371-home-tab-swipe.js` 는 드래그·입장 애니메이션 때 탭 컨테이너 자체(`#studioStandaloneMemo` · `#music`)에 `translateX` + `will-change:transform, opacity` 를 걸었다. 그래서 그 안의 고정 하단 바(`.standaloneMemoComposer` · `#musicPlayerCard` · `.musicSelectionDock`)가 뷰포트가 아닌 컨테이너 기준으로 순간 옮겨졌다가(화면 밖/다른 높이), 인라인 스타일을 지우는 순간 뷰포트 기준으로 다시 스냅되며 위아래로 1~2번 튀고 깜박였다(드래그 시작·손 떼기·입장 시작/종료마다). 홈·더보기 탭은 고정 자손이 없어 증상이 없었다.
+- ③ 수정 (`scripts/336-v371-home-tab-swipe.js` · `styles/337-v372-home-tab-slide.css`): 슬라이드 대상을 "고정 자손이 없는 최대 블록 레이어"만 고르도록 `isFixedPosition` · `hasFixedDescendant` · `slideLayers` 를 추가하고 `tabContainers` 가 그 레이어들을 돌려주게 했다.
+  - 메모 탭: 고정 작성 바(`.standaloneMemoComposer`)를 빼고 `.standaloneMemoHeader` + `#standaloneMemoList`(숨긴 달력 섹션 제외)만 같은 transform/opacity 로 함께 이동.
+  - 음악 탭: 고정 미니 플레이어(`#musicPlayerCard`)·선택 도크(`.musicSelectionDock`)를 빼고 `.musicHeaderBar` · `#musicPermissionBox` · `.musicListTools` · `#musicList` 만 이동.
+  - 홈(`#studioHome`+`#projects`) · 더보기(`#studioMore`)는 고정 자손이 없어 이전과 100% 동일하게 컨테이너 자체를 이동.
+  - 결과: 메모 하단 입력창·음악 하단 미니 플레이어는 슬라이드 도중·완료 직후 내내 뷰포트 제자리(하단 내비 위)에 고정 → Y좌표 흔들림 0px · 깜박임 0. 드래그 저항(`dx*0.45` 최대 ±90 · 양 끝 `dx*0.16` 최대 ±28) · 방향별 입장(`38px/0.25/230ms` · 버튼 `28px/0.4/200ms`) · 탄성 복귀(200ms) · 하단 내비/헤더 고정 · `prefers-reduced-motion` 존중(337 CSS 차단 선택자에 레이어 자손 추가) · v3.7.1 파란 하이라이트 제거/은은한 눌림 효과는 모두 그대로.
+- 버전 표기: `app/build.gradle` versionCode 112 / versionName 3.7.3 · `scripts/119-…js` '창작소 · v3.7.3'(2곳) · `index.html` v3.7.3 주석 · `SPLIT_INDEX.md` 기록(새 CSS/JS 파일 없음).
+- 테스트: `tests/v373-home-tab-slide-fixed-bar.test.cjs` 신규 · 회귀 `v372` · `v371` · `v370` · `v369` 통과.
+- versionCode 112, versionName 3.7.3로 업데이트

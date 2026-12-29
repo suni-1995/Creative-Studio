@@ -13,6 +13,18 @@
 //   드래그 정렬 · 멀티터치 · 가장자리(Android 뒤로가기 제스처) · 세로 스크롤/짧은/느린 터치는 무시.
 // - 인라인 transform/opacity/transition/will-change 는 애니메이션 종료(transitionend + setTimeout 안전 폴백) 후
 //   100% 원래 값대로 되돌린다(position:fixed 자식·스크롤 영구 손상 방지). 연속 스와이프/연타 땐 이전 타이머를 취소한다.
+// ===== v3.7.3 (336 script 확장): 슬라이드 시 메모 작성 바 · 음악 미니 플레이어 위아래 들썩임/깜박임 수정 =====
+// - 증상(사용자 제보): 홈 4탭을 슬라이드(드래그·입장)로 옮기면 메모 하단 입력창과 음악 하단 미니 플레이어가
+//   위아래로 한두 번 들썩이거나 깜박였다.
+// - 원인: transform · will-change 가 걸린 조상은 position:fixed 자손의 containing block 이 된다(CSS 규격).
+//   v3.7.2 는 탭 컨테이너(#studioStandaloneMemo · #music …) 자체에 translateX/will-change 를 걸었는데,
+//   그 안의 position:fixed 하단 바(.standaloneMemoComposer · #musicPlayerCard · .musicSelectionDock)가
+//   뷰포트가 아닌 컨테이너 기준으로 옮겨졌다가, 인라인 스타일을 지우는 순간 뷰포트 기준으로 스냅되며 들썩였다.
+// - 수정: 슬라이드 대상(tabContainers)은 "고정 자손이 없는 최대 블록 레이어"(slideLayers)만 고른다.
+//   고정 자손을 품은 컨테이너(메모·음악)는 고정 요소만 빼고 나머지 흐름 블록(메모: 헤더+목록,
+//   음악: 헤더·목록 도구·목록)을 같은 값으로 함께 움직이고, 고정 하단 바는 transform 이 닿지 않는
+//   제자리(뷰포트 고정)에 그대로 둔다. 고정 자손이 없는 탭(홈 #studioHome+#projects · 더보기 #studioMore)은
+//   이전과 100% 같게 컨테이너 자체를 움직인다. 저항·입장 애니메이션 수치와 안전장치는 모두 그대로다.
 (function(){
 'use strict';
 if(window.csHomeTabSwipe) return;
@@ -100,12 +112,56 @@ function point(t){
   return t&&typeof t.clientX==='number'&&typeof t.clientY==='number'?{x:t.clientX,y:t.clientY}:null;
 }
 
-/* v3.7.2: 홈 4탭 중 현재/대상 탭의 본문 컨테이너만 골라 움직인다.
+/* v3.7.3: transform/will-change 가 걸린 조상은 position:fixed 자손의 containing block 이 된다.
+   그래서 "고정 하단 바를 품지 않은" 블록만 움직이도록 슬라이드 레이어를 고른다. */
+function isFixedPosition(el){
+  if(!el||el.nodeType!==1) return false;
+  try{ const cs=window.getComputedStyle(el); return !!cs&&cs.position==='fixed'; }catch(_){ return false; }
+}
+function hasFixedDescendant(el){
+  const kids=(el&&el.children)?el.children:[];
+  for(let i=0;i<kids.length;i++){
+    const c=kids[i];
+    if(c.nodeType!==1) continue;
+    if(isFixedPosition(c)) return true;
+    if(hasFixedDescendant(c)) return true;
+  }
+  return false;
+}
+/* 고정 자손이 없으면 그 요소 자체(기존과 동일)를, 있으면 고정 요소만 빼고
+   고정 자손이 없는 최대 하위 블록들을 모아 돌려준다. 고정 요소 자체는 절대 포함하지 않는다. */
+function slideLayers(root){
+  if(!root||root.nodeType!==1) return [];
+  if(isFixedPosition(root)) return [];
+  if(!hasFixedDescendant(root)) return [root];
+  const out=[];
+  (function walk(el){
+    const kids=el.children||[];
+    for(let i=0;i<kids.length;i++){
+      const c=kids[i];
+      if(c.nodeType!==1) continue;
+      if(c.classList&&c.classList.contains('hidden')) continue; // 숨긴 하위 뷰(예: 메모 달력)는 건드리지 않는다
+      if(isFixedPosition(c)) continue; // 고정 하단 바: 제자리(뷰포트 고정) 그대로 둔다
+      if(hasFixedDescendant(c)){ walk(c); continue; }
+      out.push(c);
+    }
+  })(root);
+  return out;
+}
+
+/* v3.7.3: 홈 4탭 중 현재/대상 탭에서 움직일 슬라이드 레이어만 골라 돌려준다.
    (하단 고정 내비 #studioBottomNav · 플로팅 + 버튼 · 상단 헤더는 body 직계라 절대 움직이지 않는다)
-   홈 탭은 #studioHome + #projects(프로젝트 목록 홈) 두 섹션이 함께 보이므로 둘 다 같은 값으로 움직인다. */
+   홈 탭은 #studioHome + #projects(프로젝트 목록 홈) 두 섹션이 함께 보이므로 둘 다 같은 값으로 움직인다.
+   메모 탭은 고정 작성 바(.standaloneMemoComposer)를 빼고 헤더+목록만, 음악 탭은 고정 미니 플레이어
+   (#musicPlayerCard · .musicSelectionDock)를 빼고 헤더·목록만 움직인다(고정 바 Y좌표 흔들림 0). */
 function tabContainers(tab){
   const list=[];
-  const add=function(id){ const el=document.getElementById(id); if(el&&!el.classList.contains('hidden')) list.push(el); };
+  const add=function(id){
+    const el=document.getElementById(id);
+    if(!el||el.classList.contains('hidden')) return;
+    const layers=slideLayers(el);
+    for(let i=0;i<layers.length;i++) list.push(layers[i]);
+  };
   if(tab==='home'){ add('studioHome'); add('projects'); }
   else if(tab==='memo') add('studioStandaloneMemo');
   else if(tab==='music') add('music');
@@ -349,7 +405,7 @@ document.addEventListener('touchcancel',onCancel,{passive:true});
 window.addEventListener('click',onDocClickCapture,true);
 
 window.csHomeTabSwipe={ORDER:ORDER.slice(),currentTab:currentTab,onStart:onStart,onMove:onMove,onEnd:onEnd,onCancel:onCancel,
-  tabContainers:tabContainers,enterTab:enterTab,cancelActiveTransition:cancelActiveTransition,reducedMotion:reducedMotion,
+  tabContainers:tabContainers,slideLayers:slideLayers,isFixedPosition:isFixedPosition,enterTab:enterTab,cancelActiveTransition:cancelActiveTransition,reducedMotion:reducedMotion,
   get lastEnter(){return lastEnter;}, get lastEnd(){return lastEnd;}, _clearLastEnter:function(){lastEnter=null;}, _isActive:function(){return !!activeFinish;},
   _limits:{EDGE:EDGE,MIN_DX:MIN_DX,RATIO:RATIO,MAX_MS:MAX_MS,DRAG_START:DRAG_START,DRAG_RATIO:DRAG_RATIO,
     FOLLOW:FOLLOW,FOLLOW_MAX:FOLLOW_MAX,EDGE_RESIST:EDGE_RESIST,EDGE_MAX:EDGE_MAX,SLIDE:SLIDE,BACK_MS:BACK_MS,EASE:EASE}};

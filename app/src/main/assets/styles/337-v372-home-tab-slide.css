@@ -4,8 +4,12 @@
    - ① 슬라이드 도중 가로 스크롤바·화면 흔들림 0: html, body 에 overflow-x clip
         (clip 미지원 WebView 는 바로 앞 hidden 폴백). clip 은 스크롤 컨테이너를 만들지 않아
         position:sticky / position:fixed 자식·세로 스크롤에 영향이 없다.
-   - ② prefers-reduced-motion:reduce — 탭 본문 컨테이너의 transition 자체를 꺼서
+   - ② prefers-reduced-motion:reduce — 탭 본문 컨테이너(및 v3.7.3 슬라이드 레이어)의 transition 자체를 꺼서
         애니메이션 없이 즉시 전환(336 JS 도 드래그 피드백·슬라이드 입장을 생략한다).
+   ===== v3.7.3 (337 CSS 보강): 슬라이드 레이어 확장 대응 =====
+   - 336 JS 가 고정 하단 바(position:fixed)를 품은 탭(메모·음악)에서는 컨테이너 대신 그 안의 흐름 블록
+     레이어들만 움직인다(고정 바는 뷰포트 제자리 고정 → 위아래 들썩임 0). 그래서 reduced-motion 차단
+     선택자에 그 레이어 자손(#studioStandaloneMemo > *, #music .musicPage > *)도 함께 넣는다.
    - 337 은 336 뒤 · 307(마지막 link) 앞에 로드된다. */
 
 html, body{
@@ -14,7 +18,8 @@ html, body{
 }
 
 @media (prefers-reduced-motion: reduce){
-  #studioHome, #studioStandaloneMemo, #music, #studioMore, #projects{
+  #studioHome, #studioStandaloneMemo, #music, #studioMore, #projects,
+  #studioStandaloneMemo > *, #music .musicPage > *{
     transition: none !important;
     scroll-behavior: auto !important;
   }
