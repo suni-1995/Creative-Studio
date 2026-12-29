@@ -31,7 +31,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     const r=await fetch(base+'index.html');
     if(!r.ok) throw new Error('index fetch '+r.status);
     const html=await r.text();
-    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}</script>`).replace(/="\/(extras\/)/g,'="$1');
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
     f.style.width=w+'px'; f.style.height=h+'px';
     const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
     f.srcdoc=docHtml;
