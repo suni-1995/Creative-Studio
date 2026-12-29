@@ -1,0 +1,32 @@
+/* ===== v3.6.9 (334 stylesheet): 채팅소설 캡쳐 미리보기 — 2장 이상일 때 저장 버튼 분리 =====
+   [이전 / 다음] 줄 아래 5:5 로 [해당 장면 저장] / [전체 N장 저장], 맨 아래 풀폭 [취소].
+   360px 모바일에서도 버튼 글자가 줄바꿈·찌그러짐 없이 한 줄로 유지된다.
+   1장일 때는 기존 2열 [취소] / [이미지 1장 저장] 배치(164 · 269)를 그대로 쓴다. */
+#modalCard .snsChatCapturePreview>.snsCaptureActions.snsCaptureActionsMulti{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+#modalCard .snsChatCapturePreview>.snsCaptureActions.snsCaptureActionsMulti>button{
+  min-width:0!important;
+  white-space:nowrap;
+  word-break:keep-all;
+  overflow-wrap:normal;
+  padding-left:6px!important;
+  padding-right:6px!important;
+  font-size:13px!important;
+  letter-spacing:-.02em;
+  line-height:1.2;
+}
+#modalCard .snsChatCapturePreview>.snsCaptureActions.snsCaptureActionsMulti>#snsCaptureSaveOne,
+#modalCard .snsChatCapturePreview>.snsCaptureActions.snsCaptureActionsMulti>#snsCaptureSave{
+  width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#modalCard .snsChatCapturePreview>.snsCaptureActions.snsCaptureActionsMulti>#snsCaptureCancel{
+  grid-column:1 / -1;
+  width:100%;
+}
+#modalCard .snsChatCapturePreview>.snsCaptureActions.snsCaptureActionsMulti>button:disabled{
+  opacity:.6;
+}

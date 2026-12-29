@@ -3066,3 +3066,16 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 107 / versionName 3.6.8 · `scripts/119-…js` '창작소 · v3.6.8'(2곳).
 - 테스트: `tests/v368-common-skill-picker-desc.test.cjs` 신규.
 - versionCode 107, versionName 3.6.8로 업데이트
+[v3.6.9 그룹·파일 내부 스크롤 위치 복원 · 채팅소설 캡쳐 '해당 장면 저장 / 전체 저장' 분리 (versionCode 108)]
+- ① 앱 전체 그룹·파일 내부 스크롤 위치 복원 (`scripts/335-v369-scroll-restore-and-chat-capture.js` 신규 · `scripts/058-fix25-privacy-scoped-trash-script.js` · `scripts/108-fix28-core-script.js`):
+  - 증상: 설정 그룹 · 캐릭터 그룹 · 장문 폴더 · 연재본 파일 안쪽 목록(`.groupPanelItemsScroll`)을 맨 아래까지 내려 항목을 열었다가 `닫기` / 헤더 `←` / 안드로이드 뒤로가기 / `Escape` 로 돌아오면 그 그룹/폴더의 내부 스크롤이 맨 위로 튀었다.
+  - 원인: 설정 상세를 여는 312 `viewDoc` 이 곧바로 `renderSettings()` 를 호출해 목록 DOM 을 통째로 교체했고(새 `.groupPanelItemsScroll` 의 `scrollTop=0`), 수정 저장·즐겨찾기 토글·삭제 뒤의 `renderAll()` 도 같은 손실을 만들었다. 캐릭터·장문·연재본은 단순 열기에는 유지되지만 재렌더 경로에서는 동일하게 초기화됐다.
+  - 수정: 058 `groupPanelHtml` 에 `data-cs-scroll-key="section::key"`(설정 `settings::그룹id` · 캐릭터 `characters::그룹명` · 장문 `stories::폴더id`), 108 연재본 `serialFolderPanel` 에 `data-cs-scroll-key="serials::파일id"` 를 붙이고, 항목·패널을 누르는 순간과 상세 모달이 열리는 순간의 그룹/폴더 내부 `scrollTop` + 창 `scrollY` 를 스냅샷(`window.csV369ScrollRestore`)으로 저장한다. 모달이 열려 있는 동안의 모든 목록 렌더(`render*` · `svRender` · `sfRenderNotes`)와 `closeModal`(닫기·헤더 ←·뒤로가기·Escape·오버레이) 뒤 같은 키의 새 스크롤러와 창 스크롤에 즉시 되돌린다(재렌더 직후 rAF/짧은 지연). 312 `viewDoc`→`renderSettings` 와 329·334 뒤로가기 스택 복귀 중 재렌더도 같은 스냅샷으로 복원된다.
+  - 범위 보호: 새 항목 추가(`upsert` 새 id) · 복제(`duplicateDocSafe`·`duplicateCharacter`)는 맨 위에 새 항목을 보여 주는 기존 동작을 지키기 위해 복원하지 않는다. 다른 탭·화면 이동(하단 내비 · 작업 공간 허브 · 하위 탭 · 설정 탭/분류 칩 · 그룹 접기/펼치기 · 검색/정렬/태그 변경)과 v3.6.1 스케줄 알림 홈 진입(`openStudioHomeFromNotification` · `studioSwitchPage`)에서는 스냅샷을 지워 방해하지 않는다.
+- ② `썰 → 채팅소설` 캡쳐 미리보기 저장 버튼 분리 (`scripts/335-v369-scroll-restore-and-chat-capture.js` ② · `styles/334-v369-chat-capture-buttons.css` · `index.html`):
+  - 총 1장이면 기존 그대로(`이전` / `다음`, `취소` / `이미지 1장 저장`).
+  - 총 2장 이상이면 `이전` / `다음` 아래 5:5 로 **`해당 장면 저장`** — 미리보기에서 지금 보고 있는 그 장면 1장만 저장(기존 파일명 규칙 `채팅소설_<채팅방>_NN.png` 의 그 장면 번호 사용, 저장 뒤 미리보기는 닫지 않고 다른 장면도 이어 저장 가능) — 과 **`전체 N장 저장`** — 기존처럼 전체를 저장하고 닫는다 — 을 두고, 맨 아래 풀폭 `취소` 를 둔다.
+  - 360px 모바일에서도 버튼 글자가 줄바꿈·찌그러짐 없이 한 줄(nowrap · word-break:keep-all · 좌우 패딩 6px · 13px · 다크/라이트 325 모달 토큰 유지 · 하단 고정 바 불투명 마감 유지).
+- 버전 표기: `app/build.gradle` versionCode 108 / versionName 3.6.9 · `index.html` 334 스타일시트(`chatCaptureButtonsV369Styles`, 333 뒤 · 307 마지막 link 유지) · 335 스크립트(`scrollRestoreChatCaptureV369Script`, 334 뒤) · `scripts/119-…js` '창작소 · v3.6.9'(2곳) · `SPLIT_INDEX.md` 기록.
+- 테스트: `tests/v369-scroll-restore-chat-capture.test.cjs` 신규.
+- versionCode 108, versionName 3.6.9로 업데이트

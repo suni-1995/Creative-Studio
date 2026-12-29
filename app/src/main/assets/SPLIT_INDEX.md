@@ -411,8 +411,13 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
   · `scripts/238-settings-category-ui-corrected-logic.js`: v3.6.6 직접 정렬 종료 순간 `renderSettings` 조기 반환이 058의 탭 무시 렌더로 빠지던 실제 원인 수정 — `baseRender()` 후 `.fix25OrderList`/`.categorySortNotice`가 실제로 그려졌을 때만 유지하고 아니면 탭 필터 렌더로 진행
   · `index.html`(333 CSS · 330~334 JS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.6' 2곳) · `app/build.gradle` 105/3.6.6
 
+- (신규) v3.6.9: `styles/334-v369-chat-capture-buttons.css` (id: `chatCaptureButtonsV369Styles`, 로드 순서 333 뒤 · 307 마지막 link 앞) — 채팅소설 캡쳐 미리보기 2장 이상일 때 `.snsCaptureActions.snsCaptureActionsMulti` 2열 5:5 `[해당 장면 저장] [전체 N장 저장]` + 맨 아래 풀폭 `[취소]`(grid-column:1/-1) · 360px에서도 버튼 글자 한 줄 유지(nowrap·word-break:keep-all·좌우 패딩 6px·13px) · 1장일 때는 기존 164·269 2열 `[취소] [이미지 1장 저장]` 그대로.
+- (신규) v3.6.9: `scripts/335-v369-scroll-restore-and-chat-capture.js` (id: `scrollRestoreChatCaptureV369Script`, 334 스크립트 뒤) — ① 앱 전체 그룹/파일 내부 스크롤 위치 복원 `window.csV369ScrollRestore`: 항목·패널 클릭과 상세 모달 열림 시 `.groupPanelItemsScroll` 내부 `scrollTop`(키 `data-cs-scroll-key`, 예 `settings::그룹id`·`characters::그룹명`·`stories::폴더id`·`serials::파일id`) + 창 `scrollY` 스냅샷 → 모달이 열린 동안의 모든 `render*`/`svRender`/`sfRenderNotes` 재렌더와 `closeModal`(닫기·헤더 ←·뒤로가기·Escape·오버레이) 뒤에 같은 키의 새 스크롤러에 즉시 복원 · 새 항목 저장(`upsert` 새 id)·복제는 맨 위 표시 유지 위해 복원 안 함 · 화면 이동·하위 탭·설정 탭/분류 칩·그룹 접기/펼치기·검색/정렬/태그 변경·스케줄 알림 홈 진입(327)에서는 스냅샷 해제 · 329·334 뒤로가기 스택과 연동 · ② `window.showSnsChatCapturePreview` 대체: 1장 기존 버튼 유지, 2장 이상 `해당 장면 저장`(현재 인덱스 1장만 · 기존 파일명 `채팅소설_<채팅방>_NN.png` 규칙) / `전체 N장 저장`(전체) 분리.
+  · `scripts/058-fix25-privacy-scoped-trash-script.js` (`groupPanelHtml` 에 `data-cs-scroll-key="${esc(section+'::'+key)}"` 추가) · `scripts/108-fix28-core-script.js` (연재본 `serialFolderPanel` 에 `data-cs-scroll-key="serials::<id>"` 추가) · `index.html`(334 CSS · 335 JS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.6.9' 2곳) · `app/build.gradle` 108/3.6.9
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
+- **그룹·파일 내부 스크롤 복원 · 채팅소설 캡쳐 저장 버튼(v3.6.9)**: `styles/334-v369-chat-capture-buttons.css`, `scripts/335-v369-scroll-restore-and-chat-capture.js`
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`
 - **백업·복원·권한 설정**: `styles/310-backup-and-permissions20261225.css`, `scripts/310-backup-and-permissions20261225.js`, `scripts/313-backup-safety-v303.js`
 - **설정 · 세계관 [계급] (v3.3.0)**: `styles/324-world-rank-system20261227.css`, `scripts/324-world-rank-system20261227.js`
