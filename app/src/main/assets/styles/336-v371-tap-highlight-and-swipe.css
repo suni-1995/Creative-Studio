@@ -1,0 +1,68 @@
+/* ===== v3.7.1 (336 CSS): 앱 전체 터치 파란 네모 하이라이트 제거 + 은은한 눌림 피드백 =====
+   ① 증상: Android WebView/Chromium 기본 -webkit-tap-highlight-color 때문에 '직접 정렬' 같은 넓은 버튼을
+      누를 때 버튼 전체가 파란 네모로 번쩍 덮였다. (기존 CSS 는 325 모달 버튼만 transparent 였다.)
+      → *, *::before, *::after 전역 transparent !important 로 파란 네모만 싹 없앤다.
+   ② 추가 요청 '은은하게 눌림 효과도!':
+      - transform 은 쓰지 않고 filter 밝기 + opacity 만 사용한다 → translate 로 중앙 정렬된 버튼·플로팅 +
+        버튼·슬라이더(input[type=range])·드래그 정렬 핸들·모달 래퍼 등 기존 transform/레이아웃을 절대 덮지 않는다.
+      - 라이트: brightness(.93) + opacity .88 · 다크: brightness(1.12) + opacity .88 (어두운 버튼은 살짝 밝게)
+      - :active 에서만 transition 90ms ease (기존 버튼 transition 을 평소에 덮지 않는다).
+      - prefers-reduced-motion: reduce 에서는 전환 없이 즉시.
+   336 은 335 뒤 · 307(마지막 link) 앞에 로드된다. */
+
+*, *::before, *::after{
+  -webkit-tap-highlight-color:transparent!important;
+}
+
+button:not(:disabled):active,
+a:active,
+[role="button"]:active,
+.btn:active,
+summary:active,
+.projectCard:active,
+.item:active,
+.studioFavCard:active,
+.studioCompactRow:active,
+.studioBlogEntrance:active,
+.musicTrack:active,
+.calendarEntry:active,
+.studioMiniPlayer:active{
+  filter:brightness(.93);
+  opacity:.88;
+  transition:filter 90ms ease,opacity 90ms ease!important;
+}
+
+:root[data-mode="dark"] button:not(:disabled):active,
+:root[data-mode="dark"] a:active,
+:root[data-mode="dark"] [role="button"]:active,
+:root[data-mode="dark"] .btn:active,
+:root[data-mode="dark"] summary:active,
+:root[data-mode="dark"] .projectCard:active,
+:root[data-mode="dark"] .item:active,
+:root[data-mode="dark"] .studioFavCard:active,
+:root[data-mode="dark"] .studioCompactRow:active,
+:root[data-mode="dark"] .studioBlogEntrance:active,
+:root[data-mode="dark"] .musicTrack:active,
+:root[data-mode="dark"] .calendarEntry:active,
+:root[data-mode="dark"] .studioMiniPlayer:active{
+  filter:brightness(1.12);
+  opacity:.88;
+}
+
+@media (prefers-reduced-motion: reduce){
+  button:not(:disabled):active,
+  a:active,
+  [role="button"]:active,
+  .btn:active,
+  summary:active,
+  .projectCard:active,
+  .item:active,
+  .studioFavCard:active,
+  .studioCompactRow:active,
+  .studioBlogEntrance:active,
+  .musicTrack:active,
+  .calendarEntry:active,
+  .studioMiniPlayer:active{
+    transition:none!important;
+  }
+}

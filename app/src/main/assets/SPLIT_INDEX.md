@@ -419,8 +419,13 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
   · `scripts/322-org-relation-chart20261227.js`: ① `captureCharPickerScroll`/`restoreCharPickerScroll` 신규 — `refreshCharPickerModal`(· 동일 상태 재열기 `openCharPicker`)의 `layer.innerHTML` 전체 교체 직전 안쪽 `.rcPickScroll` `scrollTop` + 검색창 포커스/커서를 잡아 두고 필터 반영 후 즉시·rAF 1회 더 되돌림(펼친 그룹 `charPickerState.openGroups`·검색어 `charPickerState.query` 는 기존 상태 복원 유지) · ② 탭 제목을 `<span class="rcChartTabLabel">` 로 감싸 말줄임 지원 · `csOrgRelationChart.refreshCharPickerModal` 노출.
   · `index.html`(335 CSS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.7.0' 2곳) · `app/build.gradle` 109/3.7.0
 
+- (신규) v3.7.1: `styles/336-v371-tap-highlight-and-swipe.css` (id: `tapHighlightSwipeV371Styles`, 로드 순서 335 뒤 · 307 마지막 link 앞) — ① `*, *::before, *::after{-webkit-tap-highlight-color:transparent!important}` 로 Android WebView 기본 파란 네모(터치 하이라이트) 전역 제거 · ② `button:not(:disabled):active` · `a:active` · `[role="button"]:active` · `.btn:active` · `summary:active` · 클릭 카드(`.projectCard` `.item` `.studioFavCard` `.studioCompactRow` `.studioBlogEntrance` `.musicTrack` `.calendarEntry` `.studioMiniPlayer`)에 은은한 눌림 피드백 — `transform` 없이 `filter:brightness(.93)` + `opacity:.88` · 다크 `brightness(1.12)` · `:active` 에서만 `transition:filter 90ms ease,opacity 90ms ease!important` · `prefers-reduced-motion:reduce` 는 전환 없음.
+- (신규) v3.7.1: `scripts/336-v371-home-tab-swipe.js` (id: `homeTabSwipeV371Script`, 335 스크립트 뒤) — 홈 메인 4탭(`#studioBottomNav [data-studio-nav="home|memo|music|more"]`) 좌우 스와이프 전환 `window.csHomeTabSwipe`: 왼쪽 스와이프(`dx<0`) → 다음 탭 · 오른쪽(`dx>0`) → 이전 탭 · 양 끝 정지 · 전환은 기존 하단 탭 버튼 `.click()`(119 `switchTo`) 그대로 · 임계치 `|dx|>=60` && `|dx|>|dy|*1.4` && 터치 `<=800ms` · 모달/선택 오버레이·`input/textarea/select/contenteditable`·가로 스크롤 영역(`scrollWidth>clientWidth+2` && `overflow-x:auto|scroll`)·드래그 정렬(`.is-dragging` `[data-sort-mode]`)·멀티터치·가장자리 18px·프로젝트 열림/서브뷰(일기 캘린더·가계부·음악 선택모드·백업·휴지통)·휴게실/도구함/선택모드에서는 무시 · 모든 리스너 `passive:true`.
+  · `index.html`(336 CSS · 336 JS) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.7.1' 2곳) · `app/build.gradle` 110/3.7.1
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
+- **터치 파란 하이라이트 제거 · 은은한 눌림 효과 · 홈 4탭 스와이프(v3.7.1)**: `styles/336-v371-tap-highlight-and-swipe.css`, `scripts/336-v371-home-tab-swipe.js`
 - **조직도 피커 스크롤 유지 · 내부 관계도 탭 칩 축소(v3.7.0)**: `styles/335-v370-org-picker-tabs.css`, `scripts/322-org-relation-chart20261227.js`
 - **그룹·파일 내부 스크롤 복원 · 채팅소설 캡쳐 저장 버튼(v3.6.9)**: `styles/334-v369-chat-capture-buttons.css`, `scripts/335-v369-scroll-restore-and-chat-capture.js`
 - **프로젝트 내 전체 검색**: `styles/309-project-global-search20261225.css`, `scripts/309-project-global-search20261225.js`

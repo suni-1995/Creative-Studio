@@ -3091,3 +3091,16 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 109 / versionName 3.7.0 · `index.html` 335 스타일시트(`orgPickerTabsV370Styles`, 334 뒤 · 307 마지막 link 유지) · `scripts/119-…js` '창작소 · v3.7.0'(2곳) · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v370-org-picker-scroll-tabs.test.cjs` 신규.
 - versionCode 109, versionName 3.7.0로 업데이트
+[v3.7.1 앱 전체 터치 파란 네모 하이라이트 제거 + 은은한 눌림 효과 · 홈 하단 4탭 좌우 스와이프 전환 (versionCode 110)]
+- ① 앱 전체 터치 파란 네모 하이라이트 제거 (`styles/336-v371-tap-highlight-and-swipe.css` 신규 · `index.html`):
+  - 증상: '직접 정렬' 같은 넓은 버튼을 누르면 버튼 전체가 Android WebView 기본 파란 네모(−webkit-tap-highlight-color)로 번쩍 덮였다. 기존 CSS 는 325 모달 버튼만 transparent 로 지정되어 있었다.
+  - 수정: `*, *::before, *::after{-webkit-tap-highlight-color:transparent!important}` 전역 규칙으로 파란 네모를 싹 제거. 기존 버튼·카드의 테마 색 :active·Ripple 은 그대로 둔다. Android MainActivity 에 따로 강제된 highlight/focus 색은 없어 네이티브는 변경 없음.
+  - 추가 요청 '은은하게 눌림 효과도!': `button:not(:disabled):active` · `a:active` · `[role="button"]:active` · `.btn:active` · `summary:active` · 클릭 카드(`.projectCard` · `.item` · `.studioFavCard` · `.studioCompactRow` · `.studioBlogEntrance` · `.musicTrack` · `.calendarEntry` · `.studioMiniPlayer`)에 `transform` 없이 `filter:brightness(.93)` + `opacity:.88` 로 아주 은은한 눌림 피드백을 준다. 다크 모드는 어두운 버튼이 살짝 밝아지도록 `brightness(1.12)` + `opacity:.88`. `:active` 에서만 `transition:filter 90ms ease,opacity 90ms ease!important` 이라 기존 버튼 transition·transform(중앙 정렬 translate·플로팅 + 버튼·슬라이더·드래그 핸들)을 건드리지 않는다. `prefers-reduced-motion:reduce` 에서는 전환 없이 즉시 반영.
+- ② 홈 화면 하단 4탭(홈 ↔ 메모 ↔ 음악 ↔ 더보기) 좌우 스와이프 전환 (`scripts/336-v371-home-tab-swipe.js` 신규 · `index.html`):
+  - 왼쪽으로 스와이프(손가락 오른쪽→왼쪽, dx<0) → 다음 탭(홈→메모→음악→더보기), 오른쪽으로 스와이프(dx>0) → 이전 탭(더보기→음악→메모→홈). 양 끝(홈에서 오른쪽·더보기에서 왼쪽)에서는 더 넘어가지 않는다.
+  - 전환은 하단 탭 버튼의 `.click()` 으로 기존 `switchTo`(119) 경로를 그대로 타서 활성 표시·스크롤 초기화·프로젝트 라우팅·뒤로가기 기록이 탭 클릭과 100% 일치한다.
+  - 동작 조건: 현재 열린 프로젝트 없음 · 홈 메인 4탭 화면 · 모달/앱 선택 오버레이 닫힘 · 일기 캘린더/가계부·음악 선택모드·백업/휴지통·휴게실·도구함·사용자 선택모드 등 서브뷰가 아님.
+  - 안전장치: `input` / `textarea` / `select` / `contenteditable` / 슬라이더(`input[type=range]` 포함)에서 시작한 터치 무시 · 조상 중 가로 스크롤이 실제로 가능한 요소(`overflow-x:auto|scroll` && `scrollWidth>clientWidth+2`, 예: 홈 즐겨찾기 가로 스크롤·최근 프로젝트 페이지) 무시 · 드래그 정렬(`.is-dragging` · `[data-sort-mode]`) 무시 · 멀티터치 무시 · 화면 가장자리 18px 이내 시작 터치(Android 뒤로가기 제스처) 무시 · 전환은 `|dx|>=60px` && `|dx|>|dy|*1.4` && 터치 시간 `<=800ms` 일 때만 · 모든 리스너 `passive:true`.
+- 버전 표기: `app/build.gradle` versionCode 110 / versionName 3.7.1 · `index.html` 336 스타일시트(`tapHighlightSwipeV371Styles`, 335 뒤 · 307 마지막 link 유지) · 336 스크립트(`homeTabSwipeV371Script`, 335 뒤) · `scripts/119-…js` '창작소 · v3.7.1'(2곳) · `SPLIT_INDEX.md` 기록.
+- 테스트: `tests/v371-tap-highlight-and-swipe.test.cjs` 신규.
+- versionCode 110, versionName 3.7.1로 업데이트
