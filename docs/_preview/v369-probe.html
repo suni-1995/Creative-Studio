@@ -67,9 +67,10 @@ function snap(win,doc,label){
     })()`);
     await sleep(200);
     win.eval("openProject('p1')");
-    await sleep(700);
+    for(let i=0;i<200;i++){ if(doc.querySelector('#studioHub [data-hub-open]')) break; await sleep(100); }
+    await sleep(600);
     snap(win,doc,'opened-project');
-    const sub=async(name)=>{ const wt=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(wt) wt.click(); await sleep(400); const hb=doc.querySelector('#studioHub [data-hub-open="'+name+'"]'); if(hb){ hb.click(); await sleep(700); return; } const b=doc.querySelector('#projectView .subtabs [data-subtab="'+name+'"]'); if(b) b.click(); };
+    const sub=async(name)=>{ const wt=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(wt) wt.click(); for(let i=0;i<60;i++){ if(doc.querySelector('#studioHub [data-hub-open="'+name+'"]')) break; await sleep(100); } const hb=doc.querySelector('#studioHub [data-hub-open="'+name+'"]'); out.hubOpenFound=!!hb; if(hb){ hb.click(); await sleep(800); } else { const b=doc.querySelector('#projectView .subtabs [data-subtab="'+name+'"]'); if(b) b.click(); await sleep(500); } out.viewClass=doc.getElementById('projectView').className; };
     const map={settings:['settings','#settingsList'],characters:['characters','#charactersList'],stories:['stories','#storiesList'],serials:['serials','#serialsList']};
     const def=map[view];
     if(!def) throw new Error('unknown view '+view);
