@@ -118,35 +118,43 @@ function isFixedPosition(el){
   if(!el||el.nodeType!==1) return false;
   try{ const cs=window.getComputedStyle(el); return !!cs&&cs.position==='fixed'; }catch(_){ return false; }
 }
-function hasFixedDescendant(el){
-  const kids=(el&&el.children)?el.children:[];
-  for(let i=0;i<kids.length;i++){
-    const c=kids[i];
-    if(c.nodeType!==1) continue;
-    if(isFixedPosition(c)) return true;
-    if(hasFixedDescendant(c)) return true;
-  }
-  return false;
-}
 /* 고정 자손이 없으면 그 요소 자체(기존과 동일)를, 있으면 고정 요소만 빼고
-   고정 자손이 없는 최대 하위 블록들을 모아 돌려준다. 고정 요소 자체는 절대 포함하지 않는다. */
-function slideLayers(root){
-  if(!root||root.nodeType!==1) return [];
+   고정 자손이 없는 최대 하위 블록들을 모아 돌려준다. 고정 요소 자체는 절대 포함하지 않는다.
+   한 번의 순회로 고정 여부를 함께 계산하고, 결과는 구조 시그니처(자손 수 + 직계 자식 hidden 표시)가
+   그대로일 때만 재사용한다(getComputedStyle 비용 절감 · DOM 이 바뀌면 즉시 재계산). */
+function computeSlideLayers(root){
   if(isFixedPosition(root)) return [];
-  if(!hasFixedDescendant(root)) return [root];
-  const out=[];
-  (function walk(el){
+  function analyze(el){
+    let fixed=false; const layers=[];
     const kids=el.children||[];
     for(let i=0;i<kids.length;i++){
       const c=kids[i];
       if(c.nodeType!==1) continue;
       if(c.classList&&c.classList.contains('hidden')) continue; // 숨긴 하위 뷰(예: 메모 달력)는 건드리지 않는다
-      if(isFixedPosition(c)) continue; // 고정 하단 바: 제자리(뷰포트 고정) 그대로 둔다
-      if(hasFixedDescendant(c)){ walk(c); continue; }
-      out.push(c);
+      if(isFixedPosition(c)){ fixed=true; continue; } // 고정 하단 바: 제자리(뷰포트 고정) 그대로 둔다
+      const r=analyze(c);
+      if(r.fixed){ fixed=true; for(let j=0;j<r.layers.length;j++) layers.push(r.layers[j]); }
+      else layers.push(c); // 이 서브트리에는 고정 자손이 없다 → 통째로 한 레이어
     }
-  })(root);
-  return out;
+    return {fixed:fixed,layers:layers};
+  }
+  const res=analyze(root);
+  return res.fixed?res.layers:[root];
+}
+const layersCache=(typeof WeakMap==='function')?new WeakMap():null;
+function layersSignature(root){
+  let sig=String(root.getElementsByTagName?root.getElementsByTagName('*').length:root.children.length);
+  const kids=root.children||[];
+  for(let i=0;i<kids.length;i++) sig+='|'+(kids[i].classList&&kids[i].classList.contains('hidden')?'h':'v');
+  return sig;
+}
+function slideLayers(root){
+  if(!root||root.nodeType!==1) return [];
+  const sig=layersSignature(root);
+  try{ const hit=layersCache&&layersCache.get(root); if(hit&&hit.sig===sig) return hit.layers.slice(); }catch(_){}
+  const layers=computeSlideLayers(root);
+  try{ if(layersCache) layersCache.set(root,{sig:sig,layers:layers.slice()}); }catch(_){}
+  return layers;
 }
 
 /* v3.7.3: 홈 4탭 중 현재/대상 탭에서 움직일 슬라이드 레이어만 골라 돌려준다.
@@ -405,7 +413,7 @@ document.addEventListener('touchcancel',onCancel,{passive:true});
 window.addEventListener('click',onDocClickCapture,true);
 
 window.csHomeTabSwipe={ORDER:ORDER.slice(),currentTab:currentTab,onStart:onStart,onMove:onMove,onEnd:onEnd,onCancel:onCancel,
-  tabContainers:tabContainers,slideLayers:slideLayers,isFixedPosition:isFixedPosition,enterTab:enterTab,cancelActiveTransition:cancelActiveTransition,reducedMotion:reducedMotion,
+  tabContainers:tabContainers,slideLayers:slideLayers,computeSlideLayers:computeSlideLayers,isFixedPosition:isFixedPosition,enterTab:enterTab,cancelActiveTransition:cancelActiveTransition,reducedMotion:reducedMotion,
   get lastEnter(){return lastEnter;}, get lastEnd(){return lastEnd;}, _clearLastEnter:function(){lastEnter=null;}, _isActive:function(){return !!activeFinish;},
   _limits:{EDGE:EDGE,MIN_DX:MIN_DX,RATIO:RATIO,MAX_MS:MAX_MS,DRAG_START:DRAG_START,DRAG_RATIO:DRAG_RATIO,
     FOLLOW:FOLLOW,FOLLOW_MAX:FOLLOW_MAX,EDGE_RESIST:EDGE_RESIST,EDGE_MAX:EDGE_MAX,SLIDE:SLIDE,BACK_MS:BACK_MS,EASE:EASE}};
