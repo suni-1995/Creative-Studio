@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v371 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'97559a3';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'home'; // home | memo | music | more — 스와이프로 도달할 탭
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewDoc==='function' && typeof csHomeTabSwipe==='object' && typeof studioSwitchPage==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof csHomeTabSwipe==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
+
+    /* 홈 화면 확인용 프로젝트 3개 (즐겨찾기 1 + 최근 2) */
+    const now=1798550000000;
+    win.eval(`(() => {
+      const now=${now};
+      db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.projects.push({id:'pB',name:'스텔라 클래스',desc:'디스코드 클래스 학생들의 기록',projectType:'general',projectTypeVersion:8,color:'#4f7fa8',favorite:false,created:now-800000,updated:now-20000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.projects.push({id:'pC',name:'카르도 전군',desc:'장편 작품 세계관',projectType:'long',projectTypeVersion:8,color:'#8a5a6e',favorite:false,created:now-700000,updated:now-30000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      persist();
+    })()`);
+    try{ if(typeof win.studioSwitchPage==='function') win.studioSwitchPage('home'); }catch(_){}
+    await sleep(700);
+
+    const vis=id=>{const el=doc.getElementById(id);return !!el&&!el.classList.contains('hidden');};
+    const activeNav=()=>{const b=doc.querySelector('#studioBottomNav button.active[data-studio-nav]');return b?b.dataset.studioNav:null;};
+    const st=()=>({active:activeNav(),home:vis('studioHome'),memo:vis('studioStandaloneMemo'),music:vis('music'),more:vis('studioMore'),backup:vis('backupTrash')});
+    function touchEv(type,points,changed){
+      const ev=new Event(type,{bubbles:true,cancelable:true});
+      const mk=p=>({identifier:1,target:doc.body,clientX:p.x,clientY:p.y,pageX:p.x,pageY:p.y,screenX:p.x,screenY:p.y,radiusX:1,radiusY:1,rotationAngle:0,force:1});
+      Object.defineProperty(ev,'touches',{value:points});
+      if(changed) Object.defineProperty(ev,'changedTouches',{value:changed});
+      return ev;
+    }
+    function swipe(el,x1,y1,x2,y2,dt){
+      const t0=win.Date.now;
+      let now=1000000; win.Date.now=()=>now;
+      try{
+        el.dispatchEvent(touchEv('touchstart',[{clientX:x1,clientY:y1}]));
+        now+=(dt==null?120:dt);
+        el.dispatchEvent(touchEv('touchend',[],[{clientX:x2,clientY:y2}]));
+      } finally { win.Date.now=t0; }
+    }
+    const swipeLeft=el=>swipe(el,290,480,130,486);
+    const swipeRight=el=>swipe(el,130,480,290,476);
+    const tabEl=()=>{const s=st(); if(s.memo)return doc.getElementById('studioStandaloneMemo'); if(s.music)return doc.getElementById('music'); if(s.more)return doc.getElementById('studioMore'); return doc.getElementById('studioHome');};
+
+    /* ① 탭 하이라이트 계산값 실측 (투명 = rgba(0, 0, 0, 0)) */
+    const tapOf=el=>el?win.getComputedStyle(el).webkitTapHighlightColor:null;
+    out.tapHighlight={
+      navHome:tapOf(doc.querySelector('#studioBottomNav [data-studio-nav="home"]')),
+      navMusic:tapOf(doc.querySelector('#studioBottomNav [data-studio-nav="music"]')),
+      navMore:tapOf(doc.querySelector('#studioBottomNav [data-studio-nav="more"]')),
+      projectSearch:tapOf(doc.getElementById('projectSearch')),
+      homeEnter:tapOf(doc.querySelector('#studioHome .studioSectionHead button')),
+      blogEntrance:tapOf(doc.querySelector('#studioHome .studioBlogEntrance')),
+      body:tapOf(doc.body)
+    };
+
+    /* ② 스와이프 전환 실측: 홈 → 메모 → 음악 → 더보기 → (끝 정지) → 음악 → 메모 → 홈 → (처음 정지) */
+    const seq=[];
+    async function step(name,fn,expectActive,expectVis){
+      fn(); await sleep(320);
+      const s=st();
+      const ok= s.active===expectActive && s[expectVis]===true && Object.keys({home:1,memo:1,music:1,more:1}).filter(k=>k!==expectVis).every(k=>s[k]===false);
+      seq.push({step:name,expect:expectActive,actual:s.active,visible:expectVis,ok});
+    }
+    const startSt=st();
+    await step('left1: home→memo',()=>swipeLeft(tabEl()),'memo','memo');
+    await step('left2: memo→music',()=>swipeLeft(tabEl()),'music','music');
+    await step('left3: music→more',()=>swipeLeft(tabEl()),'more','more');
+    await step('left4: more→(stop)',()=>swipeLeft(tabEl()),'more','more');
+    await step('right1: more→music',()=>swipeRight(tabEl()),'music','music');
+    await step('right2: music→memo',()=>swipeRight(tabEl()),'memo','memo');
+    await step('right3: memo→home',()=>swipeRight(tabEl()),'home','home');
+    await step('right4: home→(stop)',()=>swipeRight(tabEl()),'home','home');
+    /* 더보기 화면 버튼 탭 하이라이트도 실측 */
+    win.studioSwitchPage('more'); await sleep(300);
+    out.tapHighlight.moreFontBtn=tapOf(doc.getElementById('studioFontToggle'));
+    win.studioSwitchPage('home'); await sleep(300);
+    out.swipe={start:startSt,seq,allOk:seq.every(x=>x.ok)};
+
+    /* ③ 화면 촬영용 상태: 홈에서 왼쪽 스와이프로 목표 탭까지 이동 */
+    const target={home:0,memo:1,music:2,more:3}[shot]||0;
+    for(let i=0;i<target;i++){ swipeLeft(tabEl()); await sleep(320); }
+    await sleep(300);
+    out.final=st();
+    out.status='done';
+    setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
