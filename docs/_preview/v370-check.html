@@ -82,6 +82,10 @@ function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {
       out.groupsBefore=[...layer.querySelectorAll('[data-rc-pick-group]')].map(g=>g.getAttribute('data-rc-pick-group-name')+':'+g.hasAttribute('open'));
       // 아래쪽 그룹 '아포카르디아' 펼치기
       grp.querySelector('summary').click();
+      await sleep(150);
+      // 위쪽 그룹 '스텔라 클래스'도 펼쳐 스크롤 영역을 넉넉히 만든다(펼친 그룹 2개 상태 유지 확인용)
+      const grpPrev=layer.querySelector('[data-rc-pick-group-name="스텔라 클래스"]');
+      grpPrev.querySelector('summary').click();
       await sleep(200);
       const pickRow=nm=>[...layer.querySelectorAll('[data-rc-pick-char-row]')].find(b=>b.textContent.includes(nm));
       const levi=pickRow('레비');
