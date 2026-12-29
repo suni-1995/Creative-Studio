@@ -41,7 +41,7 @@ function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {
     f.srcdoc=docHtml;
     await loaded;
     const win=f.contentWindow, doc=f.contentDocument;
-    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof newCharacter==='function' && typeof openCommonSkillPicker==='function' && typeof win.showSnsChatCapturePreview==='function'") && typeof win.csV369ScrollRestore==='object'; }catch(_){ } if(ready) break; await sleep(100); }
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof newCharacter==='function' && typeof openCommonSkillPicker==='function' && typeof showSnsChatCapturePreview==='function'") && typeof win.csV369ScrollRestore==='object'; }catch(_){ } if(ready) break; await sleep(100); }
     await sleep(700);
     out.appReady=!!win.eval("typeof db==='object' && typeof newCharacter==='function'");
     out.restoreReady=!!(win.csV369ScrollRestore&&win.csV369ScrollRestore.capture);
@@ -69,7 +69,7 @@ function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {
     })()`);
     await sleep(200);
     win.eval("openProject('p1')");
-    for(let i=0;i<200;i++){ if(doc.querySelector('#studioHub [data-hub-open]')) break; await sleep(100); }
+    for(let i=0;i<200;i++){ if(doc.querySelector('#studioHubTabs')) break; await sleep(100); }
     await sleep(600);
 
     const modal=()=>doc.getElementById('modal');
