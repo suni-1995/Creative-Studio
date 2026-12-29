@@ -93,12 +93,12 @@
     const commons=resolveCommonSkillDocs(bp.commonSkills, projectId);
     const inds=(bp.individualSkills||[]).filter(s=>s&&typeof s==='object'&&CS.skillTrim(s.name));
     const commonRows=commons.map(doc=>{
-      const kind=CS.skillKindLabel(doc), meta=CS.skillMetaText(doc);
-      return `<button type="button" class="characterSkillRow" data-skill-source="common" data-setting-id="${esc(doc.id)}" data-branch-id="${bid}" onclick="openCommonSkillDetail('${esc(doc.id)}','${cid}','${bid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillName">${esc(doc.title||'제목 없음')}</span><span class="characterSkillMeta">${esc(meta||'—')}</span></button>`;
+      const kind=CS.skillKindLabel(doc), meta=CS.skillMetaText(doc), desc=CS.skillRowDescText(CS.pdfSkillPlainText(doc));
+      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="common" data-setting-id="${esc(doc.id)}" data-branch-id="${bid}" onclick="openCommonSkillDetail('${esc(doc.id)}','${cid}','${bid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillMain"><span class="characterSkillName">${esc(doc.title||'제목 없음')}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
     }).join('');
     const indRows=inds.map(s=>{
-      const sid=esc(s.id||''), kind=CS.skillKindLabel(s), meta=CS.skillMetaText(s);
-      return `<button type="button" class="characterSkillRow" data-skill-source="individual" data-skill-id="${sid}" data-branch-id="${bid}" onclick="openIndividualSkillDetail('${cid}','${sid}','${bid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillName">${esc(CS.skillTrim(s.name))}</span><span class="characterSkillMeta">${esc(meta||'—')}</span></button>`;
+      const sid=esc(s.id||''), kind=CS.skillKindLabel(s), meta=CS.skillMetaText(s), desc=CS.skillRowDescText(CS.skillDescOf(s));
+      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="individual" data-skill-id="${sid}" data-branch-id="${bid}" onclick="openIndividualSkillDetail('${cid}','${sid}','${bid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillMain"><span class="characterSkillName">${esc(CS.skillTrim(s.name))}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
     }).join('');
     return `<div class="detailSection characterSkillSection branchSkillSection" data-branch-skill-section="${bid}">
       <div class="characterSkillHead">

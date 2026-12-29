@@ -3045,3 +3045,16 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 105 / versionName 3.6.6 · `index.html` 333 스타일시트(`boardFixesV366Styles`, 332 뒤 · 307 마지막 link 유지) · 330~334 스크립트(329 뒤) · `scripts/119-…js` '창작소 · v3.6.6'(2곳) · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v366-six-board-items.test.cjs` 신규.
 - versionCode 105, versionName 3.6.6로 업데이트
+[v3.6.7 설정 계급 그룹 풀림 버그 수정 · 캐릭터 상세 스킬 설명 표시 (versionCode 106)]
+- ① 설정 문서 수정 창에서 계급(문화·법칙·직업·특수 포함) 그룹이 자동으로 `그룹 없음`으로 풀리던 버그 (`scripts/238-settings-category-ui-corrected-logic.js`):
+  - 진짜 원인: 기존 012 `newSetting`의 유형 `<option>`은 옛 8종(세계관·지역·조직·종족·아이템·분류·스킬·기타)만 가지고 있어, 계급·문화·법칙·직업·특수는 수정 창을 여는 순간 `#stype.value`가 첫 옵션 `세계관`으로 읽혔다. 이어서 fix15 `replaceGroupInputWithSelect`가 그룹 선택지를 만들 때 238의 `managedGroupOptions`가 `chosen()`=`세계관` 기준으로 그룹을 걸러 해당 유형 그룹이 빠졌고, `sel.value`가 `''`로 풀렸다. 그 뒤 238 `newSetting`이 `rebuildTypeSelect`로 유형을 바로잡아도 `updateEditorGroups`는 이미 풀린 값을 읽어 `그룹 없음`으로 표시·저장됐다.
+  - 수정: `updateEditorGroups(desired)`가 문서의 원래 `group`을 기준으로 그룹 선택지를 다시 구성하고 선택값을 복원하도록 변경(`newSetting`에서 `updateEditorGroups(obj&&obj.group?String(obj.group):'')` 호출). 유형을 바꿀 때(user change 이벤트)는 기존처럼 현재 선택값을 기준으로 동작.
+  - 검증: 계급 문서 생성 → 수정 창 재열기 → 원래 그룹 선택 표시 → 내용만 수정 후 저장해도 그룹 유지 · 문화/법칙/직업/특수도 동일 · 세계관/기본 유형·직접 정렬순 회귀 없음. PC 웹(`docs/app.js`)에는 이 그룹 드롭다운·그룹 관리 기능이 없어 해당 없음.
+- ② 캐릭터 상세 `스킬` 영역 — 공통 스킬·개별 스킬 이름 옆에 스킬 설명을 작은 보조 글씨로 표시 (`scripts/291-character-skill-system20261222.js` · `scripts/293-character-branch-profiles20261222.js` · `styles/290-character-skill-styles20261222.css`):
+  - 현재 프로필·분기별 프로필 모두 공통 스킬은 설정 스킬 문서의 본문(`pdfSkillPlainText`), 개별 스킬은 `skillDescOf` 설명을 줄바꿈·공백 정리해 이름 옆에 붙인다.
+  - 짧은 설명은 `[태그] 스킬이름  짧은 설명`처럼 같은 줄에 나란히, 긴 설명은 아래 줄로 자연스럽게 넘어가 최대 2줄 말줄임(`-webkit-line-clamp:2`) — 탭하면 기존 상세 모달에서 전문 확인. `min-width:0` · `overflow-wrap:anywhere` · `word-break:break-word`로 360px에서도 태그·이름·행 테두리를 밀거나 가로 스크롤을 만들지 않는다.
+  - 설명·레벨·등급이 모두 비면 오른쪽 `—` 표시를 없애고 빈 값으로 정리. 직업·특수 행(312가 공용으로 쓰는 `.characterSkillRow`)은 `csSkillDescRow` 클래스 스코프로 영향 없음.
+  - PDF/TXT 출력·스킬 연결/편집/삭제·공통 스킬 스크롤(v3.3.2) 동작은 그대로 유지.
+- 버전 표기: `app/build.gradle` versionCode 106 / versionName 3.6.7 · `scripts/119-…js` '창작소 · v3.6.7'(2곳).
+- 테스트: `tests/v367-rank-group-skill-desc.test.cjs` 신규.
+- versionCode 106, versionName 3.6.7로 업데이트

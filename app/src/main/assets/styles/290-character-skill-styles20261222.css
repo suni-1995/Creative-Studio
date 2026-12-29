@@ -13,6 +13,14 @@
 .characterSkillName{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .characterSkillMeta{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
 .characterSkillEmpty{font-size:11px;color:var(--muted);font-weight:600;padding:1px 2px}
+/* v3.6.7: 캐릭터 상세 스킬 행 — 이름 옆 보조 글씨 설명(짧으면 같은 줄에 붙고, 길면 아래 줄로 넘어가 최대 2줄 말줄임 · 탭하면 상세 모달에서 전문)
+   · 공통/개별 스킬 행에만 csSkillDescRow 클래스를 붙여 직업·특수 행(312 공용 .characterSkillRow)은 건드리지 않는다 */
+.characterSkillRow.csSkillDescRow{align-items:flex-start;min-width:0;padding:7px 9px;white-space:normal}
+.csSkillDescRow .characterSkillBadge{margin-top:1px}
+.characterSkillMain{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;row-gap:1px}
+.csSkillDescRow .characterSkillName{flex:0 1 auto;max-width:100%;line-height:1.45}
+.characterSkillDesc{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:600;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.csSkillDescRow .characterSkillMeta{margin-top:2px;line-height:1.45}
 .skillDocFields{gap:7px}
 .skillDocFields.hidden,.skillEditorRow .hidden,.skillDocFields .hidden{display:none!important}
 .skillDetailMetaGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}

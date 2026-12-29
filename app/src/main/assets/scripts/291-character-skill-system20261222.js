@@ -68,6 +68,8 @@
     return String(x.body||'').replace(/\n{3,}/g,'\n\n').trim();
   }
   function skillDescOf(skill){ return String(skill&&skill.description!=null?skill.description:(skill&&skill.desc!=null?skill.desc:(skill&&skill.body!=null?skill.body:''))); }
+  /* v3.6.7: 캐릭터 상세 스킬 행에 이름 옆 보조 글씨로 보여 줄 설명 요약(줄바꿈·연속 공백 정리) */
+  function skillRowDescText(desc){ return String(desc==null?'':desc).replace(/\s+/g,' ').trim(); }
 
   /* ---------- 캐릭터 상세: 스킬 영역 ---------- */
   function characterSkillSectionHtml(character){
@@ -77,12 +79,12 @@
     const commons=commonSkillSettingIds(character).map(id=>getDoc('settings',id)).filter(d=>d&&d.type==='스킬');
     const inds=individualSkillsOf(character);
     const commonRows=commons.map(doc=>{
-      const kind=skillKindLabel(doc), meta=skillMetaText(doc);
-      return `<button type="button" class="characterSkillRow" data-skill-source="common" data-setting-id="${esc(doc.id)}" onclick="openCommonSkillDetail('${esc(doc.id)}','${cid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillName">${esc(doc.title||'제목 없음')}</span><span class="characterSkillMeta">${esc(meta||'—')}</span></button>`;
+      const kind=skillKindLabel(doc), meta=skillMetaText(doc), desc=skillRowDescText(pdfSkillPlainText(doc));
+      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="common" data-setting-id="${esc(doc.id)}" onclick="openCommonSkillDetail('${esc(doc.id)}','${cid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillMain"><span class="characterSkillName">${esc(doc.title||'제목 없음')}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
     }).join('');
     const indRows=inds.map(s=>{
-      const sid=esc(s.id||''), kind=skillKindLabel(s), meta=skillMetaText(s);
-      return `<button type="button" class="characterSkillRow" data-skill-source="individual" data-skill-id="${sid}" onclick="openIndividualSkillDetail('${cid}','${sid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillName">${esc(skillTrim(s.name))}</span><span class="characterSkillMeta">${esc(meta||'—')}</span></button>`;
+      const sid=esc(s.id||''), kind=skillKindLabel(s), meta=skillMetaText(s), desc=skillRowDescText(skillDescOf(s));
+      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="individual" data-skill-id="${sid}" onclick="openIndividualSkillDetail('${cid}','${sid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillMain"><span class="characterSkillName">${esc(skillTrim(s.name))}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
     }).join('');
     return `<div class="detailSection characterSkillSection" data-character-skill-section="${cid}">
       <div class="characterSkillHead">
@@ -563,6 +565,6 @@
     characterSkillSectionHtml, injectCharacterSkillSection, injectSettingSkillDetail,
     openCommonSkillPicker, filterCommonSkillPicker, saveCommonSkillLinks, unlinkCommonSkill, openCommonSkillDetail, openSettingFromSkill,
     openIndividualSkillDetail, openIndividualSkillEditor, saveIndividualSkill, deleteIndividualSkill,
-    pdfSkillBlockHtml, pdfSkillSettingMetaRows, pdfSkillPlainText, skillDescOf, injectSettingSkillFields
+    pdfSkillBlockHtml, pdfSkillSettingMetaRows, pdfSkillPlainText, skillDescOf, skillRowDescText, injectSettingSkillFields
   };
 })();

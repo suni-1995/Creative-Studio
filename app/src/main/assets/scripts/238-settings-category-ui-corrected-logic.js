@@ -183,9 +183,14 @@
   const available=groups().filter(g=>g.category===type||(!g.category&&(db.settings||[]).some(x=>x.project===currentProjectId&&x.group===g.name&&cat(x)===type)));
   return '<option value="">그룹 없음</option>'+available.map(g=>'<option value="'+esc(g.name)+'" '+(selected===g.name?'selected':'')+'>'+esc(g.name)+'</option>').join('');
  };
- function updateEditorGroups(){
+ function updateEditorGroups(desired){
   const sel=document.getElementById('sgroup');if(!sel)return;
-  const previous=sel.value;
+  // v3.6.7: 계급·문화·법칙·직업·특수는 기존 012 newSetting의 유형 <option>에 없어서
+  //   fix15 replaceGroupInputWithSelect가 그룹 선택지를 만들 때 #stype.value를 '세계관'(첫 옵션)으로 읽어
+  //   해당 유형의 그룹이 빠졌고, sel.value가 ''로 풀려 수정 창을 열기만 해도 그룹이 '그룹 없음'이 됐다(저장하면 실제 그룹 해제).
+  //   유형 목록을 다시 만든 뒤에는 문서의 원래 그룹(desired)을 기준으로 그룹 선택지를 다시 구성하고 선택값을 복원한다.
+  const wanted=typeof desired==='string'?desired.trim():'';
+  const previous=wanted||sel.value||'';
   if(sel.tagName!=='SELECT'){const replacement=document.createElement('select');replacement.id='sgroup';sel.replaceWith(replacement)}
   const target=document.getElementById('sgroup');
   target.innerHTML=managedGroupOptions('settings',previous);
@@ -207,7 +212,7 @@
    type.addEventListener('change',updateEditorGroups);
    try{syncAppSelect(type)}catch(_){}
   }
-  updateEditorGroups();return r;
+  updateEditorGroups(obj&&obj.group?String(obj.group):'');return r;
  };
  saveSetting=function(id){
   if(creative()){
