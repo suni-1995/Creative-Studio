@@ -3079,3 +3079,15 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 108 / versionName 3.6.9 · `index.html` 334 스타일시트(`chatCaptureButtonsV369Styles`, 333 뒤 · 307 마지막 link 유지) · 335 스크립트(`scrollRestoreChatCaptureV369Script`, 334 뒤) · `scripts/119-…js` '창작소 · v3.6.9'(2곳) · `SPLIT_INDEX.md` 기록.
 - 테스트: `tests/v369-scroll-restore-chat-capture.test.cjs` 신규.
 - versionCode 108, versionName 3.6.9로 업데이트
+[v3.7.0 조직도 '프로젝트 캐릭터 선택' 스크롤 상단 튐 수정 · '내부 관계도' 탭/제목 버튼 컴팩트 축소 (versionCode 109)]
+- ① 조직도 `내부 관계도` → `프로젝트 캐릭터 선택` 모달에서 캐릭터를 추가하면 안쪽 스크롤이 맨 위로 튀던 문제 (`scripts/322-org-relation-chart20261227.js`):
+  - 진짜 원인: `rcPickCharFromModal` 이 캐릭터를 추가한 뒤 `refreshCharPickerModal` 에서 `layer.innerHTML = charPickerDialogHtml(...)` 로 피커 DOM 을 통째로 교체했다. 새 `.rcPickScroll` 의 `scrollTop` 이 0 에서 시작해 맨 아래 그룹의 `＋ 추가` 를 누를 때마다 화면이 맨 위로 되돌아갔다. (펼친 그룹 `charPickerState.openGroups` 와 검색어 `charPickerState.query` 는 상태로 유지되고 있었지만, 스크롤 위치만은 어디에도 저장되지 않았다.)
+  - 수정: 교체 직전에 `captureCharPickerScroll(layer)` 로 `.rcPickScroll` 의 `scrollTop` 과 검색창 포커스·커서 위치를 잡아 두고, `applyCharPickerFilter()` 뒤 `restoreCharPickerScroll(layer, snap)` 로 즉시 복원 + `requestAnimationFrame` 1회 더 확인한다(Android WebView 에서 innerHTML 직후 첫 대입이 무시되는 경우 대비). 동일 상태로 다시 여는 `openCharPicker` 재렌더에도 같은 처리를 적용했다.
+  - 결과: 아래 그룹을 펼쳐 둔 채 여러 명을 이어서 선택해도 스크롤 위치(`scrollTop`) · 펼친 그룹 · 검색어가 그대로 유지되고, `✓ 추가됨` 상태로 바뀌어도 행 높이는 기존 44px 그대로라 화면이 밀리지 않는다.
+- ② 조직도 `내부 관계도` 상단 탭 칩 · `[+ 관계도 추가]` 버튼 컴팩트 축소 (`styles/335-v370-org-picker-tabs.css` 신규 · `scripts/322-org-relation-chart20261227.js`):
+  - 진짜 원인: 322 의 `.rcSection .rcChartTab` / `.rcChartAddBtn`(min-height 36px · padding 7px 12px · 12.5px · radius 999px) 규칙보다 325 모달 공통 버튼 규칙(`#modal #modalCard button:not(...)` · min-height 44px · padding 9px 14px · 13.5px · radius 11px · 배경/글자색)이 우선순위에서 이겨, 관계도 탭과 추가 버튼이 44px 높이의 큰 버튼으로 렌더됐다(활성 탭의 테마 배경과 추가 버튼의 점선 테두리까지 덮였다).
+  - 수정: 332 와 같은 방식으로 `#modal #modalCard` 2중 id + `!important` 로 슬림 칩을 지정한다 — min-height 30px · padding 0 10px · font-size 12px · border-radius 999px · gap 6px · 활성 탭은 `--theme`/`--themeInk` · `[+ 관계도 추가]` 는 테마 55% 점선 + 투명 배경 · 긴 이름은 `.rcChartTabLabel` span 이 `max-width:100%` 안에서 한 줄 말줄임(탭 줄은 자연 줄바꿈) · 360px 이하에서는 gap 5px · padding 0 9px. 다크/라이트 모두 기존 토큰 대비 대칭.
+  - 전환·추가·삭제·정렬(↑↓)·이름 변경 동작은 그대로. PC 웹(`docs/app.js`)의 `내부 관계도` 는 탭이 아니라 관계도별 카드 목록이라 해당 없음(변경 없음).
+- 버전 표기: `app/build.gradle` versionCode 109 / versionName 3.7.0 · `index.html` 335 스타일시트(`orgPickerTabsV370Styles`, 334 뒤 · 307 마지막 link 유지) · `scripts/119-…js` '창작소 · v3.7.0'(2곳) · `SPLIT_INDEX.md` 기록.
+- 테스트: `tests/v370-org-picker-scroll-tabs.test.cjs` 신규.
+- versionCode 109, versionName 3.7.0로 업데이트

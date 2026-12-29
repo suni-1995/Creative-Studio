@@ -1,4 +1,11 @@
 // ===== v3.6.5: 조직도 내부 관계도 (인물 배치 + 관계 화살표) =====
+// v3.7.0: ① '프로젝트 캐릭터 선택' 모달 — 캐릭터를 추가할 때마다 피커 DOM을 통째로 다시 그리면서
+//            안쪽 스크롤(.rcPickScroll)이 맨 위(0)로 튀던 문제 수정.
+//            refreshCharPickerModal(· openCharPicker 재렌더)이 교체 직전 scrollTop·검색창 포커스/커서를
+//            captureCharPickerScroll 로 잡아 두고, 필터 반영 뒤 restoreCharPickerScroll 로 그대로 되돌린다(rAF 재확인).
+//            펼친 그룹(charPickerState.openGroups)과 검색어(charPickerState.query)는 기존처럼 상태에서 복원된다.
+//          ② '내부 관계도' 탭 칩 제목을 <span class="rcChartTabLabel"> 로 감싸 긴 이름도 max-width 안에서 말줄임
+//            (컴팩트 칩 스타일은 styles/335-v370-org-picker-tabs.css).
 // v3.6.5: 위·아래 행(2명씩 배치되는 자리) ↔ 좌우 열 화살표 곡선 규칙 —
 //          가까운 쪽(왼쪽 자리↔왼쪽 열 · 오른쪽 자리↔오른쪽 열)은 바깥쪽 둥근 괄호형 3차 Bézier 우회 곡선,
 //          먼 쪽(왼쪽 자리↔오른쪽 열 · 오른쪽 자리↔왼쪽 열)은 안쪽 직선. 기존 같은 열 우회의 차선(계단식)·viewBox 확장 규칙을 그대로 공유한다.
@@ -711,7 +718,7 @@
     charts.forEach((c,i)=>{ c.__index=i; c.__count=charts.length; });
     const active=activeChartFor(r, charts);
     const rid=r.id;
-    const tabs=charts.map(c=>`<button type="button" class="rcChartTab${active&&active.id===c.id?' active':''}" role="tab" aria-selected="${active&&active.id===c.id?'true':'false'}" data-rc-chart-tab="${escAttr(c.id)}" onclick="rcSelectChart(${jsAttr(rid)},${jsAttr(c.id)})">${esc(c.title)}</button>`).join('');
+    const tabs=charts.map(c=>`<button type="button" class="rcChartTab${active&&active.id===c.id?' active':''}" role="tab" aria-selected="${active&&active.id===c.id?'true':'false'}" data-rc-chart-tab="${escAttr(c.id)}" onclick="rcSelectChart(${jsAttr(rid)},${jsAttr(c.id)})"><span class="rcChartTabLabel">${esc(c.title)}</span></button>`).join('');
     return `<section class="detailSection rcSection" data-org-relation-charts data-rc-relation-id="${escAttr(rid)}">`
       +`<div class="rcHead"><div class="detailLabel">내부 관계도</div><span class="rcCount" data-rc-chart-count>관계도 ${charts.length}개</span></div>`
       +`<div class="rcChartTabs" role="tablist" aria-label="내부 관계도 선택">${tabs}`
@@ -788,16 +795,57 @@
     const empty=layer.querySelector('[data-rc-pick-empty]');
     if(empty) empty.classList.toggle('hidden', !q||visibleTotal>0);
   }
+  /* v3.7.0: 피커 재렌더(innerHTML 전체 교체) 때 스크롤이 맨 위로 튀지 않도록
+     교체 직전의 안쪽 스크롤 위치와 검색창 포커스·커서를 잡아 두고 필터 반영 뒤 되돌린다. */
+  function captureCharPickerScroll(layer){
+    const scroller=layer?layer.querySelector('[data-rc-char-picker-scroll]'):null;
+    const active=(typeof document!=='undefined')?document.activeElement:null;
+    const searchFocused=!!(active&&layer&&active.matches&&layer.contains(active)&&active.matches('[data-rc-char-picker-search]'));
+    return {
+      top: scroller?Math.max(0, Number(scroller.scrollTop)||0):0,
+      searchFocused,
+      selStart: searchFocused&&typeof active.selectionStart==='number'?active.selectionStart:null,
+      selEnd: searchFocused&&typeof active.selectionEnd==='number'?active.selectionEnd:null
+    };
+  }
+  function restoreCharPickerScroll(layer, snap){
+    if(!layer||!snap) return;
+    const applyScroll=()=>{
+      const scroller=layer.querySelector('[data-rc-char-picker-scroll]');
+      if(!scroller||!(snap.top>0)) return;
+      const max=Math.max(0,(Number(scroller.scrollHeight)||0)-(Number(scroller.clientHeight)||0));
+      const want=max>0?Math.min(snap.top,max):snap.top;
+      try{ scroller.scrollTop=want; }catch(_){ }
+    };
+    applyScroll();
+    if(snap.searchFocused){
+      const input=layer.querySelector('[data-rc-char-picker-search]');
+      if(input&&typeof input.focus==='function'){
+        try{ input.focus({preventScroll:true}); }catch(_){ try{ input.focus(); }catch(__){ } }
+        try{ if(snap.selStart!=null&&typeof input.setSelectionRange==='function') input.setSelectionRange(snap.selStart, snap.selEnd==null?snap.selStart:snap.selEnd); }catch(_){ }
+      }
+    }
+    /* Android WebView 는 innerHTML 직후 첫 scrollTop 대입이 레이아웃 계산 전에 무시될 수 있어 다음 프레임에 한 번 더 확인한다. */
+    if(typeof requestAnimationFrame==='function'){
+      try{ requestAnimationFrame(()=>{ try{ applyScroll(); }catch(_){ } }); }catch(_){ }
+    }else if(typeof setTimeout==='function'){
+      try{ setTimeout(()=>{ try{ applyScroll(); }catch(_){ } },0); }catch(_){ }
+    }
+  }
   function openCharPicker(rid, cid){
     const r=getRel(rid); if(!r) return false;
     const chart=normalizedCharts(r).find(c=>String(c.id)===String(cid));
     if(!chart) return false;
-    if(!charPickerState||charPickerState.rid!==String(rid)||charPickerState.cid!==String(cid)) charPickerState={ rid:String(rid), cid:String(cid), query:'', openGroups:{} };
+    const keepState=!!(charPickerState&&charPickerState.rid===String(rid)&&charPickerState.cid===String(cid));
+    if(!keepState) charPickerState={ rid:String(rid), cid:String(cid), query:'', openGroups:{} };
     let layer=document.getElementById('rcCharPickerLayer');
+    const hadLayer=!!layer;
     if(!layer){ layer=document.createElement('div'); layer.id='rcCharPickerLayer'; layer.className='rcPickLayer'; document.body.appendChild(layer); }
+    const snap=(hadLayer&&keepState)?captureCharPickerScroll(layer):null;
     layer.innerHTML=charPickerDialogHtml(r, chart);
     layer.onclick=function(ev){ if(ev&&ev.target===layer) closeCharPicker(); };
     applyCharPickerFilter();
+    if(snap) restoreCharPickerScroll(layer, snap);
     return true;
   }
   function closeCharPicker(){
@@ -812,8 +860,12 @@
     const r=getRel(rid);
     const chart=r?normalizedCharts(r).find(c=>String(c.id)===String(cid)):null;
     if(!chart){ closeCharPicker(); return; }
+    /* v3.7.0: innerHTML 전체 교체로 .rcPickScroll 의 scrollTop 이 0 으로 초기화되던 문제 —
+       교체 직전 위치를 잡아 두고(펼친 그룹·검색어는 charPickerState 가 그대로 유지) 필터 반영 뒤 되돌린다. */
+    const snap=captureCharPickerScroll(layer);
     layer.innerHTML=charPickerDialogHtml(r, chart);
     applyCharPickerFilter();
+    restoreCharPickerScroll(layer, snap);
   }
   window.rcOpenCharPicker=function(rid, cid){ return openCharPicker(rid, cid); };
   window.rcCloseCharPicker=function(){ closeCharPicker(); };
@@ -1183,7 +1235,7 @@
     normalizedCharts, ensureCharts, memberName, projectCharacters,
     buildNodesFor, computeArrowGeometry, svgForChart, sectionHtml, arrowRowHtml, chartPanelHtml,
     activeChartFor, injectIntoDetail, refreshSection, findSection,
-    charGroupsFor, charPickerDialogHtml, openCharPicker, closeCharPicker, pickArrowColor:window.rcPickArrowColor,
+    charGroupsFor, charPickerDialogHtml, openCharPicker, closeCharPicker, refreshCharPickerModal, pickArrowColor:window.rcPickArrowColor,
     isMemberListOpen,
     getArrowForm:()=>arrowFormState,
     getNotice:()=>noticeState
