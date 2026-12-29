@@ -138,9 +138,11 @@
     const dash=!!(opts&&opts.dash);
     const makeRow=d=>{
       const kind=skillKindLabel(d), meta=skillMetaText(d);
-      const search=[d.title||'',kind,meta,skillGroupNameOf(d)].join(' ').toLowerCase();
+      /* v3.6.8: 피커 행에도 스킬 설명을 이름 아래 보조 글씨로 보여 주고(설명 없는 스킬은 기존 한 줄 그대로) 검색도 설명 문구까지 매칭한다 */
+      const desc=skillRowDescText(pdfSkillPlainText(d));
+      const search=[d.title||'',kind,meta,skillGroupNameOf(d),desc].join(' ').toLowerCase();
       const metaHtml=dash?`<span class="characterSkillMeta">${esc(meta||'—')}</span>`:(meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:'');
-      return `<label class="commonSkillPickRow" data-skill-pick-row data-search="${esc(search)}"><input type="checkbox" name="${esc(inputName)}" value="${esc(d.id)}" ${linked.has(d.id)?'checked':''}><span class="characterSkillBadge">${esc(kind)}</span><b>${esc(d.title||'제목 없음')}</b>${metaHtml}</label>`;
+      return `<label class="commonSkillPickRow${desc?' has-desc':''}" data-skill-pick-row data-search="${esc(search)}"><input type="checkbox" name="${esc(inputName)}" value="${esc(d.id)}" ${linked.has(d.id)?'checked':''}><span class="characterSkillBadge">${esc(kind)}</span><span class="commonSkillPickMain"><b>${esc(d.title||'제목 없음')}</b>${desc?`<span class="commonSkillPickDesc">${esc(desc)}</span>`:''}</span>${metaHtml}</label>`;
     };
     const map=new Map();
     for(const d of docs){ const g=skillGroupNameOf(d); if(!map.has(g)) map.set(g,[]); map.get(g).push(d); }
@@ -193,7 +195,7 @@
     const rows=skillGroupRowsHtml(docs, linked, 'commonSkillPick', {dash:true});
     openModal(`<div class="stack commonSkillPicker" data-common-skill-picker="${esc(c.id)}">
       <div><h2>공통 스킬 연결</h2><div class="meta">${esc(c.name||'캐릭터')} · 설정의 '스킬' 문서를 골라 연결하면 설정에서 수정한 이름·분류·레벨·등급·설명이 캐릭터에도 자동으로 반영됩니다.</div></div>
-      <input id="commonSkillSearch" class="search" placeholder="스킬 이름 / 분류 / 레벨 / 등급 검색" oninput="filterCommonSkillPicker(this.value)">
+      <input id="commonSkillSearch" class="search" placeholder="스킬 이름 / 분류 / 레벨 / 등급 / 설명 검색" oninput="filterCommonSkillPicker(this.value)">
       <div class="commonSkillPickList" id="commonSkillPickList">${rows||'<div class="empty">설정에 \'스킬\' 유형 문서가 없습니다.<br>설정 → 스킬에서 먼저 스킬 문서를 만들어 주세요.</div>'}</div>
       <div class="right"><button type="button" onclick="viewDoc('characters','${esc(c.id)}')">취소</button><button type="button" class="primary" data-common-skill-save onclick="saveCommonSkillLinks('${esc(c.id)}')">저장</button></div>
     </div>`);

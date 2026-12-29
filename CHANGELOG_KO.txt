@@ -3058,3 +3058,11 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 106 / versionName 3.6.7 · `scripts/119-…js` '창작소 · v3.6.7'(2곳).
 - 테스트: `tests/v367-rank-group-skill-desc.test.cjs` 신규.
 - versionCode 106, versionName 3.6.7로 업데이트
+[v3.6.8 공통 스킬 연결 피커 스킬 설명 표시 (versionCode 107)]
+- ① 캐릭터 `공통 스킬 연결` 피커 행 목록에 스킬 설명 표시 (`scripts/291-character-skill-system20261222.js` · `scripts/293-character-branch-profiles20261222.js` · `styles/290-character-skill-styles20261222.css`):
+  - 현재 프로필·분기별 프로필이 함께 쓰는 피커(`skillGroupRowsHtml`)에서 체크박스·그룹 배지·스킬 이름·오른쪽 `분류 · 등급/레벨` 구성은 그대로 두고, 설명이 있는 스킬만 이름 줄 바로 아래에 작은 보조 글씨(`var(--muted)` · 11px · `line-height:1.45`)로 표시한다(설명 원본은 캐릭터 상세와 같은 `pdfSkillPlainText` · `skillRowDescText`).
+  - 긴 설명은 최대 2줄 말줄임(`-webkit-line-clamp:2`) + `min-width:0` · `overflow-wrap:anywhere` · `word-break:break-word`, 그룹 본문 그리드 열 `minmax(0,1fr)` 고정으로 360px에서도 가로 스크롤·행 찌그러짐이 없다. 설명이 없는 스킬은 기존처럼 한 줄 그대로(빈 요소 없음).
+  - 검색이 설명 문구까지 매칭된다(`스킬 이름 / 분류 / 레벨 / 등급 / 설명 검색`). 체크·저장·그룹 아코디언·v3.3.2 피커 스크롤 규칙은 그대로 유지.
+- 버전 표기: `app/build.gradle` versionCode 107 / versionName 3.6.8 · `scripts/119-…js` '창작소 · v3.6.8'(2곳).
+- 테스트: `tests/v368-common-skill-picker-desc.test.cjs` 신규.
+- versionCode 107, versionName 3.6.8로 업데이트

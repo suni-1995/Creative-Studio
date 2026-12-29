@@ -496,7 +496,7 @@
     openModal(`<div class="stack commonSkillPicker" data-common-skill-picker="${esc(c.id)}" data-branch-id="${esc(bp.id)}">
       <div><h2>공통 스킬 연결</h2><div class="meta">${esc(c.name||'캐릭터')} · ${esc(trim(bp.title)||'분기')}${trim(bp.period)?' · '+esc(trim(bp.period)):''}</div></div>
       <div class="note">설정의 '스킬' 문서를 골라 연결하면 설정에서 수정한 이름·분류·레벨·등급·설명이 이 분기 프로필에도 자동으로 반영됩니다.</div>
-      <input id="commonSkillSearch" class="search" placeholder="스킬 이름 / 분류 / 레벨 / 등급 검색" oninput="filterBranchCommonSkillPicker(this.value)">
+      <input id="commonSkillSearch" class="search" placeholder="스킬 이름 / 분류 / 레벨 / 등급 / 설명 검색" oninput="filterBranchCommonSkillPicker(this.value)">
       <div class="commonSkillPickList" id="commonSkillPickList">${rows||'<div class="empty">설정에 \'스킬\' 유형 문서가 없습니다.<br>설정 → 스킬에서 먼저 스킬 문서를 만들어 주세요.</div>'}</div>
       <div class="right"><button type="button" onclick="viewDoc('characters','${esc(c.id)}')">취소</button><button type="button" class="primary" data-branch-common-skill-save onclick="saveBranchCommonSkillLinks('${esc(c.id)}','${esc(bp.id)}')">저장</button></div>
     </div>`);

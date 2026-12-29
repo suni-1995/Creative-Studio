@@ -46,11 +46,18 @@
 .commonSkillGroup.collapsed .commonSkillGroupBody{display:none}
 .commonSkillPickList.searching .commonSkillGroup.search-open .commonSkillGroupBody{display:grid!important}
 .commonSkillPickList.searching .commonSkillGroup.search-open .commonSkillGroupArrow{transform:none}
-.commonSkillPickRow{display:flex;align-items:center;gap:7px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0}
+.commonSkillPickRow{display:flex;align-items:center;gap:7px;min-width:0;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0}
 .commonSkillPickRow.hidden{display:none!important}
 .commonSkillPickRow input[type=checkbox]{width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;padding:0}
 .commonSkillPickRow b{flex:1 1 auto;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .commonSkillPickRow .characterSkillMeta{flex:0 0 auto}
+/* v3.6.8: 공통 스킬 연결 피커 행 — 이름 아래 보조 글씨 스킬 설명(최대 2줄 말줄임) · 설명 없는 행은 기존 한 줄 그대로
+   · 설명이 길어도 360px에서 가로 스크롤/행 찌그러짐이 없도록 min-width:0 + 그리드 열 minmax(0,1fr) 고정 · v3.3.2 스크롤 규칙은 그대로 */
+.commonSkillPickMain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.commonSkillPickRow .commonSkillPickMain b{display:block;flex:0 0 auto;min-width:0;max-width:100%;font-size:12.5px;font-weight:800;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.commonSkillPickDesc{min-width:0;max-width:100%;font-size:11px;font-weight:600;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.commonSkillPickList>.commonSkillGroup{min-width:0}
+.commonSkillGroupBody{grid-template-columns:minmax(0,1fr)}
 .skillEditorRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:7px}
 .skillEditorRow>select,.skillEditorRow>input{min-width:0;margin:0;width:100%}
 @media(max-width:390px){.skillEditorRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.skillEditorRow>select{grid-column:1/-1}.skillDetailMetaGrid{grid-template-columns:1fr}}
