@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v373 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'bf54853';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'measure'; // measure | memoDrag | musicDrag | memoIdle | musicIdle | memoEnter | musicEnter
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewDoc==='function' && typeof csHomeTabSwipe==='object' && typeof studioSwitchPage==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof csHomeTabSwipe==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
+
+    /* 시드: 프로젝트 3개 + 메모 6개(목록이 뷰포트보다 길어지도록) */
+    const now=1798550000000;
+    win.eval(`(() => {
+      const now=${now};
+      db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.projects.push({id:'pB',name:'스텔라 클래스',desc:'디스코드 클래스 학생들의 기록',projectType:'general',projectTypeVersion:8,color:'#4f7fa8',favorite:false,created:now-800000,updated:now-20000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.projects.push({id:'pC',name:'카르도 전군',desc:'장편 작품 세계관',projectType:'long',projectTypeVersion:8,color:'#8a5a6e',favorite:false,created:now-700000,updated:now-30000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.standaloneMemos=[];
+      for(let i=1;i<=6;i++) db.standaloneMemos.push({id:'m'+i,text:'메모 예시 '+i+' — 오늘 떠오른 장면과 대사를 적어 두는 자리입니다. 길게 두 줄 정도 차지하도록 문장을 넣었습니다.',color:i===2?'#5988b8':'',created:now-i*1000,updated:now-i*1000});
+      persist();
+    })()`);
+    try{ if(typeof win.renderStandaloneMemos==='function') win.renderStandaloneMemos(); }catch(_){}
+    try{ win.studioSwitchPage('home'); }catch(_){}
+    await sleep(600);
+
+    const api=()=>win.csHomeTabSwipe;
+    const el=id=>doc.getElementById(id);
+    const homeEl=()=>el('studioHome'), projEl=()=>el('projects'), memoEl=()=>el('studioStandaloneMemo'), musicEl=()=>el('music'), moreEl=()=>el('studioMore');
+    const composer=()=>doc.querySelector('#studioStandaloneMemo .standaloneMemoComposer');
+    const player=()=>el('musicPlayerCard');
+    const memoList=()=>el('standaloneMemoList');
+    const musicList=()=>el('musicList');
+    const curTab=()=>api().currentTab();
+    const cs=(node,prop)=>win.getComputedStyle(node)[prop];
+
+    function touchEv(type,points,changed){
+      const ev=new win.Event(type,{bubbles:true,cancelable:true});
+      const mk=p=>({identifier:1,target:doc.body,clientX:p.x,clientY:p.y,pageX:p.x,pageY:p.y,screenX:p.x,screenY:p.y,radiusX:1,radiusY:1,rotationAngle:0,force:1});
+      Object.defineProperty(ev,'touches',{value:(points||[]).map(mk)});
+      if(changed) Object.defineProperty(ev,'changedTouches',{value:changed.map(mk)});
+      return ev;
+    }
+    function rectOf(node){
+      if(!node) return null;
+      const r=node.getBoundingClientRect();
+      if(r.width===0&&r.height===0) return {top:null,bottom:null,left:null,right:null,width:0,height:0,hidden:true};
+      return {top:+r.top.toFixed(2),bottom:+r.bottom.toFixed(2),left:+r.left.toFixed(2),right:+r.right.toFixed(2),width:+r.width.toFixed(2),height:+r.height.toFixed(2)};
+    }
+    function layerOf(tab){ const L=api().tabContainers(tab); return L&&L.length?L[0]:null; }
+    function frameInfo(targetFn, tab){
+      const rc=rectOf(targetFn());
+      const lay=layerOf(tab);
+      let tr='';
+      try{ tr=lay?cs(lay,'transform'):''; }catch(_){}
+      let secTr='';
+      try{ const sec=tab==='memo'?memoEl():tab==='music'?musicEl():tab==='home'?homeEl():moreEl(); secTr=cs(sec,'transform'); }catch(_){}
+      return {rc, layerTransform:tr, sectionTransform:secTr, sliding:doc.body.classList.contains('csTabSliding'), dragging:doc.body.classList.contains('csTabDragging'), tab:curTab()};
+    }
+    function collect(targetFn, tab, ms, t0, phase, frames){
+      return new Promise(res=>{
+        function tick(){
+          const t=+(performance.now()-t0).toFixed(1);
+          const fi=frameInfo(targetFn, tab);
+          frames.push({t, phase:phase||'run', top:fi.rc?fi.rc.top:null, bottom:fi.rc?fi.rc.bottom:null, left:fi.rc?fi.rc.left:null, height:fi.rc?fi.rc.height:null,
+            layerTransform:fi.layerTransform, sectionTransform:fi.sectionTransform, sliding:fi.sliding, dragging:fi.dragging, tab:fi.tab});
+          if(t>=ms) res(); else win.requestAnimationFrame(tick);
+        }
+        win.requestAnimationFrame(tick);
+      });
+    }
+    function sampleAt(frames, target){
+      let best=null,bd=1e9;
+      for(const fr of frames){ const d=Math.abs(fr.t-target); if(d<bd){bd=d;best=fr;} }
+      return best?{t:best.t,top:best.top,bottom:best.bottom,deltaTop:best.top==null?null:+(best.top-target0.top).toFixed(2)}:null;
+    }
+    let target0={top:0,bottom:0};
+    function summarize(name, baseline, frames, extra){
+      const vis=frames.filter(fr=>typeof fr.top==='number');
+      const tops=vis.map(fr=>fr.top), bots=vis.map(fr=>fr.bottom);
+      const minTop=Math.min.apply(null,tops), maxTop=Math.max.apply(null,tops);
+      const minBot=Math.min.apply(null,bots), maxBot=Math.max.apply(null,bots);
+      const maxDeltaTop=Math.max.apply(null,tops.map(v=>Math.abs(v-baseline.top)));
+      const maxDeltaBot=Math.max.apply(null,bots.map(v=>Math.abs(v-baseline.bottom)));
+      const s={name, baseline:{top:baseline.top,bottom:baseline.bottom},
+        frameCount:frames.length, visibleFrameCount:vis.length,
+        topRange:{min:minTop,max:maxTop,span:+(maxTop-minTop).toFixed(2)},
+        bottomRange:{min:minBot,max:maxBot,span:+(maxBot-minBot).toFixed(2)},
+        maxAbsDeltaTop:+maxDeltaTop.toFixed(2), maxAbsDeltaBottom:+maxDeltaBot.toFixed(2),
+        layerTransformSeen:[...new Set(frames.map(fr=>fr.layerTransform).filter(Boolean))].slice(0,6),
+        sectionTransformSeen:[...new Set(frames.map(fr=>fr.sectionTransform).filter(Boolean))].slice(0,4),
+        slidingSeen:frames.some(fr=>fr.sliding), draggingSeen:frames.some(fr=>fr.dragging)};
+      if(extra) Object.assign(s,extra);
+      const marks={};
+      for(const target of [0,50,120,230,350]){
+        let best=null,bd=1e9;
+        for(const fr of frames){ const d=Math.abs(fr.t-target); if(d<bd){bd=d;best=fr;} }
+        if(best) marks['t'+target]={t:best.t,top:best.top,bottom:best.bottom,dt:best.top==null?null:+(best.top-baseline.top).toFixed(2),db:best.bottom==null?null:+(best.bottom-baseline.bottom).toFixed(2)};
+      }
+      s.framesAt=marks;
+      return s;
+    }
+    async function idleCheck(targetFn, tab, ms){
+      const t0=performance.now(); const frames=[];
+      await collect(targetFn, tab, ms, t0, 'idle', frames);
+      return frames;
+    }
+    function swipeNow(node,x1,y1,x2,y2){
+      node.dispatchEvent(touchEv('touchstart',[{x:x1,y:y1}]));
+      node.dispatchEvent(touchEv('touchmove',[{x:Math.round((x1+x2)/2),y:Math.round((y1+y2)/2)}]));
+      node.dispatchEvent(touchEv('touchmove',[{x:x2,y:y2}]));
+      node.dispatchEvent(touchEv('touchend',[],[{x:x2,y:y2}]));
+    }
+
+    if(shot==='memoIdle'||shot==='musicIdle'||shot==='memoDrag'||shot==='musicDrag'||shot==='memoEnter'||shot==='musicEnter'){
+      if(shot.indexOf('memo')===0){ win.studioSwitchPage('memo'); await sleep(500); }
+      else { win.studioSwitchPage('music'); await sleep(500); }
+      if(shot==='memoDrag'){ const node=memoList(); node.dispatchEvent(touchEv('touchstart',[{x:250,y:470}])); node.dispatchEvent(touchEv('touchmove',[{x:170,y:472}])); await sleep(80); }
+      if(shot==='musicDrag'){ const node=musicList(); node.dispatchEvent(touchEv('touchstart',[{x:250,y:470}])); node.dispatchEvent(touchEv('touchmove',[{x:170,y:472}])); await sleep(80); }
+      if(shot==='memoEnter'){ win.studioSwitchPage('home'); await sleep(400); swipeNow(homeEl(),250,470,110,472); await sleep(70); }
+      if(shot==='musicEnter'){ win.studioSwitchPage('memo'); await sleep(300); swipeNow(memoEl(),250,470,110,472); await sleep(70); }
+      out.result={tab:curTab(), lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null, composer:rectOf(composer()), player:rectOf(player())};
+      out.status='done'; setRep(out); return;
+    }
+
+    /* ---------- 실측(shot=measure) ---------- */
+    const result={};
+
+    /* 기준선: 메모 작성 바 / 음악 미니 플레이어 정지 위치 */
+    win.studioSwitchPage('memo'); await sleep(450);
+    const composerBase=rectOf(composer());
+    const compCss={position:cs(composer(),'position'),bottom:cs(composer(),'bottom'),zIndex:cs(composer(),'zIndex')};
+    const compIdle=await idleCheck(composer,'memo',150);
+    result.composerBaseline={rect:composerBase,css:compCss,idleFrames:compIdle.map(fr=>({t:fr.t,top:fr.top,bottom:fr.bottom}))};
+    win.studioSwitchPage('music'); await sleep(450);
+    const playerBase=rectOf(player());
+    const plCss={position:cs(player(),'position'),bottom:cs(player(),'bottom'),zIndex:cs(player(),'zIndex')};
+    const plIdle=await idleCheck(player,'music',150);
+    result.playerBaseline={rect:playerBase,css:plCss,idleFrames:plIdle.map(fr=>({t:fr.t,top:fr.top,bottom:fr.bottom}))};
+    win.studioSwitchPage('home'); await sleep(450);
+    result.initial={tab:curTab(),composer:rectOf(composer()),player:rectOf(player())};
+
+    /* A. 홈 → 메모 스와이프 입장 (dir +1): 작성 바 Y 추적 */
+    {
+      const frames=[];
+      const t0=performance.now();
+      swipeNow(homeEl(),250,470,110,472);
+      const trig={tab:curTab(),lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+      await collect(composer,'memo',480,t0,'enter',frames);
+      result.A_homeToMemo_enter=summarize('home→memo swipe enter (composer)',composerBase,frames,{trigger:trig});
+      await sleep(350);
+    }
+    /* B. 메모 드래그 유지(dx=-100) → touchcancel 탄성 복귀: 작성 바 Y 추적 */
+    {
+      const frames=[];
+      const t0=performance.now();
+      const node=memoList();
+      node.dispatchEvent(touchEv('touchstart',[{x:250,y:470}]));
+      node.dispatchEvent(touchEv('touchmove',[{x:150,y:472}]));
+      await collect(composer,'memo',170,t0,'dragHold',frames);
+      const tc=performance.now();
+      node.dispatchEvent(touchEv('touchcancel',[],[{x:150,y:472}]));
+      await collect(composer,'memo',340,tc,'springBack',frames);
+      result.B_memoDragHold=summarize('memo drag hold dx=-100 + touchcancel springback (composer)',composerBase,frames,{});
+      await sleep(350);
+    }
+    /* C. 메모 → 음악 스와이프 입장 (dir +1): 미니 플레이어 Y 추적 */
+    {
+      const frames=[];
+      const t0=performance.now();
+      swipeNow(memoEl(),250,470,110,472);
+      const trig={tab:curTab(),lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+      await collect(player,'music',480,t0,'enter',frames);
+      result.C_memoToMusic_enter=summarize('memo→music swipe enter (player)',playerBase,frames,{trigger:trig});
+      await sleep(350);
+    }
+    /* D. 음악 드래그 유지(dx=-100) → touchcancel: 미니 플레이어 Y 추적 */
+    {
+      const frames=[];
+      const t0=performance.now();
+      const node=musicList();
+      node.dispatchEvent(touchEv('touchstart',[{x:250,y:470}]));
+      node.dispatchEvent(touchEv('touchmove',[{x:150,y:472}]));
+      await collect(player,'music',170,t0,'dragHold',frames);
+      const tc=performance.now();
+      node.dispatchEvent(touchEv('touchcancel',[],[{x:150,y:472}]));
+      await collect(player,'music',340,tc,'springBack',frames);
+      result.D_musicDragHold=summarize('music drag hold dx=-100 + touchcancel springback (player)',playerBase,frames,{});
+      await sleep(350);
+    }
+    /* E. 음악 → 메모 역방향 스와이프 입장 (dir -1): 작성 바 Y 추적 */
+    {
+      const frames=[];
+      const t0=performance.now();
+      swipeNow(musicEl(),110,470,250,468);
+      const trig={tab:curTab(),lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+      await collect(composer,'memo',480,t0,'enter',frames);
+      result.E_musicToMemo_enter=summarize('music→memo right swipe enter (composer)',composerBase,frames,{trigger:trig});
+      await sleep(350);
+    }
+    /* F. 메모 → 홈 역방향 (dir -1): 작성 바는 탭이 숨겨지기 전까지 추적 */
+    {
+      const frames=[];
+      const t0=performance.now();
+      swipeNow(memoEl(),110,470,250,468);
+      await collect(composer,'home',480,t0,'enter',frames);
+      result.F_memoToHome_enter=summarize('memo→home right swipe enter (composer, visible until switch)',composerBase,frames,{trigger:{tab:curTab()}});
+      await sleep(350);
+    }
+    /* G. 하단 탭 버튼 클릭 홈→메모 (200ms·28px): 작성 바 Y 추적 */
+    {
+      await sleep(200);
+      const frames=[];
+      const t0=performance.now();
+      doc.querySelector('#studioBottomNav [data-studio-nav="memo"]').click();
+      const trig={tab:curTab(),lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+      await collect(composer,'memo',400,t0,'enter',frames);
+      result.G_buttonHomeToMemo=summarize('button click home→memo enter (composer)',composerBase,frames,{trigger:trig});
+      await sleep(350);
+    }
+    /* H. 버튼 클릭 메모→음악 (dir +1): 미니 플레이어 Y 추적 */
+    {
+      const frames=[];
+      const t0=performance.now();
+      doc.querySelector('#studioBottomNav [data-studio-nav="music"]').click();
+      const trig={tab:curTab(),lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+      await collect(player,'music',420,t0,'enter',frames);
+      result.H_buttonMemoToMusic=summarize('button click memo→music enter (player)',playerBase,frames,{trigger:trig});
+      await sleep(350);
+    }
+    /* I. 최종 상태: 인라인 스타일 0·작성 바/미니 플레이어 제자리 확인 */
+    {
+      const clean=el=>{const st=el.style;return !st.transform&&!st.opacity&&!st.transition&&!st.willChange;};
+      const dirty=el=>{const bad=[];let n=el.parentElement;while(n&&n.nodeType===1){const st=n.style;if(st&&(st.transform||st.opacity||st.willChange))bad.push((n.id||n.className)+':'+st.transform+'|'+st.opacity+'|'+st.willChange);n=n.parentElement;}return bad;};
+      await sleep(300);
+      result.final={tab:curTab(),composer:rectOf(composer()),player:rectOf(player()),
+        composerDirtyAncestors:dirty(composer()),playerDirtyAncestors:dirty(player()),
+        layersClean:['home','memo','music','more'].map(t=>{const L=api().tabContainers(t);return t+':'+L.every(clean)+'('+L.length+')';}),
+        sliding:doc.body.classList.contains('csTabSliding'),active:api()._isActive()};
+    }
+    out.result=result; out.status='done'; setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
