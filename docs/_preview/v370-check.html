@@ -39,6 +39,8 @@ function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {
     const win=f.contentWindow, doc=f.contentDocument;
     for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewDoc==='function' && typeof rcOpenCharPicker==='function' && typeof csOrgRelationChart==='object'"); }catch(_){ } if(ready) break; await sleep(100); }
     await sleep(700);
+    try{ if(win.csDbStorage && typeof win.csDbStorage.init==='function') await win.csDbStorage.init(); }catch(_){ }
+    await sleep(120);
     out.appReady=!!win.eval("typeof db==='object' && typeof viewDoc==='function'");
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
