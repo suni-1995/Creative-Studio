@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v369 check</title>
+<style>
+html,body{margin:0;padding:0;background:#0b0b10;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'7bc11bc';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const view=qs.get('view')||'scroll';
+const section=qs.get('section')||'settings';
+const closeMode=qs.get('close')||'closeModal';
+const flow=qs.get('flow')||'view';
+const count=Number(qs.get('n')||3);
+const pageIdx=Number(qs.get('page')||0);
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={view,section,closeMode,flow,count,pageIdx,mode,w,h,sha:SHA,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),top:+r.top.toFixed(1),right:+r.right.toFixed(1),bottom:+r.bottom.toFixed(1),left:+r.left.toFixed(1)};}
+(async()=>{
+  try{
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof newCharacter==='function' && typeof openCommonSkillPicker==='function' && typeof win.showSnsChatCapturePreview==='function'") && typeof win.csV369ScrollRestore==='object'; }catch(_){ } if(ready) break; await sleep(100); }
+    await sleep(700);
+    out.appReady=!!win.eval("typeof db==='object' && typeof newCharacter==='function'");
+    out.restoreReady=!!(win.csV369ScrollRestore&&win.csV369ScrollRestore.capture);
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{
+      doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
+      if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){}
+    }catch(_){}
+    const now=1798500000000;
+    win.eval(`(()=>{
+      const now=${now};
+      db.projects=[]; db.settings=[]; db.settingGroups=[]; db.characters=[]; db.characterGroups=[]; db.stories=[]; db.storyFolders=[]; db.serials=[]; db.serialFolders=[];
+      db.projects.push({id:'p1',name:'v3.6.9 검증',desc:'스크롤 복원과 채팅소설 캡처 저장 버튼 검증',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.settingGroups.push({id:'sg1',project:'p1',name:'큰설정그룹',category:'세계관',created:now,linkedIds:[]});
+      for(let i=1;i<=20;i++) db.settings.push({id:'s'+i,project:'p1',title:'설정 항목 '+i,type:'세계관',group:'큰설정그룹',tags:'',body:'설정 문서 '+i+'의 본문 미리보기입니다. 그룹 안쪽 목록에서 맨 아래 항목까지 스크롤한 뒤 열었다가 닫아도 위치가 유지되는지 확인합니다.',bodyHtml:'',status:'완성',favorite:false,linkedIds:[],created:now,updated:now-i});
+      db.characterGroups.push({id:'cg1',project:'p1',name:'큰캐릭그룹',created:now,linkedIds:[]});
+      for(let i=1;i<=20;i++) db.characters.push({id:'c'+i,project:'p1',name:'캐릭터 '+i,group:'큰캐릭그룹',alias:'',age:'',role:'마법사',tags:'',body:'캐릭터 '+i+' 본문',bodyHtml:'',raceId:'',regionId:'',status:'완성',favorite:false,linkedIds:[],created:now,updated:now-i});
+      db.storyFolders.push({id:'f1',project:'p1',name:'큰장문폴더',color:'yellow',created:now,linkedIds:[]});
+      for(let i=1;i<=20;i++) db.stories.push({id:'st'+i,project:'p1',title:'장문 항목 '+i,folderId:'f1',tags:'',body:'장문 '+i+'의 본문입니다.',bodyHtml:'',status:'완성',favorite:false,linkedIds:[],created:now,updated:now-i});
+      db.serialFolders.push({id:'sf1',project:'p1',name:'큰연재파일',color:'#7b61a8',order:0,created:now});
+      for(let i=1;i<=20;i++) db.serials.push({id:'sr'+i,project:'p1',title:'연재 회차 '+i,folderId:'sf1',episode:String(i),tags:'',body:'연재 '+i+' 본문',status:'완성',favorite:false,linkedIds:[],created:now,updated:now-i,manualOrder:i});
+      persist();
+    })()`);
+    await sleep(200);
+    win.eval("openProject('p1')");
+    for(let i=0;i<200;i++){ if(doc.querySelector('#studioHub [data-hub-open]')) break; await sleep(100); }
+    await sleep(600);
+
+    const modal=()=>doc.getElementById('modal');
+    const modalOpen=()=>!modal().classList.contains('hidden') && !modal().classList.contains('closing');
+    const sub=async(name)=>{ const wt=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(wt) wt.click(); for(let i=0;i<60;i++){ if(doc.querySelector('#studioHub [data-hub-open="'+name+'"]')) break; await sleep(100); } const hb=doc.querySelector('#studioHub [data-hub-open="'+name+'"]'); if(hb){ hb.click(); } await sleep(800); };
+
+    if(view==='scroll'){
+      const defs={settings:['settings','#settingsList'],characters:['characters','#charactersList'],stories:['stories','#storiesList'],serials:['serials','#serialsList']};
+      const def=defs[section]; if(!def) throw new Error('unknown section');
+      await sub(def[0]);
+      const list=doc.querySelector(def[1]);
+      const p0=list&&list.querySelector('.groupPanel');
+      if(p0 && !p0.classList.contains('open')){ p0.querySelector('.groupPanelToggle').click(); await sleep(800); }
+      const panel=list.querySelector('.groupPanel');
+      const sc=panel&&panel.querySelector('.groupPanelItemsScroll');
+      if(!sc) throw new Error('scroller not found');
+      out.scrollKey=panel.getAttribute('data-cs-scroll-key');
+      out.scroller={sh:sc.scrollHeight,ch:sc.clientHeight,items:sc.querySelectorAll('.item').length};
+      // 창 스크롤도 함께 내려 둔다(가능한 만큼)
+      try{ win.scrollTo(0, Math.min(120, Math.max(0, doc.documentElement.scrollHeight - h))); }catch(_){}
+      sc.scrollTop=sc.scrollHeight-sc.clientHeight; await sleep(300);
+      out.before={innerTop:Math.round(sc.scrollTop),winY:Math.round(win.scrollY||0),panelOpen:panel.classList.contains('open')};
+      const visCheck=()=>{ const sr=sc.getBoundingClientRect(); const its=[...sc.querySelectorAll('.item')]; const vis=its.filter(it=>{const r=it.getBoundingClientRect(); return r.bottom>sr.top+1 && r.top<sr.bottom-1;}); return {firstVisible:vis[0]?vis[0].textContent.slice(0,16):'',lastVisible:vis[vis.length-1]?vis[vis.length-1].textContent.slice(0,16):''}; };
+      out.before.visible=visCheck();
+      const items=sc.querySelectorAll('.item'); const last=items[items.length-1];
+      out.clicked=last.textContent.slice(0,16);
+      last.click();
+      for(let i=0;i<100 && !modalOpen(); i++) await sleep(50);
+      await sleep(600);
+      const sc2=list.querySelector('.groupPanelItemsScroll');
+      out.afterOpen={sameNode:sc2===sc, innerTop:sc2?Math.round(sc2.scrollTop):null, winY:Math.round(win.scrollY||0), modalOpen:modalOpen(), docKind:doc.getElementById('modalCard').getAttribute('data-cs-doc-kind')};
+      if(flow==='save'){
+        const card=doc.getElementById('modalCard');
+        const edit=[...card.querySelectorAll('button')].find(b=>(b.textContent||'').trim()==='수정');
+        out.editFound=!!edit;
+        if(edit){ edit.click(); for(let i=0;i<100;i++){ if(doc.getElementById('stitle')||doc.getElementById('cname')||doc.getElementById('ttitle')||doc.getElementById('seTitle')) break; await sleep(50); } await sleep(500);
+          const field=doc.getElementById('stitle')||doc.getElementById('cname')||doc.getElementById('ttitle')||doc.getElementById('seTitle');
+          if(field) field.value=(field.value||'')+' (수정)';
+          const save=[...doc.getElementById('modalCard').querySelectorAll('button')].find(b=>(b.textContent||'').trim()==='저장');
+          out.saveFound=!!save;
+          if(save) save.click();
+          for(let i=0;i<120 && !modal().classList.contains('hidden'); i++) await sleep(50);
+          await sleep(700);
+        }
+      } else {
+        if(closeMode==='back') win.eval('handleNativeBack()'); else win.eval('closeModal()');
+        for(let i=0;i<100 && !modal().classList.contains('hidden'); i++) await sleep(50);
+        await sleep(700);
+      }
+      const sc3=list.querySelector('.groupPanelItemsScroll');
+      out.after={sameNode:sc3===sc, innerTop:sc3?Math.round(sc3.scrollTop):null, winY:Math.round(win.scrollY||0), modalHidden:modal().classList.contains('hidden'), panelOpen:list.querySelector('.groupPanel')?.classList.contains('open')};
+      if(sc3){ const sr=sc3.getBoundingClientRect(); const its=[...sc3.querySelectorAll('.item')]; const vis=its.filter(it=>{const r=it.getBoundingClientRect(); return r.bottom>sr.top+1 && r.top<sr.bottom-1;}); out.after.visible={firstVisible:vis[0]?vis[0].textContent.slice(0,16):'',lastVisible:vis[vis.length-1]?vis[vis.length-1].textContent.slice(0,16):''}; }
+      out.pass=!!(out.before.innerTop>0 && out.after.innerTop===out.before.innerTop && out.after.winY===out.before.winY && Math.abs(out.afterOpen.innerTop-out.before.innerTop)<=1);
+    } else if(view==='new'){
+      await sub('settings');
+      const list=doc.querySelector('#settingsList');
+      const panel=list.querySelector('.groupPanel');
+      if(panel && !panel.classList.contains('open')){ panel.querySelector('.groupPanelToggle').click(); await sleep(800); }
+      let sc=list.querySelector('.groupPanelItemsScroll'); sc.scrollTop=sc.scrollHeight-sc.clientHeight; await sleep(250);
+      out.before={innerTop:Math.round(sc.scrollTop)};
+      const addBtn=[...doc.querySelectorAll('#projectSettings button')].find(b=>(b.textContent||'').trim()==='+ 새 항목');
+      addBtn.click();
+      for(let i=0;i<100 && !(modalOpen() && doc.getElementById('stitle')); i++) await sleep(50);
+      await sleep(300);
+      doc.getElementById('stitle').value='새 설정 항목';
+      const save=[...doc.getElementById('modalCard').querySelectorAll('button')].find(b=>(b.textContent||'').trim()==='저장');
+      save.click();
+      for(let i=0;i<120 && !modal().classList.contains('hidden'); i++) await sleep(50);
+      await sleep(800);
+      const sc2=list.querySelector('.groupPanelItemsScroll');
+      out.after={innerTop:sc2?Math.round(sc2.scrollTop):null, firstItem:list.querySelector('.item')?.textContent.slice(0,20), total:list.querySelectorAll('.item').length};
+      out.pass=out.after.innerTop===0 && out.after.firstItem.includes('새 설정 항목');
+    } else if(view==='chat'){
+      // 캡처 이미지 3장(또는 1장) 생성
+      win.eval(`(()=>{
+        window.__makeChatImg=(n,total)=>{ const c=document.createElement('canvas'); c.width=900; c.height=640; const x=c.getContext('2d'); x.fillStyle='#19171e'; x.fillRect(0,0,900,640);
+          x.fillStyle='#3b3449'; x.beginPath(); x.roundRect(96,86,520,110,23); x.fill(); x.fillStyle='#f5f1fa'; x.font='28px sans-serif'; x.fillText('아임 하람',120,120); x.fillText('장면 '+n+' / '+total+' 의 대화 내용입니다.',120,164);
+          x.fillStyle='#302b38'; x.beginPath(); x.roundRect(110,270,680,92,23); x.fill(); x.fillStyle='#c5bdce'; x.font='28px sans-serif'; x.fillText('설명문 — '+n+'번째 장면의 나레이션',140,326);
+          x.fillStyle='#6c5a82'; x.beginPath(); x.arc(804,380,31,0,Math.PI*2); x.fill(); x.fillStyle='#3b3449'; x.beginPath(); x.roundRect(520,350,250,90,23); x.fill(); x.fillStyle='#f5f1fa'; x.fillText('툰 그로칸',548,398);
+          x.fillStyle='#f5f1fa'; x.font='24px sans-serif'; x.fillText('채팅소설 캡쳐 미리보기 — 장면 '+n,total*0+40,610);
+          return c.toDataURL('image/png'); };
+        window.snsChatCaptureRoomName='테스트';
+        window.snsChatCaptureImages=Array.from({length:${count}}, (_,i)=>window.__makeChatImg(i+1,${count}));
+        window.snsChatCapturePage=${pageIdx};
+        window.__savedCalls=[];
+        window.Android={ saveChatCapturePng:(fn,data)=>{ window.__savedCalls.push({fn, len:(data||'').length, tag:(data||'').slice(-12)}); return true; } };
+        window.showSnsChatCapturePreview();
+      })()`);
+      for(let i=0;i<100 && !modalOpen(); i++) await sleep(50);
+      await sleep(600);
+      const card=doc.getElementById('modalCard');
+      const btns=[...card.querySelectorAll('.snsCaptureActions button')];
+      out.buttons=btns.map(b=>{ const cs=win.getComputedStyle(b); const r=rect(b); return {id:b.id,text:b.textContent,cls:b.className,rect:r,sw:b.scrollWidth,cw:b.clientWidth,sh:b.scrollHeight,ch:b.clientHeight,fontSize:cs.fontSize,whiteSpace:cs.whiteSpace,lineHeight:cs.lineHeight}; });
+      const acts=card.querySelector('.snsCaptureActions');
+      out.actions={cls:acts.className, rect:rect(acts), cols:win.getComputedStyle(acts).gridTemplateColumns, rows:win.getComputedStyle(acts).gridTemplateRows, sw:acts.scrollWidth, cw:acts.clientWidth};
+      out.preview={w:win.innerWidth, docSW:doc.documentElement.scrollWidth, cardSW:card.scrollWidth, cardCW:card.clientWidth, meta:card.querySelector('.meta')?.textContent, pill:card.querySelector('.pill')?.textContent};
+      out.wrapOk=btns.every(b=>b.scrollWidth<=b.clientWidth+1 && b.scrollHeight<=b.clientHeight+2);
+      // 동작 검증(저장 버튼 클릭) 후 다시 미리보기를 원래 상태로 되돌린다
+      if(count>1){
+        doc.getElementById('snsCaptureNext').click(); await sleep(300);
+        out.afterNext={page:win.snsChatCapturePage, meta:card.querySelector('.meta')?.textContent};
+        doc.getElementById('snsCaptureSaveOne').click();
+        for(let i=0;i<100 && win.__savedCalls.length<1; i++) await sleep(50);
+        await sleep(400);
+        out.saveOne={calls:win.__savedCalls.slice(), alerts:null, staysOpen:modalOpen()};
+        doc.getElementById('snsCaptureNext').click(); await sleep(300);
+        doc.getElementById('snsCaptureSave').click();
+        for(let i=0;i<160 && win.__savedCalls.length<1+${count}; i++) await sleep(50);
+        await sleep(500);
+        out.saveAll={calls:win.__savedCalls.slice(), modalHidden:modal().classList.contains('hidden'), images:win.snsChatCaptureImages};
+        // 원래 미리보기 화면으로 복원(스크린샷용)
+        win.eval(`(()=>{ window.snsChatCaptureImages=Array.from({length:${count}}, (_,i)=>window.__makeChatImg(i+1,${count})); window.snsChatCapturePage=${pageIdx}; window.showSnsChatCapturePreview(); })()`);
+        for(let i=0;i<100 && !modalOpen(); i++) await sleep(50);
+        await sleep(500);
+      }
+    }
+    await sleep(200);
+    out.status='done';
+    setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
