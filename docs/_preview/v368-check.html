@@ -50,6 +50,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     const now=1798600000000;
     win.eval(`(()=>{
       const now=${now};
+      db.projects=[]; db.settings=[]; db.characters=[]; db.settingGroups=[]; db.characterGroups=[];
       db.projects.push({id:'p1',name:'v3.6.8 검증',desc:'',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[]});
       const S=(id,title,group,extra)=>Object.assign({id,project:'p1',title,type:'스킬',group,tags:'',body:'',bodyHtml:'',status:'완성',favorite:false,linkedIds:[],created:now,updated:now},extra||{});
       db.settings.push(
