@@ -52,6 +52,7 @@ function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {
     if(view==='picker'){
       win.eval(`(() => {
         const now=${now};
+        db.projects=[]; db.characters=[]; db.characterGroups=[]; db.relations=[]; db.settings=[]; db.settingGroups=[]; db.stories=[]; db.storyFolders=[]; db.serials=[]; db.serialFolders=[];
         db.projects.push({id:'p1',name:'v3.7.0 검증',desc:'조직도 피커 스크롤',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
         const gdefs=[['셀레스티안 전군',8],['스텔라 클래스',10],['십계군',13],['아포카르디아',0],['카르도 전군',2]];
         gdefs.forEach(([name],gi)=>db.characterGroups.push({id:'g'+gi,project:'p1',name,created:now+gi,linkedIds:[]}));
@@ -119,6 +120,7 @@ function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {
       const titles = n>=5 ? titles5 : titles3;
       win.eval(`(() => {
         const now=${now};
+        db.projects=[]; db.characters=[]; db.characterGroups=[]; db.relations=[]; db.settings=[]; db.settingGroups=[]; db.stories=[]; db.storyFolders=[]; db.serials=[]; db.serialFolders=[];
         db.projects.push({id:'p1',name:'v3.7.0 검증',desc:'내부 관계도 탭 컴팩트',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
         const titles=${JSON.stringify(titles)};
         const charts=titles.map((t,i)=>({id:'rcc_'+i,title:t,members:[{id:'m'+i+'a',name:'인물 '+i+'A'},{id:'m'+i+'b',name:'인물 '+i+'B'}],arrows:[]}));
