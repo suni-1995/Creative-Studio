@@ -80,8 +80,8 @@ setRep(out);
       const t0=win.Date.now; let now=1000000; win.Date.now=()=>now;
       node.dispatchEvent(touchEv('touchstart',[{x,y}]));
       return {move(x2,y2){ now+=60; node.dispatchEvent(touchEv('touchmove',[{x:x2,y:y2}])); },
-              end(x2,y2){ win.Date.now=t0; node.dispatchEvent(touchEv('touchend',[],[{x:x2,y:y2}])); },
-              cancel(){ win.Date.now=t0; node.dispatchEvent(touchEv('touchcancel',[],[{x,y}])); }};
+              end(x2,y2){ now+=40; node.dispatchEvent(touchEv('touchend',[],[{x:x2,y:y2}])); win.Date.now=t0; },
+              cancel(){ node.dispatchEvent(touchEv('touchcancel',[],[{x,y}])); win.Date.now=t0; }};
     }
     function quickSwipe(node,x1,y1,x2,y2){ const g=startDrag(node,x1,y1); g.move(Math.round((x1+x2)/2),Math.round((y1+y2)/2)); g.move(x2,y2); g.end(x2,y2); }
     function summary(){return {tab:curTab(),activeNav:activeNav(),homeStyle:inlineStr(homeEl()),projStyle:inlineStr(projEl()),memoStyle:inlineStr(memoEl()),musicStyle:inlineStr(musicEl()),moreStyle:inlineStr(moreEl()),sliding:doc.body.classList.contains('csTabSliding'),active:api()._isActive(),overflow:overflow()};}
