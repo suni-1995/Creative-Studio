@@ -69,7 +69,7 @@ function snap(win,doc,label){
     win.eval("openProject('p1')");
     await sleep(700);
     snap(win,doc,'opened-project');
-    const sub=(name)=>{ const b=doc.querySelector('#projectView .subtabs [data-subtab="'+name+'"]'); if(b) b.click(); };
+    const sub=(name)=>{ try{ if(typeof win.studioOpenWorkspaceSub==='function' && win.studioOpenWorkspaceSub(name)) return; }catch(_){} const b=doc.querySelector('#projectView .subtabs [data-subtab="'+name+'"]'); if(b) b.click(); };
     const map={settings:['settings','#settingsList'],characters:['characters','#charactersList'],stories:['stories','#storiesList'],serials:['serials','#serialsList']};
     const def=map[view];
     if(!def) throw new Error('unknown view '+view);
