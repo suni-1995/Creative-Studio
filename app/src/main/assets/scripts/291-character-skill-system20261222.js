@@ -142,7 +142,7 @@
       const desc=skillRowDescText(pdfSkillPlainText(d));
       const search=[d.title||'',kind,meta,skillGroupNameOf(d),desc].join(' ').toLowerCase();
       const metaHtml=dash?`<span class="characterSkillMeta">${esc(meta||'—')}</span>`:(meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:'');
-      return `<label class="commonSkillPickRow${desc?' has-desc':''}" data-skill-pick-row data-search="${esc(search)}"><input type="checkbox" name="${esc(inputName)}" value="${esc(d.id)}" ${linked.has(d.id)?'checked':''}><span class="characterSkillBadge">${esc(kind)}</span><span class="commonSkillPickMain"><b>${esc(d.title||'제목 없음')}</b>${desc?`<span class="commonSkillPickDesc">${esc(desc)}</span>`:''}</span>${metaHtml}</label>`;
+      return `<label class="commonSkillPickRow${desc?' has-desc':''}" data-skill-pick-row data-search="${esc(search)}"><input type="checkbox" name="${esc(inputName)}" value="${esc(d.id)}" ${linked.has(d.id)?'checked':''}><span class="characterSkillBadge">${esc(kind)}</span><b>${esc(d.title||'제목 없음')}</b>${metaHtml}${desc?`<span class="commonSkillPickDesc">${esc(desc)}</span>`:''}</label>`;
     };
     const map=new Map();
     for(const d of docs){ const g=skillGroupNameOf(d); if(!map.has(g)) map.set(g,[]); map.get(g).push(d); }
