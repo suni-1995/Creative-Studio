@@ -177,7 +177,7 @@ function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {
         out.saveOne={calls:win.__savedCalls.slice(), alerts:null, staysOpen:modalOpen()};
         doc.getElementById('snsCaptureNext').click(); await sleep(300);
         doc.getElementById('snsCaptureSave').click();
-        for(let i=0;i<160 && win.__savedCalls.length<1+${count}; i++) await sleep(50);
+        for(let i=0;i<160 && win.__savedCalls.length<1+count; i++) await sleep(50);
         await sleep(500);
         out.saveAll={calls:win.__savedCalls.slice(), modalHidden:modal().classList.contains('hidden'), images:win.snsChatCaptureImages};
         // 원래 미리보기 화면으로 복원(스크린샷용)
