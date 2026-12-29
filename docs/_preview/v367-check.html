@@ -42,6 +42,7 @@ function cs(el,props){if(!el)return null;const c=el.ownerDocument.defaultView.ge
     out.appReady=!!win.eval("typeof db==='object' && typeof newCharacter==='function'");
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     doc.documentElement.dataset.mode=mode;
+    try{ const st=doc.createElement('style'); st.textContent='html,body{overflow:hidden!important} *::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}'; doc.head.appendChild(st); }catch(_){}
     try{
       doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');});
       if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){}
