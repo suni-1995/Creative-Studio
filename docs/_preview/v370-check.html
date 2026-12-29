@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v370 check</title>
+<style>
+html,body{margin:0;padding:0;background:#0b0b10;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'2d6279a';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const view=qs.get('view')||'picker';
+const n=Number(qs.get('n')||3);
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={view,mode,w,h,sha:SHA,n,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+function rect(el){if(!el)return null;const r=el.getBoundingClientRect();return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),top:+r.top.toFixed(1),bottom:+r.bottom.toFixed(1)};}
+(async()=>{
+  try{
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewDoc==='function' && typeof rcOpenCharPicker==='function' && typeof csOrgRelationChart==='object'"); }catch(_){ } if(ready) break; await sleep(100); }
+    await sleep(700);
+    out.appReady=!!win.eval("typeof db==='object' && typeof viewDoc==='function'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
+
+    const now=1798500000000;
+    const titles3=['디스코드 클래스','스텔라 클래스','관계도 3'];
+    const titles5=['디스코드 클래스','스텔라 클래스','관계도 3','카르도 전군','스텔라 클래스 내부 관계도 (아주 긴 이름 테스트)'];
+    if(view==='picker'){
+      win.eval(`(() => {
+        const now=${now};
+        db.projects.push({id:'p1',name:'v3.7.0 검증',desc:'조직도 피커 스크롤',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+        const gdefs=[['셀레스티안 전군',8],['스텔라 클래스',10],['십계군',13],['아포카르디아',0],['카르도 전군',2]];
+        gdefs.forEach(([name],gi)=>db.characterGroups.push({id:'g'+gi,project:'p1',name,created:now+gi,linkedIds:[]}));
+        let seq=0;
+        const add=(name,group)=>db.characters.push({id:'c'+(++seq),name,group,project:'p1',alias:'',age:'',role:'',tags:'',body:'',bodyHtml:'',raceId:'',regionId:'',status:'완성',favorite:false,linkedIds:[],created:now+seq,updated:now+seq});
+        for(let i=1;i<=8;i++) add('셀레스티안 '+(i<10?'0':'')+i,'셀레스티안 전군');
+        for(let i=1;i<=10;i++) add('스텔라 학생 '+i,'스텔라 클래스');
+        for(let i=1;i<=13;i++) add('십계 '+(i<10?'0':'')+i,'십계군');
+        ['테오','아리아','하우젠','노바','레비'].forEach(nm=>add(nm,'아포카르디아'));
+        add('카르도 01','카르도 전군'); add('카르도 02','카르도 전군');
+        db.relations.push({id:'r1',project:'p1',title:'루미나스 아카데미',kind:'소속',members:'',ranks:[],rankNotes:[],body:'조직도 내부 관계도',bodyHtml:'',tags:'',status:'확정',favorite:false,linkedIds:[],created:now,updated:now,relationCharts:[]});
+        currentProjectId='p1';
+        persist();
+      })()`);
+      await sleep(200);
+      await win.eval("viewDoc('relations','r1')");
+      for(let i=0;i<200;i++){ if(doc.querySelector('#modalCard [data-org-relation-charts]')) break; await sleep(50); }
+      await sleep(300);
+      const sec=()=>doc.querySelector('#modalCard [data-org-relation-charts]');
+      sec().querySelector('[data-rc-add-chart]').click();
+      await sleep(200);
+      sec().querySelector('[data-rc-char-picker-open]').click();
+      await sleep(250);
+      const layer=doc.getElementById('rcCharPickerLayer');
+      const sc=layer.querySelector('[data-rc-char-picker-scroll]');
+      const grp=layer.querySelector('[data-rc-pick-group-name="아포카르디아"]');
+      out.groupsBefore=[...layer.querySelectorAll('[data-rc-pick-group]')].map(g=>g.getAttribute('data-rc-pick-group-name')+':'+g.hasAttribute('open'));
+      // 아래쪽 그룹 '아포카르디아' 펼치기
+      grp.querySelector('summary').click();
+      await sleep(200);
+      const pickRow=nm=>[...layer.querySelectorAll('[data-rc-pick-char-row]')].find(b=>b.textContent.includes(nm));
+      const levi=pickRow('레비');
+      // 레비가 스크롤 영역 가운데 오도록 스크롤
+      const sr=sc.getBoundingClientRect(), lr=levi.getBoundingClientRect();
+      sc.scrollTop += (lr.top - sr.top) - (sr.height - lr.height)/2;
+      await sleep(250);
+      const leviBefore=pickRow('레비');
+      const hBefore=leviBefore.getBoundingClientRect().height;
+      const before={scrollTop:Math.round(sc.scrollTop), scrollHeight:sc.scrollHeight, clientHeight:sc.clientHeight, groupOpen:grp.hasAttribute('open'), rowH:+hBefore.toFixed(1)};
+      // 1) 레비 추가
+      leviBefore.click();
+      await sleep(350);
+      const sc2=layer.querySelector('[data-rc-char-picker-scroll]');
+      const after1={scrollTop:Math.round(sc2.scrollTop), sameNode:sc2===sc, groupOpen:layer.querySelector('[data-rc-pick-group-name="아포카르디아"]').hasAttribute('open'), rowText:pickRow('레비').querySelector('.rcPickRowState').textContent.trim(), rowH:+pickRow('레비').getBoundingClientRect().height.toFixed(1), counter:layer.querySelector('[data-rc-char-picker-count]').textContent.trim()};
+      // 2) 노바 추가 (이어서)
+      const nova=pickRow('노바');
+      const nr=nova.getBoundingClientRect(), sr2=sc2.getBoundingClientRect();
+      out.novaVisibleBeforeClick=!!(nr.bottom>sr2.top && nr.top<sr2.bottom);
+      nova.click();
+      await sleep(350);
+      const sc3=layer.querySelector('[data-rc-char-picker-scroll]');
+      const after2={scrollTop:Math.round(sc3.scrollTop), groupOpen:layer.querySelector('[data-rc-pick-group-name="아포카르디아"]').hasAttribute('open'), counter:layer.querySelector('[data-rc-char-picker-count]').textContent.trim(), addedStates:[...layer.querySelectorAll('.rcPickRow.is-added .rcPickRowState')].map(x=>x.textContent.trim())};
+      // 3) 아리아 추가까지 해서 '추가됨' 행 3개 상태 확인
+      const aria=pickRow('아리아');
+      const ar=aria.getBoundingClientRect(), sr3=sc3.getBoundingClientRect();
+      out.ariaVisibleBeforeClick=!!(ar.bottom>sr3.top && ar.top<sr3.bottom);
+      aria.click();
+      await sleep(350);
+      const sc4=layer.querySelector('[data-rc-char-picker-scroll]');
+      out.picker={before, after1, after2, after3:{scrollTop:Math.round(sc4.scrollTop), counter:layer.querySelector('[data-rc-char-picker-count]').textContent.trim()}, scrollJump0:after1.scrollTop===before.scrollTop && after2.scrollTop===before.scrollTop && Math.round(sc4.scrollTop)===before.scrollTop, rowHeightSame:Math.abs(after1.rowH-before.rowH)<0.6};
+      // 화면에 보이는 행(스크린샷 확인용)
+      const sr4=sc4.getBoundingClientRect();
+      out.visibleRows=[...sc4.querySelectorAll('[data-rc-pick-char-row]')].filter(b=>{const r=b.getBoundingClientRect(); return r.bottom>sr4.top+1 && r.top<sr4.bottom-1;}).map(b=>b.querySelector('.rcPickRowName').textContent+' / '+b.querySelector('.rcPickRowState').textContent.trim());
+    } else if(view==='tabs'){
+      const titles = n>=5 ? titles5 : titles3;
+      win.eval(`(() => {
+        const now=${now};
+        db.projects.push({id:'p1',name:'v3.7.0 검증',desc:'내부 관계도 탭 컴팩트',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now,updated:now,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+        const titles=${JSON.stringify(titles)};
+        const charts=titles.map((t,i)=>({id:'rcc_'+i,title:t,members:[{id:'m'+i+'a',name:'인물 '+i+'A'},{id:'m'+i+'b',name:'인물 '+i+'B'}],arrows:[]}));
+        db.relations.push({id:'r1',project:'p1',title:'루미나스 아카데미',kind:'소속',members:'',ranks:[],rankNotes:[],body:'조직도 내부 관계도',bodyHtml:'',tags:'',status:'확정',favorite:false,linkedIds:[],created:now,updated:now,relationCharts:charts});
+        currentProjectId='p1';
+        persist();
+      })()`);
+      await sleep(200);
+      await win.eval("viewDoc('relations','r1')");
+      for(let i=0;i<200;i++){ if(doc.querySelector('#modalCard [data-org-relation-charts]')) break; await sleep(50); }
+      await sleep(350);
+      const sec=()=>doc.querySelector('#modalCard [data-org-relation-charts]');
+      sec().querySelectorAll('.rcChartTab')[n>3?4:2].click();
+      await sleep(250);
+      // 내부 관계도 섹션이 화면 상단에 오도록 modalCard 스크롤
+      const card=doc.getElementById('modalCard');
+      const cr=card.getBoundingClientRect(), srect=sec().getBoundingClientRect();
+      card.scrollTop += (srect.top - cr.top) - 10;
+      await sleep(300);
+      const info=el=>{ const cs=win.getComputedStyle(el); const r=rect(el); return {text:el.textContent.trim(), h:+r.h.toFixed(1), w:+r.w.toFixed(1), top:+r.top.toFixed(1), row:Math.round(r.top), fontSize:cs.fontSize, padding:cs.padding, borderRadius:cs.borderRadius, bg:cs.backgroundColor, color:cs.color, border:cs.borderTopWidth+' '+cs.borderTopStyle, active:el.classList.contains('active'), sw:el.scrollWidth, cw:el.clientWidth, labelEllipsis: (()=>{const sp=el.querySelector('.rcChartTabLabel'); if(!sp)return null; const s=win.getComputedStyle(sp); return {sw:sp.scrollWidth, cw:sp.clientWidth, ellipsis:s.textOverflow};})()}; };
+      const tabs=[...sec().querySelectorAll('.rcChartTab')].map(info);
+      const addBtns=[...sec().querySelectorAll('.rcChartAddBtn')].map(info);
+      const container=sec().querySelector('.rcChartTabs');
+      const rows=[...new Set(tabs.map(t=>t.row))].length + 1; // +1 row for add button
+      out.tabs={count:sec().querySelectorAll('.rcChartTab').length, activeText:sec().querySelector('.rcChartTab.active').textContent.trim(), tabList:tabs, addBtns, container:rect(container), rows:new Set([...tabs.map(t=>t.row), ...addBtns.map(t=>t.row)]).size, countBadge:sec().querySelector('[data-rc-chart-count]').textContent.trim()};
+      out.injectOk=!!sec().querySelector('.rcChartPanel');
+    }
+    await sleep(250);
+    out.status='done';
+    setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
