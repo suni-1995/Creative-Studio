@@ -195,7 +195,7 @@
     const rows=skillGroupRowsHtml(docs, linked, 'commonSkillPick', {dash:true});
     openModal(`<div class="stack commonSkillPicker" data-common-skill-picker="${esc(c.id)}">
       <div><h2>공통 스킬 연결</h2><div class="meta">${esc(c.name||'캐릭터')} · 설정의 '스킬' 문서를 골라 연결하면 설정에서 수정한 이름·분류·레벨·등급·설명이 캐릭터에도 자동으로 반영됩니다.</div></div>
-      <input id="commonSkillSearch" class="search" placeholder="스킬 이름 / 분류 / 레벨 / 등급 / 설명 검색" oninput="filterCommonSkillPicker(this.value)">
+      <input id="commonSkillSearch" class="search" placeholder="스킬명 / 분류 / 등급 / 설명 검색" oninput="filterCommonSkillPicker(this.value)">
       <div class="commonSkillPickList" id="commonSkillPickList">${rows||'<div class="empty">설정에 \'스킬\' 유형 문서가 없습니다.<br>설정 → 스킬에서 먼저 스킬 문서를 만들어 주세요.</div>'}</div>
       <div class="right"><button type="button" onclick="viewDoc('characters','${esc(c.id)}')">취소</button><button type="button" class="primary" data-common-skill-save onclick="saveCommonSkillLinks('${esc(c.id)}')">저장</button></div>
     </div>`);
