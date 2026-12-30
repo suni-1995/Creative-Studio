@@ -3130,3 +3130,14 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 112 / versionName 3.7.3 · `scripts/119-…js` '창작소 · v3.7.3'(2곳) · `index.html` v3.7.3 주석 · `SPLIT_INDEX.md` 기록(새 CSS/JS 파일 없음).
 - 테스트: `tests/v373-home-tab-slide-fixed-bar.test.cjs` 신규 · 회귀 `v372` · `v371` · `v370` · `v369` 통과.
 - versionCode 112, versionName 3.7.3로 업데이트
+[v3.8.0 홈 4탭 실시간 2D 뷰페이저 — 옆 탭 내용이 손가락을 따라 함께 들어옴 (versionCode 113)]
+- ① 요청(사용자): v3.7.3 에서 슬라이드 들썩임이 사라진 것을 확인한 뒤, "손가락으로 홈에서 스와이프하면, 그 지점에 따라 다음 메모장 내용이 보여서 자연스럽게 넘어가는" 카톡/인스타 탭 전환 스타일(진짜 2D 실시간 뷰페이저) 요청.
+- ② 구현 (`scripts/336-v371-home-tab-swipe.js` 확장 · `styles/337-v372-home-tab-slide.css` 보강 · 새 파일 없음):
+  - 드래그 중(`touchmove`): 현재 탭 본문(흐름 레이어 + 고정 하단 바)이 손가락 이동량 `dx` 와 정확히 1:1(`translate3d(dx,0,0)`)로 움직이고, 동시에 이동 방향의 인접 탭(홈→메모→음악→더보기 / 역방향)의 **실제 DOM 섹션**이 오른쪽(`100%+dx`) 또는 왼쪽(`-100%+dx`)에서 함께 들어온다. `cloneNode` 없이 실제 섹션을 임시 고정 스테이지(`#csTabPagerStage > #csTabPagerSheet > #csTabPagerInner`, 뷰포트 전체 크기 · 불투명 배경 · `pointer-events:none`/`inert` 로 클릭·포커스·입력 차단)로 옮겨 보여 주고, 드래그가 끝나면 원래 부모·다음 형제·숨김 상태로 100% 되돌린다. 드래그 방향을 바꾸면 인접 탭도 그 방향 것으로 교체된다.
+  - 양 끝(홈에서 오른쪽 · 더보기에서 왼쪽): v3.7.2 와 같은 고무줄 저항(`dx*0.16`, 최대 ±28px)만 적용하고 인접 탭은 열지 않는다.
+  - 손을 뗐을 때(`touchend`): 거리 ≥ 화면폭 23% 또는 플릭(`>=60px` && 속도 `>=0.35px/ms`)이면 확정 전환 — 현재 탭은 ±100%로 마저 나가고 인접 탭은 0px로 안착(`240ms cubic-bezier(.22,.61,.36,1)`). 못 넘으면 둘 다 원점으로 `200ms` 탄성 복귀. 애니메이션 종료(`transitionend` + 타이머 폴백) 후 인접 탭을 원래 자리·숨김 상태로 되돌리고, 기존 하단 탭 버튼 `.click()`(119 `switchTo`)으로 실제 탭 전환을 실행한 뒤 이전 탭 인라인 스타일을 원래대로 복원 → 활성 표시·스크롤·라우팅·뒤로가기 기록이 기존과 100% 같다.
+  - 고정 하단 바(메모 작성 바 `.standaloneMemoComposer` · 음악 미니 플레이어 `#musicPlayerCard`): v3.7.3 원칙(세로 들썩임 0px) 유지 — 조상이 아니라 **자기 자신에만** `translate3d(dx,0,0)`(인라인 `!important`)을 걸어 자기 탭 본문과 같은 가로 속도로 나란히 미끄러진다(containing block 은 뷰포트 그대로 → Y좌표 변화 0px). 인접 탭은 고정 스테이지 시트(뷰포트 전체 크기 · transform) 안에서 자기 고정 바가 같은 자리에 표시된다. 하단 내비게이션은 `body.csTabPagerActive` 에서 `z-index:400` 으로 항상 제자리 고정.
+  - 하단 탭 버튼 직접 클릭은 v3.7.2 의 방향별 입장(`enterTab` 28px/0.4/200ms) 유지 · `prefers-reduced-motion:reduce` 는 피드백/애니메이션 없이 즉시 전환 · 기존 336 안전장치(입력칸/range · 가로 스크롤 · 드래그 정렬 · 멀티터치 · 가장자리 18px · 모달 · 프로젝트/서브뷰/음악 선택모드 무시) 그대로.
+- 버전 표기: `app/build.gradle` versionCode 113 / versionName 3.8.0 · `scripts/119-…js` '창작소 · v3.8.0'(2곳) · `index.html` v3.8.0 주석 · `SPLIT_INDEX.md` 기록(새 CSS/JS 파일 없음).
+- 테스트: `tests/v380-home-tab-viewpager.test.cjs` 신규 · 회귀 `v373` · `v372` · `v371` · `v370` · `v369` 통과.
+- versionCode 113, versionName 3.8.0로 업데이트

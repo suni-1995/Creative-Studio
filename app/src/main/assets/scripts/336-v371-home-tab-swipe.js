@@ -25,13 +25,34 @@
 //   음악: 헤더·목록 도구·목록)을 같은 값으로 함께 움직이고, 고정 하단 바는 transform 이 닿지 않는
 //   제자리(뷰포트 고정)에 그대로 둔다. 고정 자손이 없는 탭(홈 #studioHome+#projects · 더보기 #studioMore)은
 //   이전과 100% 같게 컨테이너 자체를 움직인다. 저항·입장 애니메이션 수치와 안전장치는 모두 그대로다.
+// ===== v3.8.0 (336 script 확장): 홈 4탭 실시간 2D 뷰페이저(옆 탭이 손가락을 따라 진짜로 들어온다) =====
+// - 사용자 요청: "손가락으로 홈에서 스와이프하면, 그 지점에 따라 다음 메모장 내용이 보여서 자연스럽게 넘어가는"
+//   카톡/인스타 탭 전환 스타일.
+// - 드래그 중(touchmove): 현재 탭 본문은 손가락 이동량 dx 와 정확히 1:1(translate3d(dx,0,0))로 움직이고,
+//   동시에 이동 방향의 인접 탭(홈→메모→음악→더보기 / 역방향)의 실제 DOM 내용이 화면 오른쪽(100%+dx) 또는
+//   왼쪽(-100%+dx)에서 함께 들어온다. 복제(cloneNode)하지 않고 실제 섹션을 임시 고정 스테이지
+//   (#csTabPagerStage > #csTabPagerSheet > #csTabPagerInner)로 옮겨 보여 주고, 드래그가 끝나면 원래 자리로
+//   100% 되돌린다. 드래그 중인 인접 탭은 pointer-events:none · inert 로 클릭/포커스/입력 불가.
+//   양 끝(홈에서 오른쪽 · 더보기에서 왼쪽)은 v3.7.2 와 같은 고무줄 저항(dx*0.16, 최대 ±28px).
+// - 손을 뗐을 때(touchend): 거리 >= 화면폭 23% 또는 플릭(>=60px && 속도 >= 0.35px/ms) 이면 확정 전환 —
+//   현재 탭은 ±100%로 마저 나가고 인접 탭은 0px로 안착(240ms cubic-bezier(.22,.61,.36,1)).
+//   못 넘으면 둘 다 원점으로 200ms 탄성 복귀. 애니메이션이 끝나면(transitionend + 타이머 폴백) 인접 탭을
+//   원래 숨김 상태·원래 위치로 되돌리고 현재 탭 인라인을 지운 뒤, 기존 하단 탭 버튼 .click()(switchTo 119)으로
+//   실제 탭 전환을 실행 → 활성 표시·스크롤·라우팅·뒤로가기 기록이 100% 기존과 같다.
+// - v3.7.3 고정 바 원칙(세로 들썩임 0px) 유지: 현재 탭의 고정 하단 바(.standaloneMemoComposer ·
+//   #musicPlayerCard)는 조상이 아니라 "자기 자신에만" translate3d(dx,0,0)을 걸어 본문과 같은 가로 속도로
+//   나란히 미끄러진다(containing block 은 뷰포트 그대로 → Y좌표 변화 0px). 인접 탭은 고정 스테이지
+//   시트(뷰포트 전체 크기 · transform) 안에서 자기 고정 바가 시트 기준으로 같은 자리에 표시된다.
+//   하단 내비게이션(#studioBottomNav)은 body.csTabPagerActive 에서 z-index 400 으로 항상 위에 고정된다.
+// - 하단 탭 버튼 직접 클릭은 v3.7.2 의 방향별 입장 애니메이션(28px/0.4/200ms · enterTab) 그대로 유지.
+// - prefers-reduced-motion:reduce → 드래그 피드백·뷰페이저 애니메이션 없이 즉시 전환(기존과 동일).
 (function(){
 'use strict';
 if(window.csHomeTabSwipe) return;
 
 const ORDER=['home','memo','music','more'];
 const EDGE=18, MIN_DX=60, RATIO=1.4, MAX_MS=800;
-/* v3.7.2 드래그 저항·슬라이드 상수 */
+/* v3.7.2 드래그 저항·슬라이드 상수 (SLIDE.swipe 는 v3.7.2 기록용 · v3.8.0 스와이프는 실시간 뷰페이저가 담당) */
 const DRAG_START=10, DRAG_RATIO=1.3;
 const FOLLOW=0.45, FOLLOW_MAX=90, EDGE_RESIST=0.16, EDGE_MAX=28;
 const BACK_MS=200;
@@ -40,7 +61,9 @@ const SLIDE={
   swipe:{dist:38, opacity:0.25, ms:230},
   button:{dist:28, opacity:0.4, ms:200}
 };
-const INLINE_KEYS=['transform','opacity','transition','willChange'];
+/* v3.8.0 실시간 2D 뷰페이저 상수 */
+const VP={FLIP_RATIO:0.23, FLICK_V:0.35, FLICK_DX:60, DURATION:240, EASE:EASE, MIN_DX:MIN_DX, RATIO:RATIO};
+const INLINE_KEYS=['transform','opacity','transition','willChange','zIndex'];
 
 let start=null;
 let suppressClickAnim=false;
@@ -48,8 +71,12 @@ let suppressUntil=0; // 서브뷰/프로젝트에서 나오며 앱이 곧바로 
 let activeFinish=null;
 let lastEnter=null; // 진단용: 마지막 슬라이드 입장 정보(탭·방향·종류·수치)
 let lastEnd=null;   // 진단용: 마지막 터치 종료 판정 정보
+let pager=null;     // v3.8.0 드래그 중 임시 스테이지 {stage,sheet,inner,incoming}
 
 function visible(el){return !!el&&!el.classList.contains('hidden');}
+/* v3.8.0: 드래그 중 인접 탭은 임시 스테이지 안에서 hidden 이 풀려 있으므로 '현재 탭' 판정에서 뺀다 */
+function inPagerStage(el){return !!(pager&&pager.stage&&pager.stage.contains(el));}
+function visibleTab(el){return visible(el)&&!inPagerStage(el);}
 
 function modalOrOverlayOpen(){
   const m=document.getElementById('modal');
@@ -69,20 +96,20 @@ function currentTab(){
   if(modalOrOverlayOpen()||blockedBody()) return null;
   if(typeof currentProjectId!=='undefined'&&currentProjectId) return null;
   const pv=document.getElementById('projectView');
-  if(pv&&!pv.classList.contains('hidden')) return null;
-  if(visible(document.getElementById('backupTrash'))) return null; // 백업·휴지통 서브뷰
-  if(visible(document.getElementById('studioHome'))) return 'home';
+  if(pv&&!pv.classList.contains('hidden')&&!inPagerStage(pv)) return null;
+  if(visibleTab(document.getElementById('backupTrash'))) return null; // 백업·휴지통 서브뷰
+  if(visibleTab(document.getElementById('studioHome'))) return 'home';
   const memo=document.getElementById('studioStandaloneMemo');
-  if(visible(memo)){
+  if(visibleTab(memo)){
     if(memo.classList.contains('studioCalendarActive')) return null; // 일기 캘린더·가계부 서브뷰
     return 'memo';
   }
   const music=document.getElementById('music');
-  if(visible(music)){
+  if(visibleTab(music)){
     try{ if(music.querySelector('.musicPage.musicSelectionOpen')) return null; }catch(_){}
     return 'music';
   }
-  if(visible(document.getElementById('studioMore'))) return 'more';
+  if(visibleTab(document.getElementById('studioMore'))) return 'more';
   return null;
 }
 
@@ -112,41 +139,58 @@ function point(t){
   return t&&typeof t.clientX==='number'&&typeof t.clientY==='number'?{x:t.clientX,y:t.clientY}:null;
 }
 
+function viewportWidth(){
+  return window.innerWidth||document.documentElement.clientWidth||360;
+}
+function round2(n){ return Math.round(n*100)/100; }
+
 /* v3.7.3: transform/will-change 가 걸린 조상은 position:fixed 자손의 containing block 이 된다.
    그래서 "고정 하단 바를 품지 않은" 블록만 움직이도록 슬라이드 레이어를 고른다. */
 function isFixedPosition(el){
   if(!el||el.nodeType!==1) return false;
   try{ const cs=window.getComputedStyle(el); return !!cs&&cs.position==='fixed'; }catch(_){ return false; }
 }
-/* 고정 자손이 없으면 그 요소 자체(기존과 동일)를, 있으면 고정 요소만 빼고
-   고정 자손이 없는 최대 하위 블록들을 모아 돌려준다. 고정 요소 자체는 절대 포함하지 않는다.
-   한 번의 순회로 고정 여부를 함께 계산하고, 결과는 구조 시그니처(자손 수 + 직계 자식 hidden 표시)가
-   그대로일 때만 재사용한다(getComputedStyle 비용 절감 · DOM 이 바뀌면 즉시 재계산). */
-function computeSlideLayers(root){
-  if(isFixedPosition(root)) return [];
+/* v3.8.0: 슬라이드 레이어와 고정 하단 바를 한 번의 순회로 함께 구한다.
+   - layers: 고정 자손이 없는 최대 블록들(움직여도 안전한 흐름 레이어)
+   - fixed : 그 과정에서 제외된 position:fixed 하단 바들(자기 자신에만 translate3d(dx,0,0)을 건다) */
+function computeSlideParts(root){
+  const fixed=[];
+  if(isFixedPosition(root)){ fixed.push(root); return {layers:[], fixed:fixed}; }
   function analyze(el){
-    let fixed=false; const layers=[];
+    let hasFixed=false; const layers=[];
     const kids=el.children||[];
     for(let i=0;i<kids.length;i++){
       const c=kids[i];
       if(c.nodeType!==1) continue;
       if(c.classList&&c.classList.contains('hidden')) continue; // 숨긴 하위 뷰(예: 메모 달력)는 건드리지 않는다
-      if(isFixedPosition(c)){ fixed=true; continue; } // 고정 하단 바: 제자리(뷰포트 고정) 그대로 둔다
+      if(isFixedPosition(c)){ fixed.push(c); hasFixed=true; continue; } // 고정 하단 바: 레이어에서 빼고 따로 모은다
       const r=analyze(c);
-      if(r.fixed){ fixed=true; for(let j=0;j<r.layers.length;j++) layers.push(r.layers[j]); }
+      if(r.hasFixed){ hasFixed=true; for(let j=0;j<r.layers.length;j++) layers.push(r.layers[j]); }
       else layers.push(c); // 이 서브트리에는 고정 자손이 없다 → 통째로 한 레이어
     }
-    return {fixed:fixed,layers:layers};
+    return {hasFixed:hasFixed, layers:layers};
   }
   const res=analyze(root);
-  return res.fixed?res.layers:[root];
+  return {layers:res.hasFixed?res.layers:[root], fixed:fixed};
+}
+function computeSlideLayers(root){
+  return computeSlideParts(root).layers;
 }
 const layersCache=(typeof WeakMap==='function')?new WeakMap():null;
+const partsCache=(typeof WeakMap==='function')?new WeakMap():null;
 function layersSignature(root){
   let sig=String(root.getElementsByTagName?root.getElementsByTagName('*').length:root.children.length);
   const kids=root.children||[];
   for(let i=0;i<kids.length;i++) sig+='|'+(kids[i].classList&&kids[i].classList.contains('hidden')?'h':'v');
   return sig;
+}
+function slideParts(root){
+  if(!root||root.nodeType!==1) return {layers:[], fixed:[]};
+  const sig=layersSignature(root);
+  try{ const hit=partsCache&&partsCache.get(root); if(hit&&hit.sig===sig) return {layers:hit.layers.slice(), fixed:hit.fixed.slice()}; }catch(_){}
+  const parts=computeSlideParts(root);
+  try{ if(partsCache) partsCache.set(root,{sig:sig,layers:parts.layers.slice(),fixed:parts.fixed.slice()}); }catch(_){}
+  return parts;
 }
 function slideLayers(root){
   if(!root||root.nodeType!==1) return [];
@@ -155,6 +199,17 @@ function slideLayers(root){
   const layers=computeSlideLayers(root);
   try{ if(layersCache) layersCache.set(root,{sig:sig,layers:layers.slice()}); }catch(_){}
   return layers;
+}
+
+/* v3.8.0: 탭을 구성하는 실제 섹션 목록(홈은 #studioHome + #projects 두 섹션) */
+function tabSections(tab){
+  const out=[];
+  const add=function(id){ const el=document.getElementById(id); if(el) out.push(el); };
+  if(tab==='home'){ add('studioHome'); add('projects'); }
+  else if(tab==='memo') add('studioStandaloneMemo');
+  else if(tab==='music') add('music');
+  else if(tab==='more') add('studioMore');
+  return out;
 }
 
 /* v3.7.3: 홈 4탭 중 현재/대상 탭에서 움직일 슬라이드 레이어만 골라 돌려준다.
@@ -177,15 +232,35 @@ function tabContainers(tab){
   return list;
 }
 
+/* v3.8.0: 현재 탭에서 함께 움직일 요소 = 흐름 레이어(layers) + 고정 하단 바(fixed) */
+function tabMoveParts(tab){
+  const parts={layers:[], fixed:[]};
+  const secs=tabSections(tab);
+  for(let i=0;i<secs.length;i++){
+    const sec=secs[i];
+    if(sec.classList.contains('hidden')) continue;
+    const p=slideParts(sec);
+    for(let j=0;j<p.layers.length;j++) parts.layers.push(p.layers[j]);
+    for(let j=0;j<p.fixed.length;j++) parts.fixed.push(p.fixed[j]);
+  }
+  return parts;
+}
+
 function reducedMotion(){
   try{ return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(_){ return false; }
 }
 
-/* ---------- 인라인 스타일 기록/복원 ---------- */
+/* ---------- 인라인 스타일 기록/복원(important 우선순위까지 그대로) ---------- */
+function cssProp(k){ return k==='willChange'?'will-change':(k==='zIndex'?'z-index':k); }
 function recordInline(containers){
   return containers.map(function(el){
     const st=el.style, prev={};
-    for(let i=0;i<INLINE_KEYS.length;i++){ const k=INLINE_KEYS[i]; prev[k]=st[k]||''; }
+    for(let i=0;i<INLINE_KEYS.length;i++){
+      const k=INLINE_KEYS[i], p=cssProp(k);
+      let v='', pri='';
+      try{ v=st.getPropertyValue(p)||''; pri=st.getPropertyPriority(p)||''; }catch(_){ v=st[k]||''; }
+      prev[k]={v:v, pri:pri};
+    }
     return {el:el, prev:prev};
   });
 }
@@ -194,11 +269,17 @@ function restoreInline(recs){
   for(let i=0;i<recs.length;i++){
     const r=recs[i], st=r.el.style;
     for(let j=0;j<INLINE_KEYS.length;j++){
-      const k=INLINE_KEYS[j];
-      if(r.prev[k]) st[k]=r.prev[k];
-      else st.removeProperty(k==='willChange'?'will-change':k);
+      const k=INLINE_KEYS[j], p=cssProp(k), prev=r.prev[k];
+      try{
+        if(prev&&prev.v) st.setProperty(p, prev.v, prev.pri||'');
+        else st.removeProperty(p);
+      }catch(_){ if(!prev||!prev.v){ try{ st[k]=''; }catch(__){} } }
     }
   }
+}
+function setImportant(el, prop, val){
+  const css=prop.replace(/[A-Z]/g,function(m){return '-'+m.toLowerCase();});
+  try{ el.style.setProperty(css, val, 'important'); }catch(_){ el.style[prop]=val; }
 }
 
 /* ---------- 진행 중 전환 추적(연속 스와이프/연타 시 이전 타이머·리스너·클래스 정리) ---------- */
@@ -226,7 +307,7 @@ function beginTransition(recs, primary, ms){
   activeFinish=finish;
 }
 
-/* ---------- 방향별 슬라이드 입장 (스와이프 38px/0.25/230ms · 버튼 28px/0.4/200ms) ---------- */
+/* ---------- 방향별 슬라이드 입장 (하단 탭 버튼 직접 클릭: 28px/0.4/200ms · v3.7.2 그대로) ---------- */
 function enterTab(tab, dir, kind){
   cancelActiveTransition();
   document.body.classList.remove('csTabDragging');
@@ -256,54 +337,220 @@ function enterTab(tab, dir, kind){
   beginTransition(recs, containers[0], cfg.ms);
 }
 
-/* ---------- 드래그 실시간 피드백 ---------- */
-function applyDragStyles(containers, tx, op){
-  const round=Math.round(tx*100)/100;
-  const o=Math.round(op*1000)/1000;
-  for(let i=0;i<containers.length;i++){
-    const st=containers[i].style;
-    st.transition='none';
-    st.willChange='transform, opacity';
-    st.transform='translateX('+round+'px)';
-    st.opacity=String(o);
-  }
+/* ===================================================================== *
+ *  v3.8.0 실시간 2D 뷰페이저
+ * ===================================================================== */
+
+/* 드래그 중 인접 탭의 실제 DOM 섹션을 담아 두는 임시 고정 스테이지.
+   시트(#csTabPagerSheet)가 뷰포트 전체 크기여서 그 안의 고정 하단 바도 시트 기준 = 뷰포트와 같은 자리다. */
+function openStage(){
+  if(pager&&pager.stage&&pager.stage.parentNode) return pager;
+  const stage=document.createElement('div');
+  stage.id='csTabPagerStage'; stage.className='csTabPagerStage'; stage.setAttribute('aria-hidden','true');
+  try{ stage.setAttribute('inert',''); }catch(_){}
+  stage.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:250;overflow:hidden;pointer-events:none;';
+  const sheet=document.createElement('div');
+  sheet.id='csTabPagerSheet'; sheet.className='csTabPagerSheet';
+  sheet.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;will-change:transform;';
+  try{
+    const bcs=window.getComputedStyle(document.body);
+    if(bcs){
+      if(bcs.backgroundColor) sheet.style.backgroundColor=bcs.backgroundColor;
+      if(bcs.backgroundImage&&bcs.backgroundImage!=='none') sheet.style.backgroundImage=bcs.backgroundImage;
+    }
+  }catch(_){}
+  const inner=document.createElement('div');
+  inner.id='csTabPagerInner'; inner.className='csTabPagerInner';
+  inner.style.cssText='width:100%;max-width:1100px;margin:0 auto;box-sizing:border-box;';
+  sheet.appendChild(inner); stage.appendChild(sheet); document.body.appendChild(stage);
+  pager={stage:stage, sheet:sheet, inner:inner, incoming:null};
+  return pager;
 }
 
-function springBack(s){
-  if(!s||!s.orig) return;
-  document.body.classList.remove('csTabDragging');
-  if(reducedMotion()){ restoreInline(s.orig); return; }
-  cancelActiveTransition();
-  const containers=s.containers||[];
-  for(let i=0;i<containers.length;i++){
-    const st=containers[i].style;
-    st.transition='transform '+BACK_MS+'ms '+EASE+', opacity '+BACK_MS+'ms ease';
-    st.transform='translateX(0px)';
-    st.opacity='1';
+/* 인접 탭을 스테이지로 옮겨 실제 내용을 보여 준다(복제 없음 · 원래 부모/다음 형제/숨김 여부 기록). */
+function openIncoming(tab, side){
+  const P=openStage();
+  if(P.incoming&&P.incoming.tab===tab) return P.incoming;
+  closeIncoming();
+  const P2=openStage();
+  const wrap=document.querySelector('.wrap');
+  if(wrap){
+    try{
+      const wcs=window.getComputedStyle(wrap);
+      P2.inner.style.padding=[wcs.paddingTop,wcs.paddingRight,wcs.paddingBottom,wcs.paddingLeft].join(' ');
+    }catch(_){}
   }
-  beginTransition(s.orig, containers[0], BACK_MS);
+  const inc={tab:tab, side:side, items:[]};
+  const secs=tabSections(tab);
+  for(let i=0;i<secs.length;i++){
+    const el=secs[i];
+    inc.items.push({el:el, parent:el.parentNode, next:el.nextSibling, hadHidden:el.classList.contains('hidden')});
+  }
+  for(let i=0;i<inc.items.length;i++){
+    const it=inc.items[i];
+    P2.inner.appendChild(it.el);
+    if(it.hadHidden) it.el.classList.remove('hidden');
+  }
+  P2.incoming=inc;
+  return inc;
+}
+
+/* 스테이지의 인접 탭을 원래 자리·원래 숨김 상태로 100% 되돌리고 스테이지를 치운다. */
+function closeIncoming(){
+  if(!pager) return;
+  const inc=pager.incoming;
+  pager.incoming=null;
+  if(inc){
+    for(let i=inc.items.length-1;i>=0;i--){
+      const it=inc.items[i], el=it.el;
+      if(it.hadHidden) el.classList.add('hidden');
+      const parent=it.parent||document.querySelector('.wrap')||document.body;
+      try{
+        if(it.next&&it.next.parentNode===parent) parent.insertBefore(el, it.next);
+        else parent.appendChild(el);
+      }catch(_){ try{ parent.appendChild(el); }catch(__){} }
+    }
+  }
+  try{ if(pager.stage&&pager.stage.parentNode) pager.stage.parentNode.removeChild(pager.stage); }catch(_){}
+  pager=null;
+}
+
+function setSheetX(px, transition){
+  if(!pager||!pager.sheet) return;
+  const st=pager.sheet.style;
+  if(transition){ st.transition=transition; st.transform='translate3d('+round2(px)+'px,0,0)'; }
+  else { st.transition='none'; st.willChange='transform'; st.transform='translate3d('+round2(px)+'px,0,0)'; }
+}
+
+/* 현재 탭의 레이어 + 고정 하단 바 전부를 같은 tx 로 가로 이동(자기 자신에만 transform) */
+function applyCurrentX(s, tx, mode, transition){
+  if(!s||!s.moveEls) return;
+  const val='translate3d('+round2(tx)+'px,0,0)';
+  for(let i=0;i<s.moveEls.length;i++){
+    const el=s.moveEls[i].el;
+    if(mode==='drag'){
+      setImportant(el,'transition','none');
+      setImportant(el,'transform',val);
+    } else {
+      if(transition) setImportant(el,'transition',transition);
+      setImportant(el,'transform',val);
+    }
+  }
 }
 
 function releaseDrag(s){
   document.body.classList.remove('csTabDragging');
+  closeIncoming();
+  document.body.classList.remove('csTabPagerActive');
   if(s&&s.orig) restoreInline(s.orig);
+}
+
+/* 스와이프 확정: 현재 탭 → ±100%, 인접 탭 → 0 (240ms). 끝나면 원래 상태로 되돌리고 btn.click()(switchTo). */
+function completeViewpager(s, nextTab, side, dx, W){
+  document.body.classList.remove('csTabDragging');
+  document.body.classList.add('csTabSliding');
+  const dur=VP.DURATION;
+  const transition='transform '+dur+'ms '+VP.EASE;
+  const curEnd=(side>0?-W:W);
+  applyCurrentX(s, curEnd, 'anim', transition);
+  if(pager&&pager.sheet){
+    pager.sheet.style.willChange='transform';
+    pager.sheet.style.transition=transition;
+    pager.sheet.style.transform='translate3d(0px,0,0)';
+  }
+  lastEnter={tab:nextTab,dir:side,kind:'swipe',mode:'viewpager',dist:W,opacity:1,ms:dur,from:s.tab,at:Date.now()};
+  let done=false, timer=null;
+  const primary=(s.moveEls&&s.moveEls.length)?s.moveEls[0].el:null;
+  function finish(){
+    if(done) return; done=true;
+    if(timer){ clearTimeout(timer); timer=null; }
+    if(primary) primary.removeEventListener('transitionend', onTE);
+    if(activeFinish===finish) activeFinish=null;
+    // 1) 인접 탭을 원래 자리로(hadHidden 이면 hidden 유지) + 스테이지 제거
+    closeIncoming();
+    // 2) 기존 하단 탭 버튼 .click() → 119 switchTo 경로로 실제 전환
+    const btn=document.querySelector('#studioBottomNav [data-studio-nav="'+nextTab+'"]');
+    if(btn){
+      suppressClickAnim=true;
+      try{ btn.click(); } finally{ suppressClickAnim=false; }
+    }
+    // 3) 이제 화면에서 숨겨진 이전 탭의 인라인 스타일을 원래대로
+    restoreInline(s.orig);
+    document.body.classList.remove('csTabSliding');
+    document.body.classList.remove('csTabPagerActive');
+    document.body.classList.remove('csTabDragging');
+  }
+  function onTE(e){
+    if(!e||e.target!==primary) return;
+    if(e.propertyName&&e.propertyName!=='transform') return;
+    finish();
+  }
+  if(primary) primary.addEventListener('transitionend', onTE);
+  timer=setTimeout(finish, dur+60);
+  activeFinish=finish;
+}
+
+/* 임계치 미달 · 양 끝 · 취소 → 현재 탭과 인접 탭 모두 원점으로 200ms 탄성 복귀 후 100% 정리 */
+function springBack(s){
+  if(!s||!s.orig) return;
+  document.body.classList.remove('csTabDragging');
+  if(reducedMotion()){ releaseDrag(s); return; }
+  cancelActiveTransition();
+  document.body.classList.add('csTabSliding');
+  const transition='transform '+BACK_MS+'ms '+EASE;
+  applyCurrentX(s, 0, 'anim', transition);
+  const side=s.side||0, W=viewportWidth();
+  if(pager&&pager.sheet&&pager.incoming){
+    pager.sheet.style.willChange='transform';
+    pager.sheet.style.transition=transition;
+    pager.sheet.style.transform='translate3d('+(side>0?W:-W)+'px,0,0)';
+  }
+  let done=false, timer=null;
+  const primary=(s.moveEls&&s.moveEls.length)?s.moveEls[0].el:null;
+  function finish(){
+    if(done) return; done=true;
+    if(timer){ clearTimeout(timer); timer=null; }
+    if(primary) primary.removeEventListener('transitionend', onTE);
+    if(activeFinish===finish) activeFinish=null;
+    closeIncoming();
+    restoreInline(s.orig);
+    document.body.classList.remove('csTabSliding');
+    document.body.classList.remove('csTabPagerActive');
+  }
+  function onTE(e){
+    if(!e||e.target!==primary) return;
+    if(e.propertyName&&e.propertyName!=='transform') return;
+    finish();
+  }
+  if(primary) primary.addEventListener('transitionend', onTE);
+  timer=setTimeout(finish, BACK_MS+60);
+  activeFinish=finish;
+}
+
+function switchImmediately(nextTab){
+  const btn=document.querySelector('#studioBottomNav [data-studio-nav="'+nextTab+'"]');
+  if(!btn) return false;
+  suppressClickAnim=true;
+  try{ btn.click(); } finally{ suppressClickAnim=false; }
+  return true;
 }
 
 /* ---------- 터치 제스처 ---------- */
 function onStart(e){
   if(start&&start.locked) releaseDrag(start); // touchend 없이 새 터치가 시작된 경우 인라인 정리
   start=null;
+  if(activeFinish) cancelActiveTransition(); // 진행 중이던 정착/입장 애니메이션은 즉시 마무리하고 새 제스처를 받는다
   if(!e||!e.touches||e.touches.length!==1) return;
   const p=point(e.touches[0]); if(!p) return;
   const tab=currentTab(); if(!tab) return;
-  const w=window.innerWidth||document.documentElement.clientWidth||0;
+  const w=viewportWidth();
   if(p.x<=EDGE||(w>0&&p.x>=w-EDGE)) return; // Android 시스템 뒤로가기(가장자리) 제스처와 분리
   const target=(e.target&&e.target.nodeType===1)?e.target:(e.target&&e.target.parentElement)||null;
   if(!target) return;
   if(isEditableTarget(target)) return;
   if(hasHorizontalScroller(target)) return;
   if(draggingOrSorting()) return;
-  start={x:p.x,y:p.y,t:Date.now(),tab:tab,locked:false};
+  start={x:p.x,y:p.y,t:Date.now(),tab:tab,locked:false,points:[{x:p.x,t:Date.now()}]};
 }
 
 function onMove(e){
@@ -315,6 +562,9 @@ function onMove(e){
   }
   if(!e||!e.touches||e.touches.length!==1) return;
   const p=point(e.touches[0]); if(!p) return;
+  const now=Date.now();
+  start.points.push({x:p.x,t:now});
+  if(start.points.length>12) start.points.shift();
   const dx=p.x-start.x, dy=p.y-start.y;
   if(!start.locked){
     if(reducedMotion()) return; // 모션 최소화: 드래그 피드백 없음
@@ -324,29 +574,57 @@ function onMove(e){
       cancelActiveTransition();
       start.locked=true;
       start.i=ORDER.indexOf(tab);
-      start.containers=tabContainers(tab);
-      if(!start.containers.length){ start=null; return; }
-      start.orig=recordInline(start.containers);
+      const parts=tabMoveParts(tab);
+      start.moveEls=[];
+      for(let i=0;i<parts.layers.length;i++) start.moveEls.push({el:parts.layers[i], fixed:false});
+      for(let i=0;i<parts.fixed.length;i++) start.moveEls.push({el:parts.fixed[i], fixed:true});
+      if(!start.moveEls.length){ start=null; return; }
+      start.orig=recordInline(start.moveEls.map(function(m){return m.el;}));
+      for(let i=0;i<start.moveEls.length;i++){
+        const m=start.moveEls[i];
+        setImportant(m.el,'willChange','transform');
+        setImportant(m.el,'transition','none');
+        // 고정 하단 바는 스테이지(z 250) 아래로, 인접 탭은 그 위에 그려지도록 z-index 만 잠시 낮춘다
+        if(m.fixed) setImportant(m.el,'zIndex','180');
+      }
       document.body.classList.add('csTabDragging');
-      applyDragStyles(start.containers,0,1);
+      document.body.classList.add('csTabPagerActive');
     } else {
       return; // 가로 드래그 의도가 확정되기 전(세로 스크롤 포함)에는 아무것도 건드리지 않는다
     }
   }
-  if(!start.containers||!start.containers.length) return;
+  if(!start.moveEls||!start.moveEls.length) return;
+  const W=viewportWidth();
   const i=start.i;
-  const movingNext=dx<0; // 왼쪽으로 끌면 다음 탭
-  const boundary=(movingNext&&i>=ORDER.length-1)||(!movingNext&&i<=0);
-  let tx, op;
-  if(boundary){ // 양 끝: 더 강한 고무줄 저항
+  const side=dx<0?1:-1;           // +1: 왼쪽으로 끌면 다음 탭이 오른쪽에서, -1: 오른쪽으로 끌면 이전 탭이 왼쪽에서
+  const ti=i+side;
+  const boundary=ti<0||ti>=ORDER.length;
+  let tx;
+  if(boundary){ // 양 끝: v3.7.2 그대로 고무줄 저항(인접 탭 없음)
+    if(pager&&pager.incoming) closeIncoming();
+    start.side=0;
     tx=Math.max(-EDGE_MAX,Math.min(EDGE_MAX,dx*EDGE_RESIST));
-    op=1-Math.min(Math.abs(tx)/EDGE_MAX,1)*0.06;
-  } else { // 이동 가능한 방향: 감쇠 저항 + 살짝 투명
-    tx=Math.max(-FOLLOW_MAX,Math.min(FOLLOW_MAX,dx*FOLLOW));
-    op=1-Math.min(Math.abs(tx)/FOLLOW_MAX,1)*0.15;
+  } else {
+    tx=Math.max(-W,Math.min(W,dx)); // 1:1 실시간 추적
+    if(!pager||!pager.incoming||pager.incoming.tab!==ORDER[ti]) openIncoming(ORDER[ti], side);
+    start.side=side;
+    setSheetX(side*W+tx, null);
   }
-  start.last={dx:dx,dy:dy,tx:tx,op:op,boundary:boundary};
-  applyDragStyles(start.containers,tx,op);
+  start.dx=dx; start.tx=tx;
+  applyCurrentX(start, tx, 'drag');
+}
+
+function flickVelocity(s, endX, endT){
+  if(!s) return 0;
+  const pts=s.points||[];
+  let ref={x:s.x, t:s.t};
+  for(let i=pts.length-1;i>=0;i--){
+    if(endT-pts[i].t>120) break;
+    ref=pts[i];
+  }
+  const dt=endT-ref.t;
+  if(dt<=0) return 0;
+  return Math.abs(endX-ref.x)/dt;
 }
 
 function onEnd(e){
@@ -354,22 +632,31 @@ function onEnd(e){
   if(!s) return;
   const ct=e&&e.changedTouches&&e.changedTouches[0];
   const p=point(ct);
+  const now=Date.now();
   if(!p){ if(s.locked) springBack(s); return; }
-  const dx=p.x-s.x, dy=p.y-s.y, dt=Date.now()-s.t;
+  const dx=p.x-s.x, dy=p.y-s.y, dt=now-s.t;
+  const W=viewportWidth();
   const tab=currentTab();
   const i=ORDER.indexOf(s.tab);
   const same=!!tab&&tab===s.tab;
-  const passed=same && dt<=MAX_MS && Math.abs(dx)>=MIN_DX && Math.abs(dx)>Math.abs(dy)*RATIO;
-  const next=passed?ORDER[i+(dx<0?1:-1)]:null;
-  lastEnd={dx:dx,dy:dy,dt:dt,tab:tab,from:s.tab,same:same,passed:passed,next:next,locked:!!s.locked};
-  if(next&&next!==tab&&ORDER.indexOf(next)>=0){
-    const dir=dx<0?1:-1; // 왼쪽 스와이프(다음 탭) → 새 탭이 오른쪽(+38px)에서 입장
-    releaseDrag(s);
-    const btn=document.querySelector('#studioBottomNav [data-studio-nav="'+next+'"]');
-    if(btn){
-      suppressClickAnim=true;
-      try{ btn.click(); } finally{ suppressClickAnim=false; }
-      enterTab(next, dir, 'swipe');
+  const absDx=Math.abs(dx), absDy=Math.abs(dy);
+  const vel=round2(flickVelocity(s, p.x, now));
+  const dirOk=absDx>absDy*RATIO && absDx>=MIN_DX;
+  const distPass=absDx>=W*VP.FLIP_RATIO;
+  const flickPass=absDx>=VP.FLICK_DX && vel>=VP.FLICK_V;
+  const passed=same&&dirOk&&(distPass||flickPass);
+  const side=dx<0?1:-1;
+  const next=passed?ORDER[i+side]:null;
+  const hasNext=!!next&&ORDER.indexOf(next)>=0&&next!==tab;
+  lastEnd={dx:dx,dy:dy,dt:dt,tab:tab,from:s.tab,same:same,passed:passed,next:next,locked:!!s.locked,
+    vel:vel,absDx:absDx,distPass:distPass,flickPass:flickPass,threshold:round2(W*VP.FLIP_RATIO)};
+  if(hasNext){
+    if(s.locked&&pager&&pager.incoming&&pager.incoming.tab===next){
+      completeViewpager(s,next,side,dx,W); // 실시간 2D 뷰페이저 정착 → 완료 후 btn.click()
+    } else if(s.locked){
+      springBack(s); // 인접 탭이 준비되지 않은 예외 → 안전 복귀
+    } else {
+      switchImmediately(next); // prefers-reduced-motion: 피드백 없이 즉시 전환
     }
   } else if(s.locked){
     springBack(s); // 임계치 미달 · 양 끝 경계 · 화면 변경 → 탄성 복귀
@@ -413,8 +700,12 @@ document.addEventListener('touchcancel',onCancel,{passive:true});
 window.addEventListener('click',onDocClickCapture,true);
 
 window.csHomeTabSwipe={ORDER:ORDER.slice(),currentTab:currentTab,onStart:onStart,onMove:onMove,onEnd:onEnd,onCancel:onCancel,
-  tabContainers:tabContainers,slideLayers:slideLayers,computeSlideLayers:computeSlideLayers,isFixedPosition:isFixedPosition,enterTab:enterTab,cancelActiveTransition:cancelActiveTransition,reducedMotion:reducedMotion,
-  get lastEnter(){return lastEnter;}, get lastEnd(){return lastEnd;}, _clearLastEnter:function(){lastEnter=null;}, _isActive:function(){return !!activeFinish;},
+  tabContainers:tabContainers,tabSections:tabSections,tabMoveParts:tabMoveParts,slideLayers:slideLayers,slideParts:slideParts,
+  computeSlideLayers:computeSlideLayers,computeSlideParts:computeSlideParts,isFixedPosition:isFixedPosition,
+  enterTab:enterTab,cancelActiveTransition:cancelActiveTransition,reducedMotion:reducedMotion,
+  get lastEnter(){return lastEnter;}, get lastEnd(){return lastEnd;},
+  get pager(){return pager;}, get pagerIncoming(){return pager&&pager.incoming?{tab:pager.incoming.tab,side:pager.incoming.side,count:pager.incoming.items.length}:null;},
+  _clearLastEnter:function(){lastEnter=null;}, _isActive:function(){return !!activeFinish;},
   _limits:{EDGE:EDGE,MIN_DX:MIN_DX,RATIO:RATIO,MAX_MS:MAX_MS,DRAG_START:DRAG_START,DRAG_RATIO:DRAG_RATIO,
-    FOLLOW:FOLLOW,FOLLOW_MAX:FOLLOW_MAX,EDGE_RESIST:EDGE_RESIST,EDGE_MAX:EDGE_MAX,SLIDE:SLIDE,BACK_MS:BACK_MS,EASE:EASE}};
+    FOLLOW:FOLLOW,FOLLOW_MAX:FOLLOW_MAX,EDGE_RESIST:EDGE_RESIST,EDGE_MAX:EDGE_MAX,SLIDE:SLIDE,BACK_MS:BACK_MS,EASE:EASE,VP:VP}};
 })();
