@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v380 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'8d62928';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'measure'; // measure | homeToMemoHold | memoToMusicHold | musicToMemoHold | cancel | complete | clean
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewDoc==='function' && typeof csHomeTabSwipe==='object' && typeof studioSwitchPage==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof csHomeTabSwipe==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    doc.documentElement.dataset.mode=mode;
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
+
+    /* 시드: 프로젝트 3개 + 메모 8개(목록이 뷰포트보다 길어지도록) */
+    const now=1798550000000;
+    win.eval(`(() => {
+      const now=${now};
+      db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.projects.push({id:'pB',name:'스텔라 클래스',desc:'디스코드 클래스 학생들의 기록',projectType:'general',projectTypeVersion:8,color:'#4f7fa8',favorite:false,created:now-800000,updated:now-20000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.projects.push({id:'pC',name:'카르도 전군',desc:'장편 작품 세계관',projectType:'long',projectTypeVersion:8,color:'#8a5a6e',favorite:false,created:now-700000,updated:now-30000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.standaloneMemos=[];
+      for(let i=1;i<=8;i++) db.standaloneMemos.push({id:'m'+i,text:'메모 예시 '+i+' — 오늘 떠오른 장면과 대사를 적어 두는 자리입니다. 길게 두 줄 정도 차지하도록 문장을 넣었습니다.',color:i===2?'#5988b8':'',created:now-i*1000,updated:now-i*1000});
+      persist();
+    })()`);
+    try{ if(typeof win.renderStandaloneMemos==='function') win.renderStandaloneMemos(); }catch(_){}
+    try{ win.studioSwitchPage('home'); }catch(_){}
+    await sleep(600);
+
+    const api=()=>win.csHomeTabSwipe;
+    const el=id=>doc.getElementById(id);
+    const homeEl=()=>el('studioHome'), projEl=()=>el('projects'), memoEl=()=>el('studioStandaloneMemo'), musicEl=()=>el('music'), moreEl=()=>el('studioMore');
+    const composer=()=>doc.querySelector('#studioStandaloneMemo .standaloneMemoComposer');
+    const player=()=>el('musicPlayerCard');
+    const memoList=()=>el('standaloneMemoList');
+    const musicList=()=>el('musicList');
+    const curTab=()=>api().currentTab();
+    const cs=(node,prop)=>win.getComputedStyle(node)[prop];
+    const r2=n=>Math.round(n*100)/100;
+
+    function touchEv(type,points,changed){
+      const ev=new win.Event(type,{bubbles:true,cancelable:true});
+      const mk=p=>({identifier:1,target:doc.body,clientX:p.x,clientY:p.y,pageX:p.x,pageY:p.y,screenX:p.x,screenY:p.y,radiusX:1,radiusY:1,rotationAngle:0,force:1});
+      Object.defineProperty(ev,'touches',{value:(points||[]).map(mk)});
+      if(changed) Object.defineProperty(ev,'changedTouches',{value:changed.map(mk)});
+      return ev;
+    }
+    function rectOf(node){
+      if(!node) return null;
+      const r=node.getBoundingClientRect();
+      if(r.width===0&&r.height===0) return {top:null,bottom:null,left:null,right:null,width:0,height:0,hidden:true};
+      return {top:+r.top.toFixed(2),bottom:+r.bottom.toFixed(2),left:+r.left.toFixed(2),right:+r.right.toFixed(2),width:+r.width.toFixed(2),height:+r.height.toFixed(2)};
+    }
+    function txOf(node){ try{ return cs(node,'transform'); }catch(_){ return ''; } }
+    function inlineState(node){
+      if(!node) return null;
+      const st=node.style;
+      return {transform:st.transform||'',transition:st.transition||'',opacity:st.opacity||'',willChange:st.willChange||'',zIndex:st.zIndex||''};
+    }
+    function cleanAll(){
+      const bad=[];
+      const check=(name,node)=>{ if(!node) return; const s=inlineState(node); if(s.transform||s.transition||s.opacity||s.willChange||s.zIndex) bad.push(name+':'+JSON.stringify(s)); };
+      check('home',homeEl()); check('projects',projEl()); check('memo',memoEl()); check('music',musicEl()); check('more',moreEl());
+      check('composer',composer()); check('player',player());
+      for(const tab of ['home','memo','music','more']){ const parts=api().tabMoveParts(tab); for(const l of parts.layers) check(tab+'-layer-'+(l.id||l.className),l); for(const l of parts.fixed) check(tab+'-fixed-'+(l.id||l.className),l); }
+      return bad;
+    }
+    function stateSnap(tag){
+      return {tag:tag, tab:curTab(), navActive:(doc.querySelector('#studioBottomNav button.active[data-studio-nav]')||{dataset:{}}).dataset.studioNav||null,
+        bodyCls:doc.body.className, stage:!!el('csTabPagerStage'), sheet:!!el('csTabPagerSheet'), pagerIncoming:api().pagerIncoming,
+        hidden:{home:homeEl().classList.contains('hidden'),memo:memoEl().classList.contains('hidden'),music:musicEl().classList.contains('hidden'),more:moreEl().classList.contains('hidden'),projects:projEl().classList.contains('hidden')},
+        wrapOrder:[...doc.querySelector('.wrap').children].map(c=>c.id||c.className).filter(Boolean).slice(0,7),
+        dirty:cleanAll(), active:api()._isActive()};
+    }
+    function swipeNow(node,x1,y1,x2,y2){
+      node.dispatchEvent(touchEv('touchstart',[{x:x1,y:y1}]));
+      node.dispatchEvent(touchEv('touchmove',[{x:Math.round((x1+x2)/2),y:Math.round((y1+y2)/2)}]));
+      node.dispatchEvent(touchEv('touchmove',[{x:x2,y:y2}]));
+      node.dispatchEvent(touchEv('touchend',[],[{x:x2,y:y2}]));
+    }
+    function dragStart(node,x,y){ node.dispatchEvent(touchEv('touchstart',[{x:x,y:y}])); }
+    function dragMove(node,x,y){ node.dispatchEvent(touchEv('touchmove',[{x:x,y:y}])); }
+    function dragEnd(node,x,y){ node.dispatchEvent(touchEv('touchend',[],[{x:x,y:y}])); }
+
+    /* rAF 프레임 수집: callback(frame) → {top,bottom,left,...} */
+    function collect(ms, probe){
+      return new Promise(res=>{
+        const t0=performance.now(); const frames=[];
+        function tick(){
+          const t=+(performance.now()-t0).toFixed(1);
+          let info={t:t};
+          try{ info=Object.assign(info, probe()); }catch(_){}
+          frames.push(info);
+          if(t>=ms) res(frames); else win.requestAnimationFrame(tick);
+        }
+        win.requestAnimationFrame(tick);
+      });
+    }
+    function yStats(frames, key){
+      const arr=frames.filter(fr=>typeof fr[key+'Top']==='number');
+      if(!arr.length) return null;
+      const tops=arr.map(fr=>fr[key+'Top']), bots=arr.map(fr=>fr[key+'Bottom']);
+      const minT=Math.min.apply(null,tops), maxT=Math.max.apply(null,tops), minB=Math.min.apply(null,bots), maxB=Math.max.apply(null,bots);
+      return {n:arr.length, topRange:r2(maxT-minT), bottomRange:r2(maxB-minB), minTop:r2(minT), maxTop:r2(maxT), minBottom:r2(minB), maxBottom:r2(maxB)};
+    }
+    function probeXY(node, key){
+      const rc=rectOf(node);
+      const o={}; o[key+'Top']=rc?rc.top:null; o[key+'Bottom']=rc?rc.bottom:null; o[key+'Left']=rc?rc.left:null; o[key+'Right']=rc?rc.right:null; o[key+'Transform']=txOf(node);
+      return o;
+    }
+
+    if(shot==='homeToMemoHold'){
+      dragStart(homeEl(),250,420); dragMove(homeEl(),130,420);
+      await sleep(120);
+      out.result={state:stateSnap('hold'), dx:-120,
+        sheet:rectOf(el('csTabPagerSheet')), sheetT:txOf(el('csTabPagerSheet')),
+        homeBrand:rectOf(homeEl().querySelector('.studioBrand')), homeSection:rectOf(homeEl()), projects:rectOf(projEl()),
+        memoHeader:rectOf(memoEl().querySelector('.standaloneMemoHeader')), memoList:rectOf(memoList()), composer:rectOf(composer()),
+        transforms:{home:txOf(homeEl()),projects:txOf(projEl()),sheet:txOf(el('csTabPagerSheet')),composer:txOf(composer())},
+        composerVisible:rectOf(composer()), memoVisibleWidth:r2(w-rectOf(memoEl().querySelector('.standaloneMemoHeader')).left),
+        homeVisibleWidth:r2(rectOf(homeEl().querySelector('.studioBrand')).right)};
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='memoToMusicHold'){
+      win.studioSwitchPage('memo'); await sleep(500);
+      dragStart(memoList(),250,420); dragMove(memoList(),130,420);
+      await sleep(120);
+      out.result={state:stateSnap('hold'), dx:-120,
+        memoHeader:rectOf(memoEl().querySelector('.standaloneMemoHeader')), memoList:rectOf(memoList()), composer:rectOf(composer()),
+        musicHeader:rectOf(musicEl().querySelector('.musicHeaderBar')), musicList:rectOf(musicList()), player:rectOf(player()), sheet:rectOf(el('csTabPagerSheet')),
+        transforms:{memoHeader:txOf(memoEl().querySelector('.standaloneMemoHeader')),memoList:txOf(memoList()),composer:txOf(composer()),sheet:txOf(el('csTabPagerSheet')),player:txOf(player())},
+        musicVisibleWidth:r2(w-rectOf(musicEl().querySelector('.musicHeaderBar')).left),
+        memoVisibleWidth:r2(rectOf(memoEl().querySelector('.standaloneMemoHeader')).right)};
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='musicToMemoHold'){
+      win.studioSwitchPage('music'); await sleep(500);
+      dragStart(musicList(),110,420); dragMove(musicList(),230,420);
+      await sleep(120);
+      out.result={state:stateSnap('hold'), dx:120,
+        musicHeader:rectOf(musicEl().querySelector('.musicHeaderBar')), musicList:rectOf(musicList()), player:rectOf(player()),
+        memoHeader:rectOf(memoEl().querySelector('.standaloneMemoHeader')), memoList:rectOf(memoList()), composer:rectOf(composer()), sheet:rectOf(el('csTabPagerSheet')),
+        transforms:{musicHeader:txOf(musicEl().querySelector('.musicHeaderBar')),player:txOf(player()),sheet:txOf(el('csTabPagerSheet')),composer:txOf(composer())},
+        memoVisibleWidth:r2(rectOf(memoEl().querySelector('.standaloneMemoHeader')).right),
+        musicVisibleWidth:r2(w-rectOf(musicEl().querySelector('.musicHeaderBar')).left)};
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='cancel'){
+      win.studioSwitchPage('memo'); await sleep(500);
+      const compBase=rectOf(composer());
+      dragStart(memoList(),250,420); dragMove(memoList(),220,420); // dx=-30
+      await sleep(60);
+      const mid={composer:rectOf(composer()), memoList:rectOf(memoList()), sheet:rectOf(el('csTabPagerSheet')), state:stateSnap('hold -30')};
+      const frames=[];
+      dragEnd(memoList(),220,420);
+      const fr=await collect(420,()=>probeXY(composer(),'composer'));
+      const after=stateSnap('after spring back');
+      out.result={composerBase:compBase, mid:mid, framesCount:fr.length, yStats:yStats(fr,'composer'), after:after,
+        lastEnd:api().lastEnd?Object.assign({},api().lastEnd):null};
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='complete'){
+      win.studioSwitchPage('home'); await sleep(500);
+      dragStart(homeEl(),250,420); dragMove(homeEl(),130,420); // dx=-120
+      await sleep(60);
+      const mid={state:stateSnap('hold -120'), sheet:rectOf(el('csTabPagerSheet')), home:rectOf(homeEl()), memoHeader:rectOf(memoEl().querySelector('.standaloneMemoHeader')), composer:rectOf(composer())};
+      dragEnd(homeEl(),130,420);
+      const fr=await collect(480,()=>probeXY(el('csTabPagerSheet'),'sheet'));
+      await sleep(200);
+      out.result={mid:mid, framesCount:fr.length, sheetY:yStats(fr,'sheet'), lastEnd:api().lastEnd?Object.assign({},api().lastEnd):null, lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null, after:stateSnap('after complete'),
+        composerAfter:rectOf(composer())};
+      out.status='done'; setRep(out); return;
+    }
+
+    /* ---------- 실측(shot=measure) ---------- */
+    const result={};
+    /* 기준선: 메모 작성 바 / 음악 미니 플레이어 정지 위치 + idle Y */
+    win.studioSwitchPage('memo'); await sleep(500);
+    const composerBase=rectOf(composer());
+    const compIdle=await collect(160,()=>probeXY(composer(),'composer'));
+    win.studioSwitchPage('music'); await sleep(500);
+    const playerBase=rectOf(player());
+    const plIdle=await collect(160,()=>probeXY(player(),'player'));
+    win.studioSwitchPage('home'); await sleep(500);
+    result.baselines={
+      composer:{rect:composerBase, position:cs(composer(),'position'), bottom:cs(composer(),'bottom'), idleY:yStats(compIdle,'composer')},
+      player:{rect:playerBase, position:cs(player(),'position'), bottom:cs(player(),'bottom'), idleY:yStats(plIdle,'player')},
+      initial:stateSnap('initial')
+    };
+
+    /* A. 홈 → 메모: 드래그 유지 dx=-120 (양쪽 동시 표시 좌표 + 작성 바 Y) → 손 뗌 → 정착 480ms (작성 바 Y 추적) */
+    {
+      dragStart(homeEl(),250,420); dragMove(homeEl(),130,420);
+      const holdFrames=await collect(160,()=>(Object.assign(probeXY(composer(),'composer'),probeXY(el('csTabPagerSheet'),'sheet'),{home:rectOf(homeEl().querySelector('.studioBrand')),memoHead:rectOf(memoEl().querySelector('.standaloneMemoHeader')),memoList:rectOf(memoList())})));
+      const hf=holdFrames[holdFrames.length-1];
+      const holdSnap={dx:-120, composer:rectOf(composer()), composerTx:txOf(composer()), sheetTx:txOf(el('csTabPagerSheet')),
+        homeBrand:rectOf(homeEl().querySelector('.studioBrand')), memoHeader:rectOf(memoEl().querySelector('.standaloneMemoHeader')), memoList:rectOf(memoList()),
+        memoVisibleWidth:r2(w-hf.memoHead.left), homeVisibleWidth:r2(hf.home.right),
+        bothVisible:hf.home.left<w && hf.memoHead.left<w && hf.home.right>0,
+        yHold:yStats(holdFrames,'composer'), incomingComposerPos:cs(composer(),'position')};
+      dragEnd(homeEl(),130,420);
+      const fr=await collect(480,()=>probeXY(composer(),'composer'));
+      await sleep(200);
+      result.A_homeToMemo={hold:holdSnap, settleY:yStats(fr,'composer'), composerBase:composerBase, after:stateSnap('A after'), lastEnd:api().lastEnd?Object.assign({},api().lastEnd):null, lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+      /* 정착 중 작성 바 rect 흔들림 확인: frames 상 top 이 composerBase.top 과 같은지 */
+      const devT=fr.filter(fr2=>typeof fr2.composerTop==='number').map(fr2=>Math.abs(fr2.composerTop-composerBase.top));
+      const devB=fr.filter(fr2=>typeof fr2.composerBottom==='number').map(fr2=>Math.abs(fr2.composerBottom-composerBase.bottom));
+      result.A_homeToMemo.maxDevTop=r2(Math.max.apply(null,devT)); result.A_homeToMemo.maxDevBottom=r2(Math.max.apply(null,devB));
+      const devH=holdFrames.map(fr2=>Math.abs(fr2.composerTop-composerBase.top)); result.A_homeToMemo.holdMaxDevTop=r2(Math.max.apply(null,devH));
+    }
+    /* B. 메모 → 음악: 드래그 유지 dx=-120 — 메모 작성 바(나가는 쪽) 와 음악 미니 플레이어(들어오는 쪽) Y 동시 추적 → 정착 */
+    {
+      dragStart(memoList(),250,420); dragMove(memoList(),130,420);
+      const holdFrames=await collect(160,()=>Object.assign(probeXY(composer(),'composer'),probeXY(player(),'player'),probeXY(el('csTabPagerSheet'),'sheet'),{musicHead:rectOf(musicEl().querySelector('.musicHeaderBar'))}));
+      const hf=holdFrames[holdFrames.length-1];
+      const holdSnap={dx:-120, composer:rectOf(composer()), player:rectOf(player()), composerTx:txOf(composer()), playerTx:txOf(player()), sheetTx:txOf(el('csTabPagerSheet')),
+        memoHeader:rectOf(memoEl().querySelector('.standaloneMemoHeader')), memoList:rectOf(memoList()), musicHeader:rectOf(musicEl().querySelector('.musicHeaderBar')), musicList:rectOf(musicList()),
+        musicVisibleWidth:r2(w-hf.musicHead.left), memoVisibleWidth:r2(rectOf(memoEl().querySelector('.standaloneMemoHeader')).right),
+        bothVisible:hf.musicHead.left<w && rectOf(memoEl().querySelector('.standaloneMemoHeader')).right>0,
+        yHoldComposer:yStats(holdFrames,'composer'), yHoldPlayer:yStats(holdFrames,'player')};
+      dragEnd(memoList(),130,420);
+      const fr=await collect(480,()=>Object.assign(probeXY(player(),'player'),probeXY(composer(),'composer')));
+      await sleep(200);
+      const devPT=fr.filter(x=>typeof x.playerTop==='number').map(x=>Math.abs(x.playerTop-playerBase.top));
+      const devPB=fr.filter(x=>typeof x.playerBottom==='number').map(x=>Math.abs(x.playerBottom-playerBase.bottom));
+      const devCT=holdFrames.filter(x=>typeof x.composerTop==='number').map(x=>Math.abs(x.composerTop-composerBase.top));
+      result.B_memoToMusic={hold:holdSnap, settleYPlayer:yStats(fr,'player'), playerBase:playerBase,
+        maxDevPlayerTop:r2(Math.max.apply(null,devPT)), maxDevPlayerBottom:r2(Math.max.apply(null,devPB)),
+        holdMaxDevComposerTop:r2(Math.max.apply(null,devCT)),
+        after:stateSnap('B after'), lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+    }
+    /* C. 음악 → 메모 (역방향 dx=+120): 미니 플레이어(나가는 쪽) + 작성 바(들어오는 쪽) Y 동시 추적 → 정착 */
+    {
+      dragStart(musicList(),110,420); dragMove(musicList(),230,420);
+      const holdFrames=await collect(160,()=>Object.assign(probeXY(player(),'player'),probeXY(composer(),'composer'),probeXY(el('csTabPagerSheet'),'sheet'),{memoHead:rectOf(memoEl().querySelector('.standaloneMemoHeader'))}));
+      const hf=holdFrames[holdFrames.length-1];
+      const holdSnap={dx:120, player:rectOf(player()), composer:rectOf(composer()), playerTx:txOf(player()), composerTx:txOf(composer()), sheetTx:txOf(el('csTabPagerSheet')),
+        musicHeader:rectOf(musicEl().querySelector('.musicHeaderBar')), musicList:rectOf(musicList()), memoHeader:rectOf(memoEl().querySelector('.standaloneMemoHeader')), memoList:rectOf(memoList()),
+        memoVisibleWidth:r2(hf.memoHead.right), musicVisibleWidth:r2(w-rectOf(musicEl().querySelector('.musicHeaderBar')).left),
+        bothVisible:hf.memoHead.right>0 && rectOf(musicEl().querySelector('.musicHeaderBar')).left<w,
+        yHoldPlayer:yStats(holdFrames,'player'), yHoldComposer:yStats(holdFrames,'composer')};
+      dragEnd(musicList(),230,420);
+      const fr=await collect(480,()=>Object.assign(probeXY(composer(),'composer'),probeXY(player(),'player')));
+      await sleep(200);
+      const devCT=fr.filter(x=>typeof x.composerTop==='number').map(x=>Math.abs(x.composerTop-composerBase.top));
+      const devCB=fr.filter(x=>typeof x.composerBottom==='number').map(x=>Math.abs(x.composerBottom-composerBase.bottom));
+      const devPT=holdFrames.filter(x=>typeof x.playerTop==='number').map(x=>Math.abs(x.playerTop-playerBase.top));
+      result.C_musicToMemo={hold:holdSnap, settleYComposer:yStats(fr,'composer'), composerBase:composerBase,
+        maxDevComposerTop:r2(Math.max.apply(null,devCT)), maxDevComposerBottom:r2(Math.max.apply(null,devCB)),
+        holdMaxDevPlayerTop:r2(Math.max.apply(null,devPT)),
+        after:stateSnap('C after'), lastEnter:api().lastEnter?Object.assign({},api().lastEnter):null};
+    }
+    /* D. 취소 복귀: 메모에서 dx=-30 유지 → 손 뗌 → 420ms 복귀 추적 → 정리 확인 */
+    {
+      dragStart(memoList(),250,420); dragMove(memoList(),220,420);
+      const holdFrames=await collect(120,()=>Object.assign(probeXY(composer(),'composer'),{memoList:rectOf(memoList()),sheet:rectOf(el('csTabPagerSheet'))}));
+      dragEnd(memoList(),220,420);
+      const fr=await collect(420,()=>probeXY(composer(),'composer'));
+      await sleep(150);
+      const devT=fr.filter(x=>typeof x.composerTop==='number').map(x=>Math.abs(x.composerTop-composerBase.top));
+      result.D_cancel={duringHold:{composer:holdFrames[holdFrames.length-1]?{top:holdFrames[holdFrames.length-1].composerTop,bottom:holdFrames[holdFrames.length-1].composerBottom,left:holdFrames[holdFrames.length-1].composerLeft}:null, memoList:holdFrames[holdFrames.length-1]&&holdFrames[holdFrames.length-1].memoList, sheet:holdFrames[holdFrames.length-1]&&holdFrames[holdFrames.length-1].sheet},
+        springBackY:yStats(fr,'composer'), maxDevTop:r2(Math.max.apply(null,devT)), lastEnd:api().lastEnd?Object.assign({},api().lastEnd):null, after:stateSnap('D after'), composerAfter:rectOf(composer())};
+    }
+    /* E. 연속 2회 전환 + 최종 청소 상태 */
+    {
+      swipeNow(memoList(),250,420,130,420); await sleep(420);
+      const s1=stateSnap('E after memo→music');
+      swipeNow(musicList(),110,420,230,420); await sleep(420);
+      const s2=stateSnap('E after music→memo');
+      result.E_final={afterMemoToMusic:s1, afterMusicToMemo:s2, composer:rectOf(composer()), player:rectOf(player())};
+    }
+    out.result=result; out.status='done'; setRep(out);
+  }catch(e){ out.status='err'; out.err=String(e&&e.stack||e); setRep(out); }
+})();
+})();
+</script>
+</body></html>
