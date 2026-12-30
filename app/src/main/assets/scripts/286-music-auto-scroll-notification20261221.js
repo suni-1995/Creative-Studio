@@ -1,17 +1,34 @@
 
+/* ===== v3.8.2 (286 확장): 음악 '듣던 곳으로 자동 이동' 세션 1회 + 5분 쿨타임 =====
+   - 사용자 요청: "음악, 듣던 곳으로 이동하는거 앱이 켜져있을때 1회, 만약 음악쪽으로 이동이 없을때 5분에 한번 이동시킬 수 있어?
+     스와이프 할때마다 이동하니까 정신 없어서"
+   - 자동 이동(진입 시 스크롤)은 앱 세션이 시작된 뒤 **최초 음악 탭 진입 1회**만 실행하고,
+     마지막으로 음악 탭에 들어온 시각(lastMusicVisitAt)을 기록해 **그 뒤 5분(300,000ms) 이상 음악 탭으로 이동이 없었을 때만**
+     다음 진입에서 1회 다시 실행한다. 5분 안에 다시 들어오면(스와이프·하단 버튼 모두) 스크롤을 건드리지 않고 현재 위치를 유지한다.
+   - 여러 진입 트리거(switchTo 패치 · 하단 음악 버튼 클릭 · #music visibility MutationObserver)가 한 진입에서 겹쳐 불려도
+     첫 호출이 lastMusicVisitAt 을 갱신하므로 한 번만 실행된다.
+   - 스와이프 드래그 중 인접 탭 #music 이 임시 스테이지(.csTabPagerStage)로 옮겨져 잠시 hidden 이 풀릴 때는 '보임'으로 치지 않는다
+     (드래그 중 스크롤이 소진되어 정작 진입 순간 호출이 쿨타임에 막히는 것 방지).
+   - 수동/명시적 이동: 화면에 별도의 '현재 곡으로 이동' 버튼은 없고, window.csMusicScrollToCurrent(...) 직접 호출과
+     알림 탭(openMusicPlayerFromNotification)은 쿨타임과 무관하게 항상 실행된다. */
 (function(){
   'use strict';
   if(window.csMusicAutoScroll) return;
 
+  const MUSIC_AUTO_SCROLL_COOLDOWN_MS = 300000; /* 5분 */
   let scrollGeneration = 0;
   let scrollTimer = 0;
+  let lastMusicVisitAt = 0; /* 앱 세션(메모리) 기준 — 앱을 새로 켜면 0 = 최초 1회 허용 */
 
   function normMusicText(v){
     return String(v == null ? '' : v).trim().replace(/\.[a-z0-9]{2,5}$/i,'').replace(/\s+/g,' ').toLocaleLowerCase();
   }
   function musicSectionVisible(){
     const sec = document.getElementById('music');
-    return !!(sec && !sec.classList.contains('hidden'));
+    if(!sec || sec.classList.contains('hidden')) return false;
+    /* v3.8.2: 스와이프 드래그 중 인접 탭으로 빌려 간 임시 스테이지 안에서는 '음악 화면이 보인다'고 치지 않는다 */
+    try{ if(sec.closest && sec.closest('.csTabPagerStage')) return false; }catch(_){ }
+    return true;
   }
   function currentTrackInfo(){
     try{ if(typeof window.csMusicGetCurrentTrack === 'function') return window.csMusicGetCurrentTrack(); }catch(_){ }
@@ -117,9 +134,18 @@
     try{ if(typeof window.switchTo === 'function') window.switchTo('music'); }catch(_){ }
   }
 
+  /* v3.8.2: 음악 탭 진입 자동 이동 게이트 — 세션 최초 1회 + (마지막 음악 진입 후) 5분 이상 지났을 때만. */
+  function shouldAutoScrollNow(){
+    const now = Date.now();
+    const prev = lastMusicVisitAt;
+    lastMusicVisitAt = now; /* 들어온 마지막 시각은 허용 여부와 무관하게 매 진입마다 갱신 */
+    return !prev || (now - prev) >= MUSIC_AUTO_SCROLL_COOLDOWN_MS;
+  }
   function scheduleAutoScrollOnEntry(){
-    if(!musicSectionVisible()) return;
+    if(!musicSectionVisible()) return false;
+    if(!shouldAutoScrollNow()) return false;
     window.csMusicScrollToCurrent({ delay: 80, tries: 16 });
+    return true;
   }
 
   /* 페이지 전환(switchTo)으로 음악 화면에 들어올 때 자동 스크롤.
@@ -187,6 +213,12 @@
     scrollToCurrent: window.csMusicScrollToCurrent,
     findMusicRowForTrack,
     goMusicPage,
-    openMusicPlayerFromNotification: window.openMusicPlayerFromNotification
+    openMusicPlayerFromNotification: window.openMusicPlayerFromNotification,
+    COOLDOWN_MS: MUSIC_AUTO_SCROLL_COOLDOWN_MS,
+    get lastMusicVisitAt(){ return lastMusicVisitAt; },
+    shouldAutoScrollNow: shouldAutoScrollNow,
+    scheduleAutoScrollOnEntry: scheduleAutoScrollOnEntry,
+    _resetSession: function(){ lastMusicVisitAt = 0; },
+    _setLastMusicVisitAt: function(t){ lastMusicVisitAt = Number(t)||0; }
   };
 })();

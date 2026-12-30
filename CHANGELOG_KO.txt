@@ -3157,3 +3157,23 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 114 / versionName 3.8.1 · `scripts/119-…js` '창작소 · v3.8.1'(2곳) · `index.html` v3.8.1 주석 · `SPLIT_INDEX.md` 기록(새 CSS 없음 · 새 스크립트 337·338).
 - 테스트: `tests/v381-overlay-back-dismiss.test.cjs` 신규 · 회귀 `v380` · `v373` · `v370` · `v369` · `v366` · `v364` 통과.
 - versionCode 114, versionName 3.8.1로 업데이트
+
+[v3.8.2 프로젝트 내부 하단 메뉴 스와이프(빈 까만 화면 수정) + 음악 '듣던 곳으로 이동' 5분 쿨타임 (versionCode 115)]
+- ① 제보(사용자 · 실기기 캡처): 프로젝트 화면에서 옆으로 스와이프하면 반대쪽 화면이 들어오지 않고 까만 빈 공간만 보이며 메모·다른 하단 메뉴로 넘어가지 않는다. "내가 말을 잘못한게, 생각해보니 프로젝트 내부 하단 메뉴는 메인 메뉴랑 달랐었네...ㅋ 프로젝트 내부에서도 하단 메뉴를 스와이프 할 수 있게해줘" · "개요에서 스와이프하면 메뉴로, 작업공간에서 스와이프해도 메뉴로!"
+- ② 빈 까만 화면 원인(v3.8.1 338):
+  - 미리보기 판(#csProjPagerPane)을 #projectView 안에 position:absolute 로 두고 문서 좌표(허브 위치)에 놓은 뒤 +화면폭 만큼 translate 해 끌어왔다 → 드래그 중 문서 가로 폭이 화면 절반만큼 늘고(실측 docScrollWidth 345 → 567px), Android WebView(useWideViewPort + loadWithOverviewMode)에서 이 넘침이 드래그와 함께 화면 전체(히어로·탭·허브 — 사용자 캡처)를 가로로 밀어내고 미리보기 판은 화면 밖으로 밀려나 자리만 남았다(오른쪽 = body 배경 = 까만 빈 공간).
+  - 게다가 338 은 #studioHub id 를 복제해 renderHub 를 한 번 더 태우는 방식이라 대상이 '개요↔작업 공간' 두 탭뿐이었고(→ 메모·음악·백업으로 갈 방법 자체가 없었다), 길게 스크롤한 화면에서는 판 위치도 어긋났다.
+- ③ 수정 — 새 스크립트 `scripts/339-v382-project-nav-swipe.js` (v3.8.1 338 은 비활성 스텁 · 상단 개요↔작업 공간 은 직접 탭 전환만 유지):
+  - 프로젝트 컨텍스트 하단 메뉴를 순서대로 스와이프: ORDER = ['home'(허브 착지: 개요·작업 공간 어느 쪽이든) → 'memo' → 'music' → 'backup']. '내보내기/휴지통'(trash)은 파괴적 목록으로 바로 들어가는 액션 버튼이라 스와이프 대상에서 제외.
+  - 개요·작업 공간 어느 쪽에 있어도 왼쪽 스와이프 → 다음 하단 메뉴 '메모'. 메모에서 오른쪽 스와이프 → '프로젝트' 버튼 .click()(127 returnFromMemo) → 직전 상단 탭(개요/작업 공간)과 스크롤 위치 그대로 복귀. 메모 ↔ 음악 ↔ 백업 도 동일(확정 시 실제 하단 메뉴 버튼 .click() → 119/127 기존 경로 100% 그대로).
+  - v3.8.0 홈 4탭(336)과 같은 검증된 방식: 인접 하단 메뉴의 **실제 DOM 섹션**(#projects / #studioStandaloneMemo / #music / #backupTrash)을 뷰포트 전체 고정 스테이지(#csProjNavStage > #csProjNavSheet > #csProjNavInner, position:fixed, z 250, 기존 .csTabPagerStage 클래스 재사용)로 옮겨 반대쪽에서 함께 들여온다(복제 없음 · 문서 폭 증가 0). 드래그 락 동안 touchmove preventDefault 로 WebView 자체 가로 스크롤도 차단.
+  - 고정 하단 바 원칙(v3.7.3/v3.8.0) 유지(자기 자신에만 translate3d(dx,0,0)·Y 들썩임 0px · 드래그 중 z 180 · body.csTabPagerActive 에서 하단 내비 z 400) · 확정 240ms/23%/플릭 · 미달·취소 200ms 탄성 복귀 · 양 끝 고무줄 저항(dx*0.16 · 최대 ±28px) · prefers-reduced-motion 즉시 전환.
+  - 비활성: 프로젝트 하위 메뉴(studioWorkspaceDetail — 썰·설정·캐릭터 등) · 허브 착지가 아닌 상태 · 떠 있는 팝업/드롭다운(337) · 모달 · 입력칸/range · 가로 스크롤 컨테이너 · 드래그 정렬 · 멀티터치 · 가장자리 18px · 선택모드(bulkSelecting / standaloneMemoSelecting / 음악 선택모드) · 뷰어/게임/일기 캘린더 · 휴지통 패널 · 임베디드 편집기 입력 중 · 프로젝트 밖에서는 무동작(336 담당).
+- ④ 음악 '듣던 곳으로 자동 이동' 빈도 제한 (`scripts/286-music-auto-scroll-notification20261221.js` 확장):
+  - 자동 스크롤 진입 트리거(switchTo/studioSwitchPage 패치 · 하단 음악 버튼 클릭 · #music visibility MutationObserver)를 `scheduleAutoScrollOnEntry` 하나로 모으고 세션 최초 1회 + 5분(300,000ms) 쿨타임 게이트를 통과할 때만 실행.
+  - 매 음악 탭 진입마다 lastMusicVisitAt 을 갱신하고, 직전 음악 진입 뒤 5분 이상 음악 탭으로 이동이 없었을 때만 다음 진입에서 1회 다시 자동 이동. 5분 안에 다시 스와이프/클릭으로 들어오면 스크롤을 건드리지 않는다(한 진입에서 여러 트리거가 겹쳐 불려도 한 번만 실행).
+  - 스와이프 드래그 중 인접 탭 #music 이 임시 스테이지(.csTabPagerStage)로 빌려 갈 때는 '보임'으로 치지 않아 드래그 중 스크롤이 소진되지 않는다. 수동/명시적 이동(화면 내 별도 버튼 없음 · `window.csMusicScrollToCurrent(...)` 직접 호출 · 알림 탭 openMusicPlayerFromNotification)은 쿨타임과 무관하게 항상 실행.
+- ⑤ v3.8.1 기능 100% 보존: 337 팝업·드롭다운 뒤로가기 정리 · 336 홈 4탭 뷰페이저 · v3.7.3 고정 바 0px · v3.7.1 탭 하이라이트/눌림 · v3.6.9 스크롤 복원 · v3.6.4/v3.6.6 뒤로가기 스택.
+- 버전 표기: `app/build.gradle` versionCode 115 / versionName 3.8.2 · `scripts/119-…js` '창작소 · v3.8.2'(2곳) · `index.html` v3.8.2 주석(339 스크립트) · `SPLIT_INDEX.md` 기록(새 CSS 없음 · 새 스크립트 339 · 338 비활성 스텁).
+- 테스트: `tests/v382-project-nav-swipe-and-music-cooldown.test.cjs` 신규 · 회귀 `v381`(핵심) · `v380` · `v373` 통과.
+- versionCode 115, versionName 3.8.2로 업데이트
