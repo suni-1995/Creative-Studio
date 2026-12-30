@@ -17,7 +17,7 @@ const SHA=qs.get('sha')||'8d62928';
 const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
 const mode=qs.get('mode')||'dark';
 const shot=qs.get('shot')||'measure'; // measure | homeToMemoHold | memoToMusicHold | musicToMemoHold | cancel | complete | clean
-const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const base=`https://raw.githack.com/suni-1995/Creative-Studio/${SHA}/app/src/main/assets/`;
 const f=document.getElementById('appframe');
 const rep=document.getElementById('pv-report');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
