@@ -1242,5 +1242,14 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v3.7.1: 홈 하단 4탭(홈↔메모↔음악↔더보기) 좌우 스와이프 전환(336 스크립트) ===== -->
 <!-- v3.7.2: 336 스크립트에 드래그 저항 피드백 + 방향별 슬라이드 입장을 확장(같은 파일) -->
 <!-- v3.7.3: 336 스크립트 — 고정 하단 바(메모 작성 바·음악 미니 플레이어)를 품은 탭은 고정 요소만 빼고 흐름 블록 레이어만 슬라이드(같은 파일) -->
+<!-- v3.8.1: 336 스크립트는 그대로(홈 4탭 뷰페이저) · 개요↔작업 공간은 338
 <!-- v3.8.0: 336 스크립트 — 홈 4탭 실시간 2D 뷰페이저(인접 탭 실제 DOM이 손가락을 따라 들어옴 · 고정 하단 바 자기 자신 translate3d(dx,0,0) · 240ms 정착 후 switchTo) -->
 <script id="homeTabSwipeV371Script" src="scripts/336-v371-home-tab-swipe.js"></script>
+
+<!-- ===== v3.8.1: 앱 전체 떠 있는 팝업·드롭다운·시트 뒤로가기 우선 닫기 + 유령 팝업 원천 차단(337 스크립트) ===== -->
+<!-- v3.8.1: 337 스크립트 — 열린 레이어 표를 z-index 순으로 판정해 뒤로가기/Escape 1회에 가장 위 레이어만 닫고, 화면·탭·모달 전환 시 떠 있던 레이어 자동 정리(새 파일) -->
+<script id="overlayDismissV381Script" src="scripts/337-v381-overlay-dismiss.js"></script>
+
+<!-- ===== v3.8.1: 프로젝트 안 [개요 ↔ 작업 공간] 실시간 2D 뷰페이저 스와이프(338 스크립트) ===== -->
+<!-- v3.8.1: 338 스크립트 — 하위 메뉴 진입 시 완전 비활성 · 인접 탭 실제 DOM 미리보기 · 확정 시 실제 허브 탭 버튼 click(새 파일) -->
+<script id="projectTabSwipeV381Script" src="scripts/338-v381-project-tab-swipe.js"></script>

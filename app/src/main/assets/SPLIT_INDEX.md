@@ -440,6 +440,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **홈 4탭 실시간 2D 뷰페이저(v3.8.0)**: `scripts/336-v371-home-tab-swipe.js`, `styles/337-v372-home-tab-slide.css`
 - **홈 4탭 드래그 저항 · 방향별 슬라이드 전환(v3.7.2)**: `styles/337-v372-home-tab-slide.css`, `scripts/336-v371-home-tab-swipe.js`
 - **홈 4탭 슬라이드 시 메모 · 음악 하단 고정 바 들썩임 수정(v3.7.3)**: `scripts/336-v371-home-tab-swipe.js`, `styles/337-v372-home-tab-slide.css`, `extras/standalone-memos.css`(고정 바 `.standaloneMemoComposer`), `styles/210-uiux1v18-music-controller-final-priority.css`(고정 바 `#musicPlayerCard`)
+- **앱 전체 떠 있는 팝업·드롭다운 뒤로가기 정리 + 유령 팝업 차단(v3.8.1 · versionCode 114 · 114/3.8.1)**: `scripts/337-v381-overlay-dismiss.js`
+- **프로젝트 안 [개요 ↔ 작업 공간] 실시간 2D 뷰페이저 스와이프(v3.8.1 · versionCode 114 · 114/3.8.1)**: `scripts/338-v381-project-tab-swipe.js`
 - **터치 파란 하이라이트 제거 · 은은한 눌림 효과 · 홈 4탭 스와이프(v3.7.1)**: `styles/336-v371-tap-highlight-and-swipe.css`, `scripts/336-v371-home-tab-swipe.js`
 - **조직도 피커 스크롤 유지 · 내부 관계도 탭 칩 축소(v3.7.0)**: `styles/335-v370-org-picker-tabs.css`, `scripts/322-org-relation-chart20261227.js`
 - **그룹·파일 내부 스크롤 복원 · 채팅소설 캡쳐 저장 버튼(v3.6.9)**: `styles/334-v369-chat-capture-buttons.css`, `scripts/335-v369-scroll-restore-and-chat-capture.js`

@@ -3141,3 +3141,19 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 113 / versionName 3.8.0 · `scripts/119-…js` '창작소 · v3.8.0'(2곳) · `index.html` v3.8.0 주석 · `SPLIT_INDEX.md` 기록(새 CSS/JS 파일 없음).
 - 테스트: `tests/v380-home-tab-viewpager.test.cjs` 신규 · 회귀 `v373` · `v372` · `v371` · `v370` · `v369` 통과.
 - versionCode 113, versionName 3.8.0로 업데이트
+
+[v3.8.1 앱 전체 떠 있는 팝업·드롭다운 뒤로가기 정리 + 프로젝트 [개요 ↔ 작업 공간] 스와이프 (versionCode 114)]
+- ① 제보(사용자): 작업 공간 `썰` 화면에서 타래 선택 창을 띄운 채 안드로이드 뒤로가기를 누르면, 선택 창은 그대로 떠 있는데 뒤 화면이 홈까지 바뀌어 버린다(스크린샷 2026-12-30). "아마 앱에 이런 부분 있을 것 같은데 전체적으로 확인하고 수정할 수 있을까?" → 꼼꼼하게 전체 점검(전수 조사 + 수정 + 테스트 + 실측 + 빌드).
+- ② 원인: `window.handleNativeBack` 체인에서 093 이 걸어 둔 `.appSelectOverlay` 닫기 래퍼가, 뒤에 로드되는 184(최종 라우터)가 `window.handleNativeBack` 을 통째로 새로 지정하면서 체인에서 사라졌다. 그래서 334 의 `leafOverlayOpen()` 이 "하위 레이어가 열려 있다"고 보고 prevBack 으로 넘겨도 그 레이어를 닫는 주체가 없어 레이어는 남고, 라우터(184)가 뒤 화면(작업 공간 → 허브 → 홈)을 바꿔 버렸다. 화면·탭·모달 전환 시 떠 있는 레이어를 함께 정리하는 공통 안전장치도 없었다.
+- ③ 수정 — 새 스크립트 `scripts/337-v381-overlay-dismiss.js`(체인의 가장 마지막 = 최상단):
+  - 앱 전체의 떠 있는 레이어 **전수 조사 표**(25종): `.appSelectOverlay`(타래 선택 등 앱 공용 커스텀 셀렉트) · `#csImageViewer` · `.snsImageViewer` · `#prTargetPickerLayer` · `#rcCharPickerLayer` · `#cs342AskLayer` · `.v63ColorBackdrop` · `#ledgerRegistrationOverlay` · `.diaryPaletteOverlay` · `.timelineCategoryPickerOverlay` · `#timelineQuickCategoryOverlay` · `#projectMusicPickerOverlay` · `#musicDeleteConfirmDialog` · `#creativeWorkFullscreen` · `#fix26WritingExpand` · `#cwUnifiedWritingOverlay` · `#fix26LongMetaOverlay` · `#fix26ReaderNoteOverlay` · `#fix26DraftRecovery` · `#fix26GlobalDraftRecovery` · `#fix27CwDraftRecovery` · `#fix27Cw9DraftRecovery` · `#cwUnifiedRecovery` · `#fix25BookmarkDialog` · `#fix26BookmarkDialog` · `.blogMediaPicker` · `#grResumeOverlay`.
+  - 뒤로가기·Escape 1회 = **실제 계산된 z-index 기준 가장 위 레이어 하나만** 닫는다(같으면 DOM 뒤쪽이 위). 닫기는 각 레이어를 만든 코드의 정식 닫기 함수(예: `csCloseImageViewer`·`prCloseTargetPicker`·`rcCloseCharPicker`·`fix26CloseLongMetaOverlay`·`closeQuickTimelineCategoryDialog`)나 그 창의 취소 버튼 클릭을 쓴다 → 입력 중이던 창은 취소 경로로 닫혀 저장·확인이 일어나지 않는다. 레이어가 없으면 기존 체인(329 프로필 A→B→C · 333 휴지통 복귀 · 334 문서 30단계 · 184 라우터)에 그대로 넘긴다.
+  - **유령 팝업 안전장치**: 화면 이동이 시작되는 순간(하단 메뉴 · 허브 탭 · 허브 타일 · 작업공간 뒤로 · 하위 탭 · `openProject`/`closeProject`/`studioSwitchPage`/`openModal`/`closeModal`) 떠 있던 레이어만 기억했다가 전환 다음 틱에 그것들만 닫는다. 새 화면에서 새로 연 레이어는 건드리지 않는다.
+- ④ 추가 요청(같은 판에 병합): "스와이프 되는거, 프로젝트를 들어가고, 개요와 작업 공간에서도 스와이프 되게 할 수 있을까? 메뉴에 들어가면 안되는걸로..." — 새 스크립트 `scripts/338-v381-project-tab-swipe.js`:
+  - v3.8.0 홈 4탭 뷰페이저와 같은 감각: 드래그 중 현재 탭 내용이 손가락 dx 와 1:1(`translate3d(dx,0,0)`)로 움직이고, 반대 탭(개요↔작업 공간)의 **실제 DOM**(`renderHub` 가 그 탭을 실제로 그린 결과, `cloneNode` 없음)이 반대쪽에서 함께 들어온다. 미리보기 판은 페이지 흐름 좌표계에 absolute 로 놓여 스크롤 위치와 무관하게 같은 높이에 정렬된다.
+  - 손을 떼면 화면폭 23% 또는 플릭(>=60px · >=0.35px/ms)이면 확정(`240ms cubic-bezier(.22,.61,.36,1)`) — 확정 시 실제 허브 탭 버튼 `.click()` 으로 119 `renderHub` 경로를 그대로 타서 활성 표시·허브 상태·뒤로가기 라우팅이 100% 기존과 같다. 못 넘으면 `200ms` 탄성 복귀, 양 끝은 고무줄 저항(`dx*0.16` · 최대 ±28px)만.
+  - **경계(사용자 지시)**: 프로젝트 허브 착지 화면에서 하위 메뉴·하위 탭 패널이 열려 있지 않고 현재 탭이 개요/작업 공간일 때만 동작한다. 설정·캐릭터·썰·장문·연재본·조직도·떡밥·타임라인·휴지통·가계부 등 어떤 하위 화면에서도 절대 동작하지 않는다. 떠 있는 팝업·드롭다운·시트(337) · 모달 · 입력칸/range · 가로 스크롤 영역 · 드래그 정렬 · 멀티터치 · 가장자리 18px · 선택모드/뷰어/게임/일기 캘린더에서는 무시하고, 라이브 편집기(빠른 메모·일기·SNS·가계부) 임베디드 작업 공간에서 입력 중이면 잡지 않는다. 홈 4탭 스와이프(336)는 프로젝트 안에서 이미 비활성이라 서로 겹치지 않는다.
+  - 고정 요소 원칙(v3.7.3/v3.8.0) 유지: 화면 이동은 흐름 레이어와 미리보기 판에만 transform 을 걸고 `position:fixed`(하단 내비·작성 바·플레이어)는 건드리지 않는다(세로 들썩임 0px). 인라인 스타일·미리보기 판·body 클래스는 끝나면 100% 정리한다.
+- 버전 표기: `app/build.gradle` versionCode 114 / versionName 3.8.1 · `scripts/119-…js` '창작소 · v3.8.1'(2곳) · `index.html` v3.8.1 주석 · `SPLIT_INDEX.md` 기록(새 CSS 없음 · 새 스크립트 337·338).
+- 테스트: `tests/v381-overlay-back-dismiss.test.cjs` 신규 · 회귀 `v380` · `v373` · `v370` · `v369` · `v366` · `v364` 통과.
+- versionCode 114, versionName 3.8.1로 업데이트
