@@ -393,13 +393,31 @@ function openPaneIncoming(curTab, nextTab, side){
   setImportant(sec,'position','relative');
   inc.nextProps=saveProps(nextPane,PANE_PROPS);
   inc.nextWasHidden=nextPane.classList.contains('hidden');
+  /* v3.8.3 세로 들썩임 0px: 착지 상태(대상 패널만 보이는 정적 배치)를 잠깐 만들어 실제 위치를 재 둔다.
+     예) #trash 첫 자식 .trashHeader 의 margin-top 은 정적 배치에서는 앞 여백과 합에 접히지만 absolute 에서는 안 접혀
+     실측 9px 아래로 그려졌다 → 패널 top 을 착지 시 첫 자식 위치와 같아지도록 보정한다. */
+  let relTop=curPane.offsetTop, landFirst=null;
+  try{
+    applyPaneState({expHidden:nextTab!=='backup',trashHidden:nextTab!=='trash',expActive:nextTab==='backup',trashActive:nextTab==='trash'});
+    relTop=nextPane.offsetTop;
+    const first=nextPane.firstElementChild;
+    landFirst=first?first.getBoundingClientRect().top:null;
+  }catch(_){ }
+  applyPaneState(inc.paneBefore);
   if(inc.nextWasHidden) nextPane.classList.remove('hidden');
-  const topPx=curPane.offsetTop;
   setImportant(nextPane,'position','absolute');
-  setImportant(nextPane,'top',topPx+'px');
   setImportant(nextPane,'left','0');
   setImportant(nextPane,'right','0');
+  setImportant(nextPane,'top',relTop+'px');
   setImportant(nextPane,'margin-top','0');
+  inc.landTop=relTop; inc.firstDelta=0;
+  if(landFirst!==null){
+    try{
+      const first=nextPane.firstElementChild;
+      const absFirst=first?first.getBoundingClientRect().top:null;
+      if(absFirst!==null){ const d=landFirst-absFirst; inc.firstDelta=d; if(Math.abs(d)>0.01) setImportant(nextPane,'top',round2(relTop+d)+'px'); }
+    }catch(_){ }
+  }
   const eb=byId('backupTrashExportBtn'), tb=byId('backupTrashTrashBtn');
   if(eb) eb.classList.toggle('active',nextTab==='backup');
   if(tb) tb.classList.toggle('active',nextTab==='trash');
