@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v383 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'main';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'bounce';
+const sy=Number(qs.get('sy')||0);
+const sy2=Number(qs.get('sy2')||0);
+const CDN=qs.get('cdn')||'jsdelivr';
+const base=CDN==='githack'?`https://raw.githack.com/suni-1995/Creative-Studio/${SHA}/app/src/main/assets/`:`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,sy,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewDoc==='function' && typeof studioSwitchPage==='function' && typeof csProjectNavSwipe==='object'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof csProjectNavSwipe==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await win.csDbStorage.init(); } }catch(_){}
+    await sleep(1200);
+    const now=1798550000000;
+    win.eval(`(() => {
+      const now=${now};
+      if(!Array.isArray(db.projects)) db.projects=[];
+      db.projects=db.projects.filter(function(p){return p&&p.id!=='pA';});
+      db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      if(!Array.isArray(db.socialThreads)) db.socialThreads=[];
+      ['기본 타래','심게군 설정','아포카르디아 설정','13권 마무리와 보조관람 루미 셀 설정'].forEach(function(n,i){
+        db.socialThreads.push({id:'th'+i,project:'pA',scope:'sseol',name:n,created:now-i*1000,updated:now-i*1000});
+      });
+      if(!Array.isArray(db.socialPosts)) db.socialPosts=[];
+      db.socialPosts.push({id:'sp1',project:'pA',threadId:'th0',text:'첫 기록입니다.',scope:'sseol',created:now,updated:now});
+      if(!Array.isArray(db.quickMemos)) db.quickMemos=[];
+      for(let i=1;i<=4;i++) db.quickMemos.push({id:'qm'+i,project:'pA',text:'빠른 메모 예시 '+i,created:now-i*1000,updated:now-i*1000});
+      if(!Array.isArray(db.characters)) db.characters=[];
+      db.characters.push({id:'c1',name:'가람',project:'pA',created:now,updated:now});
+      persist();
+    })()`);
+    try{ win.eval("window.renderAll&&renderAll(); window.renderProjects&&renderProjects()"); }catch(_){}
+    await sleep(300);
+    out.seedProjects=win.eval('(db.projects||[]).length');
+    await win.openProject('pA');
+    await sleep(900);
+    out.opened=win.eval("typeof currentProjectId!=='undefined'&&!!currentProjectId");
+    out.hubTabs=!!doc.querySelector('#projectView > #studioHub #studioHubTabs');
+    if(!out.hubTabs){ await sleep(900); out.hubTabs=!!doc.querySelector('#projectView > #studioHub #studioHubTabs'); }
+    if(qs.get('tab')==='workspace'){ doc.querySelector('#projectView > #studioHub #studioHubTabs [data-hub="workspace"]').click(); await sleep(450); }
+    if(sy>0){ win.scrollTo(0,sy); await sleep(200); }
+
+    const el=id=>doc.getElementById(id);
+    const api=()=>win.csProjectNavSwipe;
+    const realHub=()=>doc.querySelector('#projectView > #studioHub');
+    const pv=()=>el('projectView');
+    const hubTab=()=>{ const a=realHub()&&realHub().querySelector('#studioHubTabs [data-hub].active'); return a? a.dataset.hub : null; };
+    const vis=id=>{ const e=el(id); return !!e && !e.classList.contains('hidden'); };
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const txOf=node=>{ try{ return win.getComputedStyle(node).transform; }catch(_){ return ''; } };
+    const scrollW=()=>doc.scrollingElement?doc.scrollingElement.scrollWidth:null;
+    function touchEv(type,points,changed){
+      const ev=new win.Event(type,{bubbles:true,cancelable:true});
+      const mk=p=>({identifier:1,target:doc.body,clientX:p.x,clientY:p.y,pageX:p.x,pageY:p.y,screenX:p.x,screenY:p.y,radiusX:1,radiusY:1,rotationAngle:0,force:1});
+      Object.defineProperty(ev,'touches',{value:(points||[]).map(mk)});
+      if(changed) Object.defineProperty(ev,'changedTouches',{value:changed.map(mk)});
+      return ev;
+    }
+    const dragStart=(node,x,y)=>node.dispatchEvent(touchEv('touchstart',[{x:x,y:y}]));
+    const dragMove=(node,x,y)=>node.dispatchEvent(touchEv('touchmove',[{x:x,y:y}]));
+    const dragEnd=(node,x,y)=>node.dispatchEvent(touchEv('touchend',[],[{x:x,y:y}]));
+    const navBtn=n=>doc.querySelector('#studioBottomNav [data-studio-nav="'+n+'"]');
+    const clickNav=n=>{ const b=navBtn(n); if(b) b.click(); };
+    const navActive=()=>{ const b=doc.querySelector('#studioBottomNav button.active'); return b? (b.dataset.studioNav||'') : null; };
+    const navLabels=()=>[...doc.querySelectorAll('#studioBottomNav button')].map(b=>(b.dataset.studioNav||'')+':'+(b.textContent||'').replace(/\s+/g,'')+(b.classList.contains('active')?'*':''));
+    function snap(tag){
+      const st=el('csProjNavStage'), sh=el('csProjNavSheet'), inn=el('csProjNavInner');
+      return {tag:tag, state:api().state(), tab:hubTab(), scrollY:r2(win.scrollY), scrollX:r2(win.scrollX),
+        docScrollWidth:scrollW(), docClientWidth:doc.documentElement.clientWidth, innerWidth:win.innerWidth,
+        docScrollHeight:doc.documentElement.scrollHeight, docClientHeight:doc.documentElement.clientHeight,
+        bodyCls:[...doc.body.classList].filter(c=>/cs|studioProject|studioDetail|studioHub/.test(c)),
+        projects:rectOf(el('projects')), projectsTx:txOf(el('projects')),
+        projectView:rectOf(el('projectView')), hub:rectOf(realHub()), hero:rectOf(doc.querySelector('#projectTopCard, #projectView .hero')),
+        nav:rectOf(el('studioBottomNav')), navActive:navActive(),
+        memo:rectOf(el('studioStandaloneMemo')), memoVis:vis('studioStandaloneMemo'),
+        musicVis:vis('music'), backupVis:vis('backupTrash'), trashVis:vis('trash'), exportVis:vis('export'), pvVis:vis('projectView'),
+        stage: st?{rect:rectOf(st), pos:win.getComputedStyle(st).position, z:win.getComputedStyle(st).zIndex, kids:[...st.children].map(c=>c.id)}:null,
+        sheet: sh?{rect:rectOf(sh), tx:txOf(sh), bg:win.getComputedStyle(sh).backgroundColor, child:sh.firstElementChild?sh.firstElementChild.id:''}:null,
+        inner: inn?{rect:rectOf(inn), kids:[...inn.children].map(c=>c.id), text:(inn.textContent||'').replace(/\s+/g,' ').slice(0,40)}:null,
+        incoming: api().pagerIncoming, lastEnd: api().lastEnd?{passed:api().lastEnd.passed,dx:api().lastEnd.dx,next:api().lastEnd.next,vel:api().lastEnd.vel}:null,
+        lastEnter: api().lastEnter?{tab:api().lastEnter.tab,from:api().lastEnter.from,mode:api().lastEnter.mode,ms:api().lastEnter.ms}:null,
+        dupSections:{projects:doc.querySelectorAll('#projects').length,memo:doc.querySelectorAll('#studioStandaloneMemo').length,music:doc.querySelectorAll('#music').length,backup:doc.querySelectorAll('#backupTrash').length},
+        dirty:{projects:!!el('projects').style.transform||!!el('projects').style.willChange, memo:!!el('studioStandaloneMemo').style.transform, composer:!!(doc.querySelector('.standaloneMemoComposer')||{style:{}}).style.transform},
+        navLabels:navLabels()
+      };
+    }
+    const inStageEl=id=>{ const inn=el('csProjNavInner'); return !!(inn&&inn.contains(el(id))); };
+
+    /* ---------- frame sampler ---------- */
+    function makeSampler(){
+      let frames=[], running=false, rafId=0, t0=0, scrollCalls=[], origScrollTo=null;
+      const rec=()=>{
+        const st=el('csProjNavStage'), sh=el('csProjNavSheet');
+        const pj=el('projects'), pvv=pv(), hub=realHub(), nav=el('studioBottomNav');
+        const hero=doc.querySelector('#projectView .hero');
+        const comp=doc.querySelector('.standaloneMemoComposer');
+        const rv=n=>{ if(!n) return null; const r=n.getBoundingClientRect(); return [r2(r.top),r2(r.height),r2(r.left)]; };
+        frames.push({
+          t: r2(performance.now()-t0),
+          sy: r2(win.scrollY),
+          cw: doc.documentElement.clientWidth,
+          sh: doc.documentElement.scrollHeight,
+          cls: [...doc.body.classList].filter(c=>/cs|studioDetail|studioProject/.test(c)).join(','),
+          pj: rv(pj), pvv: rv(pvv), hub: rv(hub), hero: rv(hero), nav: rv(nav), comp: rv(comp),
+          stage: !!st, shTx: sh?txOf(sh):'', pjTx: pj?pj.style.transform:'', pjTr: pj?pj.style.transition:'', pjWC: pj?pj.style.willChange:'',
+          pvCls: pvv?(pvv.className||''):'', state: api().state()
+        });
+        if(running) rafId=win.requestAnimationFrame(rec);
+      };
+      return {
+        start(){ scrollCalls=[]; frames=[]; t0=performance.now();
+          try{ origScrollTo=win.scrollTo; win.scrollTo=function(){ const a=[...arguments]; scrollCalls.push({t:r2(performance.now()-t0), args:a.map(String), stack:String(new Error().stack||'').split('\n').slice(1,4).map(s=>s.trim().replace(/https?:\/\/[^\s)]+/g,'').slice(0,110))}); return origScrollTo.apply(this,arguments); }; }catch(_){}
+          running=true; rafId=win.requestAnimationFrame(rec);
+        },
+        mark(label){ frames.push({t:r2(performance.now()-t0), mark:label, sy:r2(win.scrollY)}); },
+        stop(){ running=false; try{ win.cancelAnimationFrame(rafId); }catch(_){}
+          try{ if(origScrollTo) win.scrollTo=origScrollTo; }catch(_){}
+          const summary={n:frames.length, frames, scrollCalls};
+          /* analyze frames: detect vertical shifts of pv top / hub top / nav top after transition */
+          return summary;
+        }
+      };
+    }
+
+    /* =========================== bounce =========================== */
+    if(shot==='bounce'){
+      out.parts={home:api().tabMoveParts('home').layers.map(e=>e.id||e.className).slice(0,10).concat(api().tabMoveParts('home').fixed.map(e=>'FIXED:'+(e.id||e.className))),
+        memo:api().tabMoveParts('memo').layers.map(e=>e.id||e.className).slice(0,10).concat(api().tabMoveParts('memo').fixed.map(e=>'FIXED:'+(e.id||e.className)))};
+      out.before=snap('before');
+      out.beforeNavLabels=navLabels();
+      /* 1) home → memo swipe */
+      let hub=realHub();
+      dragStart(hub,300,360); dragMove(hub,260,361); dragMove(hub,180,362);
+      await sleep(120);
+      out.homeToMemoHold=snap('hold dx=-120');
+      out.homeToMemoHold.navLabels=navLabels();
+      dragMove(hub,170,362); dragEnd(hub,160,362);
+      await sleep(800);
+      out.atMemo=snap('at memo');
+      out.atMemo.navLabels=navLabels();
+      if(sy2>0){ win.scrollTo(0,sy2); await sleep(200); out.atMemoScrolled=snap('memo scrolled '+sy2); }
+
+      /* 2) memo → home swipe with frame sampler */
+      const S=makeSampler();
+      const memoEl=el('studioStandaloneMemo');
+      S.start();
+      S.mark('start');
+      dragStart(memoEl,60,360); await sleep(20);
+      S.mark('afterStart');
+      dragMove(memoEl,120,361); await sleep(20);
+      S.mark('afterMove1 dx60');
+      dragMove(memoEl,220,362); await sleep(60);
+      S.mark('afterMove2 dx160 (hold)');
+      out.memoToHomeHold=snap('hold dx=+160');
+      out.memoToHomeHold.navLabels=navLabels();
+      out.memoToHomeHold.homeInStage=inStageEl('projects');
+      out.memoToHomeHold.stageHubTab=(function(){ const inn=el('csProjNavInner'); const a=inn&&inn.querySelector('#studioHubTabs [data-hub].active'); return a?a.dataset.hub:null; })();
+      out.memoToHomeHold.stageHero=rectOf(el('csProjNavInner')&&el('csProjNavInner').querySelector('#projectView .hero'));
+      out.memoToHomeHold.flowHero=rectOf(doc.querySelector('#projects > #projectView .hero'));
+      await sleep(80);
+      dragMove(memoEl,280,362);
+      const tEnd0=performance.now();
+      dragEnd(memoEl,280,362);
+      S.mark('afterEnd');
+      await sleep(1100);
+      S.mark('end1100');
+      const rec=S.stop();
+      out.memoToHomeAfter=snap('after memo→home');
+      out.memoToHomeAfter.navLabels=navLabels();
+      out.frames=rec.frames; out.scrollCalls=rec.scrollCalls;
+      out.status='done'; setRep(out); return;
+    }
+
+    out.status='unknown shot'; setRep(out);
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,600); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>
