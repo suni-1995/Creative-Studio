@@ -139,7 +139,7 @@ setRep(out);
           sh: doc.documentElement.scrollHeight,
           cls: [...doc.body.classList].filter(c=>/cs|studioDetail|studioProject/.test(c)).join(','),
           pj: rv(pj), pvv: rv(pvv), hub: rv(hub), hero: rv(hero), nav: rv(nav), comp: rv(comp),
-          stage: !!st, shTx: sh?txOf(sh):'', pjTx: pj?pj.style.transform:'', pjTr: pj?pj.style.transition:'', pjWC: pj?pj.style.willChange:'',
+          stage: !!st, shTx: sh?txOf(sh):'', innerTx: (function(){ const i=el('csProjNavInner'); return i?(i.style.transform||''):''; })(), pjTx: pj?pj.style.transform:'', pjTr: pj?pj.style.transition:'', pjWC: pj?pj.style.willChange:'',
           pvCls: pvv?(pvv.className||''):'', state: api().state()
         });
         if(running) rafId=win.requestAnimationFrame(rec);
@@ -208,6 +208,133 @@ setRep(out);
       out.status='done'; setRep(out); return;
     }
 
+    /* ================= v3.8.3: 5탭 · 패널 페이저 · active · 가드 ================= */
+    const clearClean=()=>{
+      const chk=(id)=>{ const e=el(id); if(!e) return 'missing'; const st=e.style; return (!st.transform&&!st.transition&&!st.willChange&&!st.position&&!st.top&&!st.left&&!st.right&&!st.getPropertyValue('margin-top'))?'clean':('dirty['+st.cssText+']'); };
+      return {projects:chk('projects'),memo:chk('studioStandaloneMemo'),music:chk('music'),backup:chk('backupTrash'),exp:chk('export'),trash:chk('trash')};
+    };
+    const btnAct=()=>({exp:!!(el('backupTrashExportBtn')&&el('backupTrashExportBtn').classList.contains('active')),trash:!!(el('backupTrashTrashBtn')&&el('backupTrashTrashBtn').classList.contains('active'))});
+    if(shot==='tabs5'){
+      out.steps=[];
+      const step=async(label,gesture,snapHold)=>{
+        gesture(); await sleep(700);
+        const s=snap(label); s.navActive=navActive(); s.navLabels=navLabels(); s.btnAct=btnAct(); s.clean=clearClean();
+        if(snapHold) s.hold=snapHold;
+        out.steps.push(s);
+      };
+      /* home → memo */
+      await step('home→memo',()=>{ const h=realHub(); dragStart(h,300,360); dragMove(h,260,361); dragMove(h,180,362); dragEnd(h,160,362); });
+      /* memo → music */
+      await step('memo→music',()=>{ const m=el('studioStandaloneMemo'); dragStart(m,300,360); dragMove(m,260,361); dragMove(m,180,362); dragEnd(m,160,362); });
+      /* music → backup (홀드 스냅 포함) */
+      let holdSnap=null;
+      await step('music→backup',()=>{ const m=el('music'); dragStart(m,300,360); dragMove(m,260,361); dragMove(m,180,362); dragEnd(m,160,362); });
+      /* backup → trash : 홀드 상태 기록 후 확정 */
+      {
+        const b=el('backupTrash'); dragStart(b,300,360); dragMove(b,260,361); dragMove(b,180,362); await sleep(160);
+        holdSnap=snap('hold backup→trash dx=-120'); holdSnap.expTx=txOf(el('export')); holdSnap.trashTx=txOf(el('trash'));
+        holdSnap.trashPos=el('trash').style.position; holdSnap.trashTop=el('trash').style.top; holdSnap.trashLeft=el('trash').style.left;
+        holdSnap.sheetTx=txOf(el('csProjNavSheet')); holdSnap.btnAct=btnAct(); holdSnap.navLabels=navLabels(); holdSnap.navActive=navActive();
+        holdSnap.exportVis=vis('export'); holdSnap.trashVis=vis('trash');
+        const trashLayers=api().paneEls(el('trash')).map(m=>({id:m.el.id||m.el.className,fixed:m.fixed,tx:txOf(m.el)}));
+        holdSnap.trashLayers=trashLayers;
+        dragEnd(b,160,362); await sleep(700);
+        const s2=snap('backup→trash'); s2.navActive=navActive(); s2.navLabels=navLabels(); s2.btnAct=btnAct(); s2.clean=clearClean(); s2.hold=holdSnap;
+        out.steps.push(s2);
+      }
+      /* trash 왼쪽 = 끝 저항 */
+      {
+        const t=el('trash'); dragStart(t,300,360); dragMove(t,260,361); dragMove(t,180,362); await sleep(160);
+        out.trashEdgeHold=snap('trash end hold'); out.trashEdgeHold.start=api()._start; out.trashEdgeHold.stage=!!el('csProjNavStage');
+        dragEnd(t,180,362); await sleep(600);
+        out.trashEdgeAfter=snap('trash end after'); out.trashEdgeAfter.navActive=navActive(); out.trashEdgeAfter.clean=clearClean();
+      }
+      /* trash → backup */
+      await step('trash→backup',()=>{ const t=el('trash'); dragStart(t,60,360); dragMove(t,120,361); dragMove(t,220,362); dragEnd(t,280,362); });
+      /* backup → music */
+      await step('backup→music',()=>{ const b=el('backupTrash'); dragStart(b,60,360); dragMove(b,120,361); dragMove(b,220,362); dragEnd(b,280,362); });
+      /* music → memo */
+      await step('music→memo',()=>{ const m=el('music'); dragStart(m,60,360); dragMove(m,120,361); dragMove(m,220,362); dragEnd(m,280,362); });
+      /* memo → home */
+      await step('memo→home',()=>{ const m=el('studioStandaloneMemo'); dragStart(m,60,360); dragMove(m,120,361); dragMove(m,220,362); dragEnd(m,280,362); });
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='active'){
+      out.steps=[];
+      const rec=(label)=>{ const s=snap(label); s.navActive=navActive(); s.navLabels=navLabels(); s.btnAct=btnAct(); out.steps.push(s); };
+      rec('initial');
+      clickNav('music'); await sleep(300); rec('click music');
+      clickNav('backup'); await sleep(300); rec('click backup');
+      clickNav('trash'); await sleep(300); rec('click trash');
+      clickNav('backup'); await sleep(300); rec('click backup again');
+      clickNav('music'); await sleep(300); rec('click music again');
+      /* home→memo 드래그 중 active 가 미리 바뀌지 않아야 한다 */
+      clickNav('home'); await sleep(400);
+      out.afterHomeClick=snap('after nav home'); out.afterHomeClick.navActive=navActive(); out.afterHomeClick.navLabels=navLabels();
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='dragActive'){
+      /* 프로젝트 홈에서 메모로 드래그 홀드 중 active 확인 */
+      const h=realHub(); dragStart(h,300,360); dragMove(h,260,361); dragMove(h,180,362); await sleep(220);
+      out.hold=snap('home→memo hold'); out.hold.navActive=navActive(); out.hold.navLabels=navLabels();
+      dragEnd(h,160,362); await sleep(650);
+      out.after=snap('after'); out.after.navActive=navActive(); out.after.navLabels=navLabels();
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='holdBackupToTrash'||shot==='holdTrashToBackup'){
+      if(shot==='holdTrashToBackup'){ clickNav('trash'); await sleep(500); }
+      else { clickNav('backup'); await sleep(500); }
+      out.before=snap('before'); out.before.navActive=navActive(); out.before.navLabels=navLabels();
+      const src=shot==='holdTrashToBackup'?el('trash'):el('backupTrash');
+      if(shot==='holdTrashToBackup'){ dragStart(src,60,360); dragMove(src,120,361); dragMove(src,220,362); }
+      else { dragStart(src,300,360); dragMove(src,260,361); dragMove(src,180,362); }
+      await sleep(260);
+      out.hold=snap('hold'); out.hold.navActive=navActive(); out.hold.navLabels=navLabels(); out.hold.btnAct=btnAct();
+      out.hold.expTx=txOf(el('export')); out.hold.trashTx=txOf(el('trash'));
+      out.hold.trashPos=el('trash').style.position; out.hold.trashTop=el('trash').style.top;
+      out.hold.sheetTx=txOf(el('csProjNavSheet'));
+      out.hold.expVis=vis('export'); out.hold.trashVis=vis('trash');
+      out.hold.trashLayers=api().paneEls(el('trash')).map(m=>({id:m.el.id||m.el.className,fixed:m.fixed,tx:txOf(m.el)}));
+      out.hold.expLayers=api().paneEls(el('export')).map(m=>({id:m.el.id||m.el.className,fixed:m.fixed,tx:txOf(m.el)}));
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='holdMemoToHome'){
+      /* 홈(작업 공간, sy) → 메모 확정 → 메모 → 홈 드래그 홀드 (미리보기 오프셋 확인) */
+      clickNav('memo'); await sleep(500); /* 127 memo 버튼 경로로 들어가도 memoReturn 저장 */
+      out.atMemo=snap('at memo'); out.atMemo.navActive=navActive(); out.atMemo.navLabels=navLabels();
+      const m=el('studioStandaloneMemo');
+      dragStart(m,60,360); dragMove(m,120,361); dragMove(m,220,362); await sleep(260);
+      out.hold=snap('memo→home hold dx=+160');
+      out.hold.innerTx=txOf(el('csProjNavInner'));
+      out.hold.innerTransform=el('csProjNavInner')?el('csProjNavInner').style.transform:'';
+      out.hold.stageHero=rectOf(el('csProjNavInner')?el('csProjNavInner').querySelector('#projectView .hero'):null);
+      out.hold.stageHub=rectOf(el('csProjNavInner')?el('csProjNavInner').querySelector('#projects > #projectView > #studioHub'):null);
+      out.hold.navActive=navActive(); out.hold.navLabels=navLabels();
+      out.hold.memoReturn=win.studioMemoReturnState?win.studioMemoReturnState():null;
+      dragEnd(m,280,362); await sleep(700);
+      out.after=snap('after memo→home'); out.after.navActive=navActive();
+      out.after.hero=rectOf(doc.querySelector('#projects > #projectView .hero'));
+      out.after.hub=rectOf(doc.querySelector('#projects > #projectView > #studioHub'));
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='guardsTrash'){
+      clickNav('trash'); await sleep(600);
+      const gate=async(label,fn)=>{ await fn(); await sleep(150); const g={label:label,state:api().state()}; const t=el('trash'); dragStart(t,300,360); dragMove(t,260,361); dragMove(t,180,362); await sleep(120); g.stage=!!el('csProjNavStage'); g.start=api()._start; dragEnd(t,180,362); await sleep(350); out.guards.push(g); };
+      out.guards=[];
+      out.guardsBefore={state:api().state(),navActive:navActive()};
+      await gate('bulkSelecting',async()=>{ doc.body.classList.add('bulkSelecting'); });
+      out.guards.push({label:'bulkSelecting off'});
+      doc.body.classList.remove('bulkSelecting');
+      await gate('studioProjectTrashOpen',async()=>{ doc.body.classList.add('studioProjectTrashOpen'); });
+      doc.body.classList.remove('studioProjectTrashOpen');
+      await gate('modal',async()=>{ win.eval(`openModal('<div class="stack"><h2>삭제 확인</h2><button onclick="closeModal()">닫기</button></div>')`); });
+      win.closeModal(); await sleep(400);
+      await gate('overlay(337)',async()=>{ win.eval(`(function(){const d=document.createElement('div'); d.className='appSelectOverlay'; d.id='pvFake'; d.innerHTML='<div class="appSelectPanel"><button class="appSelectOption">x</button></div>'; document.body.appendChild(d);})()`); });
+      win.csOverlayDismiss.dismissAll&&win.csOverlayDismiss.dismissAll(); await sleep(200);
+      await sleep(200);
+      out.afterGuards={state:api().state(),navActive:navActive()};
+      out.status='done'; setRep(out); return;
+    }
     out.status='unknown shot'; setRep(out);
   }catch(e){
     out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,600); setRep(out);
