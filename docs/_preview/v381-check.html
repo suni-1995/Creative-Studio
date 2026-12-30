@@ -44,9 +44,14 @@ setRep(out);
     try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
     try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
 
+    /* 앱의 IndexedDB 로드가 끝난 뒤에 시드한다(로드가 시드를 덮어쓰지 않도록) */
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await win.csDbStorage.init(); } }catch(_){}
+    await sleep(1200);
     const now=1798550000000;
     win.eval(`(() => {
       const now=${now};
+      if(!Array.isArray(db.projects)) db.projects=[];
+      db.projects=db.projects.filter(function(p){return p&&p.id!=='pA';});
       db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
       if(!Array.isArray(db.socialThreads)) db.socialThreads=[];
       ['기본 타래','심게군 설정','아포카르디아 설정','13권 마무리와 보조관람 루미 셀 설정','외전 한국에서 인간으로 환생하는 셀','발크로스 대령의 소유욕 설정 및 셀','제이스 리버 과거 셀'].forEach(function(n,i){
@@ -58,9 +63,14 @@ setRep(out);
       for(let i=1;i<=4;i++) db.quickMemos.push({id:'qm'+i,project:'pA',text:'빠른 메모 예시 '+i,created:now-i*1000,updated:now-i*1000});
       persist();
     })()`);
-    try{ win.eval("window.renderAll&&renderAll()"); }catch(_){}
+    try{ win.eval("window.renderAll&&renderAll(); window.renderProjects&&renderProjects()"); }catch(_){}
+    await sleep(300);
+    out.seedProjects=win.eval('(db.projects||[]).length');
     await win.openProject('pA');
-    await sleep(700);
+    await sleep(900);
+    out.opened=win.eval("typeof currentProjectId!=='undefined'&&!!currentProjectId");
+    out.hubTabs=!!doc.querySelector('#projectView > #studioHub #studioHubTabs');
+    if(!out.hubTabs){ await sleep(900); out.hubTabs=!!doc.querySelector('#projectView > #studioHub #studioHubTabs'); }
 
     const el=id=>doc.getElementById(id);
     const realHub=()=>doc.querySelector('#projectView > #studioHub');
