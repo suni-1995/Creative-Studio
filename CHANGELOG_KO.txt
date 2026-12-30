@@ -3177,3 +3177,20 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - 버전 표기: `app/build.gradle` versionCode 115 / versionName 3.8.2 · `scripts/119-…js` '창작소 · v3.8.2'(2곳) · `index.html` v3.8.2 주석(339 스크립트) · `SPLIT_INDEX.md` 기록(새 CSS 없음 · 새 스크립트 339 · 338 비활성 스텁).
 - 테스트: `tests/v382-project-nav-swipe-and-music-cooldown.test.cjs` 신규 · 회귀 `v381`(핵심) · `v380` · `v373` 통과.
 - versionCode 115, versionName 3.8.2로 업데이트
+
+[v3.8.3 프로젝트 하단 메뉴 5탭 전체 스와이프(내보내기/휴지통) + 메모→홈 복귀 세로 들썩임 0px (versionCode 116)]
+- ① 제보(사용자 · v3.8.2 실기기 테스트): "프로젝트에서 메모로 슬라이드하고 다시 프로젝트로 돌아가면 약간 들썩이는 느낌이 있음." · "프로젝트는 하단 메뉴가 5개인데 백업 다음 휴지통으로 넘어가지 않네... 해당 부분 수정 가능해??"
+- ② 메모→프로젝트 복귀 세로 들썩임 원인(Chromium 360×840 · 1프레임 단위 실측):
+  - 스테이지에 옮겨진 #projects 미리보기는 문서 맨 위(scroll 0) 기준으로 그려지는데, 확정 후 127 returnFromMemo 가 저장해 둔 프로젝트 스크롤 위치로 window.scrollTo 를 실행했다.
+  - 실측(작업 공간 탭 · 스크롤 300px): 드래그 홀드 중 히어로 top 68 · 허브 top 226(= 맨 위 기준) → 착지 프레임(547.8ms)에서 히어로 top -232 · 허브 top -74 · scrollY 300 으로 300px 세로 점프.
+  - 수정(339): 메모→홈 미리보기를 열 때 127 이 공개한 저장 스크롤 위치(studioMemoReturnState)만큼 스테이지 안쪽을 translate3d(0,-y,0) 만큼 위로 올려 드래그 중에도 착지와 같은 부분을 보여 준다 → 착지 프레임의 세로 이동 0px(히어로 top -232 → -232, 허브 top -74 → -74). 스크롤 최대값으로 클램프.
+- ③ 하단 5번째 탭 '내보내기/휴지통' 스와이프 연결(339 ORDER = ['home','memo','music','backup','trash']):
+  - 백업에서 왼쪽 스와이프 → 내보내기/휴지통(#trash) 화면, 휴지통에서 오른쪽 스와이프 → 백업(#export) 화면. 휴지통에서 왼쪽 스와이프 → 양 끝 고무줄 저항(dx*0.16 · 최대 ±28px).
+  - 백업↔휴지통은 같은 #backupTrash 섹션의 두 패널이라, 섹션을 통째로 옮기는 대신 스테이지 안에 섹션을 옮기고 상단 .backupTrashNav 는 제자리에 둔 채 두 패널(#export↔#trash)만 실제 DOM 그대로 좌우로 슬라이드(복제 없음 · position:absolute 로 현재 패널과 같은 top 에 겹침 · 패널 내부 고정 요소 #trashEmptyBtn 은 computeSlideParts 로 자기 자신에만 transform · 드래그 중 상단 백업/휴지통 버튼 active 도 들어오는 화면에 맞춰 미리 변경 후 취소 시 원복 · 확정 시 127 기존 경로 그대로 각 버튼 .click()).
+  - 드래그 방향은 락 순간에 고정(중간에 반대로 꺾어도 반대쪽 탭이 끌려오지 않고 0에서 멈춤).
+  - 휴지통 안에서 선택모드(bulkSelecting) · 팝업/모달(337) · 삭제 확인 창 · 가로 스크롤 · 입력칸 등에서는 스와이프 비활성(기존 가드 유지).
+- ④ 하단 버튼 active 표시 정리(127 renderProjectNav): 스테이지 안(임시로 hidden 이 풀린 인접 화면)은 visible/active 판정에서 제외하고, 홈·메모·음악·백업·내보내기/휴지통 5개 모두 현재 화면에 맞게 active 를 칠한다. 백업·휴지통 화면에 들어가도 직전 탭(음악 등)이 active 로 남던 문제 수정 · 백업/휴지통/음악 섹션 class 변화에도 active 를 다시 칠하도록 MutationObserver 보강 · 드래그 중 홈→메모 미리보기가 보일 때 하단이 메모로 미리 바뀌던 것도 수정.
+- ⑤ 기존 기능 100% 보존: v3.8.2(개요·작업 공간→메모 · 메모→홈(직전 개요/작업 공간 유지) · 빈 화면 0 · 음악 자동 이동 5분 쿨타임 286) · v3.8.1(337 팝업·드롭다운 뒤로가기 25종) · v3.8.0(336 홈 4탭 뷰페이저) · v3.7.3(메모·음악 고정 바 세로 흔들림 0px) · v3.6.6(휴지통 진입 직전 화면 스냅샷 복귀 333).
+- 버전 표기: `app/build.gradle` versionCode 116 / versionName 3.8.3 · `scripts/119-…js` '창작소 · v3.8.3'(2곳) · `index.html` v3.8.3 주석 · `SPLIT_INDEX.md` 기록(새 CSS·새 파일 없음 · 339 확장 + 127 보강).
+- 테스트: `tests/v383-project-nav-5tabs-and-bounce.test.cjs` 신규 · 회귀 `v382`(5탭 반영 갱신) · `v381` · `v380` · `v373` 통과.
+- versionCode 116, versionName 3.8.3로 업데이트

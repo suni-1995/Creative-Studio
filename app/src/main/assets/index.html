@@ -1257,3 +1257,6 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v3.8.2: 프로젝트 내부 하단 메뉴 스와이프(339 스크립트) — 338(개요↔작업 공간 상단 탭 스와이프)은 비활성 스텁으로 정리 ===== -->
 <!-- v3.8.2: 339 스크립트 — 프로젝트 컨텍스트 하단 메뉴 [홈(개요/작업 공간) ↔ 메모 ↔ 음악 ↔ 백업] 실시간 2D 뷰페이저 · 고정 스테이지(.csTabPagerStage 클래스 재사용) · 드래그 락 중 touchmove preventDefault · 338 비활성(새 파일) -->
 <script id="projectNavSwipeV382Script" src="scripts/339-v382-project-nav-swipe.js"></script>
+
+<!-- ===== v3.8.3: 프로젝트 하단 메뉴 5탭 전체 스와이프(내보내기/휴지통 포함) + 메모→홈 복귀 세로 들썩임 0px (339 스크립트 확장 · 127 하단 active 보강 · 새 파일 없음) ===== -->
+<!-- v3.8.3: 339 스크립트 — ORDER 5탭[홈↔메모↔음악↔백업↔내보내기/휴지통] · 백업↔휴지통은 같은 #backupTrash 섹션의 두 패널(#export↔#trash) 실시간 패널 페이저 · 메모→홈 미리보기는 127 저장 스크롤 위치만큼 위로 올려 착지와 일치(세로 들썩임 0px) · 127 은 스테이지 안 인접 화면을 active 판정에서 제외하고 5탭 active 를 화면에 맞게 표시 -->

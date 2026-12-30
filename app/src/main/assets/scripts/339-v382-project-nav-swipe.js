@@ -1,4 +1,30 @@
-/* ===== v3.8.2 (339 script): 프로젝트 내부 하단 메뉴 실시간 2D 뷰페이저 스와이프 =====
+/* ===== v3.8.3 (339 script 확장): 프로젝트 하단 메뉴 5탭 전체 스와이프(내보내기/휴지통 포함) + 메모→홈 복귀 세로 들썩임 0px =====
+   - 사용자 제보(v3.8.2 실기기):
+       ① "프로젝트에서 메모로 슬라이드하고 다시 프로젝트로 돌아가면 약간 들썩이는 느낌이 있음."
+       ② "프로젝트는 하단 메뉴가 5개인데 백업 다음 휴지통으로 넘어가지 않네... 해당 부분 수정 가능해??"
+   - ① 들썩임의 원인(Chromium 360×840 실측 · 1프레임 단위 기록):
+       · 메모 → 홈(프로젝트) 스와이프 드래그 중 스테이지에 옮겨진 #projects 는 문서 맨 위(scroll 0) 기준으로 그려지는데,
+         확정 후 127 returnFromMemo 가 저장해 둔 프로젝트 스크롤 위치(예: 작업 공간 탭에서 300px)로 window.scrollTo 를
+         실행한다 → 미리보기(맨 위)와 착지 화면(스크롤된 위치)이 달라, 슬라이드가 끝나는 프레임에 화면 내용이
+         그만큼(실측 300px) 세로로 튀었다(히어로 top 68 → -232).
+       · 수정: 메모→홈 미리보기를 열 때 127 의 저장 스크롤 위치(studioMemoReturnState)만큼 스테이지 안쪽을 위로
+         translate3d(0,-y,0) 해 둔다 → 드래그 중에도 착지와 똑같은 부분이 보이고, 착지 프레임의 세로 이동 0px.
+   - ② ORDER 를 5탭 전체로 확장: ['home','memo','music','backup','trash']
+       · trash = 하단 '내보내기/휴지통' 화면(127 trash 액션과 같은 #backupTrash 섹션의 #trash 패널).
+         백업(내보내기 · #export 패널)과 휴지통(#trash 패널)은 같은 섹션(#backupTrash)의 두 패널이라
+         이 둘 사이 스와이프는 섹션을 통째로 옮기지 않고, 스테이지 안에서 상단 .backupTrashNav 는 제자리에 두고
+         두 패널(#export ↔ #trash)만 실제 DOM 그대로 좌우로 맞바꿔 슬라이드한다(복제 없음 · 패널 내부 고정 요소는
+         computeSlideParts 로 자기 자신에만 transform). 드래그 중에는 상단 백업/휴지통 버튼 active 도 들어오는
+         화면에 맞춰 미리 바뀌고, 취소하면 원래대로 돌아간다.
+       · 백업에서 왼쪽 스와이프 → 휴지통, 휴지통에서 오른쪽 스와이프 → 백업. 휴지통에서 왼쪽 스와이프는 양 끝
+         고무줄 저항(dx*0.16 · 최대 ±28px).
+       · 휴지통 안에서 선택모드(bulkSelecting) · 팝업/모달(337) · 삭제 확인 창 · 가로 스크롤 · 입력칸 등에서는
+         기존과 같이 스와이프 비활성.
+   - 드래그 방향은 락 순간에 고정한다(중간에 반대로 꺾어도 반대쪽 탭이 끌려오지 않고 0에서 멈춤) → 모드(섹션/패널)
+     전환이 드래그 도중 흔들리지 않는다.
+   - v3.8.3 127 보강: 스테이지 안(임시로 hidden 이 풀린 인접 화면)은 visible/active 판정에서 제외하고,
+     하단 active 표시를 홈·메모·음악·백업·내보내기/휴지통 5개 모두 현재 화면에 맞게 칠한다.
+   ===== v3.8.2 (339 script): 프로젝트 내부 하단 메뉴 실시간 2D 뷰페이저 스와이프 =====
    - 사용자 제보/요청(v3.8.1 실기기 캡처): 프로젝트 화면에서 옆으로 스와이프하면 반대쪽 화면이 들어오지 않고
      까만 빈 공간만 보였고, 메모·다른 하단 메뉴로 넘어가지 않았다.
        "내가 말을 잘못한게, 생각해보니 프로젝트 내부 하단 메뉴는 메인 메뉴랑 달랐었네...ㅋ
@@ -6,12 +32,12 @@
        "개요에서 스와이프하면 메뉴로, 작업공간에서 스와이프해도 메뉴로!"
    - v3.8.1 의 338(개요 ↔ 작업 공간 상단 탭 스와이프)은 완전히 끄고(338 은 비활성 스텁),
      프로젝트 컨텍스트의 **하단 메뉴** 를 순서대로 스와이프한다:
-        ORDER = ['home', 'memo', 'music', 'backup']
+        ORDER(v3.8.2 당시) = ['home', 'memo', 'music', 'backup']  → v3.8.3 에서 'trash' 를 더해 5개 전체
         · home   = 프로젝트 안 하단 '홈' 화면(허브 착지: 개요 / 작업 공간 어느 상단 탭이든)
         · memo   = 하단 '메모' (독립 메모 화면, 프로젝트 컨텍스트 유지)
         · music  = 하단 '음악' (프로젝트 색 컨텍스트 유지)
         · backup = 하단 '백업' (내보내기 화면 · studioProjectBackupOnly)
-      '내보내기/휴지통'(trash) 버튼은 파괴적 목록(휴지통)으로 바로 들어가는 액션 버튼이라 스와이프 대상에서 뺀다.
+        · trash  = 하단 '내보내기/휴지통' (v3.8.3 추가 · #backupTrash 의 #trash 패널)
    - 흐름:
        · 개요·작업 공간 어느 쪽에 있어도 왼쪽으로 스와이프(dx<0) → 다음 하단 메뉴 '메모'
          (상단 개요↔작업 공간 은 직접 탭해서만 전환 — 스와이프로는 절대 바뀌지 않는다)
@@ -46,7 +72,7 @@
 'use strict';
 if(window.csProjectNavSwipe) return;
 
-const ORDER=['home','memo','music','backup'];
+const ORDER=['home','memo','music','backup','trash'];
 const VP={FLIP_RATIO:0.23, FLICK_V:0.35, FLICK_DX:60, DURATION:240, EASE:'cubic-bezier(.22,.61,.36,1)', BACK_MS:200};
 const DRAG_START=10, DRAG_RATIO=1.3, EDGE=18, MIN_DX=60, RATIO=1.4, EDGE_RESIST=0.16, EDGE_MAX=28;
 const INLINE_KEYS=['transform','opacity','transition','willChange','zIndex'];
@@ -85,21 +111,45 @@ function realHub(){
   return null;
 }
 
+/* ---------- v3.8.3: 백업 ↔ 휴지통 = 같은 #backupTrash 섹션의 두 패널 ---------- */
+function isPanePair(a,b){ return (a==='backup'&&b==='trash')||(a==='trash'&&b==='backup'); }
+function paneState(){
+  const exp=byId('export'), trash=byId('trash'), eb=byId('backupTrashExportBtn'), tb=byId('backupTrashTrashBtn');
+  return { expHidden:!!(exp&&exp.classList.contains('hidden')), trashHidden:!!(trash&&trash.classList.contains('hidden')),
+    expActive:!!(eb&&eb.classList.contains('active')), trashActive:!!(tb&&tb.classList.contains('active')) };
+}
+function applyPaneState(st){
+  if(!st) return;
+  const exp=byId('export'), trash=byId('trash'), eb=byId('backupTrashExportBtn'), tb=byId('backupTrashTrashBtn');
+  if(exp) exp.classList.toggle('hidden',!!st.expHidden);
+  if(trash) trash.classList.toggle('hidden',!!st.trashHidden);
+  if(eb) eb.classList.toggle('active',!!st.expActive);
+  if(tb) tb.classList.toggle('active',!!st.trashActive);
+}
+const PANE_PROPS=['position','top','left','right','margin-top'];
+function saveProps(el, props){ const out={}; if(!el||!el.style) return out; for(let i=0;i<props.length;i++){ const p=props[i]; out[p]={v:el.style.getPropertyValue(p)||'', pri:el.style.getPropertyPriority(p)||''}; } return out; }
+function restoreProps(el, saved){ if(!el||!el.style||!saved) return; Object.keys(saved).forEach(function(p){ const s=saved[p]; if(s&&s.v) el.style.setProperty(p,s.v,s.pri||''); else el.style.removeProperty(p); }); }
+
 /* ---------- 지금 스와이프가 가능한 프로젝트 하단 메뉴 탭은 무엇인가 ---------- */
 function currentTab(){
   try{
     if(typeof currentProjectId==='undefined'||!currentProjectId) return null;
     if(modalOrOverlayOpen()||blockedBody()) return null;
+    if(pager&&pager.incoming&&pager.incoming.kind==='pane'&&pager.incoming.curTab&&pager.incoming.curTab!==pager.incoming.tab) return pager.incoming.curTab;
     const nav=byId('studioBottomNav');
     if(!nav||nav.getAttribute('data-project-context')!=='yes') return null;
     const backup=byId('backupTrash');
     if(vis(backup)&&!inStage(backup)){
-      if(!document.body.classList.contains('studioProjectBackupOnly')) return null; /* 프로젝트 백업 컨텍스트만 */
       const trash=byId('trash'), exp=byId('export');
       const mgr=byId('creativeThreadManager'), snsTrash=byId('snsChatTrashPanel');
-      if(trash&&!trash.classList.contains('hidden')) return null;
       if(mgr&&!mgr.classList.contains('hidden')) return null;
       if(snsTrash&&!snsTrash.classList.contains('hidden')) return null;
+      if(trash&&!trash.classList.contains('hidden')){
+        /* v3.8.3: 휴지통 패널(내보내기/휴지통 화면). 127 trash 액션은 studioProjectBackupOnly 를 지우므로 그 클래스로 막지 않는다. */
+        if(exp&&!exp.classList.contains('hidden')) return null; /* 두 패널이 동시에 보이는 예외 상태 */
+        return 'trash';
+      }
+      if(!document.body.classList.contains('studioProjectBackupOnly')) return null; /* 프로젝트 백업 컨텍스트만 */
       if(exp&&exp.classList.contains('hidden')) return null;
       return 'backup';
     }
@@ -219,6 +269,7 @@ function tabSections(tab){
   else if(tab==='memo') add('studioStandaloneMemo');
   else if(tab==='music') add('music');
   else if(tab==='backup') add('backupTrash');
+  else if(tab==='trash') add('backupTrash');
   return out;
 }
 /* 현재 탭에서 함께 움직일 요소 = 흐름 레이어(layers) + 고정 하단 바(fixed: 자기 자신에만 transform) */
@@ -283,8 +334,85 @@ function openIncoming(tab, side){
     P2.inner.appendChild(it.el);
     if(it.hadHidden) it.el.classList.remove('hidden');
   }
+  /* v3.8.3: 음악 → 백업 미리보기는 항상 '백업 / 복원'(#export) 패널로 보여 준다(직전에 휴지통 패널이었더라도). */
+  if(tab==='backup'){
+    try{ inc.paneBefore=paneState(); applyPaneState({expHidden:false,trashHidden:true,expActive:true,trashActive:false}); }catch(_){ }
+  }
+  /* v3.8.3: 메모 → 홈 미리보기는 127 returnFromMemo 가 복귀할 스크롤 위치만큼 위로 올려 착지 화면과 똑같이 보이게 한다. */
+  if(tab==='home'){
+    try{
+      const st=window.studioMemoReturnState?window.studioMemoReturnState():null;
+      let y=(st&&typeof currentProjectId!=='undefined'&&st.id===currentProjectId)?Math.max(0,Number(st.scrollY)||0):0;
+      if(y>0){
+        const maxOff=Math.max(0,Math.round(P2.inner.getBoundingClientRect().height)-Math.round(P2.stage.clientHeight));
+        y=Math.min(y,maxOff);
+        if(y>0){ P2.inner.style.transform='translate3d(0,'+(-y)+'px,0)'; inc.offsetY=y; }
+      }
+    }catch(_){ }
+  }
   P2.incoming=inc;
   return inc;
+}
+
+/* v3.8.3: 백업 ↔ 휴지통(같은 #backupTrash 섹션의 두 패널) 실시간 2D 패널 페이저.
+   - 섹션 #backupTrash 을 스테이지 안으로 옮기고(상단 .backupTrashNav 는 제자리), 현재 패널과 들어오는 패널을
+     같은 top 위치에 겹쳐 둔다(들어오는 패널은 position:absolute · left/right 0).
+   - 두 패널의 움직임은 computeSlideParts 로 고른 레이어(+고정 자손은 자기 자신에만)에만 건다. */
+function paneEls(pane){
+  const out=[]; if(!pane) return out;
+  const p=computeSlideParts(pane);
+  for(let i=0;i<p.layers.length;i++) out.push({el:p.layers[i], fixed:false});
+  for(let i=0;i<p.fixed.length;i++) out.push({el:p.fixed[i], fixed:true});
+  return out;
+}
+function openPaneIncoming(curTab, nextTab, side){
+  const P=openStage();
+  if(P.incoming&&P.incoming.kind==='pane'&&P.incoming.tab===nextTab) return P.incoming;
+  closeIncoming();
+  const P2=openStage();
+  const wrap=document.querySelector('.wrap');
+  if(wrap){
+    try{
+      const wcs=window.getComputedStyle(wrap);
+      P2.inner.style.padding=[wcs.paddingTop,wcs.paddingRight,wcs.paddingBottom,wcs.paddingLeft].join(' ');
+    }catch(_){ }
+  }
+  const sec=byId('backupTrash'), exp=byId('export'), trash=byId('trash');
+  const curPane=curTab==='trash'?trash:exp;
+  const nextPane=nextTab==='trash'?trash:exp;
+  if(!sec||!curPane||!nextPane){
+    try{ if(P2.stage&&P2.stage.parentNode) P2.stage.parentNode.removeChild(P2.stage); }catch(_){ }
+    pager=null; return null;
+  }
+  const inc={kind:'pane', tab:nextTab, side:side, curTab:curTab, nextTab:nextTab, curPane:curPane, nextPane:nextPane, items:[]};
+  inc.items.push({el:sec, parent:sec.parentNode, next:sec.nextSibling, hadHidden:sec.classList.contains('hidden')});
+  P2.inner.appendChild(sec);
+  if(inc.items[0].hadHidden) sec.classList.remove('hidden');
+  inc.paneBefore=paneState();
+  inc.secPos=saveProps(sec,PANE_PROPS);
+  setImportant(sec,'position','relative');
+  inc.nextProps=saveProps(nextPane,PANE_PROPS);
+  inc.nextWasHidden=nextPane.classList.contains('hidden');
+  if(inc.nextWasHidden) nextPane.classList.remove('hidden');
+  const topPx=curPane.offsetTop;
+  setImportant(nextPane,'position','absolute');
+  setImportant(nextPane,'top',topPx+'px');
+  setImportant(nextPane,'left','0');
+  setImportant(nextPane,'right','0');
+  setImportant(nextPane,'margin-top','0');
+  const eb=byId('backupTrashExportBtn'), tb=byId('backupTrashTrashBtn');
+  if(eb) eb.classList.toggle('active',nextTab==='backup');
+  if(tb) tb.classList.toggle('active',nextTab==='trash');
+  P2.incoming=inc;
+  return inc;
+}
+function setPaneX(s, tx){
+  if(!s||s.mode!=='pane') return;
+  const W=viewportW();
+  const curVal='translate3d('+round2(tx)+'px,0,0)';
+  const nextVal='translate3d('+round2(s.dir*W+tx)+'px,0,0)';
+  for(let i=0;i<s.curEls.length;i++){ const el=s.curEls[i].el; setImportant(el,'transition','none'); setImportant(el,'transform',curVal); }
+  for(let i=0;i<s.nextEls.length;i++){ const el=s.nextEls[i].el; setImportant(el,'transition','none'); setImportant(el,'transform',nextVal); }
 }
 
 function closeIncoming(){
@@ -292,6 +420,12 @@ function closeIncoming(){
   const inc=pager.incoming;
   pager.incoming=null;
   if(inc){
+    if(inc.kind==='pane'){
+      try{ restoreProps(inc.items&&inc.items[0]&&inc.items[0].el,inc.secPos); }catch(_){ }
+      try{ restoreProps(inc.nextPane,inc.nextProps); }catch(_){ }
+      try{ if(inc.nextPane&&inc.nextWasHidden) inc.nextPane.classList.add('hidden'); }catch(_){ }
+    }
+    if(inc.paneBefore){ try{ applyPaneState(inc.paneBefore); }catch(_){ } }
     for(let i=inc.items.length-1;i>=0;i--){
       const it=inc.items[i], el=it.el;
       if(it.hadHidden) el.classList.add('hidden');
@@ -350,13 +484,19 @@ function completeViewpager(s, nextTab, side, W){
   const dur=VP.DURATION;
   const transition='transform '+dur+'ms '+VP.EASE;
   const curEnd=(side>0?-W:W);
-  applyCurrentX(s, curEnd, 'anim', transition);
-  if(pager&&pager.sheet){
-    pager.sheet.style.willChange='transform';
-    pager.sheet.style.transition=transition;
-    pager.sheet.style.transform='translate3d(0px,0,0)';
+  if(s.mode==='pane'){
+    const curVal='translate3d('+round2(curEnd)+'px,0,0)';
+    for(let i=0;i<s.curEls.length;i++){ const el=s.curEls[i].el; setImportant(el,'transition',transition); setImportant(el,'transform',curVal); }
+    for(let i=0;i<s.nextEls.length;i++){ const el=s.nextEls[i].el; setImportant(el,'transition',transition); setImportant(el,'transform','translate3d(0px,0,0)'); }
+  } else {
+    applyCurrentX(s, curEnd, 'anim', transition);
+    if(pager&&pager.sheet){
+      pager.sheet.style.willChange='transform';
+      pager.sheet.style.transition=transition;
+      pager.sheet.style.transform='translate3d(0px,0,0)';
+    }
   }
-  lastEnter={tab:nextTab,dir:side,kind:'swipe',mode:'viewpager',from:s.tab,ms:dur,at:Date.now()};
+  lastEnter={tab:nextTab,dir:side,kind:'swipe',mode:(s.mode==='pane'?'pane':'viewpager'),from:s.tab,ms:dur,at:Date.now()};
   let done=false, timer=null;
   const primary=(s.moveEls&&s.moveEls.length)?s.moveEls[0].el:null;
   function finish(){
@@ -393,12 +533,20 @@ function springBack(s){
   cancelActive();
   document.body.classList.add('csTabPagerSliding');
   const transition='transform '+VP.BACK_MS+'ms '+VP.EASE;
-  applyCurrentX(s, 0, 'anim', transition);
   const side=s.side||0, W=viewportW();
-  if(pager&&pager.sheet&&pager.incoming){
-    pager.sheet.style.willChange='transform';
-    pager.sheet.style.transition=transition;
-    pager.sheet.style.transform='translate3d('+(side>0?W:-W)+'px,0,0)';
+  if(s.mode==='pane'){
+    for(let i=0;i<s.curEls.length;i++){ const el=s.curEls[i].el; setImportant(el,'transition',transition); setImportant(el,'transform','translate3d(0px,0,0)'); }
+    if(pager&&pager.incoming){
+      const back=(side>0?W:-W);
+      for(let i=0;i<s.nextEls.length;i++){ const el=s.nextEls[i].el; setImportant(el,'transition',transition); setImportant(el,'transform','translate3d('+round2(back)+'px,0,0)'); }
+    }
+  } else {
+    applyCurrentX(s, 0, 'anim', transition);
+    if(pager&&pager.sheet&&pager.incoming){
+      pager.sheet.style.willChange='transform';
+      pager.sheet.style.transition=transition;
+      pager.sheet.style.transform='translate3d('+(side>0?W:-W)+'px,0,0)';
+    }
   }
   let done=false, timer=null;
   const primary=(s.moveEls&&s.moveEls.length)?s.moveEls[0].el:null;
@@ -475,11 +623,27 @@ function onMove(e){
       cancelActive();
       start.locked=true;
       start.i=ORDER.indexOf(tab);
-      const parts=tabMoveParts(tab);
-      start.moveEls=[];
-      for(let i=0;i<parts.layers.length;i++) start.moveEls.push({el:parts.layers[i], fixed:false});
-      for(let i=0;i<parts.fixed.length;i++) start.moveEls.push({el:parts.fixed[i], fixed:true});
-      if(!start.moveEls.length){ start=null; return; }
+      start.dir=dx<0?1:-1;             /* v3.8.3: 드래그 방향은 락 순간에 고정 */
+      start.mode='section';
+      const tiB=start.i+start.dir;
+      const nextTab=(tiB>=0&&tiB<ORDER.length)?ORDER[tiB]:null;
+      if(nextTab&&isPanePair(tab,nextTab)){
+        const inc=openPaneIncoming(tab,nextTab,start.dir);
+        if(!inc){ start=null; return; }
+        start.mode='pane';
+        start.curEls=paneEls(inc.curPane);
+        start.nextEls=paneEls(inc.nextPane);
+        start.moveEls=start.curEls.concat(start.nextEls);
+      } else {
+        const parts=tabMoveParts(tab);
+        start.moveEls=[];
+        for(let i=0;i<parts.layers.length;i++) start.moveEls.push({el:parts.layers[i], fixed:false});
+        for(let i=0;i<parts.fixed.length;i++) start.moveEls.push({el:parts.fixed[i], fixed:true});
+      }
+      if(!start.moveEls.length){
+        if(start.mode==='pane'){ try{ closeIncoming(); }catch(_){ } document.body.classList.remove('csTabPagerActive'); }
+        start=null; return;
+      }
       start.orig=recordInline(start.moveEls.map(function(m){ return m.el; }));
       for(let i=0;i<start.moveEls.length;i++){
         const m=start.moveEls[i];
@@ -494,22 +658,30 @@ function onMove(e){
   if(!start.moveEls||!start.moveEls.length) return;
   const W=viewportW();
   const i=start.i;
-  const side=dx<0?1:-1;
+  const side=start.dir;
   const ti=i+side;
   const boundary=ti<0||ti>=ORDER.length;
   let tx;
   if(boundary){
     if(pager&&pager.incoming) closeIncoming();
     start.side=0;
-    tx=Math.max(-EDGE_MAX,Math.min(EDGE_MAX,dx*EDGE_RESIST));
+    const raw=(side>0?Math.min(0,dx):Math.max(0,dx));
+    tx=Math.max(-EDGE_MAX,Math.min(EDGE_MAX,raw*EDGE_RESIST));
+    start.dx=dx; start.tx=tx;
+    applyCurrentX(start, tx, 'drag');
+    return;
+  }
+  start.side=side;
+  const toward=(side>0?Math.min(0,dx):Math.max(0,dx)); /* 확정 방향과 반대쪽으로 되돌리면 0에서 멈춘다 */
+  tx=Math.max(-W,Math.min(W,toward));
+  if(start.mode==='pane'){
+    setPaneX(start, tx);
   } else {
-    tx=Math.max(-W,Math.min(W,dx));
     if(!pager||!pager.incoming||pager.incoming.tab!==ORDER[ti]) openIncoming(ORDER[ti], side);
-    start.side=side;
     setSheetX(side*W+tx, null);
+    applyCurrentX(start, tx, 'drag');
   }
   start.dx=dx; start.tx=tx;
-  applyCurrentX(start, tx, 'drag');
 }
 
 function flickVelocity(s, endX, endT){
@@ -539,11 +711,12 @@ function onEnd(e){
   const same=!!tab&&tab===s.tab;
   const absDx=Math.abs(dx), absDy=Math.abs(dy);
   const vel=round2(flickVelocity(s, p.x, now));
+  const side=(s.locked&&s.dir)?s.dir:(dx<0?1:-1);
+  const dirMatch=!(s.locked&&s.dir)||dx*side<0;
   const dirOk=absDx>absDy*RATIO&&absDx>=MIN_DX;
   const distPass=absDx>=W*VP.FLIP_RATIO;
   const flickPass=absDx>=VP.FLICK_DX&&vel>=VP.FLICK_V;
-  const passed=same&&dirOk&&(distPass||flickPass);
-  const side=dx<0?1:-1;
+  const passed=same&&dirMatch&&dirOk&&(distPass||flickPass);
   const next=passed?ORDER[i+side]:null;
   const hasNext=!!next&&next!==tab;
   lastEnd={dx:dx,dy:dy,tab:tab,from:s.tab,same:same,passed:passed,next:next||null,locked:!!s.locked,
@@ -587,9 +760,9 @@ window.csProjectNavSwipe={
   onStart:onStart,onMove:onMove,onEnd:onEnd,onCancel:onCancel,
   tabSections:tabSections,tabMoveParts:tabMoveParts,computeSlideParts:computeSlideParts,isFixedPosition:isFixedPosition,
   reducedMotion:reducedMotion,cancelActiveTransition:cancelActive,
-  navButton:navButton,
+  navButton:navButton,isPanePair:isPanePair,paneState:paneState,applyPaneState:applyPaneState,paneEls:paneEls,
   get pager(){ return pager; },
-  get pagerIncoming(){ return pager&&pager.incoming?{tab:pager.incoming.tab,side:pager.incoming.side,count:pager.incoming.items.length}:null; },
+  get pagerIncoming(){ return pager&&pager.incoming?{tab:pager.incoming.tab,side:pager.incoming.side,count:pager.incoming.items.length,kind:(pager.incoming.kind||'section'),curTab:(pager.incoming.curTab||null)}:null; },
   get lastEnd(){ return lastEnd; },
   get lastEnter(){ return lastEnter; },
   _clearLastEnter:function(){ lastEnter=null; },
@@ -603,10 +776,10 @@ window.csProjectNavSwipe={
       overlay:!!(window.csOverlayDismiss&&window.csOverlayDismiss.anyOpen()),
       pvVis:vis(pv), landing:!!(pv&&pv.classList.contains('studioHubLanding')), detail:!!(pv&&pv.classList.contains('studioWorkspaceDetail')),
       projectsVis:vis(byId('projects')), memoVis:vis(byId('studioStandaloneMemo')),
-      musicVis:vis(byId('music')), backupVis:vis(byId('backupTrash')),
+      musicVis:vis(byId('music')), backupVis:vis(byId('backupTrash')), trashVis:vis(byId('trash')), exportVis:vis(byId('export')),
       body:[...document.body.classList].filter(function(c){ return /cs|studio|blog/.test(c); })
     };
   },
-  get _start(){ return start?{tab:start.tab,locked:start.locked,tx:start.tx,side:start.side}:null; }
+  get _start(){ return start?{tab:start.tab,locked:start.locked,tx:start.tx,side:start.side,dir:start.dir,mode:start.mode}:null; }
 };
 })();
