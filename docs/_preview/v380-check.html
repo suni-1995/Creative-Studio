@@ -58,6 +58,8 @@ setRep(out);
     try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
     try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
 
+    /* 앱의 IndexedDB 로드가 끝난 뒤에 시드한다(로드가 시드를 덮어쓰지 않도록 잠시 대기) */
+    await sleep(1200);
     /* 시드: 프로젝트 3개 + 메모 8개(목록이 뷰포트보다 길어지도록) */
     const now=1798550000000;
     win.eval(`(() => {
@@ -70,6 +72,17 @@ setRep(out);
       persist();
     })()`);
     try{ if(typeof win.renderStandaloneMemos==='function') win.renderStandaloneMemos(); }catch(_){}
+    await sleep(250);
+    if(!doc.querySelectorAll('.standaloneMemoCard').length){
+      try{
+        win.eval(`(() => { const now=${now}; if(!(db.projects||[]).some(p=>p.id==='pA')) db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}}); if(!(db.projects||[]).some(p=>p.id==='pB')) db.projects.push({id:'pB',name:'스텔라 클래스',desc:'디스코드 클래스 학생들의 기록',projectType:'general',projectTypeVersion:8,color:'#4f7fa8',favorite:false,created:now-800000,updated:now-20000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}}); if(!(db.projects||[]).some(p=>p.id==='pC')) db.projects.push({id:'pC',name:'카르도 전군',desc:'장편 작품 세계관',projectType:'long',projectTypeVersion:8,color:'#8a5a6e',favorite:false,created:now-700000,updated:now-30000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}}); if(!(db.standaloneMemos||[]).length){ db.standaloneMemos=[]; for(let i=1;i<=8;i++) db.standaloneMemos.push({id:'m'+i,text:'메모 예시 '+i+' — 오늘 떠오른 장면과 대사를 적어 두는 자리입니다. 길게 두 줄 정도 차지하도록 문장을 넣었습니다.',color:i===2?'#5988b8':'',created:now-i*1000,updated:now-i*1000}); } persist(); })()`);
+        if(typeof win.renderStandaloneMemos==='function') win.renderStandaloneMemos();
+        if(typeof win.renderProjects==='function') win.renderProjects();
+      }catch(_){}
+      await sleep(250);
+    }
+    out.memoCards=(()=>{ try{ return doc.querySelectorAll('.standaloneMemoCard').length; }catch(_){ return 0; } })();
+    out.projectCards=(()=>{ try{ return doc.querySelectorAll('.projectCard').length; }catch(_){ return 0; } })();
     try{ win.studioSwitchPage('home'); }catch(_){}
     await sleep(600);
 
