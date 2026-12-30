@@ -361,6 +361,12 @@ setRep(out);
       out.clean=clearClean(); out.navLabels=navLabels();
       out.status='done'; setRep(out); return;
     }
+    if(shot==='landAt'){
+      const which=qs.get('which')||'backup';
+      clickNav(which); await sleep(700);
+      out.at=snap('landed '+which); out.at.navActive=navActive(); out.at.navLabels=navLabels(); out.at.btnAct={exp:!!(el('backupTrashExportBtn')&&el('backupTrashExportBtn').classList.contains('active')),trash:!!(el('backupTrashTrashBtn')&&el('backupTrashTrashBtn').classList.contains('active'))};
+      out.status='done'; setRep(out); return;
+    }
     out.status='unknown shot'; setRep(out);
   }catch(e){
     out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,600); setRep(out);
