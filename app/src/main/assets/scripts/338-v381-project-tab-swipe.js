@@ -189,9 +189,9 @@ function closePane(){
   try{ pane.remove(); }catch(_){ }
   pane=null;
 }
-function finishCleanup(){
-  if(start&&start.recs) restoreInline(start.recs);
-  else if(pane&&pane.__recs) restoreInline(pane.__recs);
+function finishCleanup(recs){
+  if(recs) restoreInline(recs);
+  else if(start&&start.recs) restoreInline(start.recs);
   closePane();
   document.body.classList.remove('csProjTabDragging');
 }
@@ -283,7 +283,7 @@ function cancelActive(){
 function springBack(s){
   if(!s) return;
   document.body.classList.remove('csProjTabDragging');
-  if(reducedMotion()){ finishCleanup(); start=null; return; }
+  if(reducedMotion()){ finishCleanup(s.recs); document.body.classList.remove('csProjTabSliding'); start=null; return; }
   cancelActive();
   document.body.classList.add('csProjTabSliding');
   const transition='transform '+VP.BACK_MS+'ms '+VP.EASE;
@@ -296,7 +296,7 @@ function springBack(s){
     if(timer){ clearTimeout(timer); timer=null; }
     if(primary) primary.removeEventListener('transitionend', onTE);
     if(activeFinish===finish) activeFinish=null;
-    finishCleanup();
+    finishCleanup(s.recs);
     document.body.classList.remove('csProjTabSliding');
     start=null;
   }
