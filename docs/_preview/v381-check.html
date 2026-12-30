@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v381 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'main';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'overlayBack';   // overlayBack | projSwipeHold | projSwipeAfter
+const base=`https://raw.githack.com/suni-1995/Creative-Studio/${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}catch(e){}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<700;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewDoc==='function' && typeof csProjectTabSwipe==='object' && typeof csOverlayDismiss==='object'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof csProjectTabSwipe==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ win.eval("applyTheme('#7b61a8')"); }catch(_){}
+
+    const now=1798550000000;
+    win.eval(`(() => {
+      const now=${now};
+      db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      if(!Array.isArray(db.socialThreads)) db.socialThreads=[];
+      ['기본 타래','심게군 설정','아포카르디아 설정','13권 마무리와 보조관람 루미 셀 설정','외전 한국에서 인간으로 환생하는 셀','발크로스 대령의 소유욕 설정 및 셀','제이스 리버 과거 셀'].forEach(function(n,i){
+        db.socialThreads.push({id:'th'+i,project:'pA',scope:'sseol',name:n,created:now-i*1000,updated:now-i*1000});
+      });
+      if(!Array.isArray(db.socialPosts)) db.socialPosts=[];
+      db.socialPosts.push({id:'sp1',project:'pA',threadId:'th0',text:'첫 기록입니다.',scope:'sseol',created:now,updated:now});
+      if(!Array.isArray(db.quickMemos)) db.quickMemos=[];
+      for(let i=1;i<=4;i++) db.quickMemos.push({id:'qm'+i,project:'pA',text:'빠른 메모 예시 '+i,created:now-i*1000,updated:now-i*1000});
+      persist();
+    })()`);
+    try{ win.eval("window.renderAll&&renderAll()"); }catch(_){}
+    await win.openProject('pA');
+    await sleep(700);
+
+    const el=id=>doc.getElementById(id);
+    const realHub=()=>doc.querySelector('#projectView > #studioHub');
+    const pv=()=>el('projectView');
+    const tab=()=>{ const a=realHub().querySelector('#studioHubTabs [data-hub].active'); return a? a.dataset.hub : null; };
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:+r.top.toFixed(2),bottom:+r.bottom.toFixed(2),left:+r.left.toFixed(2),right:+r.right.toFixed(2),width:+r.width.toFixed(2),height:+r.height.toFixed(2)}; };
+    const txOf=node=>{ try{ return win.getComputedStyle(node).transform; }catch(_){ return ''; } };
+    const pct=n=>Math.round(n*10)/10;
+    function touchEv(type,points,changed){
+      const ev=new win.Event(type,{bubbles:true,cancelable:true});
+      const mk=p=>({identifier:1,target:doc.body,clientX:p.x,clientY:p.y,pageX:p.x,pageY:p.y,screenX:p.x,screenY:p.y,radiusX:1,radiusY:1,rotationAngle:0,force:1});
+      Object.defineProperty(ev,'touches',{value:(points||[]).map(mk)});
+      if(changed) Object.defineProperty(ev,'changedTouches',{value:changed.map(mk)});
+      return ev;
+    }
+    const dragStart=(node,x,y)=>node.dispatchEvent(touchEv('touchstart',[{x:x,y:y}]));
+    const dragMove=(node,x,y)=>node.dispatchEvent(touchEv('touchmove',[{x:x,y:y}]));
+    const dragEnd=(node,x,y)=>node.dispatchEvent(touchEv('touchend',[],[{x:x,y:y}]));
+
+    function snap(tag){
+      const pane=el('csProjPagerPane');
+      return {tag:tag, tab:tab(), landing:pv().classList.contains('studioHubLanding'), detail:pv().classList.contains('studioWorkspaceDetail'),
+        bodyCls:[...doc.body.classList].filter(c=>/csProj|csTab/.test(c)),
+        hub:{rect:rectOf(realHub()), transform:txOf(realHub())},
+        pane:pane?{rect:rectOf(pane), transform:txOf(pane), tab:pane.getAttribute('data-cs-pane-tab'), kids:[...(pane.firstElementChild?pane.firstElementChild.children:[])].map(c=>c.id||c.className).slice(0,6)}:null,
+        overlays:win.csOverlayDismiss.count(),
+        dupHub:doc.querySelectorAll('#studioHub').length, dupTabs:doc.querySelectorAll('#studioHubTabs').length,
+        dirtyHub:!!realHub().style.transform||!!realHub().style.willChange};
+    }
+
+    if(shot==='overlayBack'){
+      /* 썰 작업 공간 → 타래 선택 창(커스텀 셀렉트)을 띄운 상태에서 뒤로가기 */
+      realHub().querySelector('#studioHubTabs [data-hub="workspace"]').click();
+      await sleep(400);
+      const tile=doc.querySelector('#projectView [data-hub-open="sseol"]');
+      out.tile=!!tile;
+      if(tile){ tile.click(); await sleep(600); }
+      const sel=el('snsThreadSelect');
+      out.select=!!sel;
+      if(sel){ win.syncAppSelect(sel); win.openAppSelect(sel); }
+      await sleep(500);
+      const before=snap('before back');
+      const ov=doc.querySelector('.appSelectOverlay');
+      out.before={snap:before, overlay:ov?{z:win.getComputedStyle(ov).zIndex, opacity:win.getComputedStyle(ov).opacity, options:ov.querySelectorAll('.appSelectOption').length}:null,
+        optionRects:ov?[...ov.querySelectorAll('.appSelectOption')].slice(0,4).map(b=>rectOf(b)):null};
+      out.status='shot1';
+      setRep(out);
+      /* 스크린샷은 이 프레임에서 찍고, 다음 호출(shot=overlayBackAfter)에서 뒤로가기 결과를 본다 */
+      return;
+    }
+    if(shot==='overlayBackAfter'){
+      realHub().querySelector('#studioHubTabs [data-hub="workspace"]').click();
+      await sleep(400);
+      const tile=doc.querySelector('#projectView [data-hub-open="sseol"]');
+      if(tile){ tile.click(); await sleep(600); }
+      const sel=el('snsThreadSelect');
+      if(sel){ win.syncAppSelect(sel); win.openAppSelect(sel); }
+      await sleep(400);
+      const pre=snap('before back');
+      const r1=win.handleNativeBack();
+      await sleep(400);
+      const after=snap('after back 1');
+      const r2=win.handleNativeBack();
+      await sleep(500);
+      const after2=snap('after back 2');
+      out.result={pre:pre, r1:r1, after:after, r2:r2, after2:after2,
+        dismissed:win.csOverlayDismiss.lastDismissed, overlayAfter:!!doc.querySelector('.appSelectOverlay'),
+        subsecAfter:(doc.querySelector('#projectView .subsec.studioWorkspaceActive')||{id:null}).id};
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='projSwipeHold'){
+      const hub=realHub();
+      out.before=snap('before drag');
+      dragStart(hub,300,420); dragMove(hub,260,421); dragMove(hub,180,422);
+      await sleep(260);
+      const mid=snap('hold dx=-120');
+      out.result={mid:mid, dx:-120,
+        paneText:(function(){ const p=el('csProjPagerPane'); return p?(p.textContent||'').replace(/\s+/g,' ').slice(0,120):null; })(),
+        hubVisible:{left:rectOf(realHub()).left, right:rectOf(realHub()).right},
+        paneVisible:el('csProjPagerPane')?{left:rectOf(el('csProjPagerPane')).left, right:rectOf(el('csProjPagerPane')).right}:null,
+        state:win.csProjectTabSwipe.state()};
+      out.status='hold';
+      setRep(out);
+      return;
+    }
+    if(shot==='projSwipeAfter'){
+      const hub=realHub();
+      dragStart(hub,300,420); dragMove(hub,260,421); dragMove(hub,180,422);
+      await sleep(200);
+      dragMove(hub,170,422);
+      dragEnd(hub,160,422);
+      await sleep(700);
+      out.result={after:snap('after confirm'), lastEnd:win.csProjectTabSwipe.lastEnd?Object.assign({},win.csProjectTabSwipe.lastEnd):null,
+        lastEnter:win.csProjectTabSwipe.lastEnter, hubTiles:doc.querySelectorAll('#projectView [data-hub-open]').length};
+      /* 취소 경로도 확인 */
+      const hub2=realHub();
+      dragStart(hub2,60,420); dragMove(hub2,120,421); dragMove(hub2,200,422);
+      await sleep(160);
+      const cancelling=snap('hold +140');
+      dragEnd(hub2,90,422);
+      await sleep(700);
+      out.result.cancel={during:cancelling, after:snap('after cancel')};
+      /* 끝 저항 */
+      const hub3=realHub();
+      if(tab()==='workspace'){ realHub().querySelector('#studioHubTabs [data-hub="overview"]').click(); await sleep(400); }
+      dragStart(realHub(),80,420); dragMove(realHub(),140,421); dragMove(realHub(),280,422);
+      await sleep(160);
+      out.result.edge=snap('boundary +200');
+      dragEnd(realHub(),280,422);
+      await sleep(600);
+      out.result.edgeAfter=snap('after boundary');
+      out.status='done'; setRep(out); return;
+    }
+    out.status='unknown shot';
+    setRep(out);
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,600); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>
