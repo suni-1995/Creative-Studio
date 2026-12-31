@@ -85,7 +85,8 @@
 .csBgDictEmpty{grid-column:1/-1;text-align:center;padding:28px 12px;color:var(--md325-sub,#7d778c);font-size:13px;line-height:1.7}
 
 /* ---------- v4.3.0: 팩 대표 일러스트 배너 · 전체 팩 도감 · 미리보기 라이트박스 ---------- */
-.csBgDictBanner{grid-column:1/-1;min-width:0;border-radius:18px;overflow:hidden;border:1px solid var(--md325-border,rgba(63,53,92,.12));background:var(--md325-surface,var(--card,#f8f6fb));box-shadow:0 10px 26px rgba(20,16,34,.14)}
+.csBgDictBanner{grid-column:1/-1;min-width:0;border-radius:18px;border:1px solid var(--md325-border,rgba(63,53,92,.12));background:var(--md325-surface,var(--card,#f8f6fb));box-shadow:0 10px 26px rgba(20,16,34,.14)}
+/* overflow:hidden 을 그리드 아이템(.csBgDictBanner)에 두면 Chrome 이 행 높이를 0으로 재는 버그가 있어, 모서리 클리어는 내부 버튼(.csBgDictBannerMedia)이 맡는다. */
 .csBgDictBannerMedia{position:relative;display:block;width:100%;min-width:0;padding:0;margin:0;border:0;border-radius:17px;background:#14121d;color:#fff;text-align:left;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .csBgDictBannerMedia:active{opacity:.96}
 .csBgDictBannerImg{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#14121d}
