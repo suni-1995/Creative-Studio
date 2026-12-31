@@ -105,7 +105,9 @@ const LAYERS=[
   /* 배경 명칭 사전 전체 화면 오버레이(v4.2.0 · 342) — 닫기 = csBgDictClose(도구함 화면 유지) */
   { name:'배경 명칭 사전', sel:'#csBgDictLayer', close:function(el){ return callFn('csBgDictClose')||removeEl(el); } },
   /* 배경 명칭 사전 내 명칭 입력 창(v4.2.0 · 342) — z-index 1300 으로 사전보다 위 → 뒤로가기 1회에 먼저 닫힘(저장 안 함) */
-  { name:'배경 명칭 입력', sel:'#csBgDictFormLayer', close:function(el){ return callFn('csBgDictFormClose')||removeEl(el); } }
+  { name:'배경 명칭 입력', sel:'#csBgDictFormLayer', close:function(el){ return callFn('csBgDictFormClose')||removeEl(el); } },
+  /* 배경 명칭 사전 대표 일러스트 미리보기(v4.3.0 · 342) — z-index 1400 으로 사전·입력 창보다 위 → 뒤로가기 1회에 라이트박스먼저 닫힘(사전 유지) */
+  { name:'배경 명칭 일러스트', sel:'#csBgDictLightbox', close:function(el){ return callFn('csBgDictLightboxClose')||removeEl(el); } }
 ];
 
 /* ---------- 열림 판정(숨김 클래스/표시 스타일) ---------- */

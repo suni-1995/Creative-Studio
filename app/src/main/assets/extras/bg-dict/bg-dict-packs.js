@@ -1,14 +1,15 @@
-// ===== v4.2.0 (extras/bg-dict): 배경 명칭 사전 팩 데이터 — 완전 오프라인 · 모듈형 팩 목록 =====
+// ===== v4.3.0 (extras/bg-dict): 배경 명칭 사전 팩 데이터 — 완전 오프라인 · 모듈형 팩 목록 =====
 // - 새 팩을 추가할 때는 이 배열에 팩 객체 하나만 덧붙이면 된다(스크립트/화면 수정 불필요).
-//   { id, genre, label, summary, entries:[ { id, genre, pack, name, desc, synonyms:[], tip } ] }
+//   { id, genre, label, summary, image, entries:[ { id, genre, pack, name, desc, synonyms:[], tip } ] }
+// - image: 팩별 대표 일러스트(images/<팩 id>.webp · 720×405 WebP). 선택 항목이라 없으면 배너/미리보기만 생략된다.
 // - 장르: modern(현대) · fantasy(판타지) · eastern(동양·사극). 각 항목 id 는 "<팩 id>-<3자리 번호>" 로 고정.
-// - 총 21팩 · 630개 명칭(중복 0 · 빈 명칭/설명/묘사 팁 0).
+// - 총 33팩 · 990개 명칭(현대 15팩 450 · 판타지 13팩 390 · 동양·사극 5팩 150 · 중복 0 · 빈 명칭/설명/묘사 팁 0).
 (function(){
 'use strict';
 if(window.StudioBgDictPacks) return;
 window.StudioBgDictPacks=[
   {
-    id:'school', genre:'modern', label:'학교·교실', summary:'교탁·분필받이·사물함 등 교실과 학교 공간의 소품',
+    id:'school', genre:'modern', label:'학교·교실', summary:'교탁·분필받이·사물함 등 교실과 학교 공간의 소품', image:'images/school.webp',
     entries:[
       { id:'school-001', genre:'modern', pack:'school', name:'교탁', desc:'교사가 수업하며 책과 출석부를 펼쳐 두는 책상', synonyms:['교단', '선생님 책상'], tip:'교탁 위에 출석부와 분필갑을 나란히 펼쳐 두었다.' },
       { id:'school-002', genre:'modern', pack:'school', name:'단상', desc:'교실 앞 바닥보다 한 단 올라간 발판', synonyms:['교단', '강단'], tip:'단상에 올라서자 교실 뒤까지 한눈에 들어왔다.' },
@@ -43,7 +44,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 학교·교실 · modern
   {
-    id:'office', genre:'modern', label:'회사·사무실', summary:'책상·파티션·복합기 등 사무실과 회의실의 소품',
+    id:'office', genre:'modern', label:'회사·사무실', summary:'책상·파티션·복합기 등 사무실과 회의실의 소품', image:'images/office.webp',
     entries:[
       { id:'office-001', genre:'modern', pack:'office', name:'사무용 책상', desc:'모니터와 서류를 올려 놓은 책상', synonyms:['업무 책상', '사무 책상'], tip:'사무용 책상 위에 결재할 서류가 산처럼 쌓였다.' },
       { id:'office-002', genre:'modern', pack:'office', name:'사무용 의자', desc:'높낮이와 각도를 조절하는 의자', synonyms:['회전 의자', '오피스 체어'], tip:'사무용 의자를 돌려 동료 쪽을 향했다.' },
@@ -78,7 +79,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 회사·사무실 · modern
   {
-    id:'hospital', genre:'modern', label:'병원·진료실', summary:'진찰대·청진기·처방전 등 진료실과 병원의 소품',
+    id:'hospital', genre:'modern', label:'병원·진료실', summary:'진찰대·청진기·처방전 등 진료실과 병원의 소품', image:'images/hospital.webp',
     entries:[
       { id:'hospital-001', genre:'modern', pack:'hospital', name:'진찰대', desc:'환자가 눕거나 앉아 검사를 받는 침대', synonyms:['진료 침대', '검사대'], tip:'진찰대에 올라가 숨을 깊게 들이쉬었다.' },
       { id:'hospital-002', genre:'modern', pack:'hospital', name:'진료용 책상', desc:'의사가 환자와 마주 앉는 책상', synonyms:['의사 책상', '진료 책상'], tip:'진료용 책상 위에 청진기가 놓여 있었다.' },
@@ -113,7 +114,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 병원·진료실 · modern
   {
-    id:'court', genre:'modern', label:'법원·법정', summary:'판사석·법대·증거물 봉투 등 법정과 법원의 소품',
+    id:'court', genre:'modern', label:'법원·법정', summary:'판사석·법대·증거물 봉투 등 법정과 법원의 소품', image:'images/court.webp',
     entries:[
       { id:'court-001', genre:'modern', pack:'court', name:'판사석', desc:'재판장이 앉는 높은 자리', synonyms:['재판장석', '판사 단상'], tip:'판사석에서 짧은 정적이 흘렀다.' },
       { id:'court-002', genre:'modern', pack:'court', name:'법대', desc:'판사와 변호사가 서는 높은 단', synonyms:['재판단', '법정 단상'], tip:'법대에 선 변호사가 손을 들어 말했다.' },
@@ -148,7 +149,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 법원·법정 · modern
   {
-    id:'home', genre:'modern', label:'집(거실·주방·욕실)', summary:'소파·식탁·세면대 등 집 안 거실·주방·욕실의 소품',
+    id:'home', genre:'modern', label:'집(거실·주방·욕실)', summary:'소파·식탁·세면대 등 집 안 거실·주방·욕실의 소품', image:'images/home.webp',
     entries:[
       { id:'home-001', genre:'modern', pack:'home', name:'거실 소파', desc:'거실에 놓인 긴 앉는 가구', synonyms:['카우치 소파', '거실 카우치'], tip:'거실 소파에 기대어 눈을 감았다.' },
       { id:'home-002', genre:'modern', pack:'home', name:'소파 쿠션', desc:'소파에 놓인 등받이 베개', synonyms:['쿠션 베개', '방석 쿠션'], tip:'소파 쿠션을 안고 뒤척였다.' },
@@ -183,7 +184,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 집(거실·주방·욕실) · modern
   {
-    id:'cafe', genre:'modern', label:'카페·식당', summary:'에스프레소 머신·쇼케이스·진동벨 등 카페와 식당의 소품',
+    id:'cafe', genre:'modern', label:'카페·식당', summary:'에스프레소 머신·쇼케이스·진동벨 등 카페와 식당의 소품', image:'images/cafe.webp',
     entries:[
       { id:'cafe-001', genre:'modern', pack:'cafe', name:'에스프레소 머신', desc:'원두를 압력으로 추출하는 기기', synonyms:['커피 추출기', '에스프레소 기계'], tip:'에스프레소 머신에서 증기가 뿜어져 나왔다.' },
       { id:'cafe-002', genre:'modern', pack:'cafe', name:'원두 그라인더', desc:'원두를 곱게 가는 기기', synonyms:['커피 그라인더', '원두 분쇄기'], tip:'원두 그라인더를 돌리자 향이 퍼졌다.' },
@@ -218,7 +219,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 카페·식당 · modern
   {
-    id:'police', genre:'modern', label:'경찰서·취조실', summary:'취조 탁자·수갑·유치장 문 등 경찰서와 취조실의 소품',
+    id:'police', genre:'modern', label:'경찰서·취조실', summary:'취조 탁자·수갑·유치장 문 등 경찰서와 취조실의 소품', image:'images/police.webp',
     entries:[
       { id:'police-001', genre:'modern', pack:'police', name:'취조 탁자', desc:'취조실 가운데 놓인 탁자', synonyms:['신문 탁자', '조사 탁자'], tip:'취조 탁자 위에 녹음기가 놓여 있었다.' },
       { id:'police-002', genre:'modern', pack:'police', name:'취조 의자', desc:'취조실에 고정된 의자', synonyms:['조사 의자', '신문 의자'], tip:'취조 의자에 앉자 등받이가 차가웠다.' },
@@ -253,7 +254,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 경찰서·취조실 · modern
   {
-    id:'station', genre:'modern', label:'역·공항', summary:'개찰구·승강장·탑승구 등 기차역과 공항의 소품',
+    id:'station', genre:'modern', label:'역·공항', summary:'개찰구·승강장·탑승구 등 기차역과 공항의 소품', image:'images/station.webp',
     entries:[
       { id:'station-001', genre:'modern', pack:'station', name:'승차권 발매기', desc:'표를 뽑는 자동 판매기', synonyms:['자동 발매기', '티켓 발매기'], tip:'승차권 발매기 앞에 사람들이 몰렸다.' },
       { id:'station-002', genre:'modern', pack:'station', name:'개찰구', desc:'표를 확인하고 지나가는 통로', synonyms:['개찰 통로', '게이트'], tip:'개찰구를 지나자 승강장 바람이 왔다.' },
@@ -288,7 +289,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 역·공항 · modern
   {
-    id:'library', genre:'modern', label:'도서관·서점', summary:'서가·대출 데스크·청구기호 라벨 등 도서관과 서점의 소품',
+    id:'library', genre:'modern', label:'도서관·서점', summary:'서가·대출 데스크·청구기호 라벨 등 도서관과 서점의 소품', image:'images/library.webp',
     entries:[
       { id:'library-001', genre:'modern', pack:'library', name:'서가', desc:'책을 꽂아 둔 여러 층 책장', synonyms:['책장', '북 선반'], tip:'서가 사이를 천천히 걸으며 책등을 훑었다.' },
       { id:'library-002', genre:'modern', pack:'library', name:'도서 반납함', desc:'책을 돌려놓는 함', synonyms:['반납함', '북 드롭'], tip:'도서 반납함에 책이 수북했다.' },
@@ -323,7 +324,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 도서관·서점 · modern
   {
-    id:'palace', genre:'fantasy', label:'왕궁·알현실', summary:'옥좌·왕홀·휘장 등 왕궁 알현실과 궁정의 소품',
+    id:'palace', genre:'fantasy', label:'왕궁·알현실', summary:'옥좌·왕홀·휘장 등 왕궁 알현실과 궁정의 소품', image:'images/palace.webp',
     entries:[
       { id:'palace-001', genre:'fantasy', pack:'palace', name:'옥좌', desc:'왕이 앉는 화려한 의자', synonyms:['왕좌', '어좌'], tip:'옥좌에 앉은 왕이 천천히 고개를 숙였다.' },
       { id:'palace-002', genre:'fantasy', pack:'palace', name:'알현실 대문', desc:'양쪽으로 열리는 거대한 문', synonyms:['알현실 문', '궁전 대문'], tip:'알현실 대문이 무거운 소리를 내며 열렸다.' },
@@ -358,7 +359,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 왕궁·알현실 · fantasy
   {
-    id:'temple', genre:'fantasy', label:'신전·제단', summary:'제단·성배·향로 등 신전과 제단의 의식 소품',
+    id:'temple', genre:'fantasy', label:'신전·제단', summary:'제단·성배·향로 등 신전과 제단의 의식 소품', image:'images/temple.webp',
     entries:[
       { id:'temple-001', genre:'fantasy', pack:'temple', name:'제단', desc:'신에게 제물을 바치는 높은 상', synonyms:['제대', '제사상'], tip:'제단 위에 촛불이 흔들렸다.' },
       { id:'temple-002', genre:'fantasy', pack:'temple', name:'성배', desc:'성스러운 액체를 담는 잔', synonyms:['성작', '축성 잔'], tip:'성배에 붉은 액체가 차올랐다.' },
@@ -393,7 +394,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 신전·제단 · fantasy
   {
-    id:'tower', genre:'fantasy', label:'마법사 연구실·마탑', summary:'마법서·마법진·수정 구슬 등 마탑 연구실의 소품',
+    id:'tower', genre:'fantasy', label:'마법사 연구실·마탑', summary:'마법서·마법진·수정 구슬 등 마탑 연구실의 소품', image:'images/tower.webp',
     entries:[
       { id:'tower-001', genre:'fantasy', pack:'tower', name:'마법서', desc:'주문이 적힌 책', synonyms:['마도서', '주문서'], tip:'마법서의 페이지가 저절로 넘어갔다.' },
       { id:'tower-002', genre:'fantasy', pack:'tower', name:'마법진', desc:'바닥에 그린 주술 원형', synonyms:['주술진', '매직 서클'], tip:'마법진의 선이 푸르게 빛났다.' },
@@ -428,7 +429,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 마법사 연구실·마탑 · fantasy
   {
-    id:'tavern', genre:'fantasy', label:'주점·여관', summary:'술통·여관 열쇠판·벽난로 등 주점과 여관의 소품',
+    id:'tavern', genre:'fantasy', label:'주점·여관', summary:'술통·여관 열쇠판·벽난로 등 주점과 여관의 소품', image:'images/tavern.webp',
     entries:[
       { id:'tavern-001', genre:'fantasy', pack:'tavern', name:'주점 카운터', desc:'술을 내주는 긴 카운터', synonyms:['바 카운터', '술집 카운터'], tip:'주점 카운터에 나무 술잔이 줄지어 있었다.' },
       { id:'tavern-002', genre:'fantasy', pack:'tavern', name:'맥주잔', desc:'거품이 넘치는 나무 잔', synonyms:['술잔', '에일 잔'], tip:'맥주잔의 거품이 손등에 흘렀다.' },
@@ -463,7 +464,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 주점·여관 · fantasy
   {
-    id:'smithy', genre:'fantasy', label:'대장간·공방', summary:'모루·용광로·풀무 등 대장간과 공방의 소품',
+    id:'smithy', genre:'fantasy', label:'대장간·공방', summary:'모루·용광로·풀무 등 대장간과 공방의 소품', image:'images/smithy.webp',
     entries:[
       { id:'smithy-001', genre:'fantasy', pack:'smithy', name:'모루', desc:'쇠를 두드려 펴는 단단한 받침', synonyms:['앤빌', '쇠 두드리는 받침'], tip:'모루에 달군 쇠를 올리고 망치를 내리쳤다.' },
       { id:'smithy-002', genre:'fantasy', pack:'smithy', name:'용광로', desc:'쇠를 녹이는 뜨거운 화로', synonyms:['화로', '대장간 불로'], tip:'용광로의 열기가 얼굴을 태울 듯했다.' },
@@ -498,7 +499,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 대장간·공방 · fantasy
   {
-    id:'guild', genre:'fantasy', label:'길드·서고', summary:'의뢰서·길드 명부·서고 책장 등 길드와 서고의 소품',
+    id:'guild', genre:'fantasy', label:'길드·서고', summary:'의뢰서·길드 명부·서고 책장 등 길드와 서고의 소품', image:'images/guild.webp',
     entries:[
       { id:'guild-001', genre:'fantasy', pack:'guild', name:'길드 접수창', desc:'의뢰를 접수하는 창구', synonyms:['접수 창구', '의뢰 접수대'], tip:'길드 접수창에 의뢰서가 높이 쌓여 있었다.' },
       { id:'guild-002', genre:'fantasy', pack:'guild', name:'의뢰서', desc:'의뢰 내용이 적힌 종이', synonyms:['의뢰 문서', '퀘스트 문서'], tip:'의뢰서의 보수란이 비어 있었다.' },
@@ -533,7 +534,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 길드·서고 · fantasy
   {
-    id:'fortress', genre:'fantasy', label:'성채·병영', summary:'성벽·망루·도개교 등 성채와 병영의 소품',
+    id:'fortress', genre:'fantasy', label:'성채·병영', summary:'성벽·망루·도개교 등 성채와 병영의 소품', image:'images/fortress.webp',
     entries:[
       { id:'fortress-001', genre:'fantasy', pack:'fortress', name:'성벽', desc:'성을 두른 높은 벽', synonyms:['성곽', '외벽'], tip:'성벽 위로 바람이 세게 불었다.' },
       { id:'fortress-002', genre:'fantasy', pack:'fortress', name:'성문', desc:'성의 큰 문', synonyms:['성채 대문', '철문'], tip:'성문이 무겁게 닫혔다.' },
@@ -568,7 +569,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 성채·병영 · fantasy
   {
-    id:'harbor', genre:'fantasy', label:'항구·마차', summary:'부두·돛·마차 등 항구와 마차 길의 소품',
+    id:'harbor', genre:'fantasy', label:'항구·마차', summary:'부두·돛·마차 등 항구와 마차 길의 소품', image:'images/harbor.webp',
     entries:[
       { id:'harbor-001', genre:'fantasy', pack:'harbor', name:'부두', desc:'배를 대는 선착장', synonyms:['선착장', '물가 부두'], tip:'부두의 밧줄이 물에 흠뻑 젖어 있었다.' },
       { id:'harbor-002', genre:'fantasy', pack:'harbor', name:'밧줄 감개', desc:'밧줄을 감아 두는 통', synonyms:['로프 릴', '밧줄 통'], tip:'밧줄 감개를 풀자 밧줄이 미끄러졌다.' },
@@ -603,7 +604,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 항구·마차 · fantasy
   {
-    id:'dungeon', genre:'fantasy', label:'던전·유적', summary:'석문·함정 발판·보물 상자 등 던전과 고대 유적의 소품',
+    id:'dungeon', genre:'fantasy', label:'던전·유적', summary:'석문·함정 발판·보물 상자 등 던전과 고대 유적의 소품', image:'images/dungeon.webp',
     entries:[
       { id:'dungeon-001', genre:'fantasy', pack:'dungeon', name:'석문', desc:'던전 입구의 돌문', synonyms:['유적 문', '봉인된 문'], tip:'석문에 새겨진 글자가 피처럼 붉었다.' },
       { id:'dungeon-002', genre:'fantasy', pack:'dungeon', name:'함정 발판', desc:'밟으면 작동하는 발판', synonyms:['압력 발판', '함정 스위치'], tip:'함정 발판을 피해 벽을 짚고 걸었다.' },
@@ -638,7 +639,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 던전·유적 · fantasy
   {
-    id:'court_east', genre:'eastern', label:'궁궐·정전', summary:'어좌·월대·품계석 등 궁궐 정전과 조정의 소품',
+    id:'court_east', genre:'eastern', label:'궁궐·정전', summary:'어좌·월대·품계석 등 궁궐 정전과 조정의 소품', image:'images/court_east.webp',
     entries:[
       { id:'court_east-001', genre:'eastern', pack:'court_east', name:'어좌', desc:'임금이 앉는 자리', synonyms:['왕좌', '어전 자리'], tip:'어좌 앞에 신하들이 줄지어 엎드렸다.' },
       { id:'court_east-002', genre:'eastern', pack:'court_east', name:'어상', desc:'임금이 쓰는 책상', synonyms:['어탁', '임금 책상'], tip:'어상 위에 붓과 벼루가 놓여 있었다.' },
@@ -673,7 +674,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 궁궐·정전 · eastern
   {
-    id:'hanok', genre:'eastern', label:'한옥·사랑방', summary:'툇마루·아궁이·문갑 등 한옥과 사랑방의 소품',
+    id:'hanok', genre:'eastern', label:'한옥·사랑방', summary:'툇마루·아궁이·문갑 등 한옥과 사랑방의 소품', image:'images/hanok.webp',
     entries:[
       { id:'hanok-001', genre:'eastern', pack:'hanok', name:'툇마루', desc:'집 바깥으로 이어진 마루', synonyms:['바깥 마루', '마룻바닥'], tip:'툇마루에 걸터앉아 신발을 벗었다.' },
       { id:'hanok-002', genre:'eastern', pack:'hanok', name:'대청마루', desc:'한옥의 넓은 마루', synonyms:['대청', '마루'], tip:'대청마루에 햇살이 길게 들었다.' },
@@ -708,7 +709,7 @@ window.StudioBgDictPacks=[
     ]
   },  // 한옥·사랑방 · eastern
   {
-    id:'market', genre:'eastern', label:'저잣거리·객잔', summary:'장터 좌판·소반·장승 등 저잣거리와 객잔의 소품',
+    id:'market', genre:'eastern', label:'저잣거리·객잔', summary:'장터 좌판·소반·장승 등 저잣거리와 객잔의 소품', image:'images/market.webp',
     entries:[
       { id:'market-001', genre:'eastern', pack:'market', name:'저잣거리 입구 표지', desc:'시장 입구를 알리는 푯돌', synonyms:['시장 입구 표지', '장터 푯돌'], tip:'저잣거리 입구 표지에 장 자가 새겨져 있었다.' },
       { id:'market-002', genre:'eastern', pack:'market', name:'장터 좌판', desc:'물건을 펼쳐 놓은 자리', synonyms:['노점', '좌판'], tip:'장터 좌판에 채소와 생선이 수북했다.' },
@@ -742,5 +743,425 @@ window.StudioBgDictPacks=[
       { id:'market-030', genre:'eastern', pack:'market', name:'주막 툇마루', desc:'손님이 앉는 마루', synonyms:['주막 마루', '객잔 마루'], tip:'주막 툇마루에 앉아 신발을 털었다.' },
     ]
   },  // 저잣거리·객잔
+  {
+    id:'broadcast', genre:'modern', label:'방송국·촬영장', summary:'방송 카메라·프롬프터·클랩보드 등 방송국과 촬영 현장의 소품', image:'images/broadcast.webp',
+    entries:[
+      { id:'broadcast-001', genre:'modern', pack:'broadcast', name:'방송 카메라', desc:'스튜디오에서 촬영에 쓰는 대형 영상 카메라', synonyms:['스튜디오 카메라', '방송용 캠'], tip:'방송 카메라가 앵커를 향해 천천히 회전했다.' },
+      { id:'broadcast-002', genre:'modern', pack:'broadcast', name:'카메라 삼각대', desc:'카메라를 높이 세워 고정하는 받침대', synonyms:['촬영 삼각대', '카메라 받침'], tip:'카메라 삼각대를 펼쳐 높이를 맞췄다.' },
+      { id:'broadcast-003', genre:'modern', pack:'broadcast', name:'촬영 조명', desc:'장면을 밝히는 스튜디오 조명', synonyms:['스튜디오 라이트', '방송 조명'], tip:'촬영 조명을 켜자 세트가 환하게 드러났다.' },
+      { id:'broadcast-004', genre:'modern', pack:'broadcast', name:'소프트박스', desc:'빛을 부드럽게 퍼뜨리는 조명 상자', synonyms:['조명 소프트박스', '확산등'], tip:'소프트박스에서 흰 빛이 고르게 쏟아졌다.' },
+      { id:'broadcast-005', genre:'modern', pack:'broadcast', name:'반사판', desc:'빛을 얼굴 쪽으로 되비추는 판', synonyms:['라이트 반사판', '리플렉터'], tip:'반사판을 들자 얼굴의 그림자가 사라졌다.' },
+      { id:'broadcast-006', genre:'modern', pack:'broadcast', name:'붐 마이크', desc:'긴 막대 끝에 매단 지향성 마이크', synonyms:['붐 마이크폰', '장대 마이크'], tip:'붐 마이크를 머리 위로 슬쩍 밀어 넣었다.' },
+      { id:'broadcast-007', genre:'modern', pack:'broadcast', name:'핀 마이크', desc:'옷깃에 집어 끼우는 작은 마이크', synonyms:['라벨 마이크', '초소형 마이크'], tip:'핀 마이크를 재킷 안쪽에 고정했다.' },
+      { id:'broadcast-008', genre:'modern', pack:'broadcast', name:'오디오 믹서', desc:'여러 음성 채널을 조절하는 장치', synonyms:['사운드 믹서', '음향 콘솔'], tip:'오디오 믹서의 페이더를 천천히 올렸다.' },
+      { id:'broadcast-009', genre:'modern', pack:'broadcast', name:'프롬프터', desc:'앵커 눈앞에 자막을 흘려 주는 장치', synonyms:['텔레프롬프터', '자막기'], tip:'프롬프터에 뜬 대본을 따라 천천히 읽었다.' },
+      { id:'broadcast-010', genre:'modern', pack:'broadcast', name:'뉴스 앵커 책상', desc:'뉴스 진행자가 앉는 반원형 책상', synonyms:['앵커 데스크', '뉴스 데스크'], tip:'뉴스 앵커 책상 위에 원고가 가지런히 놓였다.' },
+      { id:'broadcast-011', genre:'modern', pack:'broadcast', name:'방송 스튜디오 세트', desc:'뉴스룸처럼 꾸민 무대 배경', synonyms:['스튜디오 세트', '뉴스룸 세트'], tip:'방송 스튜디오 세트 뒤로 도시 전경이 걸렸다.' },
+      { id:'broadcast-012', genre:'modern', pack:'broadcast', name:'크로마키 배경', desc:'합성에 쓰는 초록 천막', synonyms:['그린 스크린', '녹색 배경막'], tip:'크로마키 배경 앞에 서자 초록빛이 얼굴을 물들였다.' },
+      { id:'broadcast-013', genre:'modern', pack:'broadcast', name:'조명 그리드', desc:'천장에 조명을 매단 철골 격자', synonyms:['조명 격자', '라이트 그리드'], tip:'조명 그리드 사이로 전선이 얽혀 있었다.' },
+      { id:'broadcast-014', genre:'modern', pack:'broadcast', name:'케이블 릴', desc:'굵은 전선을 감아 두는 릴', synonyms:['전선 릴', '케이블 감개'], tip:'케이블 릴을 굴리며 카메라 옆으로 옮겼다.' },
+      { id:'broadcast-015', genre:'modern', pack:'broadcast', name:'모니터 월', desc:'여러 화면을 이어 붙인 영상 확인 벽', synonyms:['영상 모니터 벽', '멀티뷰 모니터'], tip:'모니터 월에 카메라 다섯 대의 화면이 떠 있었다.' },
+      { id:'broadcast-016', genre:'modern', pack:'broadcast', name:'영상 스위처', desc:'카메라 화면을 골라 내보내는 장비', synonyms:['비디오 스위처', '영상 전환기'], tip:'영상 스위처의 버튼을 눌러 화면을 바꿨다.' },
+      { id:'broadcast-017', genre:'modern', pack:'broadcast', name:'큐 사인', desc:'촬영 신호를 보내는 작은 판', synonyms:['큐 카드', '신호판'], tip:'큐 사인에 ‘3초 뒤 시작’이라고 적혀 있었다.' },
+      { id:'broadcast-018', genre:'modern', pack:'broadcast', name:'클랩보드', desc:'장면과 컷 번호를 적어 두드리는 판', synonyms:['슬레이트', '컷 보드'], tip:'클랩보드를 짝 소리 나게 부딪쳤다.' },
+      { id:'broadcast-019', genre:'modern', pack:'broadcast', name:'감독 의자', desc:'감독이 앉아 모니터를 보는 접이식 의자', synonyms:['감독석 의자', '연출 의자'], tip:'감독 의자에 기대 앉아 모니터를 노려보았다.' },
+      { id:'broadcast-020', genre:'modern', pack:'broadcast', name:'메이크업 테이블', desc:'분장 도구를 늘어놓은 거울 탁자', synonyms:['분장대', '분장 테이블'], tip:'메이크업 테이블의 전구가 얼굴을 따뜻하게 비췄다.' },
+      { id:'broadcast-021', genre:'modern', pack:'broadcast', name:'분장실 거울', desc:'배우가 나오기 전 얼굴을 보는 둥근 거울', synonyms:['분장 거울', '메이크업 거울'], tip:'분장실 거울에 지친 얼굴이 비쳤다.' },
+      { id:'broadcast-022', genre:'modern', pack:'broadcast', name:'의상 랙', desc:'의상과 소품을 걸어 두는 옷걸이대', synonyms:['의상 걸이', '코스튬 랙'], tip:'의상 랙에서 낡은 판초를 꺼냈다.' },
+      { id:'broadcast-023', genre:'modern', pack:'broadcast', name:'스태프 출입증', desc:'촬영장 출입에 필요한 목걸이 카드', synonyms:['스태프 배지', '출입 패스'], tip:'스태프 출입증을 목에 걸고 경비를 지나갔다.' },
+      { id:'broadcast-024', genre:'modern', pack:'broadcast', name:'편집실 데스크', desc:'영상을 자르고 다듬는 작업 책상', synonyms:['영상 편집 데스크', '편집 작업대'], tip:'편집실 데스크의 화면에 타임라인이 가득했다.' },
+      { id:'broadcast-025', genre:'modern', pack:'broadcast', name:'타임코드 시계', desc:'프레임 단위 시간을 띄우는 시계', synonyms:['녹화 시계', '프레임 시계'], tip:'타임코드 시계의 숫자가 눈 깜짝할 새 바뀌었다.' },
+      { id:'broadcast-026', genre:'modern', pack:'broadcast', name:'방송국 로비', desc:'방송사 건물의 넓은 현관 홀', synonyms:['방송사 로비', '방송국 현관'], tip:'방송국 로비 벽면에 역대 프로그램 포스터가 걸렸다.' },
+      { id:'broadcast-027', genre:'modern', pack:'broadcast', name:'인터뷰 부스', desc:'소리를 바깥과 차단한 작은 방', synonyms:['방음 부스', '녹음 부스'], tip:'인터뷰 부스의 문이 무겁게 닫혔다.' },
+      { id:'broadcast-028', genre:'modern', pack:'broadcast', name:'출연자 대기실', desc:'방송에 나갈 사람들이 기다리는 방', synonyms:['대기실', '출연 대기실'], tip:'출연자 대기실에서 대본을 한 번 더 접었다.' },
+      { id:'broadcast-029', genre:'modern', pack:'broadcast', name:'스튜디오 계단', desc:'세트로 꾸민 무대 계단', synonyms:['세트 계단', '무대 세트 계단'], tip:'스튜디오 계단을 내려오자 조명이 따라 움직였다.' },
+      { id:'broadcast-030', genre:'modern', pack:'broadcast', name:'방청객 의자', desc:'방청객이 앉는 줄지은 의자', synonyms:['방청 의자', '청중석 의자'], tip:'방청객 의자가 빈틈없이 채워졌다.' },
+    ]
+  },  // 방송국·촬영장 · modern
+  {
+    id:'stage', genre:'modern', label:'공연장·무대', summary:'객석·스포트라이트·막간 도구 등 공연장과 무대 뒤편의 소품', image:'images/stage.webp',
+    entries:[
+      { id:'stage-001', genre:'modern', pack:'stage', name:'객석', desc:'관객이 앉는 좌석 구역', synonyms:['관객석', '홀 좌석'], tip:'객석의 불이 꺼지자 숨소리만 들렸다.' },
+      { id:'stage-002', genre:'modern', pack:'stage', name:'무대', desc:'공연이 펼쳐지는 높아진 바닥', synonyms:['공연 무대', '스테이지'], tip:'무대 위로 보랏빛 스포트라이트가 떨어졌다.' },
+      { id:'stage-003', genre:'modern', pack:'stage', name:'무대 장막', desc:'공연 전 무대를 가리는 큰 천', synonyms:['무대 막', '프로시니엄 커튼'], tip:'무대 장막이 천천히 걷히며 박수가 쏟아졌다.' },
+      { id:'stage-004', genre:'modern', pack:'stage', name:'오케스트라 피트', desc:'무대 앞 객석 아래 악단이 앉는 곳', synonyms:['악단석', '오케스트라석'], tip:'오케스트라 피트에서 바이올린을 조율하는 소리가 났다.' },
+      { id:'stage-005', genre:'modern', pack:'stage', name:'스포트라이트', desc:'무대 위 한곳을 비추는 조명', synonyms:['집중 조명', '스팟 조명'], tip:'스포트라이트가 주인공을 따라 움직였다.' },
+      { id:'stage-006', genre:'modern', pack:'stage', name:'조명 브리지', desc:'무대 위를 가로지르는 조명 철가교', synonyms:['라이트 브리지', '조명 철교'], tip:'조명 브리지에 매단 램프들이 일제히 켜졌다.' },
+      { id:'stage-007', genre:'modern', pack:'stage', name:'음향 콘솔', desc:'공연장 소리를 조절하는 큰 조정대', synonyms:['공연 음향대', '사운드 테이블'], tip:'음향 콘솔 뒤에 앉은 기사가 손을 흔들었다.' },
+      { id:'stage-008', genre:'modern', pack:'stage', name:'무대 감독석', desc:'큐를 지시하는 무대 감독 자리', synonyms:['무대 감독 자리', '큐 데스크'], tip:'무대 감독석에서 ‘두 번째 막’ 신호가 떨어졌다.' },
+      { id:'stage-009', genre:'modern', pack:'stage', name:'공연 포스터 액자', desc:'로비에 걸린 공연 포스터', synonyms:['공연 포스터', '로비 액자'], tip:'공연 포스터 액자 앞에서 한참 서성였다.' },
+      { id:'stage-010', genre:'modern', pack:'stage', name:'티켓 부스', desc:'표를 사고 받는 작은 창구', synonyms:['매표소', '티켓 창구'], tip:'티켓 부스에 오늘 공연 매진 안내가 붙었다.' },
+      { id:'stage-011', genre:'modern', pack:'stage', name:'공연장 로비', desc:'공연이 시작되기 전 관객이 모이는 넓은 홀', synonyms:['극장 로비', '콘서트홀 로비'], tip:'공연장 로비에 잔을 든 사람들이 서 있었다.' },
+      { id:'stage-012', genre:'modern', pack:'stage', name:'프로그램 북', desc:'공연 순서와 출연진을 적은 소책자', synonyms:['공연 안내 책자', '프로그램지'], tip:'프로그램 북을 펼쳐 막별 곡목을 확인했다.' },
+      { id:'stage-013', genre:'modern', pack:'stage', name:'분장실', desc:'출연자가 무대에 오르기 전 머무는 방', synonyms:['출연자 분장실', '드레싱 룸'], tip:'분장실 문패에 주연 배우의 이름이 걸렸다.' },
+      { id:'stage-014', genre:'modern', pack:'stage', name:'무대 뒤 통로', desc:'장막 뒤 배우들이 오가는 좁은 길', synonyms:['백스테이지 통로', '무대 뒤편'], tip:'무대 뒤 통로를 뛰어 건너가 대사를 기다렸다.' },
+      { id:'stage-015', genre:'modern', pack:'stage', name:'무대 소품 탁자', desc:'공연에 쓸 소품을 올려 둔 탁자', synonyms:['소품 테이블', '소품 거치대'], tip:'무대 소품 탁자 위의 편지 봉투를 집어 들었다.' },
+      { id:'stage-016', genre:'modern', pack:'stage', name:'무대 현수막', desc:'공연 제목을 크게 얹은 막', synonyms:['공연 현수막', '무대 배너'], tip:'무대 현수막이 바람에 펄럭이며 펼쳐졌다.' },
+      { id:'stage-017', genre:'modern', pack:'stage', name:'회전 무대', desc:'돌아가는 원형 무대 바닥', synonyms:['원형 무대', '리볼빙 스테이지'], tip:'회전 무대가 천천히 돌며 다음 장면을 드러냈다.' },
+      { id:'stage-018', genre:'modern', pack:'stage', name:'승강 무대', desc:'아래에서 올라오는 무대 판', synonyms:['리프트 무대', '승강기 무대'], tip:'승강 무대가 배우를 싣고 어둠 속에서 솟았다.' },
+      { id:'stage-019', genre:'modern', pack:'stage', name:'발코니석', desc:'객석 위쪽에 돌출된 좌석', synonyms:['2층 객석', '발코니 좌석'], tip:'발코니석 난간 너머로 무대가 내려다보였다.' },
+      { id:'stage-020', genre:'modern', pack:'stage', name:'지휘자 단', desc:'지휘자가 서는 작은 단', synonyms:['지휘대', '지휘자 자리'], tip:'지휘자 단에 오른 지휘자가 활을 번쩍 들었다.' },
+      { id:'stage-021', genre:'modern', pack:'stage', name:'악보대', desc:'연주자가 악보를 올려놓는 받침대', synonyms:['악보 받침', '뮤직 스탠드'], tip:'악보대에 활짝 핀 악보가 놓여 있었다.' },
+      { id:'stage-022', genre:'modern', pack:'stage', name:'무대 모니터 스피커', desc:'출연자가 소리를 듣는 무대 앞 스피커', synonyms:['무대 스피커', '플로어 모니터'], tip:'무대 모니터 스피커에서 지휘자의 목소리가 들렸다.' },
+      { id:'stage-023', genre:'modern', pack:'stage', name:'초대권', desc:'지인에게 주는 무료 입장권', synonyms:['초대 티켓', '무료 입장권'], tip:'초대권 한 장을 손에 쥐고 입구로 갔다.' },
+      { id:'stage-024', genre:'modern', pack:'stage', name:'좌석 번호판', desc:'좌석의 열과 번호를 적은 작은 판', synonyms:['좌석 표지', '열 번호판'], tip:'좌석 번호판을 어깨너머로 확인했다.' },
+      { id:'stage-025', genre:'modern', pack:'stage', name:'공연장 안내판', desc:'층별 좌석 안내가 그려진 판', synonyms:['좌석 안내도', '극장 안내판'], tip:'공연장 안내판에서 내 좌석 구역을 찾았다.' },
+      { id:'stage-026', genre:'modern', pack:'stage', name:'오케스트라 악보 보관함', desc:'악보를 꽂아 두는 함', synonyms:['악보함', '악보 서랍'], tip:'오케스트라 악보 보관함에서 낡은 총보를 꺼냈다.' },
+      { id:'stage-027', genre:'modern', pack:'stage', name:'공연장 샹들리에', desc:'로비 천장에 매단 큰 등', synonyms:['홀 샹들리에', '로비 조명등'], tip:'공연장 샹들리에가 수백 개의 유리 조각으로 반짝였다.' },
+      { id:'stage-028', genre:'modern', pack:'stage', name:'객석 통로', desc:'좌석 사이를 오가는 길', synonyms:['객석 사이 길', '좌석 통로'], tip:'객석 통로를 따라 조심조심 자리로 갔다.' },
+      { id:'stage-029', genre:'modern', pack:'stage', name:'무대 표지 테이프', desc:'배우가 설 자리를 표시한 테이프', synonyms:['무대 마킹 테이프', '위치 표시 테이프'], tip:'무대 표지 테이프 위에 정확히 발을 맞췄다.' },
+      { id:'stage-030', genre:'modern', pack:'stage', name:'무대 소품 상자', desc:'공연 소품을 담아 둔 큰 상자', synonyms:['소품 상자', '프롭 박스'], tip:'무대 소품 상자를 열자 가면과 단검이 나왔다.' },
+    ]
+  },  // 공연장·무대 · modern
+  {
+    id:'gym', genre:'modern', label:'체육관·수영장', summary:'농구 골대·평균대·레인 로프 등 체육관과 수영장의 소품', image:'images/gym.webp',
+    entries:[
+      { id:'gym-001', genre:'modern', pack:'gym', name:'농구 골대', desc:'농구공을 넣는 링과 백보드', synonyms:['농구대', '바스켓 링'], tip:'농구 골대에 공이 튕겨 나왔다.' },
+      { id:'gym-002', genre:'modern', pack:'gym', name:'배구 네트', desc:'배구장 가운데에 친 그물망', synonyms:['배구 그물', '배구 망'], tip:'배구 네트 위로 공이 살짝 걸렸다.' },
+      { id:'gym-003', genre:'modern', pack:'gym', name:'체조 매트', desc:'넘어져도 다치지 않게 깐 두꺼운 매트', synonyms:['구름 매트', '체조용 매트'], tip:'체조 매트 위에 착지하자 무릎이 푹 꺼졌다.' },
+      { id:'gym-004', genre:'modern', pack:'gym', name:'평균대', desc:'체조 선수가 올라서는 좁고 긴 대', synonyms:['체조 평균대', '밸런스 빔'], tip:'평균대 위에서 한 발을 내밀자 팔이 흔들렸다.' },
+      { id:'gym-005', genre:'modern', pack:'gym', name:'철봉', desc:'매달려 도는 체조 기구', synonyms:['체조 철봉', '고정 철봉'], tip:'철봉을 다시 잡자 손바닥이 화끈거렸다.' },
+      { id:'gym-006', genre:'modern', pack:'gym', name:'링 기구', desc:'두 줄에 매달린 체조용 고리', synonyms:['체조 링', '매달린 고리'], tip:'링 기구를 잡고 몸을 들어 올렸다.' },
+      { id:'gym-007', genre:'modern', pack:'gym', name:'뜀틀', desc:'손을 짚고 뛰어넘는 체조 기구', synonyms:['체조 뜀틀', '도마'], tip:'뜀틀 앞에서 숨을 크게 들이쉬었다.' },
+      { id:'gym-008', genre:'modern', pack:'gym', name:'안마', desc:'팔로 버티며 다리를 돌리는 체조 기구', synonyms:['안마 기구', '폼멜호스'], tip:'안마 위에서 다리가 원을 그렸다.' },
+      { id:'gym-009', genre:'modern', pack:'gym', name:'트램펄린', desc:'튀어 오르는 탄성 매트', synonyms:['방방이', '탄성 매트'], tip:'트램펄린 위로 몸이 둥둥 떠올랐다.' },
+      { id:'gym-010', genre:'modern', pack:'gym', name:'스코어보드', desc:'점수를 크게 띄우는 전광판', synonyms:['경기 전광판', '점수판'], tip:'스코어보드의 숫자가 마지막 순간에 바뀌었다.' },
+      { id:'gym-011', genre:'modern', pack:'gym', name:'심판 호루라기', desc:'경기를 멈추는 신호를 부는 도구', synonyms:['호루라기', '심판 휘슬'], tip:'심판 호루라기 소리에 경기가 멈췄다.' },
+      { id:'gym-012', genre:'modern', pack:'gym', name:'라인 테이프', desc:'코트 경계를 표시하는 테이프', synonyms:['경계 테이프', '코트 라인'], tip:'라인 테이프 위에 신발이 살짝 밟혔다.' },
+      { id:'gym-013', genre:'modern', pack:'gym', name:'관중석', desc:'경기를 지켜보는 관객 좌석', synonyms:['경기장 관중석', '스탠드 좌석'], tip:'관중석에서 함성이 쏟아졌다.' },
+      { id:'gym-014', genre:'modern', pack:'gym', name:'선수 벤치', desc:'교체 선수가 앉는 긴 의자', synonyms:['교체 선수석', '팀 벤치'], tip:'선수 벤치에 앉은 동료가 수건을 던져 줬다.' },
+      { id:'gym-015', genre:'modern', pack:'gym', name:'물병', desc:'선수가 마시는 스포츠 물통', synonyms:['스포츠 물통', '경기용 물통'], tip:'물병을 들이켜자 목이 시원해졌다.' },
+      { id:'gym-016', genre:'modern', pack:'gym', name:'수건 걸이대', desc:'선수 수건을 걸어 두는 대', synonyms:['수건 거치대', '체육관 수건걸이'], tip:'수건 걸이대에서 마른 수건을 하나 집었다.' },
+      { id:'gym-017', genre:'modern', pack:'gym', name:'체육관 창고', desc:'기구를 보관하는 창고', synonyms:['기구 창고', '체육 창고'], tip:'체육관 창고에서 낡은 배구공을 찾았다.' },
+      { id:'gym-018', genre:'modern', pack:'gym', name:'리듬 체조 리본', desc:'손잡이에 긴 천을 매단 기구', synonyms:['체조 리본', '리듬 리본'], tip:'리듬 체조 리본이 공중에 나선을 그렸다.' },
+      { id:'gym-019', genre:'modern', pack:'gym', name:'배구공', desc:'손가락으로 토스해 넘기는 공', synonyms:['배구 볼', '스파이크 공'], tip:'배구공이 손끝을 튕기고 그물을 넘었다.' },
+      { id:'gym-020', genre:'modern', pack:'gym', name:'농구공', desc:'튀는 검은 줄무늬 공', synonyms:['바스켓볼', '농구 볼'], tip:'농구공을 바닥에 두 번 튕겼다.' },
+      { id:'gym-021', genre:'modern', pack:'gym', name:'수영장', desc:'물이 가득한 사각 풀', synonyms:['수영 풀', '실내 수영장'], tip:'수영장 물이 파랗게 반짝였다.' },
+      { id:'gym-022', genre:'modern', pack:'gym', name:'레인 로프', desc:'수영 레인을 나누는 부표 줄', synonyms:['레인 라인', '부표 줄'], tip:'레인 로프를 붙잡고 숨을 몰아쉬었다.' },
+      { id:'gym-023', genre:'modern', pack:'gym', name:'출발대', desc:'수영 선수가 뛰어드는 발판', synonyms:['스타팅 블록', '출발 발판'], tip:'출발대에 손을 짚고 신호를 기다렸다.' },
+      { id:'gym-024', genre:'modern', pack:'gym', name:'터치판', desc:'벽을 찍으면 기록이 되는 판', synonyms:['터치 패드', '기록 터치판'], tip:'창을 찍은 터치판에 기록이 떴다.' },
+      { id:'gym-025', genre:'modern', pack:'gym', name:'수심 표지판', desc:'물 깊이를 알려 주는 표지판', synonyms:['수심 안내판', '깊이 표시판'], tip:'수심 표지판에 ‘2.2m’라고 적혀 있었다.' },
+      { id:'gym-026', genre:'modern', pack:'gym', name:'구명조끼', desc:'물에 빠진 사람을 띄우는 조끼', synonyms:['라이프 재킷', '구명복'], tip:'구명조끼 끈을 단단히 조였다.' },
+      { id:'gym-027', genre:'modern', pack:'gym', name:'구명 튜브', desc:'구조에 쓰는 긴 원형 튜브', synonyms:['구조 튜브', '라이프 튜브'], tip:'구명 튜브를 물에 던지자 둥둥 떠올랐다.' },
+      { id:'gym-028', genre:'modern', pack:'gym', name:'샤워실', desc:'수영 후 몸을 씻는 칸', synonyms:['탈의실 샤워실', '수영장 샤워실'], tip:'샤워실 물소리가 복도까지 들렸다.' },
+      { id:'gym-029', genre:'modern', pack:'gym', name:'탈의실 라커', desc:'옷과 소지품을 넣는 칸', synonyms:['탈의실 사물함', '라커룸 칸'], tip:'탈의실 라커에 가방을 넣고 열쇠를 손목에 걸었다.' },
+      { id:'gym-030', genre:'modern', pack:'gym', name:'풀 사이드 의자', desc:'수영장 가장자리에 놓인 의자', synonyms:['풀사이드 선베드', '수영장 의자'], tip:'풀 사이드 의자에 앉아 물기를 말렸다.' },
+    ]
+  },  // 체육관·수영장 · modern
+  {
+    id:'hotel', genre:'modern', label:'호텔·리조트', summary:'프런트·키카드·조식 카운터 등 호텔 객실과 리조트의 소품', image:'images/hotel.webp',
+    entries:[
+      { id:'hotel-001', genre:'modern', pack:'hotel', name:'호텔 프런트', desc:'체크인을 돕는 긴 카운터', synonyms:['호텔 접수대', '리셉션 데스크'], tip:'호텔 프런트 앞에서 예약 이름을 말했다.' },
+      { id:'hotel-002', genre:'modern', pack:'hotel', name:'호텔 로비 라운지', desc:'손님이 기다리며 앉는 로비 소파', synonyms:['로비 라운지', '호텔 대기석'], tip:'호텔 로비 라운지에 짐을 내려놓고 숨을 돌렸다.' },
+      { id:'hotel-003', genre:'modern', pack:'hotel', name:'벨보이 카트', desc:'짐을 실어 옮기는 카트', synonyms:['짐 카트', '호텔 수레'], tip:'벨보이 카트에 여행 가방을 얹었다.' },
+      { id:'hotel-004', genre:'modern', pack:'hotel', name:'호텔 키카드', desc:'문을 여는 카드형 열쇠', synonyms:['객실 카드키', '룸 키'], tip:'호텔 키카드를 문 앞에 대자 초록불이 켜졌다.' },
+      { id:'hotel-005', genre:'modern', pack:'hotel', name:'객실 문패', desc:'방 번호가 적힌 문패', synonyms:['객실 번호판', '룸 넘버'], tip:'객실 문패의 번호를 몇 번이고 확인했다.' },
+      { id:'hotel-006', genre:'modern', pack:'hotel', name:'객실 침대', desc:'호텔 방의 커다란 침대', synonyms:['호텔 침대', '더블 베드'], tip:'객실 침대에 몸을 던지자 깃털처럼 가라앉았다.' },
+      { id:'hotel-007', genre:'modern', pack:'hotel', name:'침대 헤드보드', desc:'침대 머리맡에 붙은 판', synonyms:['베드 헤드', '침대 머리판'], tip:'침대 헤드보드에 스위치가 줄지어 있었다.' },
+      { id:'hotel-008', genre:'modern', pack:'hotel', name:'객실 미니바', desc:'방 안의 작은 냉장고와 음료', synonyms:['미니바', '객실 냉장고'], tip:'객실 미니바의 물병 값을 보고 눈이 동그래졌다.' },
+      { id:'hotel-009', genre:'modern', pack:'hotel', name:'룸서비스 트레이', desc:'방으로 음식을 나르는 쟁반', synonyms:['룸서비스 쟁반', '객실 쟁반'], tip:'룸서비스 트레이에서 김이 모락모락 났다.' },
+      { id:'hotel-010', genre:'modern', pack:'hotel', name:'호텔 타월', desc:'하얗게 개어 둔 큰 수건', synonyms:['호텔 수건', '배스 타월'], tip:'호텔 타월로 머리를 감싸고 창밖을 봤다.' },
+      { id:'hotel-011', genre:'modern', pack:'hotel', name:'욕실 어메니티 세트', desc:'일회용 칫솔과 샴푸가 든 세트', synonyms:['어메니티', '욕실 용품 세트'], tip:'욕실 어메니티 세트를 열자 라벤더 향이 났다.' },
+      { id:'hotel-012', genre:'modern', pack:'hotel', name:'욕조', desc:'몸을 담그는 긴 욕조', synonyms:['호텔 욕조', '배스터브'], tip:'욕조에 물을 받자 김이 유리문을 뿌옇게 했다.' },
+      { id:'hotel-013', genre:'modern', pack:'hotel', name:'암막 커튼', desc:'빛을 완전히 막는 두꺼운 커튼', synonyms:['블랙아웃 커튼', '호텔 암막'], tip:'암막 커튼을 걷자 아침 햇살이 쏟아졌다.' },
+      { id:'hotel-014', genre:'modern', pack:'hotel', name:'발코니 난간', desc:'객실 밖을 내다보는 난간', synonyms:['베란다 난간', '테라스 난간'], tip:'발코니 난간에 기대어 바다를 내려다봤다.' },
+      { id:'hotel-015', genre:'modern', pack:'hotel', name:'조식 뷔페 카운터', desc:'아침 식사가 차려진 긴 식대', synonyms:['조식 코너', '뷔페 라인'], tip:'조식 뷔페 카운터 앞에 줄이 길게 늘어섰다.' },
+      { id:'hotel-016', genre:'modern', pack:'hotel', name:'호텔 레스토랑 테이블', desc:'예약 손님이 앉는 식탁', synonyms:['호텔 식탁', '레스토랑 테이블'], tip:'호텔 레스토랑 테이블에 촛대가 놓였다.' },
+      { id:'hotel-017', genre:'modern', pack:'hotel', name:'컨시어지 데스크', desc:'관광과 예약을 도와주는 작은 창구', synonyms:['컨시어지', '호텔 안내 데스크'], tip:'컨시어지 데스크에서 지도를 달라고 부탁했다.' },
+      { id:'hotel-018', genre:'modern', pack:'hotel', name:'호텔 엘리베이터', desc:'층별로 오르내리는 승강기', synonyms:['호텔 승강기', '객실 엘리베이터'], tip:'호텔 엘리베이터 문이 열리자 사람들이 쏟아졌다.' },
+      { id:'hotel-019', genre:'modern', pack:'hotel', name:'호텔 안내 책자', desc:'시설과 주변 관광지를 적은 책자', synonyms:['호텔 브로슈어', '시설 안내 책자'], tip:'호텔 안내 책자를 펼쳐 수영장 운영 시간을 봤다.' },
+      { id:'hotel-020', genre:'modern', pack:'hotel', name:'객실 전화기', desc:'프런트와 통화하는 전화기', synonyms:['호텔 전화기', '룸폰'], tip:'객실 전화기로 모닝콜을 신청했다.' },
+      { id:'hotel-021', genre:'modern', pack:'hotel', name:'객실 알람 시계', desc:'머리맡에 놓인 작은 시계', synonyms:['탁상 알람 시계', '호텔 시계'], tip:'객실 알람 시계가 새벽 다섯 시를 가리켰다.' },
+      { id:'hotel-022', genre:'modern', pack:'hotel', name:'룸 메이드 카트', desc:'청소 도구를 싣고 다니는 카트', synonyms:['하우스키핑 카트', '청소 카트'], tip:'룸 메이드 카트가 복도 끝을 천천히 지나갔다.' },
+      { id:'hotel-023', genre:'modern', pack:'hotel', name:'문 걸이 카드', desc:'청소를 부탁하며 거는 카드', synonyms:['문 카드', '방 청소 요청 카드'], tip:'문 걸이 카드에 ‘청소 부탁’이라고 적었다.' },
+      { id:'hotel-024', genre:'modern', pack:'hotel', name:'호텔 복도 카펫', desc:'발소리를 죽이는 두꺼운 복도 양탄자', synonyms:['복도 양탄자', '호텔 카펫'], tip:'호텔 복도 카펫이 발소리를 삼켰다.' },
+      { id:'hotel-025', genre:'modern', pack:'hotel', name:'리조트 수영장 선베드', desc:'풀 옆에 누워 쉬는 긴 의자', synonyms:['선베드', '리조트 의자'], tip:'리조트 수영장 선베드에 누워 햇빛을 받았다.' },
+      { id:'hotel-026', genre:'modern', pack:'hotel', name:'리조트 풀 파라솔', desc:'햇빛을 가리는 큰 양산', synonyms:['파라솔', '풀 양산'], tip:'리조트 풀 파라솔 아래로 그늘이 드리웠다.' },
+      { id:'hotel-027', genre:'modern', pack:'hotel', name:'비치 타월 대여대', desc:'수건을 빌려주는 창구', synonyms:['타월 대여소', '비치 타월 데스크'], tip:'비치 타월 대여대에서 카드 하나를 뺐다.' },
+      { id:'hotel-028', genre:'modern', pack:'hotel', name:'호텔 주차 안내판', desc:'주차장으로 가는 길을 알려 주는 판', synonyms:['주차 유도판', '호텔 주차 표지'], tip:'호텔 주차 안내판을 따라 차를 몰았다.' },
+      { id:'hotel-029', genre:'modern', pack:'hotel', name:'리조트 바 카운터', desc:'리조트 안 음료 바 카운터', synonyms:['풀 바', '리조트 바'], tip:'리조트 바 카운터에서 무알코올 칵테일을 주문했다.' },
+      { id:'hotel-030', genre:'modern', pack:'hotel', name:'리조트 셔틀 정류장', desc:'셔틀버스를 기다리는 정류장', synonyms:['셔틀 정류소', '리조트 정류장'], tip:'리조트 셔틀 정류장에 작은 표지판이 서 있었다.' },
+    ]
+  },  // 호텔·리조트 · modern
+  {
+    id:'transit', genre:'modern', label:'지하철·버스', summary:'승강장·스크린도어·손잡이 등 지하철역과 버스 안팎의 소품', image:'images/transit.webp',
+    entries:[
+      { id:'transit-001', genre:'modern', pack:'transit', name:'지하철 승강장', desc:'지하철이 서는 아래층 타는 곳', synonyms:['지하철 타는 곳', '전동차 승강장'], tip:'지하철 승강장에 찬 바람이 불어왔다.' },
+      { id:'transit-002', genre:'modern', pack:'transit', name:'스크린도어', desc:'열차 문 앞에 설치된 안전 유리문', synonyms:['안전문', '승강장 안전문'], tip:'스크린도어가 열리자 사람들이 쏟아졌다.' },
+      { id:'transit-003', genre:'modern', pack:'transit', name:'지하철 노선도', desc:'노선과 역을 그린 안내도', synonyms:['노선 안내도', '전철 노선도'], tip:'지하철 노선도에서 갈아타는 역을 찾았다.' },
+      { id:'transit-004', genre:'modern', pack:'transit', name:'정류장 표지판', desc:'버스가 서는 자리를 알려 주는 판', synonyms:['버스 정류장 표지', '정류장 팻말'], tip:'정류장 표지판에 다음 버스 도착 시간이 떴다.' },
+      { id:'transit-005', genre:'modern', pack:'transit', name:'버스 정류소 벤치', desc:'버스를 기다리며 앉는 의자', synonyms:['정류장 의자', '버스 벤치'], tip:'버스 정류소 벤치에 앉아 손난로를 쥐었다.' },
+      { id:'transit-006', genre:'modern', pack:'transit', name:'버스 손잡이', desc:'서 있는 손님이 붙잡는 고리', synonyms:['손잡이 고리', '버스 스트랩'], tip:'버스 손잡이를 잡은 손에 힘이 들어갔다.' },
+      { id:'transit-007', genre:'modern', pack:'transit', name:'버스 좌석', desc:'승객이 앉는 버스 의자', synonyms:['버스 의자', '승객석'], tip:'버스 좌석 등받이가 살짝 찢어져 있었다.' },
+      { id:'transit-008', genre:'modern', pack:'transit', name:'지하철 좌석', desc:'전동차 안의 긴 좌석', synonyms:['전동차 좌석', '지하철 의자'], tip:'지하철 좌석에 앉자마자 졸음이 쏟아졌다.' },
+      { id:'transit-009', genre:'modern', pack:'transit', name:'교통카드 단말기', desc:'교통카드를 대는 기기', synonyms:['교통카드 인식기', '카드 단말'], tip:'교통카드 단말기에 카드를 대자 삑 소리가 났다.' },
+      { id:'transit-010', genre:'modern', pack:'transit', name:'버스 운임함', desc:'현금 운임을 넣는 통', synonyms:['운임 투입함', '요금함'], tip:'버스 운임함에 동전을 넣고 자리로 갔다.' },
+      { id:'transit-011', genre:'modern', pack:'transit', name:'우선석', desc:'노약자에게 양보하는 좌석', synonyms:['우선석 표시 자리', '배려석'], tip:'우선석 표시가 붙은 자리에서 일어섰다.' },
+      { id:'transit-012', genre:'modern', pack:'transit', name:'환승 통로', desc:'다른 노선으로 갈아타는 길', synonyms:['환승 길', '갈아타는 통로'], tip:'환승 통로가 사람들로 가득 막혔다.' },
+      { id:'transit-013', genre:'modern', pack:'transit', name:'역무실 창구', desc:'역무원이 있는 작은 창구', synonyms:['역무소 창구', '역 창구'], tip:'역무실 창구에서 잃어버린 우산을 물었다.' },
+      { id:'transit-014', genre:'modern', pack:'transit', name:'지하철 광고판', desc:'플랫폼 벽면에 붙은 광고', synonyms:['전동차 광고', '플랫폼 광고판'], tip:'지하철 광고판을 무심코 읽었다.' },
+      { id:'transit-015', genre:'modern', pack:'transit', name:'전동차 행선 안내기', desc:'다음 역을 알려 주는 전광판', synonyms:['행선 안내기', '전동차 안내판'], tip:'전동차 행선 안내기에 종점 이름이 떴다.' },
+      { id:'transit-016', genre:'modern', pack:'transit', name:'하차 벨', desc:'내릴 의사를 알리는 버튼', synonyms:['하차 버튼', '내림 벨'], tip:'하차 벨을 누르자 버스가 천천히 섰다.' },
+      { id:'transit-017', genre:'modern', pack:'transit', name:'버스 행선판', desc:'버스 앞면의 노선 표시판', synonyms:['행선 표시판', '버스 전광판'], tip:'버스 행선판에 ‘공항’ 글자가 깜빡였다.' },
+      { id:'transit-018', genre:'modern', pack:'transit', name:'지하철 갈아타기 계단', desc:'아래층으로 이어지는 계단', synonyms:['환승 계단', '지하철 계단'], tip:'지하철 갈아타기 계단을 내려가며 시계를 봤다.' },
+      { id:'transit-019', genre:'modern', pack:'transit', name:'에스컬레이터', desc:'자동으로 오르내리는 계단', synonyms:['자동 계단', '에스컬레이터 손잡이'], tip:'에스컬레이터에 올라서자 뒤편의 역이 멀어졌다.' },
+      { id:'transit-020', genre:'modern', pack:'transit', name:'엘리베이터 안내판', desc:'승강기 위치를 알려 주는 판', synonyms:['승강기 안내도', '역 엘리베이터 표지'], tip:'엘리베이터 안내판을 따라 반대편 플랫폼으로 갔다.' },
+      { id:'transit-021', genre:'modern', pack:'transit', name:'열차 시간표', desc:'열차 출발 시각이 적힌 표', synonyms:['전동차 시간표', '지하철 시각표'], tip:'열차 시간표를 보니 다음 열차가 삼 분 뒤였다.' },
+      { id:'transit-022', genre:'modern', pack:'transit', name:'교통카드 충전기', desc:'교통카드에 돈을 채우는 기계', synonyms:['충전기', '교통카드 충전 단말'], tip:'교통카드 충전기에 지폐를 넣었다.' },
+      { id:'transit-023', genre:'modern', pack:'transit', name:'자전거 거치대', desc:'역 옆에 자전거를 세우는 틀', synonyms:['자전거 보관대', '따릉이 거치대'], tip:'자전거 거치대에 자물쇠를 채웠다.' },
+      { id:'transit-024', genre:'modern', pack:'transit', name:'택시 승차대', desc:'택시를 기다리는 자리', synonyms:['택시 타는 곳', '택시 정류장'], tip:'택시 승차대에 줄이 길게 늘어섰다.' },
+      { id:'transit-025', genre:'modern', pack:'transit', name:'버스 차고지', desc:'버스가 출발하고 돌아오는 곳', synonyms:['차고지', '버스 기지'], tip:'버스 차고지에서 첫차가 천천히 나왔다.' },
+      { id:'transit-026', genre:'modern', pack:'transit', name:'지하철 비상 대피로 표지', desc:'비상구 방향을 보여 주는 표시', synonyms:['비상구 표지', '대피 유도등'], tip:'지하철 비상 대피로 표지가 어둠 속에서 빛났다.' },
+      { id:'transit-027', genre:'modern', pack:'transit', name:'수하물 선반', desc:'전동차 안 짐을 올려 두는 선반', synonyms:['전동차 선반', '짐 선반'], tip:'수하물 선반에 여행 가방을 올렸다.' },
+      { id:'transit-028', genre:'modern', pack:'transit', name:'버스 계단', desc:'시외버스에 오르는 발판 계단', synonyms:['버스 발판', '승차 계단'], tip:'버스 계단을 오르며 기사에게 인사했다.' },
+      { id:'transit-029', genre:'modern', pack:'transit', name:'시외버스 승차홈', desc:'시외버스가 서는 홈', synonyms:['승차홈', '시외버스 타는 곳'], tip:'시외버스 승차홈 번호를 확인했다.' },
+      { id:'transit-030', genre:'modern', pack:'transit', name:'지하철 역사 입구', desc:'계단으로 이어지는 역 출입구', synonyms:['역 입구', '지하철 출입구'], tip:'지하철 역사 입구에서 비를 피했다.' },
+    ]
+  },  // 지하철·버스 · modern
+  {
+    id:'mart', genre:'modern', label:'편의점·마트', summary:'계산대·진열 선반·냉동고 등 편의점과 마트의 소품', image:'images/mart.webp',
+    entries:[
+      { id:'mart-001', genre:'modern', pack:'mart', name:'편의점 계산대', desc:'물건 값을 치르는 카운터', synonyms:['편의점 카운터', '계산 카운터'], tip:'편의점 계산대 앞에 삼각김밥 두 개를 올렸다.' },
+      { id:'mart-002', genre:'modern', pack:'mart', name:'진열 선반', desc:'물건을 가지런히 올려 둔 선반', synonyms:['매대', '상품 진열대'], tip:'진열 선반에서 신상 과자를 집었다.' },
+      { id:'mart-003', genre:'modern', pack:'mart', name:'냉동고', desc:'아이스크림을 얼려 두는 유리 진열고', synonyms:['아이스크림 냉동고', '냉동 진열대'], tip:'냉동고 문을 열자 찬 김이 아래로 흘렀다.' },
+      { id:'mart-004', genre:'modern', pack:'mart', name:'냉장 진열대', desc:'음료와 도시락을 차갑게 두는 진열대', synonyms:['냉장고 매대', '우유 진열대'], tip:'냉장 진열대에서 우유 한 통을 꺼냈다.' },
+      { id:'mart-005', genre:'modern', pack:'mart', name:'계산 바코드 스캐너', desc:'바코드를 읽는 손잡이 기기', synonyms:['바코드 리더', '스캔 건'], tip:'계산 바코드 스캐너가 삑 하고 울렸다.' },
+      { id:'mart-006', genre:'modern', pack:'mart', name:'영수증 프린터', desc:'계산 후 영수증을 뽑는 기기', synonyms:['영수증기', '리시트 프린터'], tip:'영수증 프린터에서 길게 종이가 나왔다.' },
+      { id:'mart-007', genre:'modern', pack:'mart', name:'봉투 진열대', desc:'비닐봉투를 걸어 두는 곳', synonyms:['비닐봉투 거치대', '봉투 걸이'], tip:'봉투 진열대에서 큰 봉투를 꺼냈다.' },
+      { id:'mart-008', genre:'modern', pack:'mart', name:'장바구니 진열대', desc:'장바구니를 쌓아 둔 곳', synonyms:['장바구니 거치대', '바구니 보관대'], tip:'장바구니 진열대에서 손잡이가 닳은 통을 골랐다.' },
+      { id:'mart-009', genre:'modern', pack:'mart', name:'쇼핑 카트', desc:'밀고 다니는 큰 바구니 수레', synonyms:['카트', '쇼핑 수레'], tip:'쇼핑 카트를 밀다가 바퀴가 삐걱였다.' },
+      { id:'mart-010', genre:'modern', pack:'mart', name:'시식대', desc:'시식 음식을 차려 둔 작은 탁자', synonyms:['시식 코너', '맛보기대'], tip:'시식대 앞에 사람들이 둘러섰다.' },
+      { id:'mart-011', genre:'modern', pack:'mart', name:'냉장 음료 코너', desc:'음료수를 병째 진열한 구역', synonyms:['음료 코너', '음료 냉장고'], tip:'냉장 음료 코너에서 복숭아 아이스티를 골랐다.' },
+      { id:'mart-012', genre:'modern', pack:'mart', name:'과일 진열대', desc:'과일을 상자째 쌓아 둔 곳', synonyms:['청과대', '과일 코너'], tip:'과일 진열대에서 귤 냄새가 났다.' },
+      { id:'mart-013', genre:'modern', pack:'mart', name:'채소 진열대', desc:'야채를 담아 둔 칸', synonyms:['야채 코너', '청과 선반'], tip:'채소 진열대에서 상추 한 봉지를 집었다.' },
+      { id:'mart-014', genre:'modern', pack:'mart', name:'정육 코너', desc:'고기를 썰어 파는 구역', synonyms:['정육대', '고기 코너'], tip:'정육 코너의 저울에 고기가 올라갔다.' },
+      { id:'mart-015', genre:'modern', pack:'mart', name:'수산 코너', desc:'생선을 얼음 위에 진열한 곳', synonyms:['생선 코너', '수산대'], tip:'수산 코너에서 생선 비린내가 났다.' },
+      { id:'mart-016', genre:'modern', pack:'mart', name:'유제품 코너', desc:'우유와 치즈를 모아 둔 곳', synonyms:['유제품대', '치즈 코너'], tip:'유제품 코너에서 유통기한을 한참 들여다봤다.' },
+      { id:'mart-017', genre:'modern', pack:'mart', name:'즉석식품 코너', desc:'데워 먹는 음식을 두는 곳', synonyms:['즉석식품대', '델리 코너'], tip:'즉석식품 코너에서 컵라면을 집었다.' },
+      { id:'mart-018', genre:'modern', pack:'mart', name:'컵라면 진열대', desc:'컵라면을 층층이 쌓은 선반', synonyms:['라면 진열대', '컵라면 선반'], tip:'컵라면 진열대가 벽처럼 높이 쌓였다.' },
+      { id:'mart-019', genre:'modern', pack:'mart', name:'담배 진열대', desc:'계산대 뒤에 붙은 진열장', synonyms:['담배 선반', '카운터 뒤 진열장'], tip:'담배 진열대를 등지고 점원이 웃었다.' },
+      { id:'mart-020', genre:'modern', pack:'mart', name:'1+1 행사 표지', desc:'할인 행사를 알리는 작은 팻말', synonyms:['행사 팻말', '세일 표지'], tip:'1+1 행사 표지가 선반 가장자리에 꽂혀 있었다.' },
+      { id:'mart-021', genre:'modern', pack:'mart', name:'가격 표지', desc:'물건 값을 적은 작은 라벨', synonyms:['가격 라벨', '값 표지'], tip:'가격 표지를 잘못 보고 계산대에서 당황했다.' },
+      { id:'mart-022', genre:'modern', pack:'mart', name:'상품권 판매대', desc:'상품권을 걸어 둔 곳', synonyms:['상품권 선반', '기프트카드 거치대'], tip:'상품권 판매대에서 봉투를 하나 집었다.' },
+      { id:'mart-023', genre:'modern', pack:'mart', name:'고객 안내소', desc:'문의와 환불을 돕는 창구', synonyms:['안내 데스크', '고객 센터 창구'], tip:'고객 안내소에서 환불을 부탁했다.' },
+      { id:'mart-024', genre:'modern', pack:'mart', name:'카트 회수대', desc:'빈 카트를 모아 두는 곳', synonyms:['카트 보관소', '빈 카트 거치대'], tip:'카트 회수대에 빈 수레를 밀어 넣었다.' },
+      { id:'mart-025', genre:'modern', pack:'mart', name:'포장대', desc:'물건을 봉투에 담는 넓은 판', synonyms:['포장 테이블', '봉투 담는대'], tip:'포장대 위에서 계란을 조심히 봉투에 담았다.' },
+      { id:'mart-026', genre:'modern', pack:'mart', name:'택배 접수대', desc:'택배를 보내는 창구', synonyms:['택배 창구', '택배 보내는 곳'], tip:'택배 접수대에서 작은 상자를 맡겼다.' },
+      { id:'mart-027', genre:'modern', pack:'mart', name:'현금 인출기', desc:'카드로 돈을 뽑는 기계', synonyms:['자동화 기기', '현금 자동 인출기'], tip:'현금 인출기 앞에서 카드를 넣었다.' },
+      { id:'mart-028', genre:'modern', pack:'mart', name:'마트 푸드코트 식탁', desc:'먹거리를 먹는 자리', synonyms:['푸드코트 테이블', '매장 식탁'], tip:'마트 푸드코트 식탁에 짐을 올려놨다.' },
+      { id:'mart-029', genre:'modern', pack:'mart', name:'시즌 상품 진열대', desc:'명절과 시즌 상품을 모은 곳', synonyms:['시즌 코너', '명절 선물 코너'], tip:'시즌 상품 진열대에 선물세트가 산처럼 쌓였다.' },
+      { id:'mart-030', genre:'modern', pack:'mart', name:'편의점 의자 테이블', desc:'매장 안에 먹고 갈 수 있게 둔 자리', synonyms:['매장 테이블', '취식대'], tip:'편의점 의자 테이블에 앉아 컵라면을 불렸다.' },
+    ]
+  },  // 편의점·마트 · modern
+  {
+    id:'academy', genre:'fantasy', label:'아카데미·교실', summary:'강의 단상·룬 흑판·연회당 식탁 등 마법 아카데미의 교실과 기숙사 소품', image:'images/academy.webp',
+    entries:[
+      { id:'academy-001', genre:'fantasy', pack:'academy', name:'강의 단상', desc:'강사가 올라서는 나무 단', synonyms:['강단', '강의 발판'], tip:'강의 단상에 오른 노교수가 지팡이를 내려놓았다.' },
+      { id:'academy-002', genre:'fantasy', pack:'academy', name:'필사 책상', desc:'필사를 하며 앉는 경사진 책상', synonyms:['필사대', '학생 필사 책상'], tip:'필사 책상 위에 잉크가 한 방울 떨어졌다.' },
+      { id:'academy-003', genre:'fantasy', pack:'academy', name:'아카데미 칠판', desc:'분필로 룬을 적는 검은 판', synonyms:['마법 칠판', '룬 판서판'], tip:'아카데미 칠판에 오늘의 소환식이 적혔다.' },
+      { id:'academy-004', genre:'fantasy', pack:'academy', name:'분필 통', desc:'분필을 담아 둔 작은 그릇', synonyms:['분필 그릇', '초크 통'], tip:'분필 통을 쥐자 손끝이 하얗게 묻었다.' },
+      { id:'academy-005', genre:'fantasy', pack:'academy', name:'원형 강의실 계단석', desc:'계단처럼 올라가며 앉는 자리', synonyms:['계단식 강의석', '원형 강의실 좌석'], tip:'원형 강의실 계단석 맨 위에 자리를 잡았다.' },
+      { id:'academy-006', genre:'fantasy', pack:'academy', name:'학생 로브 걸이', desc:'로브를 거는 나무 못', synonyms:['로브 거치대', '학생 로브 걸이대'], tip:'학생 로브 걸이에서 내 로브를 찾았다.' },
+      { id:'academy-007', genre:'fantasy', pack:'academy', name:'마법 지팡이 보관함', desc:'지팡이를 세워 두는 함', synonyms:['지팡이함', '지팡이 보관장'], tip:'마법 지팡이 보관함에서 내 칸이 비어 있었다.' },
+      { id:'academy-008', genre:'fantasy', pack:'academy', name:'학사 일정판', desc:'시험과 휴일 일정이 적힌 판', synonyms:['일정 게시판', '학사 달력'], tip:'학사 일정판에 결계 시험 날짜가 붉게 적혔다.' },
+      { id:'academy-009', genre:'fantasy', pack:'academy', name:'기숙사 방 번호표', desc:'방 번호가 적힌 문패', synonyms:['기숙사 문패', '숙소 번호표'], tip:'기숙사 방 번호표가 바람에 삐걱거렸다.' },
+      { id:'academy-010', genre:'fantasy', pack:'academy', name:'연회당 식탁', desc:'학사 축연이 열리는 긴 식탁', synonyms:['연회 식탁', '축연 테이블'], tip:'연회당 식탁에 촛불이 줄지어 켜졌다.' },
+      { id:'academy-011', genre:'fantasy', pack:'academy', name:'마법 연습용 표적', desc:'주문을 맞히는 인형', synonyms:['허수아비 표적', '연습 표적'], tip:'마법 연습용 표적이 불꽃에 그을렸다.' },
+      { id:'academy-012', genre:'fantasy', pack:'academy', name:'수련장 울타리', desc:'결투 연습장을 두른 낮은 담', synonyms:['연습장 울타리', '수련장 담'], tip:'수련장 울타리 너머로 환호가 들렸다.' },
+      { id:'academy-013', genre:'fantasy', pack:'academy', name:'연습용 목검 거치대', desc:'나무 검을 걸어 둔 거치대', synonyms:['목검 거치대', '연습검 거치대'], tip:'연습용 목검 거치대에서 가장 가벼운 검을 골랐다.' },
+      { id:'academy-014', genre:'fantasy', pack:'academy', name:'도서관 대출 카드', desc:'책을 빌리는 데 쓰는 카드', synonyms:['대출 카드', '서고 대출증'], tip:'도서관 대출 카드에 이름을 적어 사서에게 냈다.' },
+      { id:'academy-015', genre:'fantasy', pack:'academy', name:'금서 보관 철장', desc:'금지된 책을 가둔 철창 선반', synonyms:['금서 철장', '금서 우리'], tip:'금서 보관 철장 뒤에서 책에서 푸른 빛이 새어 나왔다.' },
+      { id:'academy-016', genre:'fantasy', pack:'academy', name:'마법 실습실 작업대', desc:'약재와 마법 도구를 올려 둔 탁자', synonyms:['실습 작업대', '연금 실습대'], tip:'마법 실습실 작업대에 약초를 펼쳐 놓았다.' },
+      { id:'academy-017', genre:'fantasy', pack:'academy', name:'수정 계측기', desc:'마력 흐름을 재는 유리 기구', synonyms:['마력 계측기', '수정 측정기'], tip:'수정 계측기의 바늘이 크게 흔들렸다.' },
+      { id:'academy-018', genre:'fantasy', pack:'academy', name:'교내 게시판', desc:'동아리와 시험 공지를 붙이는 판', synonyms:['아카데미 게시판', '교내 알림판'], tip:'교내 게시판에 결투 대회 공지가 붙었다.' },
+      { id:'academy-019', genre:'fantasy', pack:'academy', name:'학생 명부 책자', desc:'재학생 이름을 적은 장부', synonyms:['재학생 명부', '학적부'], tip:'학생 명부 책자에서 내 이름을 찾아냈다.' },
+      { id:'academy-020', genre:'fantasy', pack:'academy', name:'동아리 모집 팻말', desc:'동아리원을 모으는 작은 팻말', synonyms:['동아리 홍보판', '모집 팻말'], tip:'동아리 모집 팻말 앞에 발길이 멈췄다.' },
+      { id:'academy-021', genre:'fantasy', pack:'academy', name:'교정 종탑', desc:'수업 시작을 알리는 종탑', synonyms:['아카데미 종탑', '수업 종탑'], tip:'교정 종탑이 낮게 울리자 복도가 조용해졌다.' },
+      { id:'academy-022', genre:'fantasy', pack:'academy', name:'교장실 문', desc:'아카데미 장이 있는 방의 문', synonyms:['원장실 문', '학장실 문'], tip:'교장실 문을 두드리자 안에서 대답이 있었다.' },
+      { id:'academy-023', genre:'fantasy', pack:'academy', name:'우수 학생 휘장', desc:'성적 우수자에게 주는 배지', synonyms:['우등 배지', '학업 휘장'], tip:'우수 학생 휘장을 단 소녀가 복도를 지나갔다.' },
+      { id:'academy-024', genre:'fantasy', pack:'academy', name:'수업 시간표 판', desc:'교시별 수업을 적은 판', synonyms:['강의 시간표', '수업 안내판'], tip:'수업 시간표 판에 마법 이론이 세 칸이나 있었다.' },
+      { id:'academy-025', genre:'fantasy', pack:'academy', name:'마법진 연습 바닥', desc:'분필로 원을 그리는 돌바닥', synonyms:['연습용 마법진', '소환 연습장'], tip:'마법진 연습 바닥에 흰 선이 겹겹이 남았다.' },
+      { id:'academy-026', genre:'fantasy', pack:'academy', name:'연금술 시약 선반', desc:'시약 병을 늘어놓은 선반', synonyms:['시약 진열대', '약병 선반'], tip:'연금술 시약 선반에서 파란 병을 내렸다.' },
+      { id:'academy-027', genre:'fantasy', pack:'academy', name:'마법 생물 우리', desc:'실습용 생물을 가둔 우리', synonyms:['생물 사육장', '마물 우리'], tip:'마법 생물 우리에서 작은 날개가 퍼덕였다.' },
+      { id:'academy-028', genre:'fantasy', pack:'academy', name:'기숙사 계단', desc:'기숙사 층을 잇는 나선 계단', synonyms:['나선 계단', '숙사 계단'], tip:'기숙사 계단을 올라갈수록 촛불이 드물어졌다.' },
+      { id:'academy-029', genre:'fantasy', pack:'academy', name:'학생 식당 배식대', desc:'급식을 나눠 주는 긴 창구', synonyms:['식당 배식 창구', '학식 배식대'], tip:'학생 식당 배식대에 죽과 빵이 놓였다.' },
+      { id:'academy-030', genre:'fantasy', pack:'academy', name:'교내 우물', desc:'아카데미 안의 오래된 우물', synonyms:['교정 우물', '학원 우물'], tip:'교내 우물에서 물을 긷자 손이 시렸다.' },
+    ]
+  },  // 아카데미·교실 · fantasy
+  {
+    id:'prison', genre:'fantasy', label:'감옥·지하감옥', summary:'철창·족쇄·간수 열쇠고리 등 감옥과 지하감옥의 소품', image:'images/prison.webp',
+    entries:[
+      { id:'prison-001', genre:'fantasy', pack:'prison', name:'철창', desc:'죄수를 가두는 쇠창살', synonyms:['쇠창살', '감옥 창살'], tip:'철창 너머로 희미한 촛불이 보였다.' },
+      { id:'prison-002', genre:'fantasy', pack:'prison', name:'감방 문', desc:'무거운 쇠로 된 죄수실 문', synonyms:['죄수실 문', '감방 철문'], tip:'감방 문이 끼익 소리를 내며 열렸다.' },
+      { id:'prison-003', genre:'fantasy', pack:'prison', name:'감방 침상', desc:'짚을 깐 좁은 침대', synonyms:['죄수 침대', '짚 침상'], tip:'감방 침상에 누우면 짚 냄새가 났다.' },
+      { id:'prison-004', genre:'fantasy', pack:'prison', name:'족쇄', desc:'발목에 채우는 쇠고리', synonyms:['발목 쇠고리', '발목 사슬'], tip:'족쇄를 끌자 바닥에 쇠 긁는 소리가 났다.' },
+      { id:'prison-005', genre:'fantasy', pack:'prison', name:'죄수복', desc:'죄수가 입는 거친 옷', synonyms:['수인복', '죄수 옷'], tip:'죄수복 소매가 너덜너덜했다.' },
+      { id:'prison-006', genre:'fantasy', pack:'prison', name:'간수 열쇠고리', desc:'감방 열쇠를 잔뜩 건 고리', synonyms:['열쇠 뭉치', '간수 열쇠 뭉치'], tip:'간수 열쇠고리가 허리에서 짤랑거렸다.' },
+      { id:'prison-007', genre:'fantasy', pack:'prison', name:'간수실 책상', desc:'간수가 앉는 낡은 책상', synonyms:['교도관 책상', '간수 책상'], tip:'간수실 책상 위에 방명록이 펼쳐져 있었다.' },
+      { id:'prison-008', genre:'fantasy', pack:'prison', name:'심문대', desc:'죄수를 앉혀 심문하는 의자', synonyms:['심문 의자', '취조용 의자'], tip:'심문대에 묶인 손목이 쇠에 눌렸다.' },
+      { id:'prison-009', genre:'fantasy', pack:'prison', name:'지하감옥 횃대', desc:'벽에 걸린 횃불 받침', synonyms:['횃불 거치대', '벽 횃대'], tip:'지하감옥 횃대의 불이 벽을 붉게 물들였다.' },
+      { id:'prison-010', genre:'fantasy', pack:'prison', name:'지하감옥 계단', desc:'위층으로 이어지는 좁은 돌계단', synonyms:['지하 계단', '감옥 돌계단'], tip:'지하감옥 계단을 오르자 찬 공기가 물러났다.' },
+      { id:'prison-011', genre:'fantasy', pack:'prison', name:'배수구 격자', desc:'바닥 물을 빼는 쇠 격자', synonyms:['바닥 배수구', '물 빠지는 격자'], tip:'배수구 격자 사이로 물이 졸졸 흘렀다.' },
+      { id:'prison-012', genre:'fantasy', pack:'prison', name:'감옥 빵 배급 창', desc:'배식을 건네는 작은 구멍', synonyms:['배식 창구', '죽 배급구'], tip:'감옥 빵 배급 창에서 딱딱한 빵이 나왔다.' },
+      { id:'prison-013', genre:'fantasy', pack:'prison', name:'물동이', desc:'죄수에게 물을 주는 질그릇', synonyms:['물 항아리', '물그릇'], tip:'물동이를 받아 들자 손이 떨렸다.' },
+      { id:'prison-014', genre:'fantasy', pack:'prison', name:'감방 요강', desc:'밤에 쓰는 질그릇 요강', synonyms:['요강', '감방 오물통'], tip:'감방 요강이 구석에 놓여 있었다.' },
+      { id:'prison-015', genre:'fantasy', pack:'prison', name:'죄수 명부', desc:'죄수 이름과 형량이 적힌 장부', synonyms:['수인 장부', '죄수 대장'], tip:'죄수 명부에서 내 이름 옆에 ‘무기수’가 적혀 있었다.' },
+      { id:'prison-016', genre:'fantasy', pack:'prison', name:'현상금 수배서', desc:'죄수의 얼굴이 그려진 종이', synonyms:['수배서', '지명 수배서'], tip:'현상금 수배서에 내 얼굴이 닮게 그려져 있었다.' },
+      { id:'prison-017', genre:'fantasy', pack:'prison', name:'쇠사슬 고리', desc:'벽에 박아 둔 사슬 걸이', synonyms:['사슬 걸이', '벽 쇠고리'], tip:'쇠사슬 고리에 손목이 닿을 듯 말 듯했다.' },
+      { id:'prison-018', genre:'fantasy', pack:'prison', name:'감옥 간수 초소', desc:'간수가 도는 작은 자리', synonyms:['간수 초소', '교도관 당직실'], tip:'감옥 간수 초소의 등불이 깜빡였다.' },
+      { id:'prison-019', genre:'fantasy', pack:'prison', name:'감옥 마당', desc:'죄수들이 바람을 쐬는 마당', synonyms:['운동장 마당', '죄수 마당'], tip:'감옥 마당에 햇빛이 사각형으로 떨어졌다.' },
+      { id:'prison-020', genre:'fantasy', pack:'prison', name:'감옥 지하 통로', desc:'감방 사이를 잇는 어두운 길', synonyms:['감옥 복도', '지하 통로'], tip:'감옥 지하 통로에서 쥐가 달아났다.' },
+      { id:'prison-021', genre:'fantasy', pack:'prison', name:'지하감옥 이끼 벽', desc:'물기가 배어 이끼 낀 벽', synonyms:['이끼 낀 벽면', '축축한 돌벽'], tip:'지하감옥 이끼 벽을 짚자 손이 미끄러졌다.' },
+      { id:'prison-022', genre:'fantasy', pack:'prison', name:'감방 촛대', desc:'벽에 다는 작은 촛대', synonyms:['감방 촛불', '벽 촛대'], tip:'감방 촛대의 촛농이 바닥에 굳었다.' },
+      { id:'prison-023', genre:'fantasy', pack:'prison', name:'죄수 목걸이 번호표', desc:'죄수 번호가 적힌 패', synonyms:['죄수 번호표', '수인 번호패'], tip:'죄수 목걸이 번호표에 ‘47’이 새겨져 있었다.' },
+      { id:'prison-024', genre:'fantasy', pack:'prison', name:'지하감옥 문빗장', desc:'문을 가로질러 잠그는 빗장', synonyms:['문빗장', '쇠 빗장'], tip:'지하감옥 문빗장이 무겁게 내려앉았다.' },
+      { id:'prison-025', genre:'fantasy', pack:'prison', name:'감옥 순찰 일지', desc:'간수가 순찰 기록을 적는 장부', synonyms:['순찰 일지', '감옥 당직 일지'], tip:'감옥 순찰 일지에 ‘이상 없음’이라고 적혔다.' },
+      { id:'prison-026', genre:'fantasy', pack:'prison', name:'감방 창살 틈', desc:'달빛이 드는 작은 창', synonyms:['감방 창문', '작은 창살 창'], tip:'감방 창살 틈으로 달빛이 한 줄 들어왔다.' },
+      { id:'prison-027', genre:'fantasy', pack:'prison', name:'감옥 식기', desc:'나무로 깎은 밥그릇', synonyms:['나무 밥그릇', '죄수 식기'], tip:'감옥 식기에 묽은 죽이 담겼다.' },
+      { id:'prison-028', genre:'fantasy', pack:'prison', name:'지하감옥 수레', desc:'석탄과 물건을 나르는 손수레', synonyms:['감옥 손수레', '지하 수레'], tip:'지하감옥 수레가 바퀴를 삐걱이며 지나갔다.' },
+      { id:'prison-029', genre:'fantasy', pack:'prison', name:'감옥 철문 자물쇠', desc:'큰 쇠로 만든 자물쇠', synonyms:['감옥 자물쇠', '대형 자물쇠'], tip:'감옥 철문 자물쇠가 툭 하고 풀렸다.' },
+      { id:'prison-030', genre:'fantasy', pack:'prison', name:'죄수 면회 창', desc:'면회가 이뤄지는 철망 창구', synonyms:['면회 창구', '면회 철망'], tip:'죄수 면회 창 너머로 어머니의 얼굴이 흐릿했다.' },
+    ]
+  },  // 감옥·지하감옥 · fantasy
+  {
+    id:'camp', genre:'fantasy', label:'숲·야영지', summary:'야영 텐트·모닥불·숲 지도 등 숲속 야영지와 모험의 소품', image:'images/camp.webp',
+    entries:[
+      { id:'camp-001', genre:'fantasy', pack:'camp', name:'야영 텐트', desc:'밤을 지새는 천막', synonyms:['텐트', '야영 천막'], tip:'야영 텐트 안으로 불빛이 비쳐 나왔다.' },
+      { id:'camp-002', genre:'fantasy', pack:'camp', name:'모닥불', desc:'장작을 쌓아 피우는 불', synonyms:['캠프파이어', '화톳불'], tip:'모닥불에 손을 쬐자 얼었던 손끝이 녹았다.' },
+      { id:'camp-003', genre:'fantasy', pack:'camp', name:'장작더미', desc:'불에 쓸 나무를 쌓아 둔 더미', synonyms:['장작 무더기', '땔감 더미'], tip:'장작더미에서 마른 나무를 몇 개 꺼냈다.' },
+      { id:'camp-004', genre:'fantasy', pack:'camp', name:'통나무 의자', desc:'기둥을 잘라 만든 걸상', synonyms:['통나무 걸상', '캠프 의자'], tip:'통나무 의자에 걸터앉아 불을 바라봤다.' },
+      { id:'camp-005', genre:'fantasy', pack:'camp', name:'캠핑 랜턴', desc:'손에 들고 다니는 조명', synonyms:['랜턴', '휴대용 등불'], tip:'캠핑 랜턴을 높이 들자 숲길이 드러났다.' },
+      { id:'camp-006', genre:'fantasy', pack:'camp', name:'침낭', desc:'몸을 감고 자는 두꺼운 자루', synonyms:['슬리핑백', '침구 자루'], tip:'침낭 지퍼를 끝까지 올리고 눈을 감았다.' },
+      { id:'camp-007', genre:'fantasy', pack:'camp', name:'돗자리', desc:'바닥에 펴는 자리', synonyms:['야영 돗자리', '피크닉 매트'], tip:'돗자리 위에 말린 고기와 빵을 펼쳤다.' },
+      { id:'camp-008', genre:'fantasy', pack:'camp', name:'나침반', desc:'방향을 가리키는 작은 기구', synonyms:['방향 지침', '나침판'], tip:'나침반 바늘이 북쪽에서 흔들리지 않았다.' },
+      { id:'camp-009', genre:'fantasy', pack:'camp', name:'숲 지도', desc:'숲길과 샘물을 그린 지도', synonyms:['산길 지도', '야영 지도'], tip:'숲 지도에 표시된 샛길을 따라갔다.' },
+      { id:'camp-010', genre:'fantasy', pack:'camp', name:'등산 배낭', desc:'짐을 넣어 등에 메는 가방', synonyms:['배낭', '등산 가방'], tip:'등산 배낭 끈을 조이며 숨을 돌렸다.' },
+      { id:'camp-011', genre:'fantasy', pack:'camp', name:'물통 가죽', desc:'물을 담아 허리에 차는 가죽 주머니', synonyms:['물 가죽 주머니', '가죽 물통'], tip:'물통 가죽에서 물을 한 모금 들이켰다.' },
+      { id:'camp-012', genre:'fantasy', pack:'camp', name:'숲길 표식', desc:'나무에 새긴 길 안내 표시', synonyms:['나무 표식', '숲길 이정표'], tip:'숲길 표식이 이끄는 대로 발을 옮겼다.' },
+      { id:'camp-013', genre:'fantasy', pack:'camp', name:'사냥덫', desc:'짐승을 잡는 철제 덫', synonyms:['사냥 덫', '철제 올가미'], tip:'사냥덫을 밟은 가지가 탁 부러졌다.' },
+      { id:'camp-014', genre:'fantasy', pack:'camp', name:'사냥꾼의 활', desc:'야영지에 걸어 둔 사냥 활', synonyms:['사냥 활', '목궁'], tip:'사냥꾼의 활시위를 탁 튕겨 보았다.' },
+      { id:'camp-015', genre:'fantasy', pack:'camp', name:'요리용 삼각대', desc:'냄비를 불 위에 매다는 쇠다리', synonyms:['냄비 걸이 삼각대', '모닥불 삼각대'], tip:'요리용 삼각대에 냄비를 걸고 죽을 끓였다.' },
+      { id:'camp-016', genre:'fantasy', pack:'camp', name:'무쇠 냄비', desc:'불 위에 올리는 검은 솥', synonyms:['캠핑 냄비', '무쇠 솥'], tip:'무쇠 냄비에서 스튜 냄새가 피어올랐다.' },
+      { id:'camp-017', genre:'fantasy', pack:'camp', name:'숲 열매 바구니', desc:'딴 열매를 담아 둔 바구니', synonyms:['열매 광주리', '딸기 바구니'], tip:'숲 열매 바구니에 빨간 열매가 수북했다.' },
+      { id:'camp-018', genre:'fantasy', pack:'camp', name:'도끼 받침', desc:'도끼를 꽂아 두는 나무 받침', synonyms:['도끼 거치대', '장작 패는 받침'], tip:'도끼 받침에 도끼를 내려놓았다.' },
+      { id:'camp-019', genre:'fantasy', pack:'camp', name:'덤불 은신처', desc:'몸을 숨기는 빽빽한 덤불', synonyms:['숨는 덤불', '덤불 그늘'], tip:'덤불 은신처에 몸을 낮추고 숨을 죽였다.' },
+      { id:'camp-020', genre:'fantasy', pack:'camp', name:'나무 위 망대', desc:'높은 가지에 세운 작은 망대', synonyms:['나무 망대', '숲 감시대'], tip:'나무 위 망대에서 숲 너머까지 내려다봤다.' },
+      { id:'camp-021', genre:'fantasy', pack:'camp', name:'야영지 울타리', desc:'짐승을 막으려 세운 말뚝 울타리', synonyms:['말뚝 울타리', '캠프 울타리'], tip:'야영지 울타리 밖에서 풀잎이 흔들렸다.' },
+      { id:'camp-022', genre:'fantasy', pack:'camp', name:'밧줄 말뚝', desc:'텐트 줄을 고정하는 말뚝', synonyms:['텐트 말뚝', '팩 펙'], tip:'밧줄 말뚝을 망치로 두드려 박았다.' },
+      { id:'camp-023', genre:'fantasy', pack:'camp', name:'숲 이끼 돌', desc:'앉기 좋게 이끼가 덮인 돌', synonyms:['이끼 바위', '숲 의자 돌'], tip:'숲 이끼 돌에 앉으니 옷이 축축해졌다.' },
+      { id:'camp-024', genre:'fantasy', pack:'camp', name:'숲 개울', desc:'야영지 옆 흐르는 작은 물줄기', synonyms:['산 개울', '작은 시내'], tip:'숲 개울에 손을 담그자 찬기가 뼈까지 스몄다.' },
+      { id:'camp-025', genre:'fantasy', pack:'camp', name:'물 긷는 양동이', desc:'개울에서 물을 떠 오는 통', synonyms:['물 양동이', '개울 물통'], tip:'물 긷는 양동이를 들고 개울로 내려갔다.' },
+      { id:'camp-026', genre:'fantasy', pack:'camp', name:'모기 훈연기', desc:'연기를 피워 벌레를 쫓는 도구', synonyms:['훈연 통', '벌레 퇴치 연기'], tip:'모기 훈연기에서 뿌연 연기가 피어올랐다.' },
+      { id:'camp-027', genre:'fantasy', pack:'camp', name:'야영지 깃발', desc:'모험가 무리의 깃발', synonyms:['캠프 깃발', '무리 표식기'], tip:'야영지 깃발이 바람에 펄럭였다.' },
+      { id:'camp-028', genre:'fantasy', pack:'camp', name:'숲 버섯 바구니', desc:'채집한 버섯을 담은 통', synonyms:['버섯 광주리', '채집 바구니'], tip:'숲 버섯 바구니에 무늬 버섯이 가득했다.' },
+      { id:'camp-029', genre:'fantasy', pack:'camp', name:'숲 오솔길 이정표', desc:'갈림길에 세운 나무 표지판', synonyms:['갈림길 이정표', '숲길 표지판'], tip:'숲 오솔길 이정표에 두 갈래 화살표가 그려져 있었다.' },
+      { id:'camp-030', genre:'fantasy', pack:'camp', name:'사냥개 목줄', desc:'사냥개를 묶어 두는 가죽끈', synonyms:['개 목줄', '사냥견 끈'], tip:'사냥개 목줄을 나무에 걸어 두었다.' },
+    ]
+  },  // 숲·야영지 · fantasy
+  {
+    id:'observatory', genre:'fantasy', label:'천문대·성소', summary:'천체 망원경·혼천의·성소 제단 등 천문대와 성소의 소품', image:'images/observatory.webp',
+    entries:[
+      { id:'observatory-001', genre:'fantasy', pack:'observatory', name:'천체 망원경', desc:'별을 비춰 보는 긴 망원경', synonyms:['대형 망원경', '별 망원경'], tip:'천체 망원경을 돌리자 별 하나가 한가운데 들어왔다.' },
+      { id:'observatory-002', genre:'fantasy', pack:'observatory', name:'돔 천장', desc:'열리고 닫히는 반구형 지붕', synonyms:['천문대 돔', '회전 돔'], tip:'돔 천장이 천천히 열리며 밤하늘이 드러났다.' },
+      { id:'observatory-003', genre:'fantasy', pack:'observatory', name:'관측대', desc:'망원경이 놓인 높은 마루', synonyms:['관측 마루', '천문 관측대'], tip:'관측대에 올라서자 숨이 차올랐다.' },
+      { id:'observatory-004', genre:'fantasy', pack:'observatory', name:'성도 평면도', desc:'별자리를 그린 큰 도면', synonyms:['성도', '별자리 도표'], tip:'성도 평면도 위에 손가락으로 별을 이었다.' },
+      { id:'observatory-005', genre:'fantasy', pack:'observatory', name:'천체 시계', desc:'별의 움직임을 재는 시계', synonyms:['별 시계', '천문 시계'], tip:'천체 시계의 톱니가 잘게 떨렸다.' },
+      { id:'observatory-006', genre:'fantasy', pack:'observatory', name:'혼천의', desc:'별의 궤도를 돌리는 구형 기구', synonyms:['천구의 모형', '혼천의 기구'], tip:'혼천의 고리가 천천히 돌았다.' },
+      { id:'observatory-007', genre:'fantasy', pack:'observatory', name:'성소 제단', desc:'성물을 올리는 돌제단', synonyms:['봉헌대', '성소 돌제단'], tip:'성소 제단 위에 흰 천이 덮여 있었다.' },
+      { id:'observatory-008', genre:'fantasy', pack:'observatory', name:'성화 유리창', desc:'빛이 스며드는 색유리 창', synonyms:['색유리 창', '성당 유리창'], tip:'성화 유리창을 통해 별빛이 기둥에 떨어졌다.' },
+      { id:'observatory-009', genre:'fantasy', pack:'observatory', name:'촛대 받침', desc:'성소 촛대를 세운 받침', synonyms:['촛대 좌대', '성소 촛대 받침'], tip:'촛대 받침에 흐른 촛농이 굳어 있었다.' },
+      { id:'observatory-010', genre:'fantasy', pack:'observatory', name:'성가대석', desc:'성가대가 서는 높은 자리', synonyms:['성가대 자리', '노래대'], tip:'성가대석에서 낮은 노랫소리가 흘렀다.' },
+      { id:'observatory-011', genre:'fantasy', pack:'observatory', name:'기도서', desc:'성소 의식 문구를 적은 책', synonyms:['기도 책', '예식서'], tip:'기도서를 펼치자 종이 냄새가 났다.' },
+      { id:'observatory-012', genre:'fantasy', pack:'observatory', name:'성수 단지', desc:'성수를 담아 둔 큰 항아리', synonyms:['성수 독', '성수 그릇'], tip:'성수 단지에 손을 담갔다가 얼음처럼 차가웠다.' },
+      { id:'observatory-013', genre:'fantasy', pack:'observatory', name:'성물함', desc:'성물을 보관하는 장', synonyms:['유물함', '성물 장'], tip:'성물함 문을 열자 은빛 향기가 퍼졌다.' },
+      { id:'observatory-014', genre:'fantasy', pack:'observatory', name:'성역 안내판', desc:'출입 금지를 알리는 돌판', synonyms:['성역 표지', '출입 안내 돌판'], tip:'성역 안내판에 오래된 룬 글씨가 새겨졌다.' },
+      { id:'observatory-015', genre:'fantasy', pack:'observatory', name:'순례자 침상', desc:'순례자가 묵는 좁은 침대', synonyms:['순례자 침대', '성소 숙소 침상'], tip:'순례자 침상에 누워 별을 바라봤다.' },
+      { id:'observatory-016', genre:'fantasy', pack:'observatory', name:'봉헌함', desc:'봉헌금을 넣는 상자', synonyms:['봉헌 상자', '헌금함'], tip:'봉헌함에 동전을 하나 떨어뜨렸다.' },
+      { id:'observatory-017', genre:'fantasy', pack:'observatory', name:'향 피우는 화로', desc:'향을 사르는 쇠화로', synonyms:['향 화로', '향로 화로'], tip:'향 피우는 화로에서 가느다란 연기가 올랐다.' },
+      { id:'observatory-018', genre:'fantasy', pack:'observatory', name:'성역 종', desc:'시간을 알리는 낮은 종', synonyms:['성역 종소리', '성소 종'], tip:'성역 종이 세 번 울리자 모두 고개를 숙였다.' },
+      { id:'observatory-019', genre:'fantasy', pack:'observatory', name:'별 관측 일지', desc:'관측 기록을 적은 공책', synonyms:['관측 일지', '천문 일지'], tip:'별 관측 일지에 ‘유성우, 새벽 두 시’라고 적었다.' },
+      { id:'observatory-020', genre:'fantasy', pack:'observatory', name:'관측 돔 계단', desc:'돔으로 오르는 나선 계단', synonyms:['돔 계단', '천문대 계단'], tip:'관측 돔 계단을 오르며 난간을 짚었다.' },
+      { id:'observatory-021', genre:'fantasy', pack:'observatory', name:'성소 기둥', desc:'성소를 떠받친 대리석 기둥', synonyms:['성소 대리석 기둥', '성소 석주'], tip:'성소 기둥에 별 모양 조각이 새겨져 있었다.' },
+      { id:'observatory-022', genre:'fantasy', pack:'observatory', name:'성역 문', desc:'성소로 들어가는 무거운 문', synonyms:['성역 출입문', '성소 문'], tip:'성역 문이 천천히 열리며 찬 공기가 쏟아졌다.' },
+      { id:'observatory-023', genre:'fantasy', pack:'observatory', name:'순례자의 지팡이', desc:'순례자가 짚고 걷는 지팡이', synonyms:['순례 지팡이', '여행 지팡이'], tip:'순례자의 지팡이 끝이 마모되어 있었다.' },
+      { id:'observatory-024', genre:'fantasy', pack:'observatory', name:'성수 뿌리는 가지', desc:'축복할 때 물을 뿌리는 가지', synonyms:['축복 가지', '성수 가지'], tip:'성수 뿌리는 가지로 어깨에 물을 뿌렸다.' },
+      { id:'observatory-025', genre:'fantasy', pack:'observatory', name:'별빛 등', desc:'푸른빛을 내는 작은 등', synonyms:['별빛 램프', '푸른 등불'], tip:'별빛 등이 어둔 복도를 은은하게 밝혔다.' },
+      { id:'observatory-026', genre:'fantasy', pack:'observatory', name:'천문 판', desc:'별의 고도를 재는 둥근 판', synonyms:['천문 측정판', '고도 측정판'], tip:'천문 판을 눈에 대고 별의 높이를 읽었다.' },
+      { id:'observatory-027', genre:'fantasy', pack:'observatory', name:'관측 의자', desc:'망원경 앞에 놓인 높은 의자', synonyms:['관측대 의자', '천문대 의자'], tip:'관측 의자에 앉자 접안렌즈가 눈높이에 왔다.' },
+      { id:'observatory-028', genre:'fantasy', pack:'observatory', name:'성소 화단', desc:'성소 뜰에 가꾼 꽃밭', synonyms:['성역 화단', '성소 정원'], tip:'성소 화단에 흰 백합이 피어 있었다.' },
+      { id:'observatory-029', genre:'fantasy', pack:'observatory', name:'별자리 석판', desc:'별자리를 새긴 바닥 돌', synonyms:['별자리 돌판', '성도 석판'], tip:'별자리 석판을 밟으며 별 이름을 하나씩 읊었다.' },
+      { id:'observatory-030', genre:'fantasy', pack:'observatory', name:'관측대 난간', desc:'떨어지지 않게 두른 난간', synonyms:['천문대 난간', '관측대 울타리'], tip:'관측대 난간에 기대어 밤하늘을 올려다봤다.' },
+    ]
+  },  // 천문대·성소 · fantasy
+  {
+    id:'gwanah', genre:'eastern', label:'관아·형장', summary:'관아 대문·격쟁 북·형장 평상 등 조선 관아와 형장의 소품', image:'images/gwanah.webp',
+    entries:[
+      { id:'gwanah-001', genre:'eastern', pack:'gwanah', name:'관아 대문', desc:'백성이 드나드는 큰 문', synonyms:['관청 문', '아문'], tip:'관아 대문 앞에 북을 두드리는 사람이 있었다.' },
+      { id:'gwanah-002', genre:'eastern', pack:'gwanah', name:'격쟁 북', desc:'억울한 일을 알리는 큰 북', synonyms:['신문고', '격쟁북'], tip:'격쟁 북을 두드리자 관아가 들썩였다.' },
+      { id:'gwanah-003', genre:'eastern', pack:'gwanah', name:'관아 마당', desc:'백성이 모이는 넓은 뜰', synonyms:['아전 마당', '관청 마당'], tip:'관아 마당에 사람들이 빼곡히 모였다.' },
+      { id:'gwanah-004', genre:'eastern', pack:'gwanah', name:'동헌', desc:'수령이 공무를 보는 건물', synonyms:['동헌 관청', '수령 집무실'], tip:'동헌 마루에 수령이 단정히 앉아 있었다.' },
+      { id:'gwanah-005', genre:'eastern', pack:'gwanah', name:'내아', desc:'수령 가족이 사는 안채', synonyms:['수령 내아', '관아 안채'], tip:'내아 담장 너머로 웃음소리가 났다.' },
+      { id:'gwanah-006', genre:'eastern', pack:'gwanah', name:'형장 평상', desc:'형을 집행하는 넓은 상', synonyms:['형틀 평상', '형장 대'], tip:'형장 평상에 사람이 눌려 있었다.' },
+      { id:'gwanah-007', genre:'eastern', pack:'gwanah', name:'곤장대', desc:'곤장을 올려 놓은 상', synonyms:['곤장 받침', '형장 곤장대'], tip:'곤장대 옆에 곤장이 가지런히 놓였다.' },
+      { id:'gwanah-008', genre:'eastern', pack:'gwanah', name:'형틀', desc:'죄인을 묶는 나무 틀', synonyms:['죄인 묶는 틀', '형구'], tip:'형틀에 손목이 단단히 묶였다.' },
+      { id:'gwanah-009', genre:'eastern', pack:'gwanah', name:'곡물 창고', desc:'세곡을 보관하는 창고', synonyms:['관아 창고', '세곡 창고'], tip:'곡물 창고 문이 활짝 열려 있었다.' },
+      { id:'gwanah-010', genre:'eastern', pack:'gwanah', name:'관아 곳간 열쇠', desc:'창고 문을 여는 큰 열쇠', synonyms:['곳간 열쇠', '창고 열쇠'], tip:'관아 곳간 열쇠를 허리춤에서 꺼냈다.' },
+      { id:'gwanah-011', genre:'eastern', pack:'gwanah', name:'아전 책상', desc:'서류를 다루는 아전의 책상', synonyms:['관청 책상', '이방 책상'], tip:'아전 책상 위에 안건 문서가 쌓였다.' },
+      { id:'gwanah-012', genre:'eastern', pack:'gwanah', name:'판결 문서함', desc:'판결문을 보관하는 상자', synonyms:['판결문 상자', '문서 궤'], tip:'판결 문서함에서 낡은 종이가 나왔다.' },
+      { id:'gwanah-013', genre:'eastern', pack:'gwanah', name:'옥사', desc:'죄수를 가두는 관아 감옥', synonyms:['관아 감옥', '옥사 감방'], tip:'옥사 창살 사이로 간수가 얼굴을 들이밀었다.' },
+      { id:'gwanah-014', genre:'eastern', pack:'gwanah', name:'옥졸 열쇠', desc:'옥사 문을 여는 열쇠', synonyms:['옥사 열쇠', '옥졸 열쇠패'], tip:'옥졸 열쇠가 철커덕 돌아갔다.' },
+      { id:'gwanah-015', genre:'eastern', pack:'gwanah', name:'포승줄', desc:'죄인의 손을 묶는 밧줄', synonyms:['포승', '죄인 묶는 줄'], tip:'포승줄에 손목이 붉게 졌다.' },
+      { id:'gwanah-016', genre:'eastern', pack:'gwanah', name:'죄인의 패', desc:'죄인의 이름을 적은 나무패', synonyms:['죄패', '이름 패'], tip:'죄인의 패에 이름과 죄목이 적혀 있었다.' },
+      { id:'gwanah-017', genre:'eastern', pack:'gwanah', name:'죽패', desc:'사형수의 이름을 단 나무패', synonyms:['사형패', '죽음 패'], tip:'죽패를 목에 건 죄수가 끌려갔다.' },
+      { id:'gwanah-018', genre:'eastern', pack:'gwanah', name:'구형대', desc:'형량을 선고하는 높은 자리', synonyms:['선고대', '구형 자리'], tip:'구형대에서 수령이 조용히 입을 열었다.' },
+      { id:'gwanah-019', genre:'eastern', pack:'gwanah', name:'형장 깃발', desc:'형 집행을 알리는 깃발', synonyms:['집행 깃발', '형 집행 표식'], tip:'형장 깃발이 바람에 나부꼈다.' },
+      { id:'gwanah-020', genre:'eastern', pack:'gwanah', name:'형장 망루', desc:'형장을 지키는 높은 망대', synonyms:['형장 망대', '감시 망루'], tip:'형장 망루에 궁수가 자리를 지켰다.' },
+      { id:'gwanah-021', genre:'eastern', pack:'gwanah', name:'군뢰', desc:'수령의 호위 병사가 드는 몽둥이', synonyms:['군뢰 몽둥이', '호위 몽둥이'], tip:'군뢰가 몽둥이를 마주 잡고 양옆에 섰다.' },
+      { id:'gwanah-022', genre:'eastern', pack:'gwanah', name:'관아 연못', desc:'관아 뜰 안의 작은 연못', synonyms:['관청 연못', '동헌 연못'], tip:'관아 연못에 잉어가 천천히 헤엄쳤다.' },
+      { id:'gwanah-023', genre:'eastern', pack:'gwanah', name:'아전 패', desc:'아전이 차는 나무패', synonyms:['아전 신표', '관청 패'], tip:'아전 패를 보여 주자 문지기가 길을 비켰다.' },
+      { id:'gwanah-024', genre:'eastern', pack:'gwanah', name:'관아 담장', desc:'관아 경내를 두른 담', synonyms:['관청 담', '아담'], tip:'관아 담장 위로 감나무 가지가 넘어왔다.' },
+      { id:'gwanah-025', genre:'eastern', pack:'gwanah', name:'형장 모래', desc:'피를 덮으려 뿌린 모래밭', synonyms:['형장 모래밭', '모래 뿌린 자리'], tip:'형장 모래가 발끝에 사각거렸다.' },
+      { id:'gwanah-026', genre:'eastern', pack:'gwanah', name:'수령 관복 걸이', desc:'수령 관복을 걸어 둔 옷걸이', synonyms:['관복 거치대', '관복 걸이'], tip:'수령 관복 걸이에 붉은 사모가 얹혀 있었다.' },
+      { id:'gwanah-027', genre:'eastern', pack:'gwanah', name:'문서 봉함함', desc:'관인을 찍은 문서를 봉하는 상자', synonyms:['봉함 상자', '문서 봉투함'], tip:'문서 봉함함에 붉은 실이 감겨 있었다.' },
+      { id:'gwanah-028', genre:'eastern', pack:'gwanah', name:'관아 북문', desc:'뒤뜰로 통하는 작은 문', synonyms:['뒷문', '관아 후문'], tip:'관아 북문으로 몰래 빠져나왔다.' },
+      { id:'gwanah-029', genre:'eastern', pack:'gwanah', name:'관아 저울', desc:'세곡을 다는 큰 저울', synonyms:['세곡 저울', '관청 저울'], tip:'관아 저울에 곡식 자루를 매달았다.' },
+      { id:'gwanah-030', genre:'eastern', pack:'gwanah', name:'관아 현판', desc:'관아 이름을 새긴 판', synonyms:['관청 현판', '아문 현판'], tip:'관아 현판에 ‘수령’ 두 글자가 크게 적혔다.' },
+    ]
+  },  // 관아·형장 · eastern
+  {
+    id:'seodang', genre:'eastern', label:'서당·서원', summary:'훈장 책상·문방사우함·서원 강당 등 조선 서당과 서원의 소품', image:'images/seodang.webp',
+    entries:[
+      { id:'seodang-001', genre:'eastern', pack:'seodang', name:'서당 훈장 책상', desc:'훈장이 앉는 높은 책상', synonyms:['훈장 책상', '서당 교탁'], tip:'서당 훈장 책상 위에 벼루와 먹이 놓였다.' },
+      { id:'seodang-002', genre:'eastern', pack:'seodang', name:'학생 서안', desc:'글을 쓰는 낮은 상', synonyms:['서당 서안', '글쓰는 상'], tip:'학생 서안에 한지를 펼치고 붓을 들었다.' },
+      { id:'seodang-003', genre:'eastern', pack:'seodang', name:'글씨 연습판', desc:'붓글씨를 익히는 판', synonyms:['습자판', '글씨 익힘판'], tip:'글씨 연습판에 천자문이 희미하게 남았다.' },
+      { id:'seodang-004', genre:'eastern', pack:'seodang', name:'천자문 책', desc:'글자를 배우는 첫 교재', synonyms:['천자문', '기초 교재'], tip:'천자문 책을 펼치자 훈장이 한 글자씩 짚었다.' },
+      { id:'seodang-005', genre:'eastern', pack:'seodang', name:'서책 꽂이', desc:'책을 꽂아 두는 나무 틀', synonyms:['서책 거치대', '책꽂이 틀'], tip:'서책 꽂이에서 오래된 책 한 권을 꺼냈다.' },
+      { id:'seodang-006', genre:'eastern', pack:'seodang', name:'문방사우함', desc:'붓과 먹과 벼루와 종이를 담은 상', synonyms:['문방사우 상자', '문방함'], tip:'문방사우함을 열자 먹 냄새가 났다.' },
+      { id:'seodang-007', genre:'eastern', pack:'seodang', name:'먹물 그릇', desc:'먹을 갈아 담아 둔 그릇', synonyms:['먹물 접시', '먹그릇'], tip:'먹물 그릇에 붓끝을 적셨다.' },
+      { id:'seodang-008', genre:'eastern', pack:'seodang', name:'붓 걸이', desc:'붓을 걸어 말리는 대', synonyms:['붓 거치대', '붓 걸이대'], tip:'붓 걸이에 굵은 붓과 가는 붓이 나란히 걸렸다.' },
+      { id:'seodang-009', genre:'eastern', pack:'seodang', name:'훈장 문갑', desc:'훈장이 문서를 넣는 서랍장', synonyms:['훈장 서랍장', '교무 문갑'], tip:'훈장 문갑에서 출석 장부를 꺼냈다.' },
+      { id:'seodang-010', genre:'eastern', pack:'seodang', name:'출석 장부', desc:'학생 출석을 적는 장부', synonyms:['서당 출석부', '학생 장부'], tip:'출석 장부에 오늘 빠진 아이 이름이 있었다.' },
+      { id:'seodang-011', genre:'eastern', pack:'seodang', name:'벌 받는 자리', desc:'지각한 학생이 서는 곳', synonyms:['벌 서는 자리', '훈계 자리'], tip:'벌 받는 자리에 서자 무릎이 아팠다.' },
+      { id:'seodang-012', genre:'eastern', pack:'seodang', name:'회초리 걸이', desc:'회초리를 걸어 둔 자리', synonyms:['회초리 거치대', '훈장 채찍걸이'], tip:'회초리 걸이의 회초리가 벽에 그림자를 드리웠다.' },
+      { id:'seodang-013', genre:'eastern', pack:'seodang', name:'서당 마당', desc:'아이들이 뛰노는 앞마당', synonyms:['훈장 마당', '서당 뜰'], tip:'서당 마당에 낙엽이 수북했다.' },
+      { id:'seodang-014', genre:'eastern', pack:'seodang', name:'서당 은행나무', desc:'마당 가운데 선 큰 나무', synonyms:['서당 나무', '마당 은행나무'], tip:'서당 은행나무 아래에 아이들이 둘러앉았다.' },
+      { id:'seodang-015', genre:'eastern', pack:'seodang', name:'글씨 경시대', desc:'글씨를 겨루는 상', synonyms:['백일장 상', '글짓기 상'], tip:'글씨 경시대에 한지가 나란히 펼쳐졌다.' },
+      { id:'seodang-016', genre:'eastern', pack:'seodang', name:'서원 강당', desc:'유생들이 모여 강의를 듣는 건물', synonyms:['강당 마루', '서원 강의실'], tip:'서원 강당에 유생들이 단정히 앉았다.' },
+      { id:'seodang-017', genre:'eastern', pack:'seodang', name:'서원 원장실', desc:'원장이 거처하는 방', synonyms:['원장 거처', '산장 방'], tip:'서원 원장실 문 앞에서 한참을 기다렸다.' },
+      { id:'seodang-018', genre:'eastern', pack:'seodang', name:'서원 사당', desc:'선현의 위패를 모신 건물', synonyms:['사당 건물', '위패당'], tip:'서원 사당에 향 냄새가 가득했다.' },
+      { id:'seodang-019', genre:'eastern', pack:'seodang', name:'위패', desc:'선현의 이름을 적은 나무패', synonyms:['신위패', '위패 목판'], tip:'위패 앞에 조용히 절을 올렸다.' },
+      { id:'seodang-020', genre:'eastern', pack:'seodang', name:'유생 두루마기 걸이', desc:'유생의 두루마기를 건 옷걸이', synonyms:['두루마기 걸이', '유생 의복 거치대'], tip:'유생 두루마기 걸이에 흰 옷고름이 늘어졌다.' },
+      { id:'seodang-021', genre:'eastern', pack:'seodang', name:'서원 장서각', desc:'책을 보관하는 서고 건물', synonyms:['장서 건물', '서원 책고'], tip:'서원 장서각 문이 굳게 닫혀 있었다.' },
+      { id:'seodang-022', genre:'eastern', pack:'seodang', name:'장서 목록책', desc:'책 목록을 적은 책', synonyms:['서고 목록', '책 목록부'], tip:'장서 목록책에서 찾는 책 이름을 짚었다.' },
+      { id:'seodang-023', genre:'eastern', pack:'seodang', name:'서원 누각', desc:'높이 지은 이층 정자', synonyms:['누각 정자', '서원 정자'], tip:'서원 누각에 올라 멀리 산을 바라봤다.' },
+      { id:'seodang-024', genre:'eastern', pack:'seodang', name:'연못 정자', desc:'연못가에 세운 작은 정자', synonyms:['방죽 정자', '연지 정자'], tip:'연못 정자에 앉아 물소리를 들었다.' },
+      { id:'seodang-025', genre:'eastern', pack:'seodang', name:'서원 담장', desc:'서원을 두른 긴 담', synonyms:['서원 울타리', '유생 담'], tip:'서원 담장 너머로 글 읽는 소리가 새어 나왔다.' },
+      { id:'seodang-026', genre:'eastern', pack:'seodang', name:'서원 대문', desc:'서원으로 들어서는 문', synonyms:['서원 정문', '유림 문'], tip:'서원 대문을 지나자 세상이 조용해졌다.' },
+      { id:'seodang-027', genre:'eastern', pack:'seodang', name:'장원 급제 현판', desc:'합격자를 적은 판', synonyms:['급제 현판', '합격 현판'], tip:'장원 급제 현판에 오래된 이름들이 빛났다.' },
+      { id:'seodang-028', genre:'eastern', pack:'seodang', name:'유생 명부', desc:'등록한 유생 이름을 적은 책', synonyms:['유생 장부', '학적 명부'], tip:'유생 명부에 내 이름을 또박또박 적었다.' },
+      { id:'seodang-029', genre:'eastern', pack:'seodang', name:'서원 제례상', desc:'제사를 올리는 상', synonyms:['제사상', '제례 음식상'], tip:'서원 제례상에 과일과 술잔이 놓였다.' },
+      { id:'seodang-030', genre:'eastern', pack:'seodang', name:'서원 종', desc:'시간을 알리는 종', synonyms:['서원 종소리', '강당 종'], tip:'서원 종이 울리자 유생들이 강당으로 모였다.' },
+    ]
+  }  // 서당·서원 · eastern
 ];
 })();

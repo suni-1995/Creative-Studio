@@ -1,17 +1,22 @@
-/* ===== v4.2.0 (342 script): 배경 명칭 사전 — 더보기 → 도구함 → 배경 명칭 사전 =====
+/* ===== v4.3.0 (342 script): 배경 명칭 사전 — 더보기 → 도구함 → 배경 명칭 사전 =====
    - 사용자 요청: 글 쓸 때 배경 소품·구조물의 정확한 한국어 명칭이 기억나지 않는다
      (예: 교탁/단상, 분필받이, 성배/향로/제단보). 100% 오프라인 사전.
-   - 데이터: extras/bg-dict/bg-dict-packs.js (window.StudioBgDictPacks — 팩 객체 배열).
+   - 데이터: extras/bg-dict/bg-dict-packs.js (window.StudioBgDictPacks — 팩 객체 배열 · 33팩 990개).
      새 팩은 배열에 팩 객체 하나만 덧붙이면 자동으로 화면에 나타난다(모듈형 · 스크립트 수정 0).
-     항목 스키마 { id, genre, pack, name, desc, synonyms[], tip }. 장르: modern · fantasy · eastern.
+     팩 스키마 { id, genre, label, summary, image?, entries[] } · 항목 스키마 { id, genre, pack, name, desc, synonyms[], tip }.
+     image 는 팩별 대표 일러스트(images/<팩 id>.webp · 720×405 WebP) 상대 경로 — 선택 필드(없으면 배너·미리보기 생략).
    - 화면: 337 레이어 표에 등록된 고정 오버레이 #csBgDictLayer(뒤로가기 1회 = 닫기) ·
-     입력 창 #csBgDictFormLayer(그 위 z-index 1300 — 뒤로가기 1회에 먼저 닫힘) · 완전 오프라인.
+     입력 창 #csBgDictFormLayer(z-index 1300) · 대표 일러스트 미리보기 #csBgDictLightbox(z-index 1400) — 뒤로가기 1회에 라이트박스 먼저 닫힘.
+   - 헤더(v4.3.0): 좌측 뒤로가기 + 2줄 스택(제목 / 부제 · N개 명칭) — 360px에서 잘림·밀집 없음.
+   - v4.3.0 이미지 UI: 팩 선택 시 목록 맨 위 배너 카드(일러스트 + 팩 이름 + 장르 알약 + 개수) ·
+     [전체]일 때 가로 스크롤 팩 도감(작은 WebP 썸네일 카드) · 배너 이미지 탭 = 전체 너비 미리보기 라이트박스 ·
+     모든 이미지 loading="lazy" decoding="async".
    - 기능: 장르 탭(전체/현대/판타지/동양·사극/내 명칭/즐겨찾기) · 팩 칩 · 명칭·설명·동의어·묘사 팁·팩 이름 검색 ·
      카드마다 한 번에 복사(토스트 피드백) · 즐겨찾기(db.bgDictFavorites) ·
      내 명칭 추가/수정/삭제(db.bgDictCustom · 기존 팩 선택 또는 새 팩 이름 직접 입력).
    - 저장: db.bgDictFavorites · db.bgDictCustom → 전체 백업(JSON/ZIP)은 db 전체 직렬화라 그대로 보존,
      normalize/emptyDB/persist 래퍼로 구버전 백업도 [] 로 보정. 프로젝트별 창작 데이터 ZIP(320)은 화이트리스트라 미포함.
-   - 공개 API: window.StudioBgDict / window.csBgDictOpen / window.csBgDictClose / window.csBgDictFormClose. */
+   - 공개 API: window.StudioBgDict / window.csBgDictOpen / window.csBgDictClose / window.csBgDictFormClose / window.csBgDictLightboxClose. */
 (function(){
 'use strict';
 if(window.StudioBgDict) return;
@@ -32,7 +37,8 @@ const NEW_PACK = '__new__';
 /* ------------------------------------------------------------------ *
  *  팩 레지스트리 (데이터 파일 → 런타임 목록)
  * ------------------------------------------------------------------ */
-const PACKS = [];            /* [{ id, genre, label, summary }] */
+const IMG_BASE = '/extras/bg-dict/';
+const PACKS = [];            /* [{ id, genre, label, summary, image }] */
 const PACK_BY_ID = new Map();
 const BUILTIN = [];          /* [{ id, genre, pack, name, desc, synonyms[], tip }] */
 const BUILTIN_IDS = new Set();
@@ -42,7 +48,7 @@ for(const raw of PACK_SRC){
   const pid = String(raw.id);
   if(PACK_BY_ID.has(pid)) continue;
   const genre = GENRE_IDS.indexOf(raw.genre) >= 0 ? raw.genre : 'modern';
-  const pack = { id:pid, genre:genre, label:String(raw.label || pid), summary:String(raw.summary || '') };
+  const pack = { id:pid, genre:genre, label:String(raw.label || pid), summary:String(raw.summary || ''), image:(typeof raw.image === 'string' && raw.image.trim()) ? raw.image.trim() : '' };
   PACKS.push(pack);
   PACK_BY_ID.set(pid, pack);
   for(const e of raw.entries){
@@ -90,6 +96,17 @@ function normalizeSyn(syn){
 function firstPackOfGenre(genre){
   const p = PACKS.find(function(x){ return x.genre === genre; });
   return p ? p.id : (CUSTOM_PREFIX + '기타');
+}
+function packById(pack){ return PACK_BY_ID.get(String(pack == null ? '' : pack)) || null; }
+function packImageUrl(pack){
+  const p = (pack && typeof pack === 'object') ? pack : packById(pack);
+  if(!p || !p.image) return '';
+  const rel = String(p.image).replace(/^\/+/, '');
+  return IMG_BASE + rel;
+}
+function genreLabelOf(genre){
+  const g = GENRES.find(function(x){ return x.id === genre; });
+  return g ? g.label : '';
 }
 function packMeta(pack){
   const id = String(pack == null ? '' : pack);
@@ -275,8 +292,7 @@ function buildLayer(){
     '<div class="csBgDictPanel">'
     + '<header class="csBgDictHead">'
     +   '<button type="button" class="csBgDictBack" id="csBgDictBack" aria-label="도구함으로 돌아가기">‹</button>'
-    +   '<div class="csBgDictHeadText"><h2>배경 명칭 사전</h2><p class="csBgDictSub">장면·배경 소품의 정확한 이름 찾기</p></div>'
-    +   '<span class="csBgDictCount" id="csBgDictCount"></span>'
+    +   '<div class="csBgDictHeadText"><h2>배경 명칭 사전</h2><p class="csBgDictSub">장면·배경 소품의 정확한 이름 찾기 · <span class="csBgDictCount" id="csBgDictCount"></span></p></div>'
     + '</header>'
     + '<div class="csBgDictTools">'
     +   '<div class="csBgDictSearchRow">'
@@ -309,6 +325,10 @@ function buildLayer(){
     setPack(c.getAttribute('data-bg-pack'));
   });
   el.querySelector('#csBgDictList').addEventListener('click', function(ev){
+    const go = ev.target.closest('[data-bg-gopack]');
+    if(go){ ev.preventDefault(); setPack(go.getAttribute('data-bg-gopack')); return; }
+    const lb = ev.target.closest('[data-bg-lightbox]');
+    if(lb){ ev.preventDefault(); openLightbox(lb.getAttribute('data-bg-lightbox')); return; }
     const fav = ev.target.closest('[data-bg-fav]');
     if(fav){ ev.preventDefault(); toggleFavorite(fav.getAttribute('data-bg-fav')); return; }
     const copy = ev.target.closest('[data-bg-copy]');
@@ -385,6 +405,85 @@ function cardHtml(e){
         : '')
     + '</article>';
 }
+/* ------------------------------------------------------------------ *
+ *  v4.3.0 — 팩 대표 일러스트 배너 · 전체 팩 도감 · 미리보기 라이트박스
+ * ------------------------------------------------------------------ */
+let lightbox = null;
+let lightboxPackId = null;
+function packEntryCount(packId){
+  let n = 0;
+  for(const e of BUILTIN) if(e.pack === packId) n++;
+  for(const c of customEntries()) if(c.pack === packId) n++;
+  return n;
+}
+function bannerHtml(p, count){
+  const url = packImageUrl(p);
+  if(!url) return '';
+  return '<div class="csBgDictBanner" data-bg-banner="' + escp(p.id) + '">'
+    + '<button type="button" class="csBgDictBannerMedia" data-bg-lightbox="' + escp(p.id) + '" aria-label="' + escp(p.label) + ' 대표 일러스트 크게 보기">'
+    +   '<img class="csBgDictBannerImg" src="' + escp(url) + '" alt="' + escp(p.label) + ' 대표 일러스트" loading="lazy" decoding="async">'
+    +   '<span class="csBgDictBannerShade" aria-hidden="true"></span>'
+    +   '<span class="csBgDictBannerZoom" aria-hidden="true">⤢ 크게 보기</span>'
+    +   '<span class="csBgDictBannerOverlay">'
+    +     '<span class="csBgDictBannerPill" data-genre="' + escp(p.genre) + '">' + escp(genreLabelOf(p.genre)) + '</span>'
+    +     '<span class="csBgDictBannerTitle">' + escp(p.label) + '</span>'
+    +     '<span class="csBgDictBannerMeta">' + escp(p.summary) + ' · ' + count + '개 명칭</span>'
+    +   '</span>'
+    + '</button>'
+    + '</div>';
+}
+function peekHtml(chips){
+  const items = chips.filter(function(c){ return !!packImageUrl(c.id); });
+  if(items.length < 2) return '';
+  return '<div class="csBgDictPeekWrap" data-bg-peek>'
+    + '<div class="csBgDictPeekHead"><span class="csBgDictPeekTitle">배경 팩 도감</span><span class="csBgDictPeekHint">팩을 고르면 대표 일러스트와 명칭이 열려요</span></div>'
+    + '<div class="csBgDictPeek">'
+    + items.map(function(c){
+        const p = packById(c.id);
+        return '<button type="button" class="csBgDictPeekCard" data-bg-gopack="' + escp(p.id) + '" aria-label="' + escp(p.label) + ' 팩 열기">'
+          + '<img class="csBgDictPeekImg" src="' + escp(packImageUrl(p)) + '" alt="' + escp(p.label) + ' 대표 일러스트" loading="lazy" decoding="async">'
+          + '<span class="csBgDictPeekLabel">' + escp(p.label) + '</span>'
+          + '<span class="csBgDictPeekCount">' + c.count + '</span>'
+          + '</button>';
+      }).join('')
+    + '</div></div>';
+}
+function openLightbox(packId){
+  const p = packById(packId);
+  const url = p ? packImageUrl(p) : '';
+  if(!p || !url) return false;
+  closeLightbox();
+  const el = document.createElement('div');
+  el.id = 'csBgDictLightbox';
+  el.className = 'csBgDictLightbox';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', p.label + ' 대표 일러스트 미리보기');
+  el.innerHTML =
+    '<div class="csBgDictLightboxCard">'
+    + '<button type="button" class="csBgDictLightboxClose" id="csBgDictLightboxClose" aria-label="미리보기 닫기">✕</button>'
+    + '<img class="csBgDictLightboxImg" src="' + escp(url) + '" alt="' + escp(p.label) + ' 대표 일러스트" decoding="async">'
+    + '<div class="csBgDictLightboxCap"><span class="csBgDictLightboxTitle">' + escp(p.label) + '</span><span class="csBgDictLightboxMeta">' + escp(genreLabelOf(p.genre)) + ' · ' + packEntryCount(p.id) + '개 명칭</span></div>'
+    + '</div>';
+  el.addEventListener('click', function(ev){
+    if(ev.target === el){ ev.preventDefault(); closeLightbox(); return; }
+    const c = ev.target.closest('#csBgDictLightboxClose');
+    if(c){ ev.preventDefault(); closeLightbox(); }
+  });
+  document.body.appendChild(el);
+  lightbox = el;
+  lightboxPackId = p.id;
+  return true;
+}
+function closeLightbox(){
+  if(!lightbox){ lightboxPackId = null; return false; }
+  try{ lightbox.remove(); }catch(_){ }
+  lightbox = null;
+  lightboxPackId = null;
+  return true;
+}
+function isLightboxOpen(){ return !!lightbox; }
+
 function renderList(){
   if(!layer) return;
   const listEl = layer.querySelector('#csBgDictList');
@@ -392,9 +491,17 @@ function renderList(){
   if(!listEl) return;
   const rows = filtered();
   if(countEl) countEl.textContent = rows.length + '개 명칭';
-  listEl.innerHTML = rows.length
+  const q = String(state.query || '').trim();
+  let head = '';
+  if(state.pack !== 'all'){
+    const sel = packById(state.pack);
+    if(sel) head = bannerHtml(sel, rows.length);
+  } else if(!q){
+    head = peekHtml(packChipsForScope().chips);
+  }
+  listEl.innerHTML = head + (rows.length
     ? rows.map(cardHtml).join('')
-    : '<div class="empty csBgDictEmpty">조건에 맞는 명칭이 없습니다.<br>검색어를 바꾸거나 다른 장르·팩을 골라 보세요.</div>';
+    : '<div class="empty csBgDictEmpty">조건에 맞는 명칭이 없습니다.<br>검색어를 바꾸거나 다른 장르·팩을 골라 보세요.</div>');
 }
 function renderAll(){
   renderTabs();
@@ -405,16 +512,22 @@ function renderAll(){
 /* ------------------------------------------------------------------ *
  *  필터 · 즐겨찾기 · 복사
  * ------------------------------------------------------------------ */
+function scrollListTop(){
+  if(!layer) return;
+  try{ const list = layer.querySelector('#csBgDictList'); if(list) list.scrollTop = 0; }catch(_){ }
+}
 function setGenre(tab){
   state.genre = String(tab || 'all');
   if(['all', 'modern', 'fantasy', 'eastern', '__custom__', '__fav__'].indexOf(state.genre) < 0) state.genre = 'all';
   state.pack = 'all';
   renderAll();
+  scrollListTop();
 }
 function setPack(pack){
   state.pack = String(pack || 'all');
   renderPacks();
   renderList();
+  scrollListTop();
 }
 function setQuery(q){
   state.query = String(q == null ? '' : q);
@@ -688,13 +801,14 @@ function open(){
   if(s) s.value = '';
   document.body.classList.add('csBgDictActive');
   renderAll();
-  try{ const list = layer.querySelector('#csBgDictList'); if(list) list.scrollTop = 0; }catch(_){ }
+  scrollListTop();
   return true;
 }
 function close(){
-  if(!layer) return false;
+  if(!layer && !lightbox) return false;
+  closeLightbox();
   closeForm(true);
-  try{ layer.remove(); }catch(_){ }
+  if(layer){ try{ layer.remove(); }catch(_){ } }
   layer = null;
   document.body.classList.remove('csBgDictActive');
   if(toastTimer){ clearTimeout(toastTimer); toastTimer = 0; }
@@ -764,10 +878,11 @@ window.addEventListener('pageshow', function(){ try{ ensureRendered(); }catch(_)
 window.csBgDictOpen = open;
 window.csBgDictClose = close;
 window.csBgDictFormClose = function(){ return closeForm(false); };
+window.csBgDictLightboxClose = closeLightbox;
 window.StudioBgDict = {
-  version:'4.2.0',
+  version:'4.3.0',
   GENRES:GENRES,
-  packs:function(){ return PACKS.map(function(p){ return { id:p.id, genre:p.genre, label:p.label, summary:p.summary }; }); },
+  packs:function(){ return PACKS.map(function(p){ return { id:p.id, genre:p.genre, label:p.label, summary:p.summary, image:p.image }; }); },
   entries:function(){ return allEntries(); },
   builtin:function(){ return BUILTIN.slice(); },
   builtinCount:BUILTIN.length,
@@ -776,8 +891,10 @@ window.StudioBgDict = {
   isFavorite:isFavorite,
   find:findEntry,
   packMeta:packMeta,
+  packImage:packImageUrl,
   normalize:normalizeBgDict,
   open:open, close:close, isOpen:isOpen,
+  openLightbox:openLightbox, closeLightbox:closeLightbox, isLightboxOpen:isLightboxOpen, lightboxPack:function(){ return lightboxPackId; },
   setGenre:setGenre, setPack:setPack, setQuery:setQuery,
   filtered:filtered,
   toggleFavorite:toggleFavorite,
