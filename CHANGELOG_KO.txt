@@ -3223,3 +3223,14 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ③ 버전 표기: `app/build.gradle` versionCode 118 / versionName 3.8.5 · `scripts/119-…js` '창작소 · v3.8.5'(2곳) · `index.html` v3.8.5 주석(새 파일·새 CSS 없음 · 340 스크립트만 확장) · `SPLIT_INDEX.md` 기록 · `scripts/340-…js` 공개 API version '3.8.5'.
 - 테스트: `tests/v385-proofreader-dict-expand.test.cjs` 신규(규칙 373≥320 · 중복 0 · 자기 매핑 0 · 카테고리별 정탐 · 정상 원고 문장 0오탐 · 기존 Tier3 이름 후보·무시 동작 보존) · 회귀 `v384` · `v383` 통과.
 - versionCode 118, versionName 3.8.5로 업데이트
+
+[v4.0.0 코드 구조 개선·안정화 5회차 완주 (versionCode 119)]
+- ① 요청(사용자·보드 카드 54236f7040da): 신규 기능·디자인 변경 없이 전체 코드 구조 분석 → 누적 패치 정리 → 핵심 파일 분리 → 성능·리소스 최적화 → 전체 안정성 검증까지 5회차로 마무리(v4.0.0).
+- ② 1차(1bb8219): `docs/architecture-audit-v4.md` — 스크립트/CSS/에셋 인벤토리(실측), 로드 순서·의존 구조, 중복 함수·덮어쓰기 체인, CSS 반복 선언, 시작 로딩 무게, 오디오 용량 분해, 2~4차 안전 대상, 회귀 테스트 기준선 확정(코드 변경 0).
+- ③ 2차(a53e159): `proofreader` PC 호환성(Section 8) — `scripts/320-creative-export20261226.js` 프로젝트 ZIP 내보내기에서 `kind:'proofreader'` 항목 제거(KIND_ORDER/KIND_LABELS 정리). `docs/app.js` PC 가져오기(planImport)는 과거 ZIP의 proofreader 항목을 조용히 건너뜀(전체 가져오기 실패 방지, PC 편집 UI 없음). `extras/creative-import.js`는 구버전 ZIP의 proofreader 항목을 추가만 하고 기존 `db.proofreaderRules`·`db.proofreaderIgnore`를 절대 삭제/덮어쓰지 않음. 전체 백업/복원(`db`)은 공통·프로젝트 규칙·무시 목록을 그대로 포함·복원.
+  - 미사용 스텁 스크립트 3개(`123`, `125`, `181`) + `index.html` 태그, 루트 구본 `app/src/main/assets/ledger-extension.js` 삭제(외부 스크립트 182→179).
+- ④ 3차(6847fe2): `scripts/012-core-app.js` 끝의 `fix24` 타임라인 세부 사건 IIFE(20,878B)를 `scripts/012b-timeline-subevents.js`로 무손실 분리(012 직후·014 앞 로드). 전역 계약·실행 시점 100% 동일, 012는 359,849→339,464B. `SPLIT_INDEX.md` 기능별 위치 갱신.
+- ⑤ 4차(adedc96): 성능·리소스 최적화(측정 `docs/performance-v4.md`) — 장문 이미지 미리보기(`renderStoryPendingImages`)의 누수 Object URL을 추적·해제(`window._storyPendingUrls`), 일기 이미지 재선택 시 기존 blob URL 해제(해제 없는 생성 지점 1→0). 루트 미사용 프로토타입 스냅샷 `all.js`(319,945B)·`check.js`(55,435B) 삭제. 시작 로딩은 외부 스크립트 180개·시작 총량 4,446,685B(+496B 주석·가드), V8 컴파일 ~52ms(사실상 동일). 지연 로딩은 동기 전역 계약 때문에 미적용, 오디오는 삭제·재인코딩 없음(레거시 wav 9.36MB 등 옵션 수치만 기록).
+- ⑥ 5차: 버전 표기 `app/build.gradle` 119/4.0.0 · `scripts/119-…js` '창작소 · v4.0.0'(2곳) · `index.html` v4.0.0 주석 · 이 CHANGELOG · `SPLIT_INDEX.md`. 신규 `tests/v400-stability-and-proofreader-pc.test.cjs`(proofreader ZIP 제외·구 ZIP 호환·PC 수정본 가져오기 시 규칙·무시 보존·전체 백업 보존·로드 순서·핵심 기능 점검) + 핵심 회귀 스위트(v385·v384·v383·v382·v381·v380·v373·v370·v369·v366·v364) + Chromium 360×840 다크/라이트 시각 확인.
+- 테스트: `tests/v400-stability-and-proofreader-pc.test.cjs` 신규, 기존 핵심 스위트의 하드코딩 버전 기대값을 119/4.0.0으로 갱신(v384의 프로젝트 ZIP proofreader 단언은 Section 8에 맞게 '미포함 + 구 ZIP 호환 + 기존 규칙 보존'으로 갱신).
+- versionCode 119, versionName 4.0.0로 업데이트

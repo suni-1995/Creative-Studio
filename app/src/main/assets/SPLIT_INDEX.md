@@ -462,8 +462,10 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 
 - **4차**: 성능·리소스 최적화(실측: `docs/performance-v4.md`) — `scripts/012-core-app.js` 장문 이미지 추가 미리보기의 누수 Object URL을 `window._storyPendingUrls`로 추적해 재렌더 시 `revokeObjectURL`(해제 없는 생성 지점 1→0), `extras/diary-integration.js` 일기 이미지 재선택 시 기존 blob URL 해제. 루트 미사용 프로토타입 스냅샷 `all.js`(319,945B)·`check.js`(55,435B) 삭제. 시작 로딩 바이트/요청 수는 3차와 동일(외부 스크립트 180개 · 시작 총량 4,446,685B, +496B는 주석·가드). 지연 로딩은 동기 전역 계약 때문에 미적용, 오디오는 삭제·재인코딩 없음(옵션 수치는 문서에만 기록).
 
+- **5차**: 버전 `versionCode 119` / `versionName 4.0.0` — `app/build.gradle` 119/4.0.0 · `scripts/119-studio-main-redesign2026-script.js` '창작소 · v4.0.0'(2곳) · `index.html` v4.0.0 주석 · `CHANGELOG_KO.txt` v4.0.0 항목 · 이 문서. 신규 테스트 `tests/v400-stability-and-proofreader-pc.test.cjs` + 핵심 회귀 스위트(v385·v384·v383·v382·v381·v380·v373·v370·v369·v366·v364) 통과, Chromium 360×840 다크/라이트 확인. 전체 백업/복원은 `db.proofreaderRules`·`db.proofreaderIgnore` 포함 그대로(구버전 백업은 `normalize`가 빈 배열 기본값).
 ## 기능별 파일 찾기 (파일명 키워드)
 
+- **v4.0.0 구조 개선(119/4.0.0 · 1~5차)**: `docs/architecture-audit-v4.md`(분석), `docs/performance-v4.md`(성능 측정), `scripts/012b-timeline-subevents.js`(012 분리), `scripts/320-creative-export20261226.js`(proofreader 제외), `extras/creative-import.js`·`docs/app.js`(구 ZIP 호환)
 - **타임라인 세부 사건(추가/수정/삭제/댓글/PDF, fix24)**: `scripts/012b-timeline-subevents.js` (v4.0.0 3차에서 012-core-app.js 끝에서 분리), 기본 타임라인: `scripts/012-core-app.js`, 직접 정렬: `scripts/014-timeline-manual-sort.js`
 - **홈 4탭 실시간 2D 뷰페이저(v3.8.0)**: `scripts/336-v371-home-tab-swipe.js`, `styles/337-v372-home-tab-slide.css`
 - **홈 4탭 드래그 저항 · 방향별 슬라이드 전환(v3.7.2)**: `styles/337-v372-home-tab-slide.css`, `scripts/336-v371-home-tab-swipe.js`
