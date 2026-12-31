@@ -1192,6 +1192,9 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v4.4.0 (versionCode 125): 소재 보관함 스타일(341 스타일 — 340 뒤 · 307 선택모드 마지막 <link> 앞) ===== -->
 <link id="ideaVaultV440Styles" rel="stylesheet" href="styles/341-v440-idea-vault.css">
 
+<!-- ===== v4.4.1 (versionCode 126): 스와이프 먹통 복구 + 새 프로젝트 모달 최상단(미니 플레이어 숨김)/탭 유지 + '↑ 위로 올라가기' 실제 스크롤일 때만(342 스타일 — 341 뒤 · 307 마지막 <link> 앞) ===== -->
+<link id="swipeRecoveryV441Styles" rel="stylesheet" href="styles/342-v441-swipe-recovery-and-project-modal.css">
+
 <!-- ===== v2.6.4: 창작소 전체 선택모드 통일 (문장 보관함 디자인: ✓ 배지 없음 · 테마 테두리+옅은 배경 · 내용 이동 없음) ===== -->
 <link id="unifiedSelectModeStyles20261225" rel="stylesheet" href="styles/307-unified-select-mode20261225.css">
 
@@ -1289,3 +1292,10 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v4.4.0 (versionCode 125): 소재 보관함 — 더보기 → 도구함 → 소재 보관함(4탭: 보관함 | 룰렛 | 미션 | 묘사 사전) — ① 오프라인 데이터 extras/idea-vault/idea-vault-data.js(룰렛 6풀×50=285 · 미션 4분류×16=64 · 14감정×10=140) — 앞 슬래시 없는 문서 기준 상대 경로 ② scripts/344-v440-idea-vault.js(오버레이 #csIdeaVaultLayer · 소재 CRUD · 프로젝트로 보내기 바텀시트(복사/사용함 표시/이동) · 룰렛 잠금·돌리기 · 미션 연습·완료·보관함 저장 · 묘사 사전 + 내 대사/묘사 기록 · db.ideaVault/ideaMissions/emotionUserLines/emotionFavorites) ③ styles/341-v440-idea-vault.css(340 뒤 · 307 앞) ④ 337 레이어 4개 등록 · toolbox 단색 외곽선 SVG 카드 · 모든 아이콘 단색 외곽선 SVG(currentColor · stroke-width 1.65) ===== -->
 <script id="ideaVaultDataV440" src="extras/idea-vault/idea-vault-data.js"></script>
 <script id="ideaVaultV440Script" src="scripts/344-v440-idea-vault.js"></script>
+
+<!-- ===== v4.4.1 (versionCode 126): 스와이프 먹통 복구 + 새 프로젝트 모달 최상단/탭 유지 + '↑ 위로 올라가기' 스크롤 조건 =====
+     ① scripts/336-v371-home-tab-swipe.js · 339-v382-project-nav-swipe.js: resetSwipeState() — touchend 누락(앱 전환·화면 꺼짐) 시 blur/focus/pageshow/visibilitychange/touchcancel(capture) 에서 스테이지·인라인 스타일·body 클래스 즉시 복구 · 1200ms 스테일 가드 · csOverlayDismiss.anyOpen() 포함 · 잔여 오버레이 body 클래스 자동 정리(sanitizeOpenGuards) · 확정 전환 btn.click 예외에도 정리 보장
+     ② scripts/345-v441-swipe-recovery-and-project-modal.js(신규 · 마지막 스크립트): 두 스와이프 복구 조율(window.csSwipeRecovery) · 새 프로젝트(#pname) 모달 동안 body.csProjectFormModalOpen → 342 CSS 가 #musicPlayerCard · #musicSelectionDock 숨김(레이아웃 점프 0) · 취소/배경/Android 뒤로가기/저장(새 프로젝트)으로 닫으면 열기 직전 홈 4탭 유지
+     ③ scripts/041-fix24-diary-memo-polish.js: 모달 맨 아래 '↑ 위로 올라가기'(.modalBottomScrollTop)는 카드가 실제로 세로 스크롤(scrollHeight-clientHeight > 24px)될 때만 생성 — 열림·리사이즈·내용 변화마다 재판정(글꼴 설정 등 짧은 모달에서 제거)
+     ④ styles/342-v441-swipe-recovery-and-project-modal.css(신규 · 341 뒤 · 307 앞): 프로젝트 양식 모달 동안 음악 미니 플레이어·음악 선택 독 visibility:hidden/opacity:0/pointer-events:none · 하단 내비 z 20 · 글꼴 설정 모달 :has 안전망 -->
+<script id="swipeRecoveryV441Script" src="scripts/345-v441-swipe-recovery-and-project-modal.js"></script>

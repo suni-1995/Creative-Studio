@@ -46,6 +46,16 @@
 //   하단 내비게이션(#studioBottomNav)은 body.csTabPagerActive 에서 z-index 400 으로 항상 위에 고정된다.
 // - 하단 탭 버튼 직접 클릭은 v3.7.2 의 방향별 입장 애니메이션(28px/0.4/200ms · enterTab) 그대로 유지.
 // - prefers-reduced-motion:reduce → 드래그 피드백·뷰페이저 애니메이션 없이 즉시 전환(기존과 동일).
+// ===== v4.4.1 (336 script 확장): 스와이프 먹통 복구 — 앱 전환/화면 꺼짐으로 touchend 가 누락돼도 즉시 회복 =====
+// - 사용자 제보: "하나는 사전 오래보고 나오니 스와이프 자체가 안먹었고, 하나는 다른앱 보다가 넘어가니 안됬어"
+// - 원인: Android WebView 는 다른 앱으로 전환·화면 꺼짐·시스템 제스처 중 touchend/touchcancel 이 오지 않으면
+//   start(locked)·activeFinish·pager 스테이지·csTabDragging/csTabPagerActive·인라인 transform 이 그대로 남는다.
+//   특히 오버레이(사전 등)를 닫은 직후 남은 body 클래스가 currentTab() 을 null 로 만들어 스와이프를 통째로 막을 수 있었다.
+// - 수정: ① resetSwipeState() — 드래그·애니메이션·스테이지·인라인 스타일·body 클래스를 한 번에 원상복구하고 고아 스테이지도 회수
+//   ② window blur/focus/pageshow · document visibilitychange · touchcancel(capture) 에서 resetSwipeState()
+//   ③ touchstart 스테일 가드 — 1200ms 넘게 남은 제스처/애니메이션 플래그는 강제 초기화하고 새 터치를 정상 수용
+//   ④ 오버레이 가드 보강 — csOverlayDismiss.anyOpen() 포함, 닫힌 사전/보관함의 잔여 body 클래스 자동 정리(sanitizeOpenGuards)
+//   ⑤ 확정 전환 마무리(btn.click)에서 예외가 나도 인라인 스타일·스테이지는 반드시 정리(try/catch)
 (function(){
 'use strict';
 if(window.csHomeTabSwipe) return;
@@ -63,9 +73,13 @@ const SLIDE={
 };
 /* v3.8.0 실시간 2D 뷰페이저 상수 */
 const VP={FLIP_RATIO:0.23, FLICK_V:0.35, FLICK_DX:60, DURATION:240, EASE:EASE, MIN_DX:MIN_DX, RATIO:RATIO};
-const INLINE_KEYS=['transform','opacity','transition','willChange','zIndex'];
+const INLINE_KEYS=['transform','opacity','transition','willChange','zIndex','pointerEvents'];
+const STALE_MS=1200; // v4.4.1: 이보다 오래 남은 제스처/애니메이션 플래그는 강제 초기화
 
 let start=null;
+let activeAt=0;      // v4.4.1: 진행 중 전환/정착 애니메이션 시작 시각
+let liveRecs=null;   // v4.4.1: 화면에 인라인 스타일이 걸려 있는 마지막 기록(강제 복구용)
+let lastReset=null;  // v4.4.1 진단용: 마지막 resetSwipeState 정보
 let suppressClickAnim=false;
 let suppressUntil=0; // 서브뷰/프로젝트에서 나오며 앱이 곧바로 다시 누르는 nav 클릭까지 애니메이션 생략
 let activeFinish=null;
@@ -81,6 +95,7 @@ function visibleTab(el){return visible(el)&&!inPagerStage(el);}
 function modalOrOverlayOpen(){
   const m=document.getElementById('modal');
   if(m&&!m.classList.contains('hidden')) return true;
+  try{ if(window.csOverlayDismiss&&typeof window.csOverlayDismiss.anyOpen==='function'&&window.csOverlayDismiss.anyOpen()) return true; }catch(_){}
   try{ if(document.querySelector('.appSelectOverlay')) return true; }catch(_){}
   return false;
 }
@@ -89,10 +104,27 @@ function blockedBody(){
   const cl=document.body.classList;
   return ['bulkSelecting','studioBreakroomActive','studioToolboxActive','studioFantasyActive',
     'studioNameGenActive','csViewerOpen','snsKeyboardActive','studioProjectTrashOpen',
-    'studioProjectMusicContext','studioProjectBackupOnly','csBgDictActive'].some(function(c){return cl.contains(c)});
+    'studioProjectMusicContext','studioProjectBackupOnly','csBgDictActive','csIdeaVaultActive'].some(function(c){return cl.contains(c)});
+}
+
+/* v4.4.1: 사전·도구함·보관함 오버레이를 닫았는데 body 클래스만 남아 스와이프를 막는 경우를 자동 정리한다.
+   (클래스가 있고 그 레이어가 DOM 에 없거나 hidden 이면 = 이미 닫힌 잔여 클래스) */
+function sanitizeOpenGuards(){
+  try{
+    const cl=document.body.classList;
+    const guards=[['studioToolboxActive','studioToolbox'],['studioFantasyActive','studioFantasyDict'],
+      ['studioNameGenActive','studioNameGen'],['studioBreakroomActive','studioBreakroom'],
+      ['csBgDictActive','csBgDictLayer'],['csIdeaVaultActive','csIdeaVaultLayer']];
+    for(let i=0;i<guards.length;i++){
+      if(!cl.contains(guards[i][0])) continue;
+      const el=document.getElementById(guards[i][1]);
+      if(!el||el.classList.contains('hidden')) cl.remove(guards[i][0]);
+    }
+  }catch(_){}
 }
 
 function currentTab(){
+  sanitizeOpenGuards();
   if(modalOrOverlayOpen()||blockedBody()) return null;
   if(typeof currentProjectId!=='undefined'&&currentProjectId) return null;
   const pv=document.getElementById('projectView');
@@ -251,7 +283,7 @@ function reducedMotion(){
 }
 
 /* ---------- 인라인 스타일 기록/복원(important 우선순위까지 그대로) ---------- */
-function cssProp(k){ return k==='willChange'?'will-change':(k==='zIndex'?'z-index':k); }
+function cssProp(k){ return k==='willChange'?'will-change':(k==='zIndex'?'z-index':(k==='pointerEvents'?'pointer-events':k)); }
 function recordInline(containers){
   return containers.map(function(el){
     const st=el.style, prev={};
@@ -284,16 +316,20 @@ function setImportant(el, prop, val){
 
 /* ---------- 진행 중 전환 추적(연속 스와이프/연타 시 이전 타이머·리스너·클래스 정리) ---------- */
 function cancelActiveTransition(){
-  if(activeFinish){ const f=activeFinish; activeFinish=null; f(); }
+  if(activeFinish){ const f=activeFinish; activeFinish=null; try{ f(); }catch(_){ } }
 }
 function beginTransition(recs, primary, ms){
   let done=false, timer=null;
+  liveRecs=recs;
+  activeAt=Date.now();
   function finish(){
     if(done) return; done=true;
     if(timer){ clearTimeout(timer); timer=null; }
     if(primary) primary.removeEventListener('transitionend', onTE);
     restoreInline(recs);
+    if(liveRecs===recs) liveRecs=null;
     document.body.classList.remove('csTabSliding');
+    activeAt=0;
     if(activeFinish===finish) activeFinish=null;
   }
   function onTE(e){
@@ -451,7 +487,52 @@ function releaseDrag(s){
   document.body.classList.remove('csTabDragging');
   closeIncoming();
   document.body.classList.remove('csTabPagerActive');
-  if(s&&s.orig) restoreInline(s.orig);
+  if(s&&s.orig){ restoreInline(s.orig); if(liveRecs===s.orig) liveRecs=null; }
+}
+
+/* v4.4.1: 잃어버린 터치·백그라운드 전환·오버레이 잔여 상태에서 스와이프를 100% 초기 상태로 되돌린다. */
+function rescueOrphanStage(){
+  let stage=null;
+  try{ stage=document.getElementById('csTabPagerStage'); }catch(_){ }
+  if(!stage) return false;
+  try{
+    const inner=stage.querySelector('#csTabPagerInner');
+    const wrap=document.querySelector('.wrap');
+    const ids=['studioHome','projects','studioStandaloneMemo','music','studioMore'];
+    if(inner&&wrap){
+      const kids=[...inner.children];
+      for(let i=0;i<kids.length;i++){ if(ids.indexOf(kids[i].id)>=0) wrap.appendChild(kids[i]); }
+    }
+  }catch(_){ }
+  try{ if(stage.parentNode) stage.parentNode.removeChild(stage); }catch(_){ }
+  return true;
+}
+function resetSwipeState(reason){
+  let changed=false;
+  const s=start; start=null;
+  try{
+    if(s&&s.locked){ releaseDrag(s); changed=true; }
+    else if(s){ changed=true; }
+  }catch(_){ try{ if(s&&s.locked) releaseDrag(s); }catch(__){ } }
+  try{ if(activeFinish){ cancelActiveTransition(); changed=true; } }catch(_){ }
+  try{
+    if(pager){
+      if(pager.incoming) closeIncoming();
+      else if(pager.stage&&pager.stage.parentNode) pager.stage.parentNode.removeChild(pager.stage);
+      pager=null; changed=true;
+    }
+  }catch(_){ }
+  try{ if(liveRecs){ restoreInline(liveRecs); liveRecs=null; changed=true; } }catch(_){ }
+  try{ if(rescueOrphanStage()) changed=true; }catch(_){ }
+  try{
+    const cl=document.body.classList;
+    ['csTabDragging','csTabSliding','csTabPagerActive'].forEach(function(c){ if(cl.contains(c)){ cl.remove(c); changed=true; } });
+  }catch(_){ }
+  suppressClickAnim=false;
+  activeAt=0;
+  sanitizeOpenGuards();
+  if(reason) lastReset={reason:reason,at:Date.now(),changed:changed};
+  return changed;
 }
 
 /* 스와이프 확정: 현재 탭 → ±100%, 인접 탭 → 0 (240ms). 끝나면 원래 상태로 되돌리고 btn.click()(switchTo). */
@@ -469,6 +550,7 @@ function completeViewpager(s, nextTab, side, dx, W){
   }
   lastEnter={tab:nextTab,dir:side,kind:'swipe',mode:'viewpager',dist:W,opacity:1,ms:dur,from:s.tab,at:Date.now()};
   let done=false, timer=null;
+  activeAt=Date.now();
   const primary=(s.moveEls&&s.moveEls.length)?s.moveEls[0].el:null;
   function finish(){
     if(done) return; done=true;
@@ -476,15 +558,19 @@ function completeViewpager(s, nextTab, side, dx, W){
     if(primary) primary.removeEventListener('transitionend', onTE);
     if(activeFinish===finish) activeFinish=null;
     // 1) 인접 탭을 원래 자리로(hadHidden 이면 hidden 유지) + 스테이지 제거
-    closeIncoming();
-    // 2) 기존 하단 탭 버튼 .click() → 119 switchTo 경로로 실제 전환
-    const btn=document.querySelector('#studioBottomNav [data-studio-nav="'+nextTab+'"]');
-    if(btn){
-      suppressClickAnim=true;
-      try{ btn.click(); } finally{ suppressClickAnim=false; }
-    }
+    try{ closeIncoming(); }catch(_){ }
+    // 2) 기존 하단 탭 버튼 .click() → 119 switchTo 경로로 실제 전환 (실패해도 정리는 반드시)
+    try{
+      const btn=document.querySelector('#studioBottomNav [data-studio-nav="'+nextTab+'"]');
+      if(btn){
+        suppressClickAnim=true;
+        try{ btn.click(); } finally{ suppressClickAnim=false; }
+      }
+    }catch(_){ suppressClickAnim=false; }
     // 3) 이제 화면에서 숨겨진 이전 탭의 인라인 스타일을 원래대로
-    restoreInline(s.orig);
+    try{ restoreInline(s.orig); }catch(_){ }
+    if(liveRecs===s.orig) liveRecs=null;
+    activeAt=0;
     document.body.classList.remove('csTabSliding');
     document.body.classList.remove('csTabPagerActive');
     document.body.classList.remove('csTabDragging');
@@ -506,6 +592,7 @@ function springBack(s){
   if(reducedMotion()){ releaseDrag(s); return; }
   cancelActiveTransition();
   document.body.classList.add('csTabSliding');
+  activeAt=Date.now();
   const transition='transform '+BACK_MS+'ms '+EASE;
   applyCurrentX(s, 0, 'anim', transition);
   const side=s.side||0, W=viewportWidth();
@@ -521,8 +608,10 @@ function springBack(s){
     if(timer){ clearTimeout(timer); timer=null; }
     if(primary) primary.removeEventListener('transitionend', onTE);
     if(activeFinish===finish) activeFinish=null;
-    closeIncoming();
-    restoreInline(s.orig);
+    try{ closeIncoming(); }catch(_){ }
+    try{ restoreInline(s.orig); }catch(_){ }
+    if(liveRecs===s.orig) liveRecs=null;
+    activeAt=0;
     document.body.classList.remove('csTabSliding');
     document.body.classList.remove('csTabPagerActive');
   }
@@ -540,15 +629,24 @@ function switchImmediately(nextTab){
   const btn=document.querySelector('#studioBottomNav [data-studio-nav="'+nextTab+'"]');
   if(!btn) return false;
   suppressClickAnim=true;
-  try{ btn.click(); } finally{ suppressClickAnim=false; }
+  try{ btn.click(); } catch(_){ } finally{ suppressClickAnim=false; }
   return true;
 }
 
 /* ---------- 터치 제스처 ---------- */
 function onStart(e){
-  if(start&&start.locked) releaseDrag(start); // touchend 없이 새 터치가 시작된 경우 인라인 정리
-  start=null;
-  if(activeFinish) cancelActiveTransition(); // 진행 중이던 정착/입장 애니메이션은 즉시 마무리하고 새 제스처를 받는다
+  /* v4.4.1 스테일 가드: 1200ms 넘게 남은 제스처·애니메이션·스테이지는 강제 초기화하고 새 터치를 정상 수용 */
+  const now0=Date.now();
+  if(start){
+    if(start.locked&&(now0-(start.t||0)>STALE_MS)) resetSwipeState('stale-gesture');
+    else if(start.locked) releaseDrag(start); // touchend 없이 새 터치가 시작된 경우 인라인 정리
+    start=null;
+  }
+  if(activeFinish){
+    if(activeAt&&now0-activeAt>STALE_MS) resetSwipeState('stale-animation');
+    else cancelActiveTransition(); // 진행 중이던 정착/입장 애니메이션은 즉시 마무리하고 새 제스처를 받는다
+  }
+  if(pager) resetSwipeState('stale-pager');
   if(!e||!e.touches||e.touches.length!==1) return;
   const p=point(e.touches[0]); if(!p) return;
   const tab=currentTab(); if(!tab) return;
@@ -589,6 +687,7 @@ function onMove(e){
       for(let i=0;i<parts.fixed.length;i++) start.moveEls.push({el:parts.fixed[i], fixed:true});
       if(!start.moveEls.length){ start=null; return; }
       start.orig=recordInline(start.moveEls.map(function(m){return m.el;}));
+      liveRecs=start.orig;
       for(let i=0;i<start.moveEls.length;i++){
         const m=start.moveEls[i];
         setImportant(m.el,'willChange','transform');
@@ -704,6 +803,13 @@ document.addEventListener('touchstart',onStart,{passive:true});
 document.addEventListener('touchmove',onMove,{passive:true});
 document.addEventListener('touchend',onEnd,{passive:true});
 document.addEventListener('touchcancel',onCancel,{passive:true});
+/* v4.4.1: touchend/touchcancel 누락(앱 전환·화면 꺼짐·시스템 제스처) 대비 — capture 단계에서 즉시 초기화 */
+document.addEventListener('touchcancel',function(){ resetSwipeState('touchcancel'); },{capture:true,passive:true});
+function onWindowLifecycle(){ resetSwipeState('lifecycle'); }
+window.addEventListener('blur',onWindowLifecycle);
+window.addEventListener('focus',onWindowLifecycle);
+window.addEventListener('pageshow',onWindowLifecycle);
+document.addEventListener('visibilitychange',onWindowLifecycle,true);
 // window capture 로 먼저 본다: extras/standalone-memos.js 처럼 document capture 에서 서브뷰를 먼저 닫는
 // 앱 리스너보다 앞서 "서브뷰에서 nav 를 눌렀다"는 사실을 알아채기 위해서다(서브뷰 전환은 슬라이드 생략).
 window.addEventListener('click',onDocClickCapture,true);
@@ -712,9 +818,13 @@ window.csHomeTabSwipe={ORDER:ORDER.slice(),currentTab:currentTab,onStart:onStart
   tabContainers:tabContainers,tabSections:tabSections,tabMoveParts:tabMoveParts,slideLayers:slideLayers,slideParts:slideParts,
   computeSlideLayers:computeSlideLayers,computeSlideParts:computeSlideParts,isFixedPosition:isFixedPosition,
   enterTab:enterTab,cancelActiveTransition:cancelActiveTransition,reducedMotion:reducedMotion,
+  resetSwipeState:resetSwipeState,sanitizeOpenGuards:sanitizeOpenGuards,
+  isOverlayOpen:function(){ sanitizeOpenGuards(); return modalOrOverlayOpen()||blockedBody(); },
+  get lastReset(){return lastReset;},
   get lastEnter(){return lastEnter;}, get lastEnd(){return lastEnd;},
   get pager(){return pager;}, get pagerIncoming(){return pager&&pager.incoming?{tab:pager.incoming.tab,side:pager.incoming.side,count:pager.incoming.items.length}:null;},
   _clearLastEnter:function(){lastEnter=null;}, _isActive:function(){return !!activeFinish;},
+  _staleMs:STALE_MS, _hasLiveRecs:function(){return !!liveRecs;},
   _limits:{EDGE:EDGE,MIN_DX:MIN_DX,RATIO:RATIO,MAX_MS:MAX_MS,DRAG_START:DRAG_START,DRAG_RATIO:DRAG_RATIO,
     FOLLOW:FOLLOW,FOLLOW_MAX:FOLLOW_MAX,EDGE_RESIST:EDGE_RESIST,EDGE_MAX:EDGE_MAX,SLIDE:SLIDE,BACK_MS:BACK_MS,EASE:EASE,VP:VP}};
 })();

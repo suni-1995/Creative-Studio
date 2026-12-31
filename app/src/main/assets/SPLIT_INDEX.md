@@ -542,9 +542,23 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 
 - **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개), `index.html`
 
+### v4.4.1 (versionCode 126) — 스와이프 먹통 복구 · 음악 탭 + 새 프로젝트 모달 최상단/탭 유지 · '↑ 위로 올라가기' 실제 스크롤일 때만
+
+- **요청(사용자 실기기)**: "하나는 사전 오래보고 나오니 스와이프 자체가 안먹었고, 하나는 다른앱 보다가 넘어가니 안됬어" · "음악에서 +를 누르면 이렇게 뜨는데, + 버튼을 누르면 프로젝트 화면이 제일 위로 끄고, 뒤로가기나 닫으면 해당 있는 화면이 유지되게." · "글꼴 바꾸는 창인데 위로 올라가기 없어도 되는데 있음" → "스크롤이 없는데 위로올라가기 버튼 있는 곳은 모두 빼줄래".
+- **원인**: ① 다른 앱 전환·화면 꺼짐·시스템 제스처 중 `touchend`/`touchcancel` 누락으로 336/339 스와이프의 `start(locked)`·`activeFinish`·`#csTabPagerStage`/`#csProjNavStage`·`csTabDragging`/`csTabPagerActive`·인라인 `transform`/`will-change`/`z-index` 가 남음 ② 사전·도구함·보관함을 닫은 뒤 body 에 남은 active 클래스가 `currentTab()` 을 null 로 막음(336 은 `csOverlayDismiss.anyOpen()` 미확인) ③ `#modal` z-index 30 이 `#musicPlayerCard`(320)·`#musicSelectionDock`(325) 아래 ④ 041 `refreshModalBottomTopButton()` 이 `scrollHeight - clientHeight > 4` 라 내용이 거의 다 들어오는 짧은 모달(글꼴 설정 등)에도 `↑ 위로 올라가기` 를 붙임.
+- **`scripts/336-v371-home-tab-swipe.js` · `scripts/339-v382-project-nav-swipe.js`**: `resetSwipeState(reason)` (드래그·애니메이션·스테이지·`livePane` 패널 스타일·인라인 스타일 6종+`pointer-events`·body 클래스·고아 스테이지 회수) · `window blur/focus/pageshow` · `document visibilitychange` · `touchcancel(capture)` 에서 호출 · `touchstart` 스테일 가드 `STALE_MS=1200` · `modalOrOverlayOpen()` 에 `csOverlayDismiss.anyOpen()` · `blockedBody()` 에 `csIdeaVaultActive`/`csBgDictActive` · `sanitizeOpenGuards()` · `btn.click()` try/catch · 공개 `resetSwipeState`/`sanitizeOpenGuards`/`isOverlayOpen`/`lastReset`.
+- **`scripts/345-v441-swipe-recovery-and-project-modal.js`**(id: `swipeRecoveryV441Script`, 마지막 스크립트): `window.csSwipeRecovery`(reset/isOverlayOpen/pendingReturnTab) · `openModal` 래퍼 — `#pname` 양식이면 body `csProjectFormModalOpen` + 열기 직전 홈 4탭 기억 · `closeModal` 래퍼(260ms) + `#modal` class MutationObserver(320ms) — hidden 이 되면 body 클래스 제거(미니 플레이어 복원) + 열기 직전 탭과 다르면 해당 하단 내비 클릭으로 복원(프로젝트 진입 시 제외).
+- **`styles/342-v441-swipe-recovery-and-project-modal.css`**(id: `swipeRecoveryV441Styles`, 341 뒤 · 307 마지막 `<link>` 앞): `body.csProjectFormModalOpen #musicPlayerCard, #musicSelectionDock{visibility:hidden!important;opacity:0!important;pointer-events:none!important}` · `#studioBottomNav{z-index:20!important}` · `#modalCard:has(.studioFontDialog) > .modalBottomScrollTop{display:none!important}`. 모달 자체 z-index 는 올리지 않음(셀렉트 드롭다운 z 260 이 위에 뜨는 구조 유지).
+- **`scripts/041-fix24-diary-memo-polish.js`**: `refreshModalBottomTopButton()` — `MODAL_TOP_MIN_OVERFLOW=24`(`scrollHeight - clientHeight > 24` 일 때만 `.modalBottomScrollTop` 생성) · 기존 버튼은 `display:none` 으로 잰 뒤 되살리는 방식(재진입 루프 제거) · 열림·ResizeObserver·MutationObserver·resize 재판정 · `closing` 중 생성 안 함.
+- **버전 표기**: `app/build.gradle` 126/4.4.1 · `scripts/119-…js` '창작소 · v4.4.1'(2곳) · `index.html` v4.4.1 주석/링크 · `CHANGELOG_KO.txt` v4.4.1 · 이 문서. 신규 테스트 `tests/v441-swipe-recovery-and-project-modal.test.cjs`.
+
+- **스와이프 복구(v4.4.1 · versionCode 126 · 126/4.4.1)**: `scripts/336-v371-home-tab-swipe.js`, `scripts/339-v382-project-nav-swipe.js`, `scripts/345-v441-swipe-recovery-and-project-modal.js`, `styles/342-v441-swipe-recovery-and-project-modal.css`
+- **'↑ 위로 올라가기' 스크롤 조건(v4.4.1 · versionCode 126 · 126/4.4.1)**: `scripts/041-fix24-diary-memo-polish.js`, `styles/342-v441-swipe-recovery-and-project-modal.css`
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭: 보관함·룰렛·미션·묘사 사전 · 프로젝트로 보내기 · 내 대사/묘사 기록)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개)
+- **스와이프 먹통 복구 · 새 프로젝트 모달 최상단/탭 유지 · '↑ 위로 올라가기' 스크롤 조건(v4.4.1 · versionCode 126 · 126/4.4.1)**: `scripts/336-v371-home-tab-swipe.js`, `scripts/339-v382-project-nav-swipe.js`, `scripts/345-v441-swipe-recovery-and-project-modal.js`, `styles/342-v441-swipe-recovery-and-project-modal.css`, `scripts/041-fix24-diary-memo-polish.js`
 
 - **배경 명칭 사전(v4.3.0 · versionCode 123 · 123/4.3.0 · 33팩 990개 · 팩별 대표 일러스트 WebP 33장)**: `extras/bg-dict/bg-dict-packs.js`, `extras/bg-dict/images/`, `scripts/342-v420-bg-dict.js`, `styles/340-v420-bg-dict.css`, `extras/toolbox/toolbox.js`(단색 책 SVG), `scripts/337-v381-overlay-dismiss.js`(`#csBgDictLightbox`)
 - **배경 명칭 사전 이미지 경로(v4.3.1 · versionCode 124 · 124/4.3.1)**: `MainActivity.java`(`shouldInterceptRequest` 의 `/extras/` 이미지 서빙), `scripts/342-v420-bg-dict.js`(`IMG_BASE = 'extras/bg-dict/'` 상대 경로)

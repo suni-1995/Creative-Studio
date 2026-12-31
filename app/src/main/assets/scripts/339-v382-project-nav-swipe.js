@@ -67,7 +67,12 @@
        · 프로젝트 밖(홈 4탭)에서는 동작하지 않는다(336 이 담당).
    - 고정 요소 원칙(v3.7.3/v3.8.0): 고정 하단 바는 조상 transform 없이 자기 자신에만 translate3d(dx,0,0)(Y=0),
      드래그 중에는 stage(z 250) 아래로 z-index 만 잠시 낮춘다. 하단 내비는 body.csTabPagerActive 에서 z 400.
-   - 인라인 transform/transition/will-change/z-index 는 끝나면 100% 원래 값으로 되돌리고 스테이지는 제거한다. */
+   - 인라인 transform/transition/will-change/z-index 는 끝나면 100% 원래 값으로 되돌리고 스테이지는 제거한다.
+   ===== v4.4.1 (339 script 확장): 프로젝트 스와이프도 앱 전환·화면 꺼짐으로 touchend 가 누락돼도 즉시 회복 =====
+   - 336 과 같은 resetSwipeState() — 드래그·애니메이션·#csProjNavStage·패널 복제 스타일(livePane)·인라인 스타일·body 클래스를
+     한 번에 원상복구하고 고아 스테이지를 회수한다. window blur/focus/pageshow · document visibilitychange · touchcancel(capture) 에서 호출.
+   - touchstart 스테일 가드(1200ms) · csOverlayDismiss.anyOpen() 포함 · 닫힌 사전/보관함의 잔여 body 클래스 자동 정리 ·
+     확정 전환 마무리(btn.click)에서 예외가 나도 인라인 스타일·스테이지는 반드시 정리. */
 (function(){
 'use strict';
 if(window.csProjectNavSwipe) return;
@@ -75,9 +80,14 @@ if(window.csProjectNavSwipe) return;
 const ORDER=['home','memo','music','backup','trash'];
 const VP={FLIP_RATIO:0.23, FLICK_V:0.35, FLICK_DX:60, DURATION:240, EASE:'cubic-bezier(.22,.61,.36,1)', BACK_MS:200};
 const DRAG_START=10, DRAG_RATIO=1.3, EDGE=18, MIN_DX=60, RATIO=1.4, EDGE_RESIST=0.16, EDGE_MAX=28;
-const INLINE_KEYS=['transform','opacity','transition','willChange','zIndex'];
+const INLINE_KEYS=['transform','opacity','transition','willChange','zIndex','pointerEvents'];
+const STALE_MS=1200; /* v4.4.1: 이보다 오래 남은 제스처/애니메이션 플래그는 강제 초기화 */
 
 let start=null, pager=null, activeFinish=null, lastEnd=null, lastEnter=null, guardBypass=0;
+let activeAt=0;      /* v4.4.1: 진행 중 전환/정착 애니메이션 시작 시각 */
+let liveRecs=null;   /* v4.4.1: 화면에 인라인 스타일이 걸려 있는 마지막 기록 */
+let livePane=null;   /* v4.4.1: 백업↔휴지통 패널 페이저가 바꿔 둔 스타일 기록(강제 복구용) */
+let lastReset=null;  /* v4.4.1 진단용 */
 
 function byId(id){ return document.getElementById(id); }
 function vis(el){ return !!el&&!el.classList.contains('hidden'); }
@@ -98,7 +108,21 @@ function blockedBody(){
   const cl=document.body.classList;
   return ['bulkSelecting','studioBreakroomActive','studioToolboxActive','studioFantasyActive',
     'studioNameGenActive','csViewerOpen','snsKeyboardActive','studioProjectTrashOpen',
-    'blogProjectActive','studioCalendarActive'].some(function(c){ return cl.contains(c); });
+    'blogProjectActive','studioCalendarActive','csBgDictActive','csIdeaVaultActive'].some(function(c){ return cl.contains(c); });
+}
+/* v4.4.1: 사전·도구함·보관함 오버레이를 닫았는데 body 클래스만 남아 스와이프를 막는 경우를 자동 정리 */
+function sanitizeOpenGuards(){
+  try{
+    const cl=document.body.classList;
+    const guards=[['studioToolboxActive','studioToolbox'],['studioFantasyActive','studioFantasyDict'],
+      ['studioNameGenActive','studioNameGen'],['studioBreakroomActive','studioBreakroom'],
+      ['csBgDictActive','csBgDictLayer'],['csIdeaVaultActive','csIdeaVaultLayer']];
+    for(let i=0;i<guards.length;i++){
+      if(!cl.contains(guards[i][0])) continue;
+      const el=byId(guards[i][1]);
+      if(!el||el.classList.contains('hidden')) cl.remove(guards[i][0]);
+    }
+  }catch(_){ }
 }
 function inStage(el){ return !!(pager&&pager.stage&&pager.stage.contains(el)); }
 function realHub(){
@@ -134,6 +158,7 @@ function restoreProps(el, saved){ if(!el||!el.style||!saved) return; Object.keys
 function currentTab(){
   try{
     if(typeof currentProjectId==='undefined'||!currentProjectId) return null;
+    sanitizeOpenGuards();
     if(modalOrOverlayOpen()||blockedBody()) return null;
     if(pager&&pager.incoming&&pager.incoming.kind==='pane'&&pager.incoming.curTab&&pager.incoming.curTab!==pager.incoming.tab) return pager.incoming.curTab;
     const nav=byId('studioBottomNav');
@@ -204,7 +229,7 @@ function point(t){
 }
 
 /* ---------- 인라인 스타일 기록/복원(important 우선순위까지) ---------- */
-function cssProp(k){ return k==='willChange'?'will-change':(k==='zIndex'?'z-index':k); }
+function cssProp(k){ return k==='willChange'?'will-change':(k==='zIndex'?'z-index':(k==='pointerEvents'?'pointer-events':k)); }
 function recordInline(els){
   return els.map(function(el){
     const st=el.style, prev={};
@@ -418,6 +443,7 @@ function openPaneIncoming(curTab, nextTab, side){
   setImportant(nextPane,'right','0');
   setImportant(nextPane,'top',relTop+'px');
   setImportant(nextPane,'margin-top','0');
+  try{ livePane={sec:sec, secPos:inc.secPos, nextPane:nextPane, nextProps:inc.nextProps, nextWasHidden:inc.nextWasHidden, paneBefore:inc.paneBefore}; }catch(_){ }
   inc.landTop=relTop; inc.firstDelta=0;
   if(landFirst!==null){
     try{
@@ -450,6 +476,7 @@ function closeIncoming(){
       try{ restoreProps(inc.items&&inc.items[0]&&inc.items[0].el,inc.secPos); }catch(_){ }
       try{ restoreProps(inc.nextPane,inc.nextProps); }catch(_){ }
       try{ if(inc.nextPane&&inc.nextWasHidden) inc.nextPane.classList.add('hidden'); }catch(_){ }
+      if(livePane&&livePane.nextPane===inc.nextPane) livePane=null;
     }
     if(inc.paneBefore){ try{ applyPaneState(inc.paneBefore); }catch(_){ } }
     for(let i=inc.items.length-1;i>=0;i--){
@@ -492,7 +519,60 @@ function releaseDrag(s){
   document.body.classList.remove('csProjNavDragging');
   closeIncoming();
   document.body.classList.remove('csTabPagerActive');
-  if(s&&s.orig) restoreInline(s.orig);
+  if(s&&s.orig){ restoreInline(s.orig); if(liveRecs===s.orig) liveRecs=null; }
+}
+
+/* v4.4.1: 잃어버린 터치·백그라운드 전환·오버레이 잔여 상태에서 프로젝트 스와이프를 100% 초기 상태로 되돌린다. */
+function rescueOrphanStage(){
+  let stage=null;
+  try{ stage=byId('csProjNavStage'); }catch(_){ }
+  if(!stage) return false;
+  try{
+    const inner=stage.querySelector('#csProjNavInner');
+    const wrap=document.querySelector('.wrap');
+    const ids=['projects','studioStandaloneMemo','music','backupTrash'];
+    if(inner&&wrap){
+      const kids=[...inner.children];
+      for(let i=0;i<kids.length;i++){ if(ids.indexOf(kids[i].id)>=0) wrap.appendChild(kids[i]); }
+    }
+  }catch(_){ }
+  try{ if(stage.parentNode) stage.parentNode.removeChild(stage); }catch(_){ }
+  return true;
+}
+function resetSwipeState(reason){
+  let changed=false;
+  const s=start; start=null;
+  try{
+    if(s&&s.locked){ releaseDrag(s); changed=true; }
+    else if(s){ changed=true; }
+  }catch(_){ try{ if(s&&s.locked) releaseDrag(s); }catch(__){ } }
+  try{ if(activeFinish){ cancelActive(); changed=true; } }catch(_){ }
+  try{
+    if(pager){
+      if(pager.incoming) closeIncoming();
+      else if(pager.stage&&pager.stage.parentNode) pager.stage.parentNode.removeChild(pager.stage);
+      pager=null; changed=true;
+    }
+  }catch(_){ }
+  try{
+    if(livePane){
+      try{ restoreProps(livePane.sec,livePane.secPos); }catch(_){ }
+      try{ restoreProps(livePane.nextPane,livePane.nextProps); }catch(_){ }
+      try{ if(livePane.nextPane&&livePane.nextWasHidden) livePane.nextPane.classList.add('hidden'); }catch(_){ }
+      try{ if(livePane.paneBefore) applyPaneState(livePane.paneBefore); }catch(_){ }
+      livePane=null; changed=true;
+    }
+  }catch(_){ }
+  try{ if(liveRecs){ restoreInline(liveRecs); liveRecs=null; changed=true; } }catch(_){ }
+  try{ if(rescueOrphanStage()) changed=true; }catch(_){ }
+  try{
+    const cl=document.body.classList;
+    ['csProjNavDragging','csTabPagerSliding','csTabPagerActive'].forEach(function(c){ if(cl.contains(c)){ cl.remove(c); changed=true; } });
+  }catch(_){ }
+  activeAt=0;
+  sanitizeOpenGuards();
+  if(reason) lastReset={reason:reason,at:Date.now(),changed:changed};
+  return changed;
 }
 
 function navButton(tab){
@@ -524,19 +604,24 @@ function completeViewpager(s, nextTab, side, W){
   }
   lastEnter={tab:nextTab,dir:side,kind:'swipe',mode:(s.mode==='pane'?'pane':'viewpager'),from:s.tab,ms:dur,at:Date.now()};
   let done=false, timer=null;
+  activeAt=Date.now();
   const primary=(s.moveEls&&s.moveEls.length)?s.moveEls[0].el:null;
   function finish(){
     if(done) return; done=true;
     if(timer){ clearTimeout(timer); timer=null; }
     if(primary) primary.removeEventListener('transitionend', onTE);
     if(activeFinish===finish) activeFinish=null;
-    closeIncoming();
-    const btn=navButton(nextTab);
-    if(btn){
-      guardBypass++;
-      try{ btn.click(); } finally{ guardBypass--; }
-    }
-    restoreInline(s.orig);
+    try{ closeIncoming(); }catch(_){ }
+    try{
+      const btn=navButton(nextTab);
+      if(btn){
+        guardBypass++;
+        try{ btn.click(); } finally{ guardBypass--; }
+      }
+    }catch(_){ }
+    try{ restoreInline(s.orig); }catch(_){ }
+    if(liveRecs===s.orig) liveRecs=null;
+    activeAt=0;
     document.body.classList.remove('csTabPagerSliding');
     document.body.classList.remove('csTabPagerActive');
     document.body.classList.remove('csProjNavDragging');
@@ -558,6 +643,7 @@ function springBack(s){
   if(reducedMotion()){ releaseDrag(s); start=null; return; }
   cancelActive();
   document.body.classList.add('csTabPagerSliding');
+  activeAt=Date.now();
   const transition='transform '+VP.BACK_MS+'ms '+VP.EASE;
   const side=s.side||0, W=viewportW();
   if(s.mode==='pane'){
@@ -581,8 +667,10 @@ function springBack(s){
     if(timer){ clearTimeout(timer); timer=null; }
     if(primary) primary.removeEventListener('transitionend', onTE);
     if(activeFinish===finish) activeFinish=null;
-    closeIncoming();
-    restoreInline(s.orig);
+    try{ closeIncoming(); }catch(_){ }
+    try{ restoreInline(s.orig); }catch(_){ }
+    if(liveRecs===s.orig) liveRecs=null;
+    activeAt=0;
     document.body.classList.remove('csTabPagerSliding');
     document.body.classList.remove('csTabPagerActive');
     start=null;
@@ -605,15 +693,24 @@ function switchImmediately(nextTab){
   const btn=navButton(nextTab);
   if(!btn) return false;
   guardBypass++;
-  try{ btn.click(); } finally{ guardBypass--; }
+  try{ btn.click(); } catch(_){ } finally{ guardBypass--; }
   return true;
 }
 
 /* ---------- 터치 제스처 ---------- */
 function onStart(e){
-  if(start&&start.locked) releaseDrag(start);
-  start=null;
-  if(activeFinish) cancelActive();
+  /* v4.4.1 스테일 가드: 1200ms 넘게 남은 제스처·애니메이션·스테이지는 강제 초기화하고 새 터치를 정상 수용 */
+  const now0=Date.now();
+  if(start){
+    if(start.locked&&(now0-(start.t||0)>STALE_MS)) resetSwipeState('stale-gesture');
+    else if(start.locked) releaseDrag(start);
+    start=null;
+  }
+  if(activeFinish){
+    if(activeAt&&now0-activeAt>STALE_MS) resetSwipeState('stale-animation');
+    else cancelActive();
+  }
+  if(pager) resetSwipeState('stale-pager');
   if(!e||!e.touches||e.touches.length!==1) return;
   const p=point(e.touches[0]); if(!p) return;
   const tab=currentTab(); if(!tab) return;
@@ -671,6 +768,7 @@ function onMove(e){
         start=null; return;
       }
       start.orig=recordInline(start.moveEls.map(function(m){ return m.el; }));
+      liveRecs=start.orig;
       for(let i=0;i<start.moveEls.length;i++){
         const m=start.moveEls[i];
         setImportant(m.el,'willChange','transform');
@@ -777,6 +875,13 @@ document.addEventListener('touchstart',onStart,{passive:true});
 document.addEventListener('touchmove',onMove,{passive:false});
 document.addEventListener('touchend',onEnd,{passive:true});
 document.addEventListener('touchcancel',onCancel,{passive:true});
+/* v4.4.1: touchend/touchcancel 누락(앱 전환·화면 꺼짐·시스템 제스처) 대비 — capture 단계에서 즉시 초기화 */
+document.addEventListener('touchcancel',function(){ resetSwipeState('touchcancel'); },{capture:true,passive:true});
+function onWindowLifecycle(){ resetSwipeState('lifecycle'); }
+window.addEventListener('blur',onWindowLifecycle);
+window.addEventListener('focus',onWindowLifecycle);
+window.addEventListener('pageshow',onWindowLifecycle);
+document.addEventListener('visibilitychange',onWindowLifecycle,true);
 
 window.csProjectNavSwipe={
   ORDER:ORDER.slice(),
@@ -784,6 +889,10 @@ window.csProjectNavSwipe={
   limits:{EDGE:EDGE,MIN_DX:MIN_DX,RATIO:RATIO,DRAG_START:DRAG_START,DRAG_RATIO:DRAG_RATIO,
     EDGE_RESIST:EDGE_RESIST,EDGE_MAX:EDGE_MAX,VP:VP,BACK_MS:VP.BACK_MS,EASE:VP.EASE},
   onStart:onStart,onMove:onMove,onEnd:onEnd,onCancel:onCancel,
+  resetSwipeState:resetSwipeState,sanitizeOpenGuards:sanitizeOpenGuards,
+  isOverlayOpen:function(){ sanitizeOpenGuards(); return modalOrOverlayOpen()||blockedBody(); },
+  get lastReset(){ return lastReset; },
+  _staleMs:STALE_MS, _hasLiveRecs:function(){ return !!liveRecs; }, _hasLivePane:function(){ return !!livePane; },
   tabSections:tabSections,tabMoveParts:tabMoveParts,computeSlideParts:computeSlideParts,isFixedPosition:isFixedPosition,
   reducedMotion:reducedMotion,cancelActiveTransition:cancelActive,
   navButton:navButton,isPanePair:isPanePair,paneState:paneState,applyPaneState:applyPaneState,paneEls:paneEls,

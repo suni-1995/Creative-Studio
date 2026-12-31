@@ -1,0 +1,25 @@
+/* ===== v4.4.1 (342 stylesheet): 새 프로젝트 모달 최상단 + 스와이프 복구 =====
+   - 사용자 제보: 음악 탭에서 + 를 누르면 새 프로젝트 양식이 음악 미니 플레이어(#musicPlayerCard · z 320) 아래에 깔려
+     폼 하단(잠금 설정 · 저장)을 플레이어가 덮었다.
+   - 345 스크립트가 프로젝트 양식 모달(#pname)이 열려 있는 동안 body.csProjectFormModalOpen 을 붙인다.
+     미니 플레이어·음악 선택 독은 position:fixed 라 visibility/opacity 만 바꿔도 레이아웃 점프가 0px 이다.
+     (모달 자체의 z-index 30 은 셀렉트 드롭다운 .appSelectOverlay z 260 등이 위에 뜨는 구조라 절대 올리지 않는다.)
+   - 모달이 닫히면(body 클래스 제거) 플레이어·독이 원래대로 즉시 복원된다. */
+body.csProjectFormModalOpen #musicPlayerCard,
+body.csProjectFormModalOpen #musicSelectionDock {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* 하단 내비(+ 플로팅 버튼 포함)는 모달이 열린 동안 이미 z 20 으로 내려가지만, 337 뷰페이저 스테이지(z 250)가
+   남아 있는 경우까지 대비해 프로젝트 양식 모달 동안은 확실히 아래에 둔다. */
+body.csProjectFormModalOpen #studioBottomNav {
+  z-index: 20 !important;
+}
+
+/* v4.4.1: '↑ 위로 올라가기' 는 실제 스크롤(24px 초과)이 있을 때만 041 스크립트가 생성한다.
+   글꼴 설정처럼 내용이 다 들어오는 짧은 모달은 :has 안전망으로도 절대 보이지 않는다. */
+#modalCard:has(.studioFontDialog) > .modalBottomScrollTop {
+  display: none !important;
+}
