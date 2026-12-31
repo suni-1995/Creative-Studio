@@ -20,7 +20,7 @@
 | `audio/games/` | 10 | 15,975,347 | BGM 4곡(mp3) + 효과음 6종(wav) — v3.5.0 활성 |
 | `extras/pastime/audio/custom/` | 7 | 19,167,924 | 힐링 사운드 mp3 — v3.5.x 활성 |
 | `extras/pastime/audio/*.wav` | 11 | 9,360,484 | **미참조 레거시 후보** (아래 §6) |
-| `extras/lounge/sfx/` | 9 | 34,570 | 레거시 `wav()` 헬퍼용 — 호출부 없음(아래 §6) |
+| `extras/lounge/sfx/` | 6 | 14,152 | `wav()` 헬퍼용 — 6종은 블록 드롭·연결 퍼즐이 활성 사용, 0 참조 3종은 post-v4.0.0 정리에서 삭제(아래 §6) |
 | `fonts/` | 3 | 11,066,332 | BMKkubulimTTF / Cafe24Oneprettynight / HangeulNuriR |
 | `img/brand/` | 2 | ~195,755 | logo-dark-home.png / logo-light-home.png |
 | `app/src/main/java/**` | 10 | 406,333 (6,793줄) | MainActivity.java 215,867 B / 3,601줄, DocumentLibraryActivity 56,248 B, VideoLibraryActivity 42,906 B, MusicPlaybackService 38,012 B 등 |
@@ -143,7 +143,7 @@ extras: creative-zip.js(앱+PC 공용) → creative-import.js → 320/340 이 �
 | 181 스텁 | `scripts/181-studio-round11-project-nav-script.js` | 48 | 주석만 존재 | Phase 2 제거 |
 | 루트 구본 | `assets/ledger-extension.js` | 14,919 | `index.html`은 `extras/ledger-extension.js`(43,428 B)만 로드. 어느 테스트/코드도 루트 파일을 참조하지 않음(grep 확인) | Phase 2 제거 |
 | 레거시 힐링 wav 11곡 | `extras/pastime/audio/{bach_prelude,dawn_drift,fire,forest,gymnopedie,moonlight,nocturne,rain,starlight_box,velvet_cloud,waves}.wav` | 9,360,484 | `healing-sound.js`·`MainActivity.java`·`MusicPlaybackService.java` 모두 `custom/*.mp3`만 사용. wav 이름 참조 0 | **삭제 보류** — 사용자 결정용 제안으로 보고(음원 임의 삭제 금지 원칙) |
-| 레거시 lounge sfx 9종 | `extras/lounge/sfx/*.wav` | 34,570 | `game-sfx.js`의 `wav()` 헬퍼는 정의만 있고 호출부 없음. 실제 재생은 `/audio/games/sfx_*.wav`(`file()`) | **삭제 보류** — 보고서에만 기재 |
+| 레거시 lounge sfx 9종 | `extras/lounge/sfx/*.wav` | 34,570 → 14,152 | **정정**: `wav()` 헬퍼는 호출부가 있다. 6종(`boom`·`clear`·`land`·`lock`·`rotate`·`select.wav`)은 `blockdrop.js`의 `wav('rotate'/'land'/'lock'/'clear')`(rot·hardDrop·lock/clear)와 `linkblast.js`의 `snd('land'/'select'/'boom')`가 `StudioGameSfx.wav()`로 재생하는 **활성 효과음** → 유지. 참조 0이던 3종 `four.wav`(7,100 B)·`gameover.wav`(9,746 B)·`long.wav`(3,572 B)만 삭제(20,418 B) | **부분 삭제 완료** — 활성 6종 유지, 미사용 3종만 post-v4.0.0 정리 |
 | 아이콘 중복 | `res/drawable-xxxhdpi/ic_launcher_foreground.png` = `res/drawable/ic_launcher_foreground.png` | 130,105 | 둘 다 리소스 해상도별 정상 배치(안드로이드 리소스 구조) | 유지 |
 | 루트 프로토타입 스냅샷 | `all.js`(319,945 B) · `check.js`(55,435 B) | 375,380 | v1 시절 코드 사본. index·Java·Gradle·워크플로·테스트 참조 0(개발 당시 CHANGELOG 문구 1건) | Phase 4에서 삭제 |
 | zip.js 쌍 | `docs/zip.js` = `extras/creative-zip.js` | 16,865 | PC/Android 각자 오프라인 번들용 의도적 사본 | 유지 |
@@ -160,16 +160,16 @@ extras: creative-zip.js(앱+PC 공용) → creative-import.js → 320/340 이 �
 | `audio/games/sfx_*.wav` | 6 | 152,137 | 활성 효과음 |
 | `extras/pastime/audio/custom/*.mp3` | 7 | 19,167,924 | 활성 힐링 사운드 (0.96~4.54 MB) |
 | `extras/pastime/audio/*.wav` | 11 | 9,360,484 | 미참조 레거시 후보 |
-| `extras/lounge/sfx/*.wav` | 9 | 34,570 | 호출부 없는 레거시 후보 |
+| `extras/lounge/sfx/*.wav` | 6 | 14,152 | 활성 6종 유지(미사용 3종 20,418 B는 post-v4.0.0 정리에서 삭제) |
 | `fonts/*.ttf` | 3 | 11,066,332 | 활성 글꼴 |
-| **합계(오디오)** | — | **44,538,325** | APK 자산 중 최대 비중 |
+| **합계(오디오)** | — | **44,517,907** | APK 자산 중 최대 비중 (post-v4.0.0 정리 반영) |
 
 압축/변환 시 예상 절감(실제 인코딩은 로컬 ffmpeg 필요 — 미실행, 계산 근거만):
 - 활성 BGM 4곡(15.82 MB, mp3)을 128 kbps 스테레오로 재인코딩하면 곡당 약 1.0~1.2 MB → 약 **11 MB 절감** 가능하나 **음질 저하 동반** → 사용자 승인 없이는 하지 않음.
 - 활성 힐링 mp3 7곡(19.17 MB)을 128 kbps로 재인코딩하면 약 **13 MB 절감** 가능(음질 저하 동반).
 - 미참조 레거시 wav 11곡(9.36 MB) 삭제 시 **9.36 MB 절감**(기능 영향 0으로 검증됨).
-- 레거시 lounge sfx(34.6 KB) 삭제 시 34.6 KB 절감.
-- **이번 작업에서는 어떤 오디오도 삭제·재인코딩하지 않는다.**
+- 레거시 lounge sfx 중 참조 0인 3종(`four`·`gameover`·`long.wav`, 20,418 B)은 post-v4.0.0 정리에서 삭제 완료. 활성 6종(14,152 B)은 유지.
+- **v4.0.0 회차에서는 어떤 오디오도 삭제·재인코딩하지 않았다.** (미사용 lounge sfx 3종 삭제는 post-v4.0.0 정리 커밋)
 
 ---
 
