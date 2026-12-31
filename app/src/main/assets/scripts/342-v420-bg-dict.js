@@ -1,7 +1,7 @@
 /* ===== v4.3.0 (342 script): 배경 명칭 사전 — 더보기 → 도구함 → 배경 명칭 사전 =====
    - 사용자 요청: 글 쓸 때 배경 소품·구조물의 정확한 한국어 명칭이 기억나지 않는다
      (예: 교탁/단상, 분필받이, 성배/향로/제단보). 100% 오프라인 사전.
-   - 데이터: extras/bg-dict/bg-dict-packs.js (window.StudioBgDictPacks — 팩 객체 배열 · 33팩 990개).
+   - 데이터: extras/bg-dict/bg-dict-packs.js (window.StudioBgDictPacks — 팩 객체 배열 · 45팩 1,620개).
      새 팩은 배열에 팩 객체 하나만 덧붙이면 자동으로 화면에 나타난다(모듈형 · 스크립트 수정 0).
      팩 스키마 { id, genre, label, summary, image?, entries[] } · 항목 스키마 { id, genre, pack, name, desc, synonyms[], tip }.
      image 는 팩별 대표 일러스트(images/<팩 id>.webp · 720×405 WebP) 상대 경로 — 선택 필드(없으면 배너·미리보기 생략).
