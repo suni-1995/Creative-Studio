@@ -350,6 +350,14 @@ function openIncoming(tab, side){
       }
     }catch(_){ }
   }
+  /* v4.2.0: 음악 미리보기는 저장된 #musicList 스크롤 위치에서 시작한다(착지 화면과 픽셀 일치 · 들썩임 0px). */
+  if(tab==='music'){
+    try{
+      const api=window.csMusicScrollRestore;
+      const y=api&&typeof api.applyPreview==='function'?api.applyPreview():0;
+      if(y>0){ inc.musicScrollTop=y; inc.offsetY=y; }
+    }catch(_){ }
+  }
   P2.incoming=inc;
   return inc;
 }

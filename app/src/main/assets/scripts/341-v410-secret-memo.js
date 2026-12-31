@@ -324,18 +324,17 @@ function listCardHtml(m){
   const idAttr=escHtml(m.id);
   if(memoLocked(m)){
     const shown=state.revealed.has(m.id);
-    let hint='';
-    if(m.pinHint){
-      hint='<div class="csSecretCardHintRow">'+
-        '<button type="button" class="csSecretBtn csSecretHintBtn" data-secret-action="hint" data-id="'+idAttr+'" aria-expanded="'+(shown?'true':'false')+'">힌트 '+(shown?'숨기기':'보기')+'</button>'+
-        (shown?'<span class="csSecretHintText">'+escHtml(m.pinHint)+'</span>':'')+
-      '</div>';
-    }
+    /* v4.2.0: 잠긴 카드 동작 줄 — 왼쪽 [힌트 보기] ↔ 오른쪽 [PIN으로 열기] 한 줄 대칭(힌트 없으면 PIN 버튼만 오른쪽 정렬) */
+    const hintBtn=m.pinHint
+      ? '<button type="button" class="csSecretBtn csSecretHintBtn" data-secret-action="hint" data-id="'+idAttr+'" aria-expanded="'+(shown?'true':'false')+'">힌트 '+(shown?'숨기기':'보기')+'</button>'
+      : '';
+    const hintText=(m.pinHint&&shown)?'<div class="csSecretHintText" id="csSecretHintText_'+idAttr+'">'+escHtml(m.pinHint)+'</div>':'';
     return '<article class="csSecretCard locked" data-secret-id="'+idAttr+'">'+
       '<div class="csSecretCardTop"><div class="csSecretCardTitle">'+escHtml(m.title)+'</div><span class="csSecretBadge locked">🔒 잠김</span></div>'+
       '<div class="csSecretCardMeta">'+escHtml(fmtTs(m.updatedAt||m.createdAt))+'</div>'+
-      hint+
-      '<div class="csSecretCardActions"><button type="button" class="csSecretBtn primary csSecretUnlockBtn" data-secret-action="unlock" data-id="'+idAttr+'">PIN으로 열기</button></div>'+
+      '<div class="csSecretCardActions csSecretLockedRow">'+hintBtn+
+        '<button type="button" class="csSecretBtn primary csSecretUnlockBtn" data-secret-action="unlock" data-id="'+idAttr+'">PIN으로 열기</button></div>'+
+      hintText+
     '</article>';
   }
   const badge=m.pinEnabled?'<span class="csSecretBadge unlocked">🔓 열림</span>':'';
@@ -396,8 +395,8 @@ function createFormHtml(){
     '<label class="csSecretCheckRow" for="csSecretPinToggle"><input type="checkbox" id="csSecretPinToggle"> <span>4자리 PIN으로 잠그기 <span class="csSecretOpt">(선택)</span></span></label>'+
     '<div class="csSecretPinFields hidden" id="csSecretPinWrap">'+
       '<div class="csSecretPinGrid">'+
-        '<div><label class="csSecretFieldLabel" for="csSecretPinInput">PIN 4자리</label><input type="password" id="csSecretPinInput" class="csSecretInput csSecretPinInput" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div>'+
-        '<div><label class="csSecretFieldLabel" for="csSecretPinConfirmInput">PIN 확인</label><input type="password" id="csSecretPinConfirmInput" class="csSecretInput csSecretPinInput" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div>'+
+        '<div><label class="csSecretFieldLabel" for="csSecretPinInput">PIN 4자리</label><input type="password" id="csSecretPinInput" class="csSecretInput csSecretPinInput" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••"></div>'+
+        '<div><label class="csSecretFieldLabel" for="csSecretPinConfirmInput">PIN 확인</label><input type="password" id="csSecretPinConfirmInput" class="csSecretInput csSecretPinInput" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••"></div>'+
       '</div>'+
       '<label class="csSecretFieldLabel" for="csSecretHintInput">힌트 <span class="csSecretOpt">(선택 · PIN 입력 창에 보여요)</span></label>'+
       '<input type="text" id="csSecretHintInput" class="csSecretInput" maxlength="60" autocomplete="off" placeholder="기억하기 쉬운 짧은 힌트">'+
@@ -454,9 +453,33 @@ function renderSheet(resetScroll){
 function promptFieldHtml(id,label,extra){
   return '<div><label class="csSecretFieldLabel" for="'+id+'">'+escHtml(label)+'</label>'+
     '<input type="'+(extra&&extra.type?extra.type:'password')+'" id="'+id+'" class="csSecretInput'+(extra&&extra.pin?' csSecretPinInput':'')+'"'+
-    (extra&&extra.pin?' inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"':' autocomplete="off"'+(extra&&extra.maxlength?' maxlength="'+extra.maxlength+'"':''))+
+    (extra&&extra.pin?' inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••"':' autocomplete="off"'+(extra&&extra.maxlength?' maxlength="'+extra.maxlength+'"':''))+
     (extra&&extra.value!=null?' value="'+escHtml(extra.value)+'"':'')+
     (extra&&extra.placeholder?' placeholder="'+escHtml(extra.placeholder)+'"':'')+'></div>';
+}
+/* v4.2.0: PIN 입력 창이 열리면 4자리 입력칸에 즉시 포커스 — 클릭 이벤트 핸들러 안에서 동기 호출(Android WebView 숫자 키패드),
+   혹시 첫 시도가 무시되면 requestAnimationFrame · 30ms 타이머로 한 번 더 시도한다. */
+function focusFirstPromptInput(layerEl){
+  const tryFocus=function(){
+    try{
+      const el=layerEl||byId('csSecretPromptLayer');
+      if(!el) return false;
+      const input=el.querySelector('input.csSecretPinInput')||el.querySelector('input');
+      if(!input) return false;
+      try{ input.focus({preventScroll:true}); }catch(_){ try{ input.focus(); }catch(__){ } }
+      try{
+        if(typeof input.setSelectionRange==='function'){
+          const len=String(input.value==null?'':input.value).length;
+          input.setSelectionRange(len,len);
+        }
+      }catch(_){ }
+      return true;
+    }catch(_){ return false; }
+  };
+  tryFocus();
+  try{ if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(function(){ tryFocus(); }); }catch(_){ }
+  try{ setTimeout(tryFocus,30); }catch(_){ }
+  return true;
 }
 function promptHtml(){
   const p=state.prompt; if(!p) return '';
@@ -529,6 +552,8 @@ function openPrompt(type,memoId){
   },true);
   layer.addEventListener('input',function(){ if(state.prompt&&state.prompt.msg) setPromptMsg('',''); });
   document.body.appendChild(layer);
+  /* v4.2.0: 클릭 핸들러 안에서 동기 포커스 → Android WebView 숫자 키패드 */
+  focusFirstPromptInput(layer);
   return layer;
 }
 function submitPrompt(){

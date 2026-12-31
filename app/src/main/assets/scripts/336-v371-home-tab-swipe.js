@@ -89,7 +89,7 @@ function blockedBody(){
   const cl=document.body.classList;
   return ['bulkSelecting','studioBreakroomActive','studioToolboxActive','studioFantasyActive',
     'studioNameGenActive','csViewerOpen','snsKeyboardActive','studioProjectTrashOpen',
-    'studioProjectMusicContext','studioProjectBackupOnly'].some(function(c){return cl.contains(c)});
+    'studioProjectMusicContext','studioProjectBackupOnly','csBgDictActive'].some(function(c){return cl.contains(c)});
 }
 
 function currentTab(){
@@ -390,6 +390,15 @@ function openIncoming(tab, side){
     const it=inc.items[i];
     P2.inner.appendChild(it.el);
     if(it.hadHidden) it.el.classList.remove('hidden');
+  }
+  /* v4.2.0: 음악 미리보기는 저장된 #musicList 스크롤 위치에서 시작한다(착지 화면과 픽셀 일치 · 들썩임 0px).
+     #music 을 스테이지로 옮기는 순간 scrollTop 이 0 이 되므로 옮긴 직후 곧바로 저장 위치로 되돌린다. */
+  if(tab==='music'){
+    try{
+      const api=window.csMusicScrollRestore;
+      const y=api&&typeof api.applyPreview==='function'?api.applyPreview():0;
+      if(y>0){ inc.musicScrollTop=y; inc.offsetY=y; }
+    }catch(_){}
   }
   P2.incoming=inc;
   return inc;

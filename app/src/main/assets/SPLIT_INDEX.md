@@ -453,6 +453,12 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
   · `scripts/337-v381-overlay-dismiss.js` — 레이어 표에 `#csSecretLayer`(시크릿 메모, 닫기=`csSecretClose`) · `#csSecretPromptLayer`(시크릿 메모 PIN 입력, 닫기=`csSecretPromptClose`, z-index 1300) 등록 → 뒤로가기/Escape 1회 = 입력 창 먼저, 다음 1회 = 시트 닫기(메모 탭 유지).
   · `index.html`(v4.1.0 주석 · 339 CSS 는 338 뒤 · 307 마지막 link 앞 · 341 스크립트는 340 뒤) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v4.1.0' 2곳) · `app/build.gradle` 121/4.1.0 · `CHANGELOG_KO.txt` v4.1.0 · 신규 테스트 `tests/v410-secret-memo.test.cjs`.
 - (신규) v4.1.0: `styles/339-v410-secret-memo.css` (id: `secretMemoV410Styles`, 로드 순서 338 CSS 뒤 · 307 선택모드 마지막 `<link>` 앞) — 작성 바 [시크릿 메모] 버튼(.csSecretEntryRow/.csSecretOpenBtn) · 바텀시트 `.csSecretLayer/.csSecretSheet`(`@keyframes csSecretRise`/`csSecretFall`, prefers-reduced-motion 해제) · 탭 `.csSecretTab/.csSecretTabCount` · 카드·배지·입력칸·버튼 · PIN 입력 창 `.csSecretPromptLayer/.csSecretPromptCard` · 325 토큰 + `--theme` 라이트/다크 대칭 · 360px 조정.
+- (신규) v4.2.0: `extras/bg-dict/bg-dict-packs.js` (id: `bgDictPacksV420Data`, 342 앞 로드) — `window.StudioBgDictPacks` 팩 객체 배열(21팩 630개 · `{ id, genre, pack, name, desc, synonyms[], tip }`) · 새 팩은 객체 하나만 추가 · 완전 오프라인.
+- (신규) v4.2.0: `scripts/342-v420-bg-dict.js` (id: `bgDictV420Script`, 341 뒤 로드) — `#csBgDictLayer`/`#csBgDictFormLayer` · 장르/팩/검색/즐겨찾기/내 명칭 CRUD · `window.StudioBgDict` · normalize/emptyDB/persist 래퍼 · 337 등록 · toolbox 카드.
+- (신규) v4.2.0: `styles/340-v420-bg-dict.css` (id: `bgDictV420Styles`, 로드 순서 339 CSS 뒤 · 307 선택모드 마지막 `<link>` 앞) — 배경 명칭 사전 오버레이/입력 창/토스트 · 325 토큰 라이트·다크 대칭.
+- (신규) v4.2.0: `scripts/343-v420-music-scroll-restore.js` (id: `musicScrollRestoreV420Script`, 342 뒤 로드 · 로드 순서상 마지막 스크립트) — `window.csMusicScrollRestore` · 음악 탭 `#musicList.scrollTop`/`window.scrollY` 복원 · 286 자동 이동/5분 쿨타임 유지 · 336/339 스테이지 미리보기 스크롤 일치(`applyPreview`).
+- (확장) v4.2.0: `scripts/341-v410-secret-memo.js` · `styles/339-v410-secret-memo.css` — 작성 바 구분선 위 프로스트 [시크릿 메모] 버튼(절대 배치 · 고정 바 흔들림 0px) · 잠긴 카드 좌우 대칭 줄 · PIN 입력칸 자동 포커스 + `autocomplete="one-time-code"`.
+
 
 
 
@@ -487,6 +493,20 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **`scripts/337-v381-overlay-dismiss.js`**: `#csSecretLayer` · `#csSecretPromptLayer` 등록(입력 창 → 시트 순서로 뒤로가기 닫기).
 - **버전 표기**: `app/build.gradle` 121/4.1.0 · `scripts/119-…js` '창작소 · v4.1.0'(2곳) · `index.html` v4.1.0 주석 · `CHANGELOG_KO.txt` v4.1.0 · 이 문서. 신규 테스트 `tests/v410-secret-memo.test.cjs`.
 
+### v4.2.0 (versionCode 122) — 배경 명칭 사전 + 음악 탭 스크롤 복원 + 시크릿 메모 다듬기
+
+- **요청(사용자)**: ① 더보기 → 도구함 → `배경 명칭 사전`(완전 오프라인 · 모듈형 팩 · 3장르 21팩 630개 명칭 · 장르/팩 필터 · 검색 · 원터치 복사 · 즐겨찾기 · 내 명칭 추가/수정/삭제) ② "음악, 내가 듣던 음악으로 이동한 뒤 스와이프 후 돌아오면 다시 맨위로" 수정 ③ v4.1.0 시크릿 메모 실기기 다듬기 3건.
+- **`extras/bg-dict/bg-dict-packs.js`**(id: `bgDictPacksV420Data`, 342 앞 로드): `window.StudioBgDictPacks` 팩 객체 배열 — `{ id, genre, label, summary, entries:[ { id, genre, pack, name, desc, synonyms[], tip } ] }`. 새 팩은 객체 하나만 덧붙이면 된다. 현대 9팩 270 · 판타지 9팩 270 · 동양·사극 3팩 90 = 630개(중복 0 · 빈 값 0).
+- **`scripts/342-v420-bg-dict.js`**(id: `bgDictV420Script`, 341 뒤 로드): `#csBgDictLayer` 오버레이 · `#csBgDictFormLayer` 입력 창(z-index 1300) · 탭(전체/현대/판타지/동양·사극/내 명칭/즐겨찾기) · 팩 칩 · 검색(명칭·설명·동의어·묘사 팁·팩 이름) · 카드 복사+토스트 · 즐겨찾기(`db.bgDictFavorites`) · 내 명칭 CRUD(`db.bgDictCustom` · 기존 팩/새 팩 이름) · normalize/emptyDB/persist 래퍼 · `window.StudioBgDict` API · 100% 오프라인.
+- **`styles/340-v420-bg-dict.css`**(id: `bgDictV420Styles`, 339 뒤 · 307 마지막 link 앞): 325 토큰 라이트/다크 대칭 · 패널/검색/탭/팩 칩/카드/입력 창/토스트 · 360px 가로 스크롤 0.
+- **`scripts/337-v381-overlay-dismiss.js`**: `#csBgDictLayer`(닫기=`csBgDictClose`) · `#csBgDictFormLayer`(닫기=`csBgDictFormClose`) 등록(입력 창 → 사전 순서로 뒤로가기 닫기). **`extras/toolbox/toolbox.js`**: 도구함 카드 `배경 명칭 사전`(📚). **`336`**: `csBgDictActive` 스와이프 가드.
+- **`scripts/343-v420-music-scroll-restore.js`**(id: `musicScrollRestoreV420Script`, 342 뒤 마지막 스크립트): `#musicList.scrollTop`·`window.scrollY` 기록 · `switchTo`/`studioSwitchPage` 래퍼로 떠나기 직전 저장 · 5분 쿨타임 안(286 자동 이동이 건너뛰어질 때) 복원 · 5분 경과/세션 최초는 기존 자동 이동 유지 · 알림 진입 즉시 이동 유지 · `applyPreview()` 로 스테이지 미리보기 스크롤 일치(336/339 `openIncoming('music')` 호출 · `inc.musicScrollTop`/`inc.offsetY`).
+- **시크릿 메모 다듬기**: `scripts/341-v410-secret-memo.js` — 잠긴 카드 한 줄 좌우 대칭(`csSecretLockedRow` · 힌트 왼쪽 ↔ PIN 오른쪽 · 힌트 없으면 `margin-left:auto`) · `focusFirstPromptInput()`(클릭 핸들러 안 동기 포커스 + rAF/30ms 재시도) · PIN 입력칸 `inputmode="numeric"` `autocomplete="one-time-code"`. `styles/339-v410-secret-memo.css` — 작성 바 구분선을 색상 팔레트 바로 위로 복원(콤팩트 높이) · `.csSecretEntryRow` 절대 배치(`bottom:calc(100% + 6px)`) + 프로스트 알약(`rgba` + `backdrop-filter: blur(10px)` · 다크 보정) · 선택모드 `pointer-events:none`.
+- **버전 표기**: `app/build.gradle` 122/4.2.0 · `scripts/119-…js` '창작소 · v4.2.0'(2곳) · `index.html` v4.2.0 주석 · `CHANGELOG_KO.txt` v4.2.0 · 이 문서. 신규 테스트 `tests/v420-bg-dict-and-music-scroll.test.cjs`.
+
+- **배경 명칭 사전(v4.2.0 · versionCode 122 · 122/4.2.0 · 21팩 630개 · 100% 오프라인)**: `extras/bg-dict/bg-dict-packs.js`, `scripts/342-v420-bg-dict.js`, `styles/340-v420-bg-dict.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 등록), `db.bgDictFavorites`, `db.bgDictCustom`
+- **음악 탭 스크롤 위치 복원(v4.2.0 · versionCode 122 · 122/4.2.0)**: `scripts/343-v420-music-scroll-restore.js`, `scripts/336-v371-home-tab-swipe.js`(미리보기 스크롤 · 가드), `scripts/339-v382-project-nav-swipe.js`(미리보기 스크롤)
+- **시크릿 메모 실기기 다듬기(v4.2.0 · versionCode 122 · 122/4.2.0)**: `scripts/341-v410-secret-memo.js`, `styles/339-v410-secret-memo.css`(구분선 위 프로스트 버튼 · 잠긴 카드 좌우 대칭 · PIN 자동 포커스)
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **시크릿 메모(v4.1.0 · versionCode 121 · 121/4.1.0 · 바텀시트·메모별 4자리 PIN·힌트)**: `scripts/341-v410-secret-memo.js`, `styles/339-v410-secret-memo.css`, `scripts/337-v381-overlay-dismiss.js`(레이어 등록), `db.secretMemos`

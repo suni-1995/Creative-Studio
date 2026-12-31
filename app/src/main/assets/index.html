@@ -1186,6 +1186,9 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v4.1.0: 시크릿 메모 스타일(339 스타일 — 메모 탭 작성 바 [시크릿 메모] 버튼 · 바텀시트 · PIN 입력 창 · 307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
 <link id="secretMemoV410Styles" rel="stylesheet" href="styles/339-v410-secret-memo.css">
 
+<!-- ===== v4.2.0 (versionCode 122): 배경 명칭 사전 스타일(340 스타일 — 도구함 → 배경 명칭 사전 오버레이 · 내 명칭 입력 창 · 307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
+<link id="bgDictV420Styles" rel="stylesheet" href="styles/340-v420-bg-dict.css">
+
 <!-- ===== v2.6.4: 창작소 전체 선택모드 통일 (문장 보관함 디자인: ✓ 배지 없음 · 테마 테두리+옅은 배경 · 내용 이동 없음) ===== -->
 <link id="unifiedSelectModeStyles20261225" rel="stylesheet" href="styles/307-unified-select-mode20261225.css">
 
@@ -1270,3 +1273,8 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v4.1.0 (versionCode 121): 시크릿 메모 — 메모 탭 작성 바 색상 팔레트 바로 위 [시크릿 메모] 버튼 · 바텀시트(시크릿 메모 / 메모 관리 · 슬라이드 업/다운) · 메모별 4자리 PIN(솔트+SHA-256) · 힌트 · 일반 메모와 완전 분리(db.secretMemos) · 전체 백업/복원 정규화 · 337 레이어 등록(입력 창 → 시트 순서로 닫기) ===== -->
 <script id="serialProofreaderV384Script" src="scripts/340-v384-serial-proofreader.js"></script>
 <script id="secretMemoV410Script" src="scripts/341-v410-secret-memo.js"></script>
+
+<!-- ===== v4.2.0 (versionCode 122): 두 가지 — ① 배경 명칭 사전(도구함 카드 · 오프라인 · 모듈형 팩 extras/bg-dict/bg-dict-packs.js + 342 스크립트 + 340 스타일 · 337 레이어 등록 · db.bgDictFavorites/db.bgDictCustom) · ② 음악 탭 스크롤 위치 복원(343 스크립트 · 336/339 스와이프 미리보기 스크롤 위치 일치) · 시크릿 메모 v4.1.0 실기기 다듬기(341/339: 구분선 위 프로스트 버튼 · 잠긴 카드 좌우 대칭 줄 · PIN 입력칸 자동 포커스) ===== -->
+<script id="bgDictPacksV420Data" src="/extras/bg-dict/bg-dict-packs.js"></script>
+<script id="bgDictV420Script" src="scripts/342-v420-bg-dict.js"></script>
+<script id="musicScrollRestoreV420Script" src="scripts/343-v420-music-scroll-restore.js"></script>

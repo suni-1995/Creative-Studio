@@ -101,7 +101,11 @@ const LAYERS=[
   /* 시크릿 메모 시트(v4.1.0 · 341) — 닫기 = csSecretClose(슬라이드 다운, 열려 있던 메모는 다시 잠김) */
   { name:'시크릿 메모', sel:'#csSecretLayer', close:function(el){ return callFn('csSecretClose')||removeEl(el); } },
   /* 시크릿 메모 PIN·관리 입력 창(v4.1.0 · 341) — z-index 1300 으로 시트보다 위 → 뒤로가기 1회에 먼저 닫힘 */
-  { name:'시크릿 메모 PIN 입력', sel:'#csSecretPromptLayer', close:function(el){ return callFn('csSecretPromptClose')||removeEl(el); } }
+  { name:'시크릿 메모 PIN 입력', sel:'#csSecretPromptLayer', close:function(el){ return callFn('csSecretPromptClose')||removeEl(el); } },
+  /* 배경 명칭 사전 전체 화면 오버레이(v4.2.0 · 342) — 닫기 = csBgDictClose(도구함 화면 유지) */
+  { name:'배경 명칭 사전', sel:'#csBgDictLayer', close:function(el){ return callFn('csBgDictClose')||removeEl(el); } },
+  /* 배경 명칭 사전 내 명칭 입력 창(v4.2.0 · 342) — z-index 1300 으로 사전보다 위 → 뒤로가기 1회에 먼저 닫힘(저장 안 함) */
+  { name:'배경 명칭 입력', sel:'#csBgDictFormLayer', close:function(el){ return callFn('csBgDictFormClose')||removeEl(el); } }
 ];
 
 /* ---------- 열림 판정(숨김 클래스/표시 스타일) ---------- */
