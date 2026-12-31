@@ -93,7 +93,7 @@ setRep(out);
       await sleep(600);
       out.helperButtons=[...doc.querySelectorAll('#longHelper_serialBody button')].map(b=>b.textContent.trim());
       out.trigger=rectOf(doc.querySelector('#modalCard .csProofOpenBtn'));
-      const card=el('modalCard'); if(card) card.scrollTop=card.scrollHeight;
+      const card=el('modalCard'); if(card){ card.scrollTop=Math.max(0, card.scrollHeight-card.clientHeight-170); }
       await sleep(200);
       out.helperRect=rectOf(doc.querySelector('#longHelper_serialBody'));
       out.overflow=overflow();
