@@ -42,6 +42,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 010 `styles/010-fix28-round3-media-remove-styles.css` (id: `fix28Round3MediaRemoveStyles`) — .fix28MediaPreview
 - 011 `styles/011-v25-compact-group-layout.css` (id: `v25CompactGroupLayout`) — 그룹형 작업 화면: 기능·이벤트는 유지하고 간격과 카드의 시각적 위계만 조정
 - 012 `scripts/012-core-app.js`
+- 012b `scripts/012b-timeline-subevents.js` (id: `coreTimelineSubeventsFix24Script`, v4.0.0 3차 분리 — 012 직후 · 014 앞) — 원래 012 끝의 fix24 타임라인 세부 사건 IIFE(약 20.9KB)를 그대로 옮긴 파일. 세부 사건 표시/추가/수정/삭제/댓글·연결·PDF 블록.
 - 013 `styles/013-fix24-timeline-order-styles.css` (id: `fix24TimelineOrderStyles`) — .timelineSortNotice
 - 014 `scripts/014-timeline-manual-sort.js`
 - 015 `scripts/015-timeline-diary-bulk.js`
@@ -457,10 +458,12 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
   - `docs/app.js` — PC 가져오기 `planImport`가 과거 ZIP의 `proofreader` 항목을 조용히 건너뜀(전체 가져오기 실패 방지 · PC에는 교정 사전 편집 UI 없음).
   - 미사용 스텁 스크립트 3개 삭제: `scripts/123-…`(48B), `scripts/125-…`(50B), `scripts/181-…`(48B) + `index.html`의 해당 `<script>` 태그. 루트 구본 `app/src/main/assets/ledger-extension.js`(14,919B, 미참조) 삭제.
   - 스크립트 태그 182 → 179개(scripts 161 → 158). 로드 순서·전역 계약 변화 없음.
+- **3차**: `scripts/012-core-app.js`(359,849B) 끝의 `// ===== fix24: 타임라인 세부 사건 =====` IIFE(2203행~끝, 20,878B)를 `scripts/012b-timeline-subevents.js`로 무손실 분리 → 012(339,464B) · 012b(20,878B). `index.html`의 012 바로 뒤·014 앞에 `<script id="coreTimelineSubeventsFix24Script">` 추가. 실행 시점·전역 계약·감싸는 함수(newTimeline · renderTimeline · viewDoc · itemText · pdfDocumentHtml · projectEntryHtml · pdfPrintCss) 100% 동일. SPLIT_INDEX에 기능별 위치 갱신.
 
 
 ## 기능별 파일 찾기 (파일명 키워드)
 
+- **타임라인 세부 사건(추가/수정/삭제/댓글/PDF, fix24)**: `scripts/012b-timeline-subevents.js` (v4.0.0 3차에서 012-core-app.js 끝에서 분리), 기본 타임라인: `scripts/012-core-app.js`, 직접 정렬: `scripts/014-timeline-manual-sort.js`
 - **홈 4탭 실시간 2D 뷰페이저(v3.8.0)**: `scripts/336-v371-home-tab-swipe.js`, `styles/337-v372-home-tab-slide.css`
 - **홈 4탭 드래그 저항 · 방향별 슬라이드 전환(v3.7.2)**: `styles/337-v372-home-tab-slide.css`, `scripts/336-v371-home-tab-swipe.js`
 - **홈 4탭 슬라이드 시 메모 · 음악 하단 고정 바 들썩임 수정(v3.7.3)**: `scripts/336-v371-home-tab-swipe.js`, `styles/337-v372-home-tab-slide.css`, `extras/standalone-memos.css`(고정 바 `.standaloneMemoComposer`), `styles/210-uiux1v18-music-controller-final-priority.css`(고정 바 `#musicPlayerCard`)
