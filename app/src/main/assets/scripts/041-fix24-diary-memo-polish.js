@@ -131,10 +131,17 @@
   let modalTopButtonObserver=null;
   let modalTopButtonResizeObserver=null;
   let modalTopButtonRefreshTimer=0;
-  /* v4.4.1: '↑ 위로 올라가기' 는 컨테이너가 실제로 세로 스크롤될 때(24px 초과)만 보여 준다.
+  /* v4.4.1: '↑ 위로 올라가기' 는 컨테이너가 실제로 세로 스크롤될 때만 보여 준다.
      내용이 다 들어오는 짧은 모달(예: 글꼴 설정)에서는 절대 만들지 않고, 열림·리사이즈·내용 변화마다 다시 판단한다.
-     버튼을 지우고 다시 만들지 않고 display 만 잠시 꺼서 높이를 재므로 관찰자 재진입 루프도 없다. */
-  const MODAL_TOP_MIN_OVERFLOW=24;
+     버튼을 지우고 다시 만들지 않고 display 만 잠시 꺼서 높이를 재므로 관찰자 재진입 루프도 없다.
+     v4.4.2: 실기기에서 한 화면에 거의 다 들어오는 모달(일기·타임라인·스케줄, 30~120px 정도만 넘침)에도
+     버튼이 떠서 기준을 '의미 있는 스크롤'로 올렸다 — 최소 220px 이면서 보이는 카드 높이의 35% 이상 넘칠 때만 표시. */
+  const MODAL_TOP_MIN_OVERFLOW=220;
+  const MODAL_TOP_MIN_OVERFLOW_RATIO=0.35;
+  function modalTopMinOverflow(card){
+    const ch=Math.max(0,Number(card&&card.clientHeight)||0);
+    return Math.max(MODAL_TOP_MIN_OVERFLOW,Math.round(ch*MODAL_TOP_MIN_OVERFLOW_RATIO));
+  }
   function refreshModalBottomTopButton(){
     const card=document.getElementById('modalCard');
     const modal=document.getElementById('modal');
@@ -142,8 +149,8 @@
     let btn=card.querySelector(':scope > .modalBottomScrollTop');
     try{ card.querySelectorAll('.modalBottomScrollTop').forEach(b=>{ if(b!==btn) b.remove(); }); }catch(_){ }
     if(btn) btn.style.display='none';
-    // 버튼을 뺀 실제 내용 높이가 카드보다 24px 넘게 길 때만 스크롤이 있다고 본다.
-    const needsScroll=(card.scrollHeight-card.clientHeight)>MODAL_TOP_MIN_OVERFLOW;
+    // 버튼을 뺀 실제 내용 높이가 'max(220px, 카드 높이의 35%)' 를 넘게 길 때만 의미 있는 스크롤이 있다고 본다.
+    const needsScroll=(card.scrollHeight-card.clientHeight)>modalTopMinOverflow(card);
     if(!needsScroll){ if(btn) btn.remove(); return; }
     if(!btn){
       btn=document.createElement('button');
