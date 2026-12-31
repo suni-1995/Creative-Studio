@@ -290,10 +290,10 @@ function buildLayer(){
   el.setAttribute('aria-label', '배경 명칭 사전');
   el.innerHTML =
     '<div class="csBgDictPanel">'
-    + '<header class="csBgDictHead">'
+    + '<div class="csBgDictHead">'
     +   '<button type="button" class="csBgDictBack" id="csBgDictBack" aria-label="도구함으로 돌아가기">‹</button>'
     +   '<div class="csBgDictHeadText"><h2>배경 명칭 사전</h2><p class="csBgDictSub">장면·배경 소품의 정확한 이름 찾기 · <span class="csBgDictCount" id="csBgDictCount"></span></p></div>'
-    + '</header>'
+    + '</div>'
     + '<div class="csBgDictTools">'
     +   '<div class="csBgDictSearchRow">'
     +     '<input id="csBgDictSearch" type="search" placeholder="명칭·설명·동의어·묘사 팁 검색" aria-label="배경 명칭 검색" autocomplete="off" spellcheck="false">'
