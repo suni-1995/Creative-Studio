@@ -29,7 +29,7 @@
 }
 .csBgDictBack:active{transform:translateY(1px);opacity:.9}
 .csBgDictHeadText{flex:1 1 auto;min-width:0}
-.csBgDictHeadText h2{margin:0;font-size:21px;line-height:1.25;font-weight:800;letter-spacing:-.02em;color:var(--md325-ink,#2f2b3b);overflow-wrap:anywhere}
+.csBgDictHeadText h2{margin:0;font-size:21px;line-height:1.25;font-weight:800;letter-spacing:-.02em;color:var(--md325-ink,#2f2b3b);overflow-wrap:anywhere;white-space:nowrap}
 .csBgDictSub{margin:3px 0 0;color:var(--md325-sub,#7d778c);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .csBgDictCount{flex:0 0 auto;font-size:11.5px;font-weight:750;color:var(--md325-sub,#7d778c);white-space:nowrap}
 
@@ -53,7 +53,8 @@
   font-size:12.5px!important;font-weight:800!important;white-space:nowrap;cursor:pointer;
 }
 .csBgDictAddBtn:active{transform:translateY(1px);opacity:.92}
-.csBgDictTabs{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:1px 0 3px;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.csBgDictTabs{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:1px 0 3px;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.csBgDictTabs::-webkit-scrollbar{display:none;width:0;height:0}
 .csBgDictTab{
   flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:6px 11px;margin:0;
   border-radius:999px;border:1px solid var(--line,#ded8e8);background:var(--soft,#f3f0f8);color:var(--ink,#2f2b3b);
@@ -61,7 +62,8 @@
 }
 .csBgDictTab.active{background:var(--theme,#5d5870);border-color:var(--theme,#5d5870);color:var(--themeInk,#fff)}
 .csBgDictTabCount{font-size:10.5px;font-weight:750;opacity:.8}
-.csBgDictPacks{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:1px 0 3px;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.csBgDictPacks{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:1px 0 3px;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.csBgDictPacks::-webkit-scrollbar{display:none;width:0;height:0}
 .csBgDictPack{
   flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:5px 10px;margin:0;
   border-radius:999px;border:1px solid var(--line,#ded8e8);background:transparent;color:var(--muted,#7d778c);
@@ -200,7 +202,7 @@
 
 @media (max-width:380px){
   .csBgDictPanel{padding-left:10px;padding-right:10px}
-  .csBgDictHeadText h2{font-size:19px}
+  .csBgDictHeadText h2{font-size:18px}
   .csBgDictName{font-size:17px}
   .csBgDictAddBtn{padding:0 9px!important;font-size:12px!important}
   .csBgDictFormCard{padding:14px 12px 12px}
