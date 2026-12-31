@@ -530,7 +530,21 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 
 - **배경 명칭 사전 이미지 경로 핫픽스(v4.3.1 · versionCode 124 · 124/4.3.1)**: `MainActivity.java`(`/extras/` 이미지 서빙 분기), `scripts/342-v420-bg-dict.js`(상대 `IMG_BASE` · 배너 eager)
 
+### v4.4.0 (versionCode 125) — 소재 보관함 4탭 통합(보관함 · 프로젝트로 보내기 · 창작 룰렛 · 창작 미션 · 묘사 사전 + 내 대사/묘사 기록)
+
+- **요청(사용자)**: 도구함 → `소재 보관함` 4탭 통합. 떠오른 소재를 모아 두고 프로젝트로 바로 보내 쓰기 · 100% 오프라인 · 모든 아이콘 단색 외곽선 SVG(currentColor · stroke-width 1.65 · 컬러 이모지 0).
+- **`extras/idea-vault/idea-vault-data.js`**(id: `ideaVaultDataV440`, 344 앞 로드 · 문서 기준 상대 경로): `window.StudioIdeaVaultData` — 룰렛 6풀 × 50 = 285개(인물·장소·사건·감정·관계·장르) · 미션 4분류 × 16 = 64개(대사 넣기·상황 묘사·과거 만들기·반전 챌린지) · 14감정 × 10 = 140개(표정 3 · 행동/몸짓 3 · 말투 2 · 묘사 예문 2). 스키마: 룰렛 `{ id, label, items[] }` · 미션 `{ id, label, items[{ id, text }] }` · 감정 `{ id, label, entries[{ id, kind, text }] }`.
+- **`scripts/344-v440-idea-vault.js`**(id: `ideaVaultV440Script`, 343 뒤 로드): `#csIdeaVaultLayer`(z-index 1200 · 2줄 헤더 · 알약 탭 보관함/룰렛/미션/묘사 사전) · `#csIdeaVaultFormLayer` 소재 등록·수정 · `#csIdeaVaultSendLayer` 프로젝트로 보내기 바텀시트 · `#csIdeaVaultLineFormLayer` 내 대사/묘사 기록(z-index 1300) · `window.StudioIdeaVault` · `csIdeaVaultOpen/Close` · `csIdeaVaultFormClose/SendClose/LineFormClose` · normalize/emptyDB/persist 래퍼 · `db.ideaVault` / `db.ideaMissions` / `db.emotionUserLines` / `db.emotionFavorites`.
+- **`styles/341-v440-idea-vault.css`**(id: `ideaVaultV440Styles`, 로드 순서 340 CSS 뒤 · 307 선택모드 마지막 `<link>` 앞): 325 토큰 라이트/다크 대칭 · 2×3 분류 그리드 · 룰렛 2열 슬롯 · 미션 카드 · 묘사 사전 카드 · 폼/바텀시트 · 토스트 · prefers-reduced-motion · 360px 가로 스크롤 0.
+- **`scripts/337-v381-overlay-dismiss.js`**: `#csIdeaVaultLayer`(닫기=`csIdeaVaultClose`) · `#csIdeaVaultFormLayer` · `#csIdeaVaultSendLayer` · `#csIdeaVaultLineFormLayer`(닫기 함수 · z-index 1300) 등록 → 뒤로가기 1회 = 위 창/시트 → 소재 보관함 → 도구함.
+- **`extras/toolbox/toolbox.js`**: 도구함 카드 `소재 보관함`(`IDEA_VAULT_SVG` 인라인 외곽선 보관 상자 SVG · `stroke="currentColor"` · `stroke-width="1.65"`) → `StudioIdeaVault.open()`.
+- **버전 표기**: `app/build.gradle` 125/4.4.0 · `scripts/119-…js` '창작소 · v4.4.0'(2곳) · `index.html` v4.4.0 주석 · `CHANGELOG_KO.txt` v4.4.0 · 이 문서. 신규 테스트 `tests/v440-idea-vault.test.cjs`.
+
+- **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개), `index.html`
+
 ## 기능별 파일 찾기 (파일명 키워드)
+
+- **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭: 보관함·룰렛·미션·묘사 사전 · 프로젝트로 보내기 · 내 대사/묘사 기록)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개)
 
 - **배경 명칭 사전(v4.3.0 · versionCode 123 · 123/4.3.0 · 33팩 990개 · 팩별 대표 일러스트 WebP 33장)**: `extras/bg-dict/bg-dict-packs.js`, `extras/bg-dict/images/`, `scripts/342-v420-bg-dict.js`, `styles/340-v420-bg-dict.css`, `extras/toolbox/toolbox.js`(단색 책 SVG), `scripts/337-v381-overlay-dismiss.js`(`#csBgDictLightbox`)
 - **배경 명칭 사전 이미지 경로(v4.3.1 · versionCode 124 · 124/4.3.1)**: `MainActivity.java`(`shouldInterceptRequest` 의 `/extras/` 이미지 서빙), `scripts/342-v420-bg-dict.js`(`IMG_BASE = 'extras/bg-dict/'` 상대 경로)

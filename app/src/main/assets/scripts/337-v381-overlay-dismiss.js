@@ -107,7 +107,15 @@ const LAYERS=[
   /* 배경 명칭 사전 내 명칭 입력 창(v4.2.0 · 342) — z-index 1300 으로 사전보다 위 → 뒤로가기 1회에 먼저 닫힘(저장 안 함) */
   { name:'배경 명칭 입력', sel:'#csBgDictFormLayer', close:function(el){ return callFn('csBgDictFormClose')||removeEl(el); } },
   /* 배경 명칭 사전 대표 일러스트 미리보기(v4.3.0 · 342) — z-index 1400 으로 사전·입력 창보다 위 → 뒤로가기 1회에 라이트박스먼저 닫힘(사전 유지) */
-  { name:'배경 명칭 일러스트', sel:'#csBgDictLightbox', close:function(el){ return callFn('csBgDictLightboxClose')||removeEl(el); } }
+  { name:'배경 명칭 일러스트', sel:'#csBgDictLightbox', close:function(el){ return callFn('csBgDictLightboxClose')||removeEl(el); } },
+  /* 소재 보관함 전체 화면 오버레이(v4.4.0 · 344) — 닫기 = csIdeaVaultClose(도구함 화면 유지) */
+  { name:'소재 보관함', sel:'#csIdeaVaultLayer', close:function(el){ return callFn('csIdeaVaultClose')||removeEl(el); } },
+  /* 소재 보관함 소재 등록·수정 창(v4.4.0 · 344) — z-index 1300 으로 보관함보다 위 → 뒤로가기 1회에 먼저 닫힘(저장 안 함) */
+  { name:'소재 등록·수정', sel:'#csIdeaVaultFormLayer', close:function(el){ return callFn('csIdeaVaultFormClose')||removeEl(el); } },
+  /* 소재 보관함 프로젝트로 보내기 바텀시트(v4.4.0 · 344) — z-index 1300 으로 보관함보다 위 → 뒤로가기 1회에 먼저 닫힘 */
+  { name:'프로젝트로 보내기', sel:'#csIdeaVaultSendLayer', close:function(el){ return callFn('csIdeaVaultSendClose')||removeEl(el); } },
+  /* 소재 보관함 내 대사/묘사 기록 창(v4.4.0 · 344) — z-index 1300 으로 보관함보다 위 → 뒤로가기 1회에 먼저 닫힘(저장 안 함) */
+  { name:'내 대사·묘사 기록', sel:'#csIdeaVaultLineFormLayer', close:function(el){ return callFn('csIdeaVaultLineFormClose')||removeEl(el); } }
 ];
 
 /* ---------- 열림 판정(숨김 클래스/표시 스타일) ---------- */

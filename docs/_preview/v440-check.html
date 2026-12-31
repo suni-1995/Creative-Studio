@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v440 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'main';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'toolbox';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    let docHtml=await r.text();
+    docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}<\/script><script>(function(){var B=${JSON.stringify(base)};function fix(el){try{var s=el.getAttribute&&el.getAttribute('src');if(s&&s.indexOf('/extras/')===0){el.setAttribute('src',B+s.slice(1));}}catch(_){}}var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(!n||n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix);});});});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('img').forEach(fix);});window.__pvFixImg=fix;})();<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<900;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof window.StudioIdeaVault==='object' && typeof window.StudioToolbox==='object' && typeof studioSwitchPage==='function' && typeof window.csOverlayDismiss==='object'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof window.StudioIdeaVault==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await win.csDbStorage.init(); } }catch(_){}
+    await sleep(700);
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>true;
+    const el=id=>doc.getElementById(id);
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,bodyScrollW:doc.body.scrollWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth});
+    const EMOJI=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
+    const emojiIn=node=>{ const m=String(node&&node.textContent||'').match(EMOJI); return m?m.slice(0,5):[]; };
+    out.modeNow=doc.documentElement.dataset.mode;
+    out.overflow0=overflow();
+
+    /* 샘플 데이터 */
+    win.eval(`(function(){
+      db.ideaVault=[]; db.ideaMissions=[]; db.emotionUserLines=[]; db.emotionFavorites=[];
+      db.projects=[]; db.characters=[]; db.settings=[]; db.stories=[]; db.quickMemos=[]; db.foreshadows=[];
+      db.projects.push({id:'p1',name:'안개 항구',desc:'안개가 걷히지 않는 항구의 이야기',color:'#7b61a8',projectType:'advanced',created:1,updated:1});
+      db.projects.push({id:'p2',name:'잠들지 않는 도시',desc:'',color:'#3f6f95',projectType:'advanced',created:1,updated:1});
+      persist();
+      var V=window.StudioIdeaVault;
+      V.addItem({category:'character',title:'안개 항구의 등대지기',content:'매일 밤 꺼지지 않는 등대를 지킨다. 바다가 무서워 불을 끄지 못하는 사람.',tags:['항구','등대','미스터리'],source:'manual'});
+      V.addItem({category:'world',title:'잠들지 않는 항구',content:'밤이 오지 않는 도시. 해가 지지 않아 그림자가 사라졌다.',tags:['도시','밤'],source:'roulette'});
+      V.addItem({category:'skill',title:'촛불 호흡',content:'물 위에서도 숨을 쉰다. 촛불이 꺼지지 않는 동안 버틴다.',tags:['호흡'],source:'manual',status:'used',usedIn:'안개 항구'});
+      V.addItem({category:'item',title:'빛나는 반지',content:'끼면 기억을 잃는다. 대신 잊고 싶던 이름을 떠올린다.',tags:['반지'],source:'mission'});
+      V.addItem({category:'story',title:'사라진 신부',content:'잔치가 끝나기 전에 신부가 사라졌다. 남은 것은 젖은 신발 한 짝.',tags:['결혼식'],source:'roulette'});
+      V.addItem({category:'etc',title:'뱃사공의 노래',content:'뱃노래 가사 메모 — “물결은 이름을 기억하지 않는다.”',tags:['노래'],source:'manual'});
+      var line=V.addUserLine({text:'“…그래서 그때, 내 말을 믿었어?”',memo:'배신을 알게 된 순간의 차가운 말투',emotions:['fluster','resignation']});
+      db.emotionFavorites=[line.id,'em_anger_02'];
+      db.ideaMissions.unshift({id:'im_demo',missionId:'ms_situation_01',category:'situation',prompt:'폭우가 쏟아지는 밤, 문 앞에 서 있는 인물의 젖은 옷자락과 그가 차마 누르지 못한 초인종을 묘사해 보세요.',combo:'',draft:'',completed:false,completedAt:0,createdAt:1,updatedAt:1});
+      persist();
+    })()`);
+    await sleep(50);
+    function openVault(){
+      win.eval("window.StudioToolbox.open()");
+      const card=doc.querySelector('#studioToolbox [data-stx-tool="ideavault"]');
+      if(card) card.click();
+    }
+
+    if(shot==='toolbox'){
+      win.eval("window.StudioToolbox.open()");
+      await sleep(400);
+      const cards=[...doc.querySelectorAll('#studioToolbox [data-stx-tool]')].map(c=>{
+        const icon=c.querySelector('.stxIcon');
+        const svg=icon?icon.querySelector('svg'):null;
+        return {key:c.dataset.stxTool,text:c.textContent.replace(/\s+/g,' ').trim(),hasSvg:!!svg,
+          svgStroke:svg?win.getComputedStyle(svg).stroke:null,svgStrokeWidth:svg?win.getComputedStyle(svg).strokeWidth:null,
+          svgColor:svg?win.getComputedStyle(svg).color:null,emoji:emojiIn(c),rect:rectOf(c),svgRect:rectOf(svg)};
+      });
+      out.cards=cards;
+      out.ideaCard=cards.find(c=>c.key==='ideavault')||null;
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='vault'){
+      openVault(); await sleep(400);
+      const layer=el('csIdeaVaultLayer');
+      out.layerExists=!!layer;
+      out.title=(doc.querySelector('.csIvHead h2')||{}).textContent||null;
+      out.sub=(doc.querySelector('.csIvSub')||{}).textContent||null;
+      out.tabs=[...doc.querySelectorAll('.csIvTab')].map(b=>b.textContent.trim());
+      out.tabActive=(doc.querySelector('.csIvTab.active')||{}).dataset?doc.querySelector('.csIvTab.active').dataset.ivTab:null;
+      out.cats=[...doc.querySelectorAll('.csIvCatCard')].map(c=>({label:c.querySelector('.csIvCatLabel').textContent,count:c.querySelector('.csIvCatCount').textContent,hasSvg:!!c.querySelector('svg'),stroke:c.querySelector('svg')?win.getComputedStyle(c.querySelector('svg')).stroke:null,strokeW:c.querySelector('svg')?win.getComputedStyle(c.querySelector('svg')).strokeWidth:null,rect:rectOf(c),emoji:emojiIn(c)}));
+      out.catGridRect=rectOf(el('csIvCatGrid'));
+      out.items=doc.querySelectorAll('.csIvItem').length;
+      out.firstItemText=(doc.querySelector('.csIvItem')||{textContent:''}).textContent.replace(/\s+/g,' ').trim().slice(0,160);
+      out.itemButtons=[...doc.querySelectorAll('.csIvItem button')].map(b=>({label:b.getAttribute('aria-label')||b.textContent.trim(),hasSvg:!!b.querySelector('svg')}));
+      out.headerEmoji=emojiIn(layer);
+      out.bodyRect=rectOf(el('csIvBody'));
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='send'||shot==='send-common'){
+      openVault(); await sleep(350);
+      const target=shot==='send'?doc.querySelector('[data-iv-send]'):doc.querySelectorAll('[data-iv-send]')[2];
+      if(target) target.click();
+      await sleep(350);
+      if(shot==='send-common'){
+        const loc=doc.querySelector('[data-iv-send-loc="commonSkills"]');
+        if(loc) loc.click();
+        await sleep(250);
+      }
+      const sheet=doc.querySelector('.csIvSheet');
+      out.sheetExists=!!el('csIdeaVaultSendLayer');
+      out.sheetRect=rectOf(sheet);
+      out.sheetText=(sheet||{textContent:''}).textContent.replace(/\s+/g,' ').trim().slice(0,260);
+      out.projects=[...doc.querySelectorAll('#csIvSendProject option')].map(o=>o.textContent);
+      out.locChips=[...doc.querySelectorAll('.csIvChoiceChip')].map(b=>b.textContent.trim()+(b.classList.contains('active')?'*':''));
+      out.modes=[...doc.querySelectorAll('.csIvModeOpt')].map(b=>b.textContent.replace(/\s+/g,' ').trim().slice(0,30)+(b.classList.contains('active')?'*':''));
+      out.charSelect=el('csIvSendCharacter')?[...el('csIvSendCharacter').options].map(o=>o.textContent):null;
+      out.sheetEmoji=emojiIn(el('csIdeaVaultSendLayer'));
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='roulette'){
+      openVault(); await sleep(350);
+      const tab=doc.querySelector('[data-iv-tab="roulette"]'); if(tab) tab.click();
+      await sleep(300);
+      const lock=doc.querySelector('[data-iv-lock="person"]'); if(lock) lock.click();
+      await sleep(200);
+      const roll=doc.querySelector('[data-iv-roll]'); if(roll) roll.click();
+      await sleep(650);
+      out.slots=[...doc.querySelectorAll('.csIvSlot')].map(s=>({label:s.querySelector('.csIvSlotLabel').textContent,value:s.querySelector('.csIvSlotValue').textContent,locked:s.classList.contains('locked'),lockSvg:!!s.querySelector('.csIvLockBtn svg'),lockStroke:s.querySelector('.csIvLockBtn svg')?win.getComputedStyle(s.querySelector('.csIvLockBtn svg')).stroke:null,rect:rectOf(s)}));
+      out.rollLabel=(doc.querySelector('[data-iv-roll]')||{textContent:''}).textContent.trim();
+      out.hint=(doc.querySelector('.csIvHint')||{}).textContent||null;
+      out.subActions=[...doc.querySelectorAll('.csIvSubBtn')].map(b=>b.textContent.trim());
+      out.rouletteGridRect=rectOf(doc.querySelector('.csIvRouletteGrid'));
+      out.rouletteEmoji=emojiIn(el('csIdeaVaultLayer'));
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='mission'){
+      openVault(); await sleep(350);
+      const tab=doc.querySelector('[data-iv-tab="missions"]'); if(tab) tab.click();
+      await sleep(250);
+      const draw=doc.querySelector('[data-iv-mdraw]'); if(draw) draw.click();
+      await sleep(300);
+      const ta=el('csIvMissionDraft');
+      if(ta){ ta.value='젖은 옷자락이 문턱에 물을 흘렸다. 그는 손을 들어 초인종을 누르려다 그대로 멈췄다.'; ta.dispatchEvent(new win.Event('input',{bubbles:true})); }
+      await sleep(150);
+      const done=doc.querySelector('[data-iv-mcomplete]'); if(done) done.click();
+      await sleep(250);
+      const doneToggle=doc.querySelector('[data-iv-mdone-toggle]'); if(doneToggle) doneToggle.click();
+      await sleep(250);
+      out.filters=[...doc.querySelectorAll('.csIvMissionFilters .csIvFilterChip')].map(b=>b.textContent.trim()+(b.classList.contains('active')?'*':''));
+      out.drawLabel=(doc.querySelector('[data-iv-mdraw]')||{textContent:''}).textContent.trim();
+      out.missionCard=(doc.querySelector('.csIvMissionCard')||{textContent:''}).textContent.replace(/\s+/g,' ').trim().slice(0,220);
+      out.missionButtons=[...doc.querySelectorAll('.csIvMissionCard button')].map(b=>({label:b.textContent.trim(),hasSvg:!!b.querySelector('svg')}));
+      out.doneToggle=(doc.querySelector('[data-iv-mdone-toggle]')||{textContent:''}).textContent.trim();
+      out.doneCards=doc.querySelectorAll('.csIvDoneCard').length;
+      out.missionRect=rectOf(doc.querySelector('.csIvMissionCard'));
+      out.missionEmoji=emojiIn(el('csIdeaVaultLayer'));
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='dictionary'){
+      openVault(); await sleep(350);
+      const tab=doc.querySelector('[data-iv-tab="dictionary"]'); if(tab) tab.click();
+      await sleep(350);
+      const chips=[...doc.querySelectorAll('.csIvEmotionChip')].map(c=>c.textContent.replace(/\s+/g,' ').trim()+(c.classList.contains('active')?'*':''));
+      const fl=doc.querySelector('[data-iv-emotion="fluster"]'); if(fl) fl.click();
+      await sleep(300);
+      out.emotionChips=chips;
+      out.cardsAfterFluster=doc.querySelectorAll('.csIvDictCard').length;
+      out.groups=[...doc.querySelectorAll('.csIvGroupTitle')].map(g=>g.textContent.replace(/\s+/g,' ').trim());
+      out.mine=[...doc.querySelectorAll('.csIvDictCard.mine')].map(c=>({text:c.textContent.replace(/\s+/g,' ').trim().slice(0,180),rect:rectOf(c),badges:[...c.querySelectorAll('.csIvMineBadge,.csIvEmoTag')].map(b=>b.textContent.trim()),buttons:[...c.querySelectorAll('button')].map(b=>!!b.querySelector('svg'))}));
+      out.firstCard=(doc.querySelector('.csIvDictCard:not(.mine)')||{textContent:''}).textContent.replace(/\s+/g,' ').trim().slice(0,120);
+      out.favActive=doc.querySelectorAll('.csIvFavBtn.active').length;
+      out.onlyMineLabel=(doc.querySelector('[data-iv-onlymine]')||{textContent:''}).textContent.trim();
+      out.addLineLabel=(doc.querySelector('[data-iv-line-add]')||{textContent:''}).textContent.trim();
+      out.addLineHasSvg=!!doc.querySelector('[data-iv-line-add] svg');
+      out.dictEmoji=emojiIn(el('csIdeaVaultLayer'));
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='lineform'){
+      openVault(); await sleep(350);
+      const tab=doc.querySelector('[data-iv-tab="dictionary"]'); if(tab) tab.click();
+      await sleep(300);
+      const add=doc.querySelector('[data-iv-line-add]'); if(add) add.click();
+      await sleep(300);
+      const pick=[...doc.querySelectorAll('.csIvEmoPickChip')].slice(0,2); pick.forEach(b=>b.click());
+      await sleep(150);
+      out.formExists=!!el('csIdeaVaultLineFormLayer');
+      out.formRect=rectOf(doc.querySelector('#csIdeaVaultLineFormLayer .csIvFormCard'));
+      out.pickCount=doc.querySelectorAll('.csIvEmoPickChip').length;
+      out.pickActive=doc.querySelectorAll('.csIvEmoPickChip.active').length;
+      out.formEmoji=emojiIn(el('csIdeaVaultLineFormLayer'));
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    out.status='unknown shot'; setRep(out);
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>

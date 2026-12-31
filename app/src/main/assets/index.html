@@ -1189,6 +1189,9 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v4.2.0 (versionCode 122): 배경 명칭 사전 스타일(340 스타일 — 도구함 → 배경 명칭 사전 오버레이 · 내 명칭 입력 창 · 307 선택모드 스타일시트는 마지막 <link> 유지) ===== -->
 <link id="bgDictV420Styles" rel="stylesheet" href="styles/340-v420-bg-dict.css">
 
+<!-- ===== v4.4.0 (versionCode 125): 소재 보관함 스타일(341 스타일 — 340 뒤 · 307 선택모드 마지막 <link> 앞) ===== -->
+<link id="ideaVaultV440Styles" rel="stylesheet" href="styles/341-v440-idea-vault.css">
+
 <!-- ===== v2.6.4: 창작소 전체 선택모드 통일 (문장 보관함 디자인: ✓ 배지 없음 · 테마 테두리+옅은 배경 · 내용 이동 없음) ===== -->
 <link id="unifiedSelectModeStyles20261225" rel="stylesheet" href="styles/307-unified-select-mode20261225.css">
 
@@ -1282,3 +1285,7 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <!-- ===== v4.3.0 (versionCode 123): 배경 명칭 사전 대개편 — ① 도구함 단색 외곽선 책 SVG 아이콘(toolbox.js/toolbox.css · 컬러 이모지 대체) ② 상단 헤더 2줄 스택(제목 / 부제 · N개 명칭) · 넉넉한 상단 여백(340 CSS) ③ 33팩 990개 확장(현대 15 · 판타지 13 · 동양·사극 5 · +12팩 360개) ④ 팩별 대표 일러스트 33장(extras/bg-dict/images/<팩 id>.webp · 720×405 WebP · bg-dict-packs.js image 필드) + 팩 선택 배너 카드 · 전체 팩 도감 가로 스트립 · 미리보기 라이트박스(337 레이어 등록 · csBgDictLightboxClose · z-index 1400) · 새 스크립트/CSS 파일 없음(340/342/337/toolbox/bg-dict-packs/images 갱신) ===== -->
 
 <!-- ===== v4.3.1 (versionCode 124): 배경 명칭 사전 이미지 경로 핫픽스 — ① scripts/342-v420-bg-dict.js IMG_BASE '/extras/bg-dict/' → 'extras/bg-dict/' (문서 기준 상대 경로 — https://creative.local/·file:///android_asset/·GitHub Pages 하위 경로 모두 같은 위치로 해석) ② 배너 대표 일러스트 loading="eager" (도감 썸네일은 lazy+async 유지) ③ MainActivity shouldInterceptRequest 가 creative.local 의 /extras/ 이미지(.webp/.png/.jpg/.jpeg/.gif)를 assets 에서 올바른 MIME 으로 서빙 ④ 배치·헤더·아이콘·이미지 33장 그대로 ===== -->
+
+<!-- ===== v4.4.0 (versionCode 125): 소재 보관함 — 더보기 → 도구함 → 소재 보관함(4탭: 보관함 | 룰렛 | 미션 | 묘사 사전) — ① 오프라인 데이터 extras/idea-vault/idea-vault-data.js(룰렛 6풀×50=285 · 미션 4분류×16=64 · 14감정×10=140) — 앞 슬래시 없는 문서 기준 상대 경로 ② scripts/344-v440-idea-vault.js(오버레이 #csIdeaVaultLayer · 소재 CRUD · 프로젝트로 보내기 바텀시트(복사/사용함 표시/이동) · 룰렛 잠금·돌리기 · 미션 연습·완료·보관함 저장 · 묘사 사전 + 내 대사/묘사 기록 · db.ideaVault/ideaMissions/emotionUserLines/emotionFavorites) ③ styles/341-v440-idea-vault.css(340 뒤 · 307 앞) ④ 337 레이어 4개 등록 · toolbox 단색 외곽선 SVG 카드 · 모든 아이콘 단색 외곽선 SVG(currentColor · stroke-width 1.65) ===== -->
+<script id="ideaVaultDataV440" src="extras/idea-vault/idea-vault-data.js"></script>
+<script id="ideaVaultV440Script" src="scripts/344-v440-idea-vault.js"></script>
