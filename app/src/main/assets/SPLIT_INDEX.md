@@ -460,6 +460,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
   - 스크립트 태그 182 → 179개(scripts 161 → 158). 로드 순서·전역 계약 변화 없음.
 - **3차**: `scripts/012-core-app.js`(359,849B) 끝의 `// ===== fix24: 타임라인 세부 사건 =====` IIFE(2203행~끝, 20,878B)를 `scripts/012b-timeline-subevents.js`로 무손실 분리 → 012(339,464B) · 012b(20,878B). `index.html`의 012 바로 뒤·014 앞에 `<script id="coreTimelineSubeventsFix24Script">` 추가. 실행 시점·전역 계약·감싸는 함수(newTimeline · renderTimeline · viewDoc · itemText · pdfDocumentHtml · projectEntryHtml · pdfPrintCss) 100% 동일. SPLIT_INDEX에 기능별 위치 갱신.
 
+- **4차**: 성능·리소스 최적화(실측: `docs/performance-v4.md`) — `scripts/012-core-app.js` 장문 이미지 추가 미리보기의 누수 Object URL을 `window._storyPendingUrls`로 추적해 재렌더 시 `revokeObjectURL`(해제 없는 생성 지점 1→0), `extras/diary-integration.js` 일기 이미지 재선택 시 기존 blob URL 해제. 루트 미사용 프로토타입 스냅샷 `all.js`(319,945B)·`check.js`(55,435B) 삭제. 시작 로딩 바이트/요청 수는 3차와 동일(외부 스크립트 180개 · 시작 총량 4,446,685B, +496B는 주석·가드). 지연 로딩은 동기 전역 계약 때문에 미적용, 오디오는 삭제·재인코딩 없음(옵션 수치는 문서에만 기록).
 
 ## 기능별 파일 찾기 (파일명 키워드)
 

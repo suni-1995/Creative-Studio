@@ -145,6 +145,7 @@ extras: creative-zip.js(앱+PC 공용) → creative-import.js → 320/340 이 �
 | 레거시 힐링 wav 11곡 | `extras/pastime/audio/{bach_prelude,dawn_drift,fire,forest,gymnopedie,moonlight,nocturne,rain,starlight_box,velvet_cloud,waves}.wav` | 9,360,484 | `healing-sound.js`·`MainActivity.java`·`MusicPlaybackService.java` 모두 `custom/*.mp3`만 사용. wav 이름 참조 0 | **삭제 보류** — 사용자 결정용 제안으로 보고(음원 임의 삭제 금지 원칙) |
 | 레거시 lounge sfx 9종 | `extras/lounge/sfx/*.wav` | 34,570 | `game-sfx.js`의 `wav()` 헬퍼는 정의만 있고 호출부 없음. 실제 재생은 `/audio/games/sfx_*.wav`(`file()`) | **삭제 보류** — 보고서에만 기재 |
 | 아이콘 중복 | `res/drawable-xxxhdpi/ic_launcher_foreground.png` = `res/drawable/ic_launcher_foreground.png` | 130,105 | 둘 다 리소스 해상도별 정상 배치(안드로이드 리소스 구조) | 유지 |
+| 루트 프로토타입 스냅샷 | `all.js`(319,945 B) · `check.js`(55,435 B) | 375,380 | v1 시절 코드 사본. index·Java·Gradle·워크플로·테스트 참조 0(개발 당시 CHANGELOG 문구 1건) | Phase 4에서 삭제 |
 | zip.js 쌍 | `docs/zip.js` = `extras/creative-zip.js` | 16,865 | PC/Android 각자 오프라인 번들용 의도적 사본 | 유지 |
 
 - 오래된 코드라는 이유만으로 삭제하지 않는다. `normalize`/`emptyDB`/구버전 필드 마이그레이션·백업 호환 코드는 모두 유지한다.
