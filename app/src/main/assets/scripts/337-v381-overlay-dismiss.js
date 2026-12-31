@@ -95,7 +95,9 @@ const LAYERS=[
   /* 블로그 음악 선택 */
   { name:'블로그 음악 선택', sel:'.blogMediaPicker', close:function(el){ return clickIn(el,'[data-close]')||removeEl(el); } },
   /* 휴게실 이어하기 안내 */
-  { name:'게임 이어하기', sel:'#grResumeOverlay', close:removeEl }
+  { name:'게임 이어하기', sel:'#grResumeOverlay', close:removeEl },
+  /* 연재본 1차 오타·표기 점검 시트(v3.8.4 · 340) — 닫기 = csProofClose(텍스트는 그대로, 시트만 닫힘) */
+  { name:'연재본 오타·표기 점검', sel:'#csProofLayer', close:function(el){ return callFn('csProofClose')||removeEl(el); } }
 ];
 
 /* ---------- 열림 판정(숨김 클래스/표시 스타일) ---------- */

@@ -20,7 +20,7 @@ const FORESHADOW_IMPORTANCES=['high','normal','low'];
 const DRAFT_STATUSES=['초안','완성'];
 const IDEA_STATUSES=['아이디어','검토중','확정','보류','폐기'];
 const SERIAL_STATUSES=['초안','퇴고중','완성','보류'];
-const KIND_ORDER=['settings','characters','relations','organization','characterRelations','timeline','characterTimelines','stories','serials','foreshadows','sentenceVault','sseol'];
+const KIND_ORDER=['settings','characters','relations','organization','characterRelations','timeline','characterTimelines','stories','serials','foreshadows','sentenceVault','sseol','proofreader'];
 /* v3.2.0: PC 왕복용 영구 식별자·충돌 감지·앱 전용 필드 보존 메타 */
 const SYNC_META_KEYS=['appId','baseUpdatedAt','baseHash','_appPreserve','presentFields'];
 /* 앱 항목에서 PC 항목 필드로 변환해 내보내는 필드(나머지는 _appPreserve 로 그대로 보존) */
@@ -97,7 +97,7 @@ function attachSyncMeta(out, kind, src, extra){
   out.baseHash=contentHash(out);
   return out;
 }
-const KIND_LABELS={settings:'설정',characters:'캐릭터',relations:'관계도',organization:'조직도',characterRelations:'캐릭터 관계',timeline:'타임라인',characterTimelines:'개별 타임라인',stories:'장문',serials:'연재본',foreshadows:'떡밥 노트',sentenceVault:'문장 보관함',sseol:'썰'};
+const KIND_LABELS={settings:'설정',characters:'캐릭터',relations:'관계도',organization:'조직도',characterRelations:'캐릭터 관계',timeline:'타임라인',characterTimelines:'개별 타임라인',stories:'장문',serials:'연재본',foreshadows:'떡밥 노트',sentenceVault:'문장 보관함',sseol:'썰',proofreader:'오타 교정 사전'};
 
 /* ---------- 스타일: 프로젝트 개요 '최근 문서' 버튼 2줄 배치 (360px 폭에서도 한 줄 유지) ---------- */
 (function injectStyles(){
@@ -674,6 +674,18 @@ function buildCreativeExportPayload(projectId){
   for(const n of foreshadowList) items.push(buildForeshadow(n));
   for(const v of sentenceList) items.push(buildSentenceVault(v));
   for(const thread of threadList){ const item=buildSseol(thread); if(item) items.push(item); }
+  /* v3.8.4: 이 프로젝트의 오타 교정 사전(이 프로젝트만 규칙) + 무시 목록 — 전체 공통 규칙은 앱 전역(전체 백업)에만 둔다. */
+  {
+    const prRules=(Array.isArray(db.proofreaderRules)?db.proofreaderRules:[]).filter(r=>r&&r.scope==='project'&&r.project===pid&&trim(r.wrong)&&trim(r.right));
+    const prIgnore=(Array.isArray(db.proofreaderIgnore)?db.proofreaderIgnore:[]).filter(x=>x&&x.project===pid&&trim(x.word));
+    if(prRules.length||prIgnore.length){
+      items.push({
+        kind:'proofreader', key:'proofreader_'+pid, title:'오타 교정 사전',
+        rules:prRules.map(r=>({wrong:trim(r.wrong), right:trim(r.right), note:trim(r.note)})),
+        ignore:prIgnore.map(x=>({word:trim(x.word), ruleKey:trim(x.ruleKey)}))
+      });
+    }
+  }
 
   const counts={};
   for(const item of items) counts[item.kind]=(counts[item.kind]||0)+1;

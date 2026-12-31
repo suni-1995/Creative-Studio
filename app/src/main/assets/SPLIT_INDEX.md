@@ -440,6 +440,12 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (확장) v3.8.3: `scripts/339-v382-project-nav-swipe.js` (같은 파일 확장, `projectNavSwipeV382Script`) — 프로젝트 하단 메뉴 **5탭 전체** 스와이프 `ORDER=['home','memo','music','backup','trash']` · 백업↔휴지통은 같은 `#backupTrash` 섹션의 두 패널(`#export`↔`#trash`)을 스테이지 안에서 실제 DOM 그대로 맞바꿔 슬라이드(`openPaneIncoming` · `.backupTrashNav` 제자리 · 들어오는 패널 `position:absolute` same top · `paneEls`/`computeSlideParts` · 드래그 중 백업/휴지통 버튼 active 미리 표시 후 취소 시 원복) · 휴지통에서 왼쪽 스와이프는 끝 고무줄 저항 · 메모→홈 미리보기는 `window.studioMemoReturnState`(127) 저장 스크롤 위치만큼 `translate3d(0,-y,0)` 위로 올려 착지와 일치(복귀 세로 들썩임 0px) · 드래그 방향 락 고정.
   · `scripts/127-studio-final-project-context-navigation.js` — v3.8.3 보강: `inPagerStage()` 로 스테이지 안 인접 화면을 visible/active 판정에서 제외 · `activeProjectTab()`/`setNavActive()` 로 홈·메모·음악·백업·내보내기/휴지통 5개 active 를 현재 화면에 맞게 표시(백업·휴지통 화면에서 직전 탭 active 잔존 수정 · 백업/휴지통/음악 class 변화 MutationObserver 관찰) · `window.studioMemoReturnState()` 공개.
   · `index.html`(v3.8.3 주석) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.8.3' 2곳) · `app/build.gradle` 116/3.8.3 · 새 CSS·새 파일 없음.
+- (신규) v3.8.4: `scripts/340-v384-serial-proofreader.js` (id: `serialProofreaderV384Script`, 339 뒤 로드 · 로드 순서상 마지막 스크립트) — 연재본 1차 오타·표기 점검(100% 오프라인): Tier1 내장 맞춤법 (~80쌍, 명백히 틀린 형태만) + 표기(연속 공백·`,` 중복·`.` 두 번·`...`/`…` 혼용 통일·따옴표 개수) · Tier2 내 교정 사전 `db.proofreaderRules`(전체 공통/이 프로젝트만 · 추가·인라인 수정·삭제·범위 전환·필터·검색) · Tier3 프로젝트 캐릭터 이름·별칭·설정 제목에서 한 글자 다른 후보(2자 이름은 더 엄격 · 흔한 2자 낱말 제외) · `db.proofreaderIgnore` 무시 목록(복원) · `#csProofLayer` 바텀시트 탭 [점검 결과]/[교정 사전] · [적용]/[모두 적용]/[일괄 적용]/[방금 적용 되돌리기] — 적용은 `upsert('serials', …)` 저장 경로로 즉시 저장(편집창 `#serialBody` · 보기창 `.detailBody` 갱신) · 편집창 도우미 바 `#longHelper_serialBody`·보기창 `.detailHead` 아래 [오타 점검] 버튼 주입(newSerial/viewSerial 래핑).
+  · `scripts/337-v381-overlay-dismiss.js` — v3.8.4 레이어 표에 `#csProofLayer`(연재본 오타·표기 점검, 닫기=`csProofClose`) 등록(뒤로가기/Escape 1회로 시트만 닫힘).
+  · `scripts/320-creative-export20261226.js` — v3.8.4 프로젝트 ZIP 내보내기에 `kind:'proofreader'`(`오타 교정 사전`: 이 프로젝트 규칙+무시 목록만) 항목 추가 · `KIND_ORDER`/`KIND_LABELS` 에 `proofreader`.
+  · `extras/creative-import.js` — v3.8.4 `proofreader` 항목 복원(프로젝트 규칙·무시 목록을 겹침 없이 `db.proofreaderRules`·`db.proofreaderIgnore` 에 추가 · 구버전 ZIP 처럼 항목이 없으면 그대로 둠).
+  · `index.html`(v3.8.4 주석 · 338 CSS 는 307 마지막 link 앞 · 340 스크립트) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.8.4' 2곳) · `app/build.gradle` 117/3.8.4 · `CHANGELOG_KO.txt` v3.8.4.
+- (신규) v3.8.4: `styles/338-v384-serial-proofreader.css` (id: `serialProofreaderV384Styles`, 로드 순서 337 CSS 뒤 · 307 선택모드 마지막 link 앞) — [오타 점검] 버튼(.csProofOpenBtn/.csProofTriggerRow) · 바텀시트 `.csProofLayer/.csProofSheet`(325 토큰 + 프로젝트 --theme, 라이트/다크 대칭, 360×840 가로 스크롤 0, reduced-motion).
 
 
 
@@ -453,6 +459,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **프로젝트 내부 하단 메뉴 스와이프(개요/작업 공간→메모→음악→백업) + 빈 화면 수정(v3.8.2 · versionCode 115 · 115/3.8.2)**: `scripts/339-v382-project-nav-swipe.js`, `scripts/338-v381-project-tab-swipe.js`(비활성 스텁), `styles/337-v372-home-tab-slide.css`(스테이지 스타일 재사용)
 - **음악 '듣던 곳으로 자동 이동' 5분 쿨타임(v3.8.2 · versionCode 115)**: `scripts/286-music-auto-scroll-notification20261221.js`
 - **프로젝트 하단 메뉴 5탭 전체 스와이프(내보내기/휴지통 포함) + 메모→홈 복귀 세로 들썩임 0px + 하단 active 5탭 정리(v3.8.3 · versionCode 116 · 116/3.8.3)**: `scripts/339-v382-project-nav-swipe.js`, `scripts/127-studio-final-project-context-navigation.js`
+- **연재본 1차 오타·표기 점검(내장 맞춤법 · 내 교정 사전 전체 공통/이 프로젝트만 · 캐릭터·설정 이름 후보 · 무시 목록 · 적용/되돌리기 · v3.8.4 · versionCode 117 · 117/3.8.4)**: `scripts/340-v384-serial-proofreader.js`, `styles/338-v384-serial-proofreader.css`, `scripts/337-v381-overlay-dismiss.js`, `scripts/320-creative-export20261226.js`, `extras/creative-import.js`
 - **터치 파란 하이라이트 제거 · 은은한 눌림 효과 · 홈 4탭 스와이프(v3.7.1)**: `styles/336-v371-tap-highlight-and-swipe.css`, `scripts/336-v371-home-tab-swipe.js`
 - **조직도 피커 스크롤 유지 · 내부 관계도 탭 칩 축소(v3.7.0)**: `styles/335-v370-org-picker-tabs.css`, `scripts/322-org-relation-chart20261227.js`
 - **그룹·파일 내부 스크롤 복원 · 채팅소설 캡쳐 저장 버튼(v3.6.9)**: `styles/334-v369-chat-capture-buttons.css`, `scripts/335-v369-scroll-restore-and-chat-capture.js`

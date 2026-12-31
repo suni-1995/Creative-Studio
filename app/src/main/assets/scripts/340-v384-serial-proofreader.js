@@ -1,0 +1,951 @@
+/* ===== v3.8.4 (340 script): 연재본 1차 오타·표기 점검 (100% 오프라인) =====
+   - 요청(사용자): 연재본 편집·보기 화면 안에서 쓰는 실용적인 오프라인 오타 점검.
+     ① 내장 기본 규칙(전체 프로젝트 공통) ② 사용자 ‘내 교정 사전’(전체 공통 / 이 프로젝트만, 추가·수정·삭제·범위 전환·검색)
+     ③ 현재 프로젝트의 캐릭터·설정 이름 자동 연동(한 글자 다른 이름 후보) + 프로젝트별 무시 목록(복원 가능).
+   - 설계
+     · 100% 로컬 계산(외부 호출 0). 텍스트는 contenteditable DOM 의 텍스트 노드 / 저장된 연재본 HTML 에서만 읽는다.
+     · 점검 범위: Tier1 내장 맞춤법(~80쌍) + 표기(연속 공백·,,·..·말줄임표 혼용·따옴표 짝) · Tier2 내 사전(프로젝트 > 공통 > 내장 우선순위,
+       겹치는 구간은 한 번만) · Tier3 캐릭터/설정 이름(2자 이상, 한 글자만 다르고 자모가 가까운 후보 · 2자 이름은 더 엄격 + 흔한 낱말 제외).
+     · 절대 자동 수정하지 않는다. 사용자가 [적용]·[모두 적용]·[일괄 적용]을 누를 때만 텍스트를 바꾸고, 기존 저장 경로(upsert('serials', …))로
+       즉시 저장한다. [방금 적용 되돌리기]는 직전 적용 1회의 스냅샷(저장 레코드 + 편집창 HTML)을 그대로 되돌린다.
+     · 일괄 적용은 확실한 것(맞춤법·내 사전·표기)만. 이름 후보는 ‘이름 후보도 포함’을 사용자가 직접 체크했을 때만 포함한다.
+   - 데이터(하위 호환: 없으면 빈 배열로 기본값)
+     · db.proofreaderRules  = [{id, wrong, right, note, scope:'global'|'project', project(project 범위만), created, updated}]
+     · db.proofreaderIgnore = [{id, word, ruleKey, cat, project, created}]
+     · 전체 JSON/ZIP 백업은 db 를 통째로 쓰므로 자동 포함(공통 규칙 포함), 프로젝트 ZIP 내보내기(320)는 이 프로젝트 규칙+무시 목록만
+       kind:'proofreader' 항목으로 싣고 creative-import.js 가 다시 복원한다.
+   - UI: 연재본 편집창 도우미 바(#longHelper_serialBody — 읽기 전용·찾기/바꾸기 옆)와 보기창(.detailHead 아래)에 [오타 점검] 버튼 → #csProofLayer 시트(337 레이어 표에 등록:
+     뒤로가기/Escape 1회로 이 시트만 닫히고 뒤의 연재본 창은 유지). 탭 [점검 결과] / [교정 사전]. */
+(function(){
+'use strict';
+if(window.csSerialProofreader) return;
+
+const CAT_LABELS={spelling:'맞춤법', custom:'내 사전', name:'이름', format:'표기'};
+const CATS=['all','spelling','custom','name','format'];
+const SCOPE_LABELS={global:'전체 공통', project:'이 프로젝트만'};
+
+/* ------------------------------------------------------------------ *
+ *  Tier 1 — 내장 기본 규칙 (전체 프로젝트 공통)
+ *  명백히 틀린 형태만 넣는다(정상 낱말의 일부로 쓰이는 형태는 제외).
+ *  예: 대게/대개 · 바램(색이 바램)/바람 · 꼼꼼히(바름) · 예기(豫期) · 갈려(갈리다) · 올려(올리다) 제외.
+ * ------------------------------------------------------------------ */
+const BUILTIN_PAIRS=[
+  ['몇일','며칠'],
+  ['되요','돼요'],
+  ['안되요','안 돼요'],
+  ['않되요','안 돼요'],
+  ['않돼요','안 돼요'],
+  ['않되','안 되'],
+  ['않돼','안 돼'],
+  ['않했','안 했'],
+  ['않하','안 하'],
+  ['않해','안 해'],
+  ['어떻해','어떡해'],
+  ['어떡게','어떻게'],
+  ['됬','됐'],
+  ['돼다','되다'],
+  ['설겆이','설거지'],
+  ['희안하','희한하'],
+  ['금새','금세'],
+  ['웬지','왠지'],
+  ['왠만','웬만'],
+  ['왠일','웬일'],
+  ['왠걸','웬걸'],
+  ['엔간하','웬만하'],
+  ['일일히','일일이'],
+  ['일찌기','일찍이'],
+  ['오랫만','오랜만'],
+  ['오랬','오랫'],
+  ['역활','역할'],
+  ['곰곰히','곰곰이'],
+  ['깨끗히','깨끗이'],
+  ['틈틈히','틈틈이'],
+  ['번번히','번번이'],
+  ['통채로','통째로'],
+  ['떡볶기','떡볶이'],
+  ['뒤치닥거리','뒤치다꺼리'],
+  ['어의없','어이없'],
+  ['설레임','설렘'],
+  ['담궈','담가'],
+  ['담궜','담갔'],
+  ['할께','할게'],
+  ['갈께','갈게'],
+  ['올께','올게'],
+  ['볼께','볼게'],
+  ['줄께','줄게'],
+  ['먹을께','먹을게'],
+  ['드릴께','드릴게'],
+  ['보낼께','보낼게'],
+  ['할꺼','할 거'],
+  ['갈꺼','갈 거'],
+  ['올꺼','올 거'],
+  ['볼꺼','볼 거'],
+  ['줄꺼','줄 거'],
+  ['먹을꺼','먹을 거'],
+  ['했드라','했더라'],
+  ['하드라','하더라'],
+  ['있드라','있더라'],
+  ['없드라','없더라'],
+  ['가드라','가더라'],
+  ['오드라','오더라'],
+  ['알맞는','알맞은'],
+  ['뵈요','봬요'],
+  ['할려','하려'],
+  ['먹을려','먹으려'],
+  ['볼려','보려'],
+  ['올려고','오려고'],
+  ['이예요','이에요'],
+  ['아니예요','아니에요'],
+  ['이였','이었'],
+  ['같에','같이'],
+  ['깨닫음','깨달음'],
+  ['댓가','대가'],
+  ['촛점','초점'],
+  ['무릎쓰','무릅쓰'],
+  ['베게','베개'],
+  ['찌게','찌개'],
+  ['하마트면','하마터면'],
+  ['치루다','치르다'],
+  ['왠종일','온종일'],
+  ['안되서','안 돼서'],
+  ['못되요','못돼요']
+];
+const BUILTIN=[];
+(function(){
+  const seen=new Set();
+  for(const p of BUILTIN_PAIRS){
+    if(!p||!p[0]||!p[1]||p[0]===p[1]||seen.has(p[0])) continue;
+    seen.add(p[0]);
+    BUILTIN.push({word:p[0], right:p[1], reason:'바른 표기는 ‘'+p[1]+'’이에요'});
+  }
+})();
+
+/* ------------------------------------------------------------------ *
+ *  Tier 3 — 이름 후보 감지 도우미
+ * ------------------------------------------------------------------ */
+const STOP2=new Set(('가량 가령 가운 각각 간간 감히 개개 거의 결코 겨우 고루 과연 그냥 근처 기껏 까닭 꼬박 나름 너무 노상 늘상 다만 대개 더욱 도리 따로 때론 마냥 마치 막상 만약 매양 무려 문득 물론 미처 벌써 별로 비록 빨리 서로 설령 설마 세상 소리 순간 아예 아주 아직 안팎 어느 어떤 어찌 얼른 여러 여전 오직 오늘 외려 요즘 우선 이내 이따 이제 일찍 일부 자꾸 잠깐 저녁 조금 조차 주로 즐겨 지금 지난 진작 차마 참말 천천 차츰 커녕 토막 하마 한때 한참 함께 해서 향해 허나 혹여 훨씬 흔히 현재 과거 미래 기억 마음 목소리 사람 친구 눈물 미소 시간 공간 세계 이름 존재 숨결 시선 손길 대답 질문 생각 느낌 표정 얼굴 눈빛 어둠 이제 그때 이번 저번 다음 먼저 나중 드디어 결국 마침 벌컥 소리 소문 가장 매우 조금 잠시 잠깐 우연 필연 당연 분명 과연 설마 혹시 어쩌면').split(' '));
+const PARTICLE_RE=/^(은|는|이|가|을|를|의|에|도|과|와|랑|야|아|만|로|으로|께|부터|까지|처럼|보다|이나|나|라|다|요|네|님|들|이랑|에게|한테|에서|에도|로는|만큼|조차|마저|밖에|대로|뿐|쯤|과는|와는|이는|가는|에서는|에게는|한테는)/;
+
+function isHangulSyllable(ch){ return !!ch && ch>='가' && ch<='힣'; }
+function isPureHangul(s){ if(!s) return false; for(let i=0;i<s.length;i++) if(!isHangulSyllable(s[i])) return false; return true; }
+function decomposeHangul(ch){
+  const code=ch.charCodeAt(0)-0xAC00;
+  if(code<0||code>11171) return null;
+  return [Math.floor(code/588), Math.floor((code%588)/28), code%28];
+}
+function jamoDist(a,b){
+  if(a===b) return 0;
+  const x=decomposeHangul(a), y=decomposeHangul(b);
+  if(!x||!y) return 99;
+  let d=0;
+  if(x[0]!==y[0]) d+=1;
+  if(x[1]!==y[1]) d+=2;
+  if(x[2]!==y[2]) d+=1;
+  return d;
+}
+function cleanNameToken(raw){
+  return String(raw==null?'':raw).replace(/[\s"'“”‘’()\[\]{}<>,.·・:;!?~`\-_\/\\]/g,'').trim();
+}
+function knownNames(pid){
+  const out=[]; const seen=new Set();
+  function push(raw, kind, ref, isAlias){
+    const name=cleanNameToken(raw);
+    if(name.length<2||name.length>10) return;
+    if(!isPureHangul(name)) return;
+    if(seen.has(name)) return;
+    seen.add(name);
+    out.push({name:name, kind:kind, ref:ref||name, isAlias:!!isAlias});
+  }
+  for(const c of (db.characters||[])){
+    if(!c||c.project!==pid) continue;
+    const cname=String(c.name||'').trim();
+    if(cname) push(cname,'character',cname,false);
+    const alias=String(c.alias||'').split(/[,\/·|]+/).map(s=>String(s||'').trim()).filter(Boolean);
+    for(const a of alias) if(a!==cname) push(a,'character',cname,true);
+  }
+  for(const s of (db.settings||[])){
+    if(!s||s.project!==pid) continue;
+    if(String(s.lockedByPin||'')==='1') continue;
+    if(s.title) push(s.title,'setting',String(s.title||'').trim(),false);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ *
+ *  데이터 정규화 (하위 호환)
+ * ------------------------------------------------------------------ */
+function normalizeProofreaderStorage(d){
+  if(!d||typeof d!=='object') return d;
+  if(!Array.isArray(d.proofreaderRules)) d.proofreaderRules=[];
+  if(!Array.isArray(d.proofreaderIgnore)) d.proofreaderIgnore=[];
+  d.proofreaderRules=d.proofreaderRules.filter(r=>r&&typeof r==='object').map(r=>{
+    const scope=r.scope==='project'?'project':'global';
+    return {
+      id:String(r.id||uid()),
+      wrong:String(r.wrong==null?'':r.wrong).trim(),
+      right:String(r.right==null?'':r.right).trim(),
+      note:String(r.note==null?'':r.note).trim(),
+      scope:scope,
+      project:scope==='project'?String(r.project||''):'',
+      created:Number(r.created)||Date.now(),
+      updated:Number(r.updated)||Number(r.created)||Date.now()
+    };
+  }).filter(r=>r.wrong&&r.right&&r.wrong!==r.right);
+  d.proofreaderIgnore=d.proofreaderIgnore.filter(x=>x&&typeof x==='object').map(x=>({
+    id:String(x.id||uid()),
+    word:String(x.word==null?'':x.word),
+    ruleKey:String(x.ruleKey==null?'':x.ruleKey),
+    cat:CAT_LABELS[x.cat]?x.cat:'spelling',
+    project:String(x.project||''),
+    created:Number(x.created)||Date.now()
+  })).filter(x=>x.word&&x.project);
+  return d;
+}
+(function patchStorage(){
+  try{
+    const baseEmpty=window.emptyDB;
+    if(typeof baseEmpty==='function'&&!baseEmpty.__proofPatched){
+      window.emptyDB=function(){ const d=baseEmpty.apply(this,arguments); if(d&&typeof d==='object'){ d.proofreaderRules=[]; d.proofreaderIgnore=[]; } return d; };
+      window.emptyDB.__proofPatched=true;
+    }
+    const baseNormalize=window.normalize;
+    if(typeof baseNormalize==='function'&&!baseNormalize.__proofPatched){
+      window.normalize=function(d){ const out=baseNormalize.apply(this,arguments); return normalizeProofreaderStorage(out); };
+      window.normalize.__proofPatched=true;
+    }
+  }catch(_){ }
+  normalizeProofreaderStorage(db);
+})();
+
+/* ------------------------------------------------------------------ *
+ *  점검 엔진
+ * ------------------------------------------------------------------ */
+function activeRules(pid){
+  const list=[];
+  const all=Array.isArray(db.proofreaderRules)?db.proofreaderRules:[];
+  for(const r of all){
+    if(!r||!r.wrong||!r.right||r.wrong===r.right) continue;
+    if(r.scope==='project'&&r.project!==pid) continue;
+    if(r.scope!=='project'&&r.scope!=='global') continue;
+    list.push({
+      prio:r.scope==='project'?3:2,
+      ruleKey:'custom:'+r.id,
+      word:r.wrong, right:r.right,
+      cat:'custom', sub:r.scope==='project'?'project':'global',
+      reason:(r.scope==='project'?'내 사전(이 프로젝트) 규칙':'내 사전(전체 공통) 규칙')+(r.note?' · '+r.note:'')
+    });
+  }
+  for(const b of BUILTIN) list.push({prio:1, ruleKey:'builtin:'+b.word, word:b.word, right:b.right, cat:'spelling', sub:'builtin', reason:b.reason});
+  return list;
+}
+function contentFromContainer(container){
+  const segments=[]; let full='';
+  (function walk(n){
+    for(const c of n.childNodes){
+      if(c.nodeType===3){
+        const text=c.nodeValue==null?'':String(c.nodeValue);
+        segments.push({node:c, text:text, gStart:full.length});
+        full+=text;
+        if(segments.length && text!==undefined) full+='\n';
+      } else if(c.nodeType===1){
+        walk(c);
+      }
+    }
+  })(container);
+  // 마지막 텍스트 뒤 구분 줄바꿈 제거
+  if(full.endsWith('\n')) full=full.slice(0,-1);
+  // gStart 재계산(조인 규칙과 정확히 맞추기)
+  let off=0;
+  for(let i=0;i<segments.length;i++){ segments[i].gStart=off; off+=segments[i].text.length+1; }
+  return {container:container, segments:segments, fullText:full};
+}
+function countChar(s,ch){ let n=0; for(let i=0;i<s.length;i++) if(s[i]===ch) n++; return n; }
+function analyzeContent(content, pid){
+  const segments=content.segments, full=content.fullText;
+  const pending=[];
+  const accepted=[]; // {si,s,e} 겹침 판정용
+  function overlaps(si,s,e){ return accepted.some(x=>x.si===si && s < x.e && e > x.s); }
+  function addPos(f, si, s, e){
+    if(si<0||s>=e) return false;
+    if(overlaps(si,s,e)) return false;
+    accepted.push({si:si,s:s,e:e});
+    f.seg=si; f.sStart=s; f.sEnd=e; f.gStart=segments[si].gStart+s; f.gEnd=segments[si].gStart+e;
+    pending.push(f);
+    return true;
+  }
+
+  /* Tier 1 + Tier 2: 낱말 규칙(프로젝트 사전 > 공통 사전 > 내장) */
+  const rules=activeRules(pid);
+  const cands=[];
+  for(let si=0; si<segments.length; si++){
+    const T=segments[si].text; if(!T) continue;
+    for(const r of rules){
+      const w=r.word; if(!w) continue;
+      let from=0;
+      while(from<=T.length-w.length){
+        const idx=T.indexOf(w, from);
+        if(idx<0) break;
+        cands.push({si:si, s:idx, e:idx+w.length, len:w.length, prio:r.prio, rule:r});
+        from=idx+Math.max(1,w.length);
+      }
+    }
+  }
+  cands.sort((a,b)=> (b.prio-a.prio) || (b.len-a.len) || (a.si-b.si) || (a.s-b.s));
+  for(const c of cands){
+    if(overlaps(c.si,c.s,c.e)) continue;
+    addPos({cat:c.rule.cat, ruleKey:c.rule.ruleKey, word:c.rule.word, suggestion:c.rule.right, reason:c.rule.reason, sub:c.rule.sub, canApply:true, batchSafe:true}, c.si, c.s, c.e);
+  }
+
+  /* 표기: 같은 텍스트 노드 안의 연속 공백·중복 문장부호 · 전체 말줄임표 혼용 */
+  const ellipsisRuns=[];
+  for(let si=0; si<segments.length; si++){
+    const T=segments[si].text; if(!T) continue;
+    let m;
+    const reSpace=/[ \u00a0]{2,}/g;
+    while((m=reSpace.exec(T))){
+      const at=m.index;
+      if(at===0) continue;                       // 줄/노드 첫머리 들여쓰기는 의도로 본다
+      if(T.charAt(at-1)==='\n') continue;
+      addPos({cat:'format', ruleKey:'format:multispace', word:m[0], suggestion:' ', reason:'공백이 연속으로 들어 있어요 — 한 칸으로 정리', canApply:true, batchSafe:true}, si, at, at+m[0].length);
+    }
+    const reComma=/,{2,}/g;
+    while((m=reComma.exec(T))){
+      addPos({cat:'format', ruleKey:'format:dupcomma', word:m[0], suggestion:',', reason:'쉼표가 두 번 이어졌어요', canApply:true, batchSafe:true}, si, m.index, m.index+m[0].length);
+    }
+    for(let i=0;i<T.length;i++){
+      if(T[i]!=='.') continue;
+      let j=i; while(j<T.length && T[j]==='.') j++;
+      const run=j-i;
+      if(run===2) addPos({cat:'format', ruleKey:'format:dupdot', word:'..', suggestion:'.', reason:'마침표가 두 번 이어졌어요 — 말줄임표(…)라면 점 세 개로 써요', canApply:true, batchSafe:true}, si, i, j);
+      else if(run>=3 && (i===0||T[i-1]!=='.') && (j>=T.length||T[j]!=='.')) ellipsisRuns.push({si:si, s:i, e:j, len:run});
+      i=j-1;
+    }
+  }
+  if(full.indexOf('…')>=0 && ellipsisRuns.length){
+    for(const run of ellipsisRuns){
+      if(run.len!==3) continue;
+      addPos({cat:'format', ruleKey:'format:ellipsis', word:'...', suggestion:'…', reason:'말줄임표가 ...와 …로 섞여 있어요 — …로 통일', canApply:true, batchSafe:true}, run.si, run.s, run.e);
+    }
+  }
+  /* 표기: 따옴표 짝(위치 없는 항목 — 직접 확인, 자동 적용 불가) */
+  const quotePairs=[['“','”','큰따옴표'],['‘','’','작은따옴표']];
+  for(const q of quotePairs){
+    const open=countChar(full,q[0]), close=countChar(full,q[1]);
+    if(open!==close){
+      pending.push({cat:'format', ruleKey:'format:quotes', word:q[0], suggestion:'', reason:q[2]+'의 여는/닫는 개수가 맞지 않아요 (여는 '+open+' · 닫는 '+close+') — 직접 확인해 주세요', seg:-1, sStart:-1, sEnd:-1, gStart:Number.MAX_SAFE_INTEGER, gEnd:Number.MAX_SAFE_INTEGER, canApply:false, batchSafe:false});
+    }
+  }
+
+  /* Tier 3: 프로젝트 캐릭터·설정 이름과 한 글자 다른 후보 */
+  const known=knownNames(pid);
+  if(known.length){
+    const knownSet=new Set(known.map(k=>k.name));
+    for(let si=0; si<segments.length; si++){
+      const T=segments[si].text; if(!T) continue;
+      for(const kn of known){
+        const L=kn.name.length;
+        if(L<2||T.length<L) continue;
+        for(let i=0;i+L<=T.length;i++){
+          const w=T.slice(i,i+L);
+          if(w===kn.name) continue;
+          if(!isPureHangul(w)) continue;
+          if(knownSet.has(w)) continue;
+          if(i>0 && isHangulSyllable(T.charAt(i-1))) continue;
+          const rest=T.slice(i+L);
+          if(rest && isHangulSyllable(rest.charAt(0)) && !PARTICLE_RE.test(rest)) continue;
+          if(L===2 && STOP2.has(w)) continue;
+          let diff=0, jd=0, ok=true;
+          for(let k=0;k<L;k++){
+            if(w[k]!==kn.name[k]){ diff++; jd+=jamoDist(w[k],kn.name[k]); }
+            if(jd>3){ ok=false; break; }
+          }
+          if(!ok||diff!==1) continue;
+          if(L===2 && jd>2) continue;
+          if(L>=3 && jd>3) continue;
+          if(overlaps(si,i,i+L)) continue;
+          const reason=kn.kind==='character'
+            ? (kn.isAlias?('캐릭터 ‘'+kn.ref+'’의 별칭 ‘'+kn.name+'’과(와) 한 글자가 달라요'):('캐릭터 이름 ‘'+kn.name+'’과(와) 한 글자가 달라요'))
+            : ('설정 이름 ‘'+kn.name+'’과(와) 한 글자가 달라요');
+          addPos({cat:'name', ruleKey:'name:'+kn.name, word:w, suggestion:kn.name, reason:reason, sub:kn.kind==='character'?'character':'setting', canApply:true, batchSafe:false}, si, i, i+L);
+        }
+      }
+    }
+  }
+
+  /* 정렬 + 무시 목록 제외 + 인덱스 부여 */
+  pending.sort((a,b)=> a.gStart-b.gStart || (a.cat<b.cat?-1:a.cat>b.cat?1:0));
+  const ignore=(db.proofreaderIgnore||[]).filter(x=>x&&x.project===pid);
+  const out=[];
+  for(const f of pending){
+    if(ignore.some(x=>x.word===f.word && x.ruleKey===f.ruleKey)) continue;
+    f.idx=out.length;
+    out.push(f);
+  }
+  return out;
+}
+function analyzeRawText(text, pid){
+  const c=document.createElement('div');
+  c.innerHTML=esc(String(text==null?'':text)).replace(/\n/g,'<br>');
+  return analyzeContent(contentFromContainer(c), pid==null?currentProjectId:pid);
+}
+
+/* ------------------------------------------------------------------ *
+ *  상태 · DOM
+ * ------------------------------------------------------------------ */
+const state={
+  open:false, mode:'viewer', serialId:'', projectId:'',
+  tab:'results', filter:'all',
+  dictFilter:'all', dictQuery:'', dictScope:'project', dictEditId:null, dictMsg:'', dictMsgType:'',
+  dictDraftWrong:'', dictDraftRight:'', dictDraftNote:'',
+  includeNames:false, ignoreOpen:false,
+  findings:[], fullText:'', lastSnapshot:null, applyMsg:''
+};
+function byId(id){ return document.getElementById(id); }
+function displayWord(w){ const s=String(w==null?'':w); if(!s) return ''; if(/^\s+$/.test(s)) return '␣'.repeat(Math.min(s.length,3)); return s; }
+function metaLine(){
+  let title='', episode='';
+  if(state.mode==='editor'){
+    title=(typeof v==='function'?v('serialTitle'):'').trim();
+    episode=(typeof v==='function'?v('serialEpisode'):'').trim();
+  }
+  const rec=state.serialId?getDoc('serials',state.serialId):null;
+  if(!title&&rec) title=String(rec.title||'').trim();
+  if(!episode&&rec) episode=String(rec.episode||'').trim();
+  const parts=[];
+  if(title) parts.push('‘'+title+'’');
+  if(episode) parts.push(episode);
+  parts.push(state.fullText.replace(/\s+/g,'').length.toLocaleString()+'자');
+  return parts.join(' · ');
+}
+function catCounts(){
+  const c={all:0, spelling:0, custom:0, name:0, format:0};
+  for(const f of state.findings){ c.all++; if(c[f.cat]!=null) c[f.cat]++; }
+  return c;
+}
+function dictRuleCount(){
+  const pid=state.projectId;
+  return (db.proofreaderRules||[]).filter(r=>r&&(r.scope==='global'||(r.scope==='project'&&r.project===pid))).length;
+}
+
+/* ------------------------------------------------------------------ *
+ *  현재 연재본 내용 읽기 / 적용 / 저장
+ * ------------------------------------------------------------------ */
+function buildContent(){
+  if(state.mode==='editor'){
+    const el=byId('serialBody');
+    if(!el) return null;
+    const c=document.createElement('div');
+    c.innerHTML=el.innerHTML||'';
+    return contentFromContainer(c);
+  }
+  const rec=getDoc('serials', state.serialId);
+  if(!rec) return null;
+  const html=rec.bodyHtml?sanitizeSerialHtml(rec.bodyHtml):esc(rec.body||'').replace(/\n/g,'<br>');
+  const c=document.createElement('div');
+  c.innerHTML=html;
+  return contentFromContainer(c);
+}
+function recompute(){
+  const content=buildContent();
+  if(!content){ state.findings=[]; state.fullText=''; return; }
+  state.fullText=content.fullText;
+  state.findings=analyzeContent(content, state.projectId);
+}
+function htmlToText(root){
+  let out='';
+  (function walk(n){
+    for(const c of n.childNodes){
+      if(c.nodeType===3){ out+=c.nodeValue||''; }
+      else if(c.nodeType===1){
+        const tag=String(c.tagName||'').toUpperCase();
+        if(tag==='BR'){ out+='\n'; continue; }
+        const block=/^(DIV|P|H1|H2|H3|LI|BLOCKQUOTE)$/.test(tag);
+        if(tag==='LI') out+='• ';
+        walk(c);
+        if(block) out+='\n';
+      }
+    }
+  })(root);
+  return out.replace(/\u00a0/g,' ').replace(/\n{3,}/g,'\n\n').replace(/^\n+|\n+$/g,'');
+}
+function buildSnapshot(){
+  const rec=state.serialId?getDoc('serials', state.serialId):null;
+  const oldRec=rec?JSON.parse(JSON.stringify(rec)):null;
+  const editorEl=state.mode==='editor'?byId('serialBody'):null;
+  return {serialId:state.serialId, projectId:state.projectId, mode:state.mode, oldRec:oldRec, editorHtml:editorEl?editorEl.innerHTML:null};
+}
+function updateViewerDom(record, html){
+  const card=byId('modalCard'); if(!card) return;
+  const body=card.querySelector('.detailSection .detailBody')||card.querySelector('.detailBody');
+  if(body) body.innerHTML=html;
+  const meta=card.querySelector('.detailHead .detailMeta')||card.querySelector('.detailMeta');
+  if(meta) meta.textContent=(record.episode||'회차 미지정')+' · '+(record.status||'초안')+' · '+String(record.body||'').length.toLocaleString()+'자';
+}
+function commitContent(content, snap){
+  const old=snap.oldRec?{...snap.oldRec}:{};
+  const html=sanitizeSerialHtml(content.container.innerHTML);
+  if(state.mode==='editor'){
+    const bodyEl=byId('serialBody');
+    if(bodyEl) bodyEl.innerHTML=html;
+    const title=((typeof v==='function'?v('serialTitle'):'')||'').trim()||old.title||'제목 없음';
+    const record={
+      ...old, id:state.serialId, title:title,
+      episode:(typeof v==='function'?v('serialEpisode'):'')||old.episode||'',
+      status:(typeof v==='function'?v('serialStatus'):'')||old.status||'초안',
+      tags:(typeof v==='function'?v('serialTags'):'')||old.tags||'',
+      body:String(bodyEl&&bodyEl.innerText!=null?bodyEl.innerText:htmlToText(content.container)).replace(/\u00a0/g,' '),
+      bodyHtml:sanitizeSerialHtml(bodyEl?bodyEl.innerHTML:html),
+      project:old.project||state.projectId, updated:Date.now(), favorite:old.favorite||false
+    };
+    upsert('serials', record);
+    try{ if(typeof updateSerialStats==='function') updateSerialStats(); }catch(_){ }
+  } else {
+    const record={...old, id:state.serialId, body:htmlToText(content.container), bodyHtml:html, updated:Date.now()};
+    upsert('serials', record);
+    updateViewerDom(record, html);
+  }
+}
+function applyList(indices){
+  const content=buildContent();
+  if(!content) return 0;
+  const fresh=analyzeContent(content, state.projectId);
+  const targets=[];
+  for(const i of indices){
+    const f=state.findings[i];
+    if(!f||f.canApply===false) continue;
+    const match=fresh.find(g=>g.ruleKey===f.ruleKey&&g.seg===f.seg&&g.sStart===f.sStart&&g.word===f.word);
+    if(match) targets.push(match);
+  }
+  if(!targets.length) return 0;
+  const snap=buildSnapshot();
+  const segs=content.segments;
+  const bySeg=new Map();
+  for(const t of targets){
+    if(!bySeg.has(t.seg)) bySeg.set(t.seg,[]);
+    bySeg.get(t.seg).push(t);
+  }
+  let applied=0;
+  for(const list of bySeg.values()){
+    const si=list[0].seg, seg=segs[si];
+    if(!seg) continue;
+    let text=String(seg.node.nodeValue||'');
+    list.sort((a,b)=> b.sStart-a.sStart);
+    for(const t of list){
+      if(text.slice(t.sStart,t.sEnd)!==t.word) continue;
+      text=text.slice(0,t.sStart)+String(t.suggestion||'')+text.slice(t.sEnd);
+      applied++;
+    }
+    seg.node.nodeValue=text;
+  }
+  if(!applied) return 0;
+  commitContent(content, snap);
+  state.lastSnapshot=snap;
+  state.applyMsg=applied+'건을 적용했어요.';
+  recompute();
+  renderAllProof();
+  return applied;
+}
+
+/* ------------------------------------------------------------------ *
+ *  렌더
+ * ------------------------------------------------------------------ */
+function chipsHtml(items, current, handlerName){
+  return items.map(it=>`<button type="button" class="csProofChip ${current===it[0]?'active':''}" data-proof-chip="${it[0]}" onclick="${handlerName}('${it[0]}')">${esc(it[1])}${it[2]!=null?`<span class="csProofChipCount">${it[2]}</span>`:''}</button>`).join('');
+}
+function findingContextHtml(f, disp){
+  if(f.gStart==null||f.gStart>state.fullText.length||f.seg<0) return '';
+  const from=Math.max(0, f.gStart-16), to=Math.min(state.fullText.length, f.gEnd+16);
+  const pre=state.fullText.slice(from, f.gStart).replace(/\n/g,' ');
+  const post=state.fullText.slice(f.gEnd, to).replace(/\n/g,' ');
+  return (from>0?'…':'')+esc(pre)+'<mark class="csProofMark">'+esc(disp)+'</mark>'+esc(post)+(to<state.fullText.length?'…':'');
+}
+function findingCardHtml(f, i){
+  const disp=displayWord(f.word);
+  const canApply=f.canApply!==false;
+  const extra=f.cat==='custom'?`<span class="csProofMini">${f.sub==='project'?'이 프로젝트':'전체 공통'}</span>`:(f.cat==='name'?`<span class="csProofMini">${f.sub==='character'?'캐릭터':'설정'}</span>`:'');
+  const btns=[];
+  if(canApply){
+    btns.push(`<button type="button" class="csProofBtn primary" onclick="csProofApply(${i})">적용</button>`);
+    btns.push(`<button type="button" class="csProofBtn" onclick="csProofApplySame(${i})">모두 적용</button>`);
+  }
+  btns.push(`<button type="button" class="csProofBtn ghost" onclick="csProofIgnore(${i})">무시</button>`);
+  const sugg=canApply?`<div class="csProofSugg"><span class="csProofFrom">${esc(disp)}</span><span class="csProofArrow">→</span><span class="csProofTo">${esc(f.suggestion||'')}</span></div>`:'';
+  const ctx=findingContextHtml(f, disp);
+  return `<div class="csProofCard csProofCard-${f.cat}${canApply?'':' csProofCardManual'}" data-proof-cat="${f.cat}" data-proof-idx="${i}">
+    <div class="csProofCardTop"><span class="csProofBadge csProofBadge-${f.cat}">${CAT_LABELS[f.cat]||f.cat}</span>${extra}<span class="csProofReason">${esc(f.reason||'')}</span></div>
+    ${sugg}
+    ${ctx?`<div class="csProofContext">${ctx}</div>`:''}
+    <div class="csProofCardActions">${btns.join('')}${canApply?'':'<span class="csProofManualNote">자동 적용 대신 직접 확인해 주세요</span>'}</div>
+  </div>`;
+}
+function resultsHtml(){
+  const c=catCounts();
+  const chipItems=[['all','전체',c.all],['spelling','맞춤법',c.spelling],['custom','내 사전',c.custom],['name','이름',c.name],['format','표기',c.format]];
+  let head=`<div class="csProofSummary"><div class="csProofSummaryMain">${c.all?`발견 <b>${c.all}건</b>`:'이상 없음'}</div><div class="csProofSummarySub">맞춤법 ${c.spelling} · 내 사전 ${c.custom} · 이름 ${c.name} · 표기 ${c.format}</div></div>
+    <div class="csProofChips" role="tablist" aria-label="분류 필터">${chipsHtml(chipItems, state.filter, 'csProofSetFilter')}</div>`;
+  if(state.applyMsg) head+=`<div class="csProofApplyMsg" id="csProofApplyMsg">${esc(state.applyMsg)}</div>`;
+  if(!state.findings.length){
+    return head+`<div class="csProofEmpty"><div class="csProofEmptyIcon">✓</div><b>발견된 오타·표기 이슈가 없어요!</b><div class="csProofEmptySub">맞춤법 · 내 교정 사전 · 이름 · 표기를 모두 통과했어요.</div></div>`;
+  }
+  const list=state.findings.map((f,i)=>({f,i})).filter(o=>state.filter==='all'||o.f.cat===state.filter);
+  if(!list.length) return head+`<div class="csProofEmpty"><b>이 분류에는 이슈가 없어요.</b></div>`;
+  return head+`<div class="csProofList" id="csProofList">${list.map(o=>findingCardHtml(o.f,o.i)).join('')}</div>`;
+}
+function resultsFootHtml(){
+  const safe=state.findings.filter(f=>f.canApply!==false&&f.batchSafe).length;
+  const names=state.findings.filter(f=>f.canApply!==false&&f.cat==='name').length;
+  const total=safe+(state.includeNames?names:0);
+  return `<div class="csProofFoot" id="csProofFoot">
+    <label class="csProofNameOpt${names?'':' disabled'}"><input type="checkbox" id="csProofIncludeNames" ${state.includeNames?'checked':''} ${names?'':'disabled'} onchange="csProofToggleNames(this.checked)"><span>이름 후보도 일괄 적용에 포함 <b>${names}</b></span></label>
+    <div class="csProofFootBtns">
+      <button type="button" class="csProofBtn primary csProofBatchBtn" ${total?'':'disabled'} onclick="csProofBatchApply()">일괄 적용${total?'('+total+')':''}</button>
+      <button type="button" class="csProofBtn csProofUndoBtn" ${state.lastSnapshot?'':'disabled'} onclick="csProofUndo()">방금 적용 되돌리기</button>
+    </div>
+  </div>`;
+}
+function captureDictDraft(){
+  const w=byId('csProofInputWrong'), r=byId('csProofInputRight'), n=byId('csProofInputNote');
+  if(w) state.dictDraftWrong=w.value;
+  if(r) state.dictDraftRight=r.value;
+  if(n) state.dictDraftNote=n.value;
+}
+function setDictMsg(msg, type){
+  state.dictMsg=msg||''; state.dictMsgType=type||'';
+  const el=byId('csProofFormMsg');
+  if(el){ el.textContent=msg||''; el.className='csProofFormMsg '+(type||''); }
+}
+function dictListHtml(){
+  const pid=state.projectId;
+  let rules=(db.proofreaderRules||[]).filter(r=>r&&(r.scope==='global'||(r.scope==='project'&&r.project===pid)));
+  const total=rules.length, ng=rules.filter(r=>r.scope==='global').length, np=rules.filter(r=>r.scope==='project').length;
+  if(state.dictFilter==='global') rules=rules.filter(r=>r.scope==='global');
+  else if(state.dictFilter==='project') rules=rules.filter(r=>r.scope==='project');
+  const q=state.dictQuery.trim().toLowerCase();
+  if(q) rules=rules.filter(r=>((r.wrong||'')+' '+(r.right||'')+' '+(r.note||'')).toLowerCase().includes(q));
+  rules=[...rules].sort((a,b)=>{ if(a.scope!==b.scope) return a.scope==='project'?-1:1; return (b.updated||0)-(a.updated||0); });
+  let html=`<div class="csProofDictCounts">공통 <b>${ng}</b> · 이 프로젝트 <b>${np}</b>${total?'':''}</div>`;
+  if(!rules.length){
+    html+=`<div class="csProofEmpty small">${total?'조건에 맞는 규칙이 없어요.':'아직 추가한 교정 규칙이 없어요.<div class="csProofEmptySub">위 칸에 틀린 말과 고칠 말을 적고 범위를 골라 추가해 보세요.</div>'}</div>`;
+    return html;
+  }
+  html+=rules.map(r=>{
+    const id=esc(r.id);
+    if(state.dictEditId===r.id){
+      return `<div class="csProofRuleRow editing" data-rule-id="${id}">
+        <div class="csProofEditGrid"><input id="csProofEditWrong" class="csProofInput" type="text" maxlength="30" autocomplete="off" placeholder="틀린 말" value="${esc(r.wrong)}"><input id="csProofEditRight" class="csProofInput" type="text" maxlength="30" autocomplete="off" placeholder="고칠 말" value="${esc(r.right)}"></div>
+        <input id="csProofEditNote" class="csProofInput" type="text" maxlength="60" autocomplete="off" placeholder="메모 (선택)" value="${esc(r.note||'')}">
+        <div class="csProofRuleActions"><button type="button" class="csProofBtn primary" onclick="csProofSaveEdit('${id}')">저장</button><button type="button" class="csProofBtn" onclick="csProofEditRule('')">취소</button></div>
+      </div>`;
+    }
+    return `<div class="csProofRuleRow" data-rule-id="${id}">
+      <div class="csProofRuleMain">
+        <div class="csProofRulePair"><span class="csProofWrong">${esc(r.wrong)}</span><span class="csProofArrow">→</span><span class="csProofRight">${esc(r.right)}</span></div>
+        ${r.note?`<div class="csProofRuleNote">${esc(r.note)}</div>`:''}
+      </div>
+      <div class="csProofRuleMeta">
+        <span class="csProofScopeBadge ${r.scope}">${SCOPE_LABELS[r.scope]||r.scope}</span>
+        <div class="csProofRuleActions">
+          <button type="button" class="csProofBtn xs" onclick="csProofToggleRuleScope('${id}')">${r.scope==='global'?'이 프로젝트로':'공통으로'}</button>
+          <button type="button" class="csProofBtn xs" onclick="csProofEditRule('${id}')">수정</button>
+          <button type="button" class="csProofBtn xs ghost" onclick="csProofDeleteRule('${id}')">삭제</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  return html;
+}
+function ignoreLabel(entry){
+  const cat=CAT_LABELS[entry.cat]||'규칙';
+  return cat;
+}
+function ignoreBoxHtml(){
+  const pid=state.projectId;
+  const list=(db.proofreaderIgnore||[]).filter(x=>x&&x.project===pid);
+  if(!list.length) return '';
+  return `<details class="csProofIgnoreBox" ${state.ignoreOpen?'open':''} ontoggle="csProofSetIgnoreOpen(this.open)">
+    <summary><span>무시 목록</span><span class="csProofCount">${list.length}</span></summary>
+    <div class="csProofIgnoreList">${list.map(it=>`<div class="csProofIgnoreRow" data-ignore-id="${esc(it.id)}"><span class="csProofIgnoreWord">${esc(displayWord(it.word))}</span><span class="csProofIgnoreRule">${esc(ignoreLabel(it))}</span><button type="button" class="csProofBtn xs" onclick="csProofRestoreIgnore('${esc(it.id)}')">복원</button></div>`).join('')}</div>
+  </details>`;
+}
+function dictHtml(){
+  const pid=state.projectId;
+  const count=dictRuleCount();
+  const scope=state.dictScope;
+  return `<div class="csProofDict">
+    <div class="csProofAddCard">
+      <div class="csProofAddTitle">새 교정 규칙</div>
+      <div class="csProofFormGrid">
+        <input id="csProofInputWrong" class="csProofInput" type="text" placeholder="틀린 말 (예: 몇일)" maxlength="30" autocomplete="off" value="${esc(state.dictDraftWrong||'')}" oninput="csProofDraftChanged()">
+        <input id="csProofInputRight" class="csProofInput" type="text" placeholder="고칠 말 (예: 며칠)" maxlength="30" autocomplete="off" value="${esc(state.dictDraftRight||'')}" oninput="csProofDraftChanged()">
+      </div>
+      <input id="csProofInputNote" class="csProofInput" type="text" placeholder="메모 (선택)" maxlength="60" autocomplete="off" value="${esc(state.dictDraftNote||'')}" oninput="csProofDraftChanged()">
+      <div class="csProofScopeRow">
+        <div class="csProofScopeSeg" role="radiogroup" aria-label="적용 범위">
+          <button type="button" class="csProofSegBtn ${scope==='global'?'active':''}" data-proof-scope="global" onclick="csProofSetScope('global')">전체 공통</button>
+          <button type="button" class="csProofSegBtn ${scope==='project'?'active':''}" data-proof-scope="project" onclick="csProofSetScope('project')">이 프로젝트만</button>
+        </div>
+        <button type="button" class="csProofBtn primary csProofAddBtn" onclick="csProofAddRule()">추가</button>
+      </div>
+      <div class="csProofFormMsg ${state.dictMsgType||''}" id="csProofFormMsg">${esc(state.dictMsg||'')}</div>
+    </div>
+    <div class="csProofDictFilterRow">
+      <div class="csProofChips" role="tablist" aria-label="사전 범위 필터">${chipsHtml([['all','전체',count],['global','공통'],['project','이 프로젝트']], state.dictFilter, 'csProofSetDictFilter')}</div>
+      <input id="csProofDictSearch" class="csProofInput csProofDictSearch" type="search" placeholder="사전 검색" autocomplete="off" value="${esc(state.dictQuery)}" oninput="csProofDictSearch(this.value)">
+    </div>
+    <div id="csProofDictList" class="csProofDictList">${dictListHtml()}</div>
+    ${ignoreBoxHtml()}
+  </div>`;
+}
+function sheetHtml(){
+  return `<div class="csProofSheet" id="csProofSheet" role="document">
+    <div class="csProofHead">
+      <div class="csProofHeadText"><div class="csProofEyebrow">연재본 1차 점검</div><h2 class="csProofTitle">오타·표기 점검</h2><div class="csProofMeta" id="csProofMeta">${esc(metaLine())}</div></div>
+      <button type="button" class="csProofBtn csProofClose" onclick="csProofClose()">닫기</button>
+    </div>
+    <div class="csProofTabs" role="tablist" aria-label="오타 점검 탭">
+      <button type="button" role="tab" class="csProofTab ${state.tab==='results'?'active':''}" aria-selected="${state.tab==='results'?'true':'false'}" data-proof-tab="results" onclick="csProofSetTab('results')">점검 결과<span class="csProofTabCount" id="csProofResultCount">${state.findings.length}</span></button>
+      <button type="button" role="tab" class="csProofTab ${state.tab==='dict'?'active':''}" aria-selected="${state.tab==='dict'?'true':'false'}" data-proof-tab="dict" onclick="csProofSetTab('dict')">교정 사전<span class="csProofTabCount">${dictRuleCount()}</span></button>
+    </div>
+    <div class="csProofBody" id="csProofBody">${state.tab==='results'?resultsHtml():dictHtml()}</div>
+    ${state.tab==='results'?resultsFootHtml():''}
+  </div>`;
+}
+function renderAllProof(){
+  const layer=byId('csProofLayer'); if(!layer) return;
+  const body=byId('csProofBody');
+  const scroll=body?body.scrollTop:0;
+  layer.innerHTML=sheetHtml();
+  const nextBody=byId('csProofBody');
+  if(nextBody&&scroll) nextBody.scrollTop=scroll;
+  layer.dataset.tab=state.tab;
+}
+
+/* ------------------------------------------------------------------ *
+ *  시트 열기 / 닫기
+ * ------------------------------------------------------------------ */
+function openProof(opts){
+  opts=opts||{};
+  const old=byId('csProofLayer'); if(old) old.remove();
+  const rec=opts.serialId?getDoc('serials',opts.serialId):null;
+  state.open=true;
+  state.mode=opts.mode==='editor'?'editor':'viewer';
+  state.serialId=String(opts.serialId||'');
+  state.projectId=String(opts.projectId|| (rec&&rec.project) || currentProjectId || '');
+  state.tab='results'; state.filter='all';
+  state.dictFilter='all'; state.dictQuery=''; state.dictScope='project'; state.dictEditId=null;
+  state.dictMsg=''; state.dictMsgType=''; state.dictDraftWrong=''; state.dictDraftRight=''; state.dictDraftNote='';
+  state.includeNames=false; state.ignoreOpen=false; state.lastSnapshot=null; state.applyMsg='';
+  normalizeProofreaderStorage(db);
+  recompute();
+  const layer=document.createElement('div');
+  layer.id='csProofLayer'; layer.className='csProofLayer';
+  layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true'); layer.setAttribute('aria-label','연재본 오타·표기 점검');
+  layer.innerHTML=sheetHtml();
+  layer.addEventListener('click',function(ev){ if(ev.target===layer) try{ window.csProofClose(); }catch(_){ } });
+  layer.addEventListener('keydown',function(ev){ if(ev&&ev.key==='Escape'&&!ev.defaultPrevented){ ev.preventDefault(); ev.stopPropagation(); try{ window.csProofClose(); }catch(_){ } } },true);
+  document.body.appendChild(layer);
+  return layer;
+}
+window.csProofOpen=openProof;
+window.csProofClose=function(){
+  const layer=byId('csProofLayer'); if(!layer) return false;
+  layer.remove(); state.open=false;
+  return true;
+};
+
+/* ------------------------------------------------------------------ *
+ *  UI 동작 (시트 내부)
+ * ------------------------------------------------------------------ */
+window.csProofSetTab=function(tab){ captureDictDraft(); state.tab=tab==='dict'?'dict':'results'; if(tab==='dict'){ state.dictMsg=''; state.dictMsgType=''; } renderAllProof(); };
+window.csProofSetFilter=function(cat){ state.filter=CATS.includes(cat)?cat:'all'; renderAllProof(); };
+window.csProofSetDictFilter=function(f){ captureDictDraft(); state.dictFilter=['all','global','project'].includes(f)?f:'all'; renderAllProof(); };
+window.csProofDictSearch=function(q){
+  state.dictQuery=String(q==null?'':q);
+  const host=byId('csProofDictList');
+  if(host){ host.innerHTML=dictListHtml(); }
+  else renderAllProof();
+};
+window.csProofSetIgnoreOpen=function(open){ state.ignoreOpen=!!open; };
+window.csProofToggleNames=function(checked){ state.includeNames=!!checked; const body=byId('csProofBody'); const sc=body?body.scrollTop:0; renderAllProof(); const b2=byId('csProofBody'); if(b2) b2.scrollTop=sc; };
+window.csProofDraftChanged=function(){ captureDictDraft(); if(state.dictMsg){ setDictMsg('',''); } };
+window.csProofSetScope=function(scope){ captureDictDraft(); state.dictScope=scope==='global'?'global':'project'; renderAllProof(); };
+
+window.csProofAddRule=function(){
+  captureDictDraft();
+  const wrong=String(state.dictDraftWrong||'').replace(/\s+/g,' ').trim();
+  const right=String(state.dictDraftRight||'').replace(/\s+/g,' ').trim();
+  const note=String(state.dictDraftNote||'').trim();
+  if(!wrong||!right) return setDictMsg('틀린 말과 고칠 말을 모두 입력해 주세요.','error');
+  if(wrong.length>30||right.length>30) return setDictMsg('30자 이내로 입력해 주세요.','error');
+  if(wrong===right) return setDictMsg('틀린 말과 고칠 말이 같아요.','error');
+  const pid=state.projectId, scope=state.dictScope;
+  const dup=(db.proofreaderRules||[]).find(r=>r&&r.wrong===wrong&&(scope==='global'?r.scope==='global':(r.scope==='project'&&r.project===pid)));
+  if(dup) return setDictMsg('이미 같은 규칙이 있어요 — 수정에서 고칠 말을 바꿔 주세요.','error');
+  db.proofreaderRules.unshift({id:uid(), wrong:wrong, right:right, note:note, scope:scope, project:scope==='project'?pid:'', created:Date.now(), updated:Date.now()});
+  persist();
+  state.dictDraftWrong=''; state.dictDraftRight=''; state.dictDraftNote='';
+  state.dictMsg='‘'+wrong+' → '+right+'’ 규칙을 '+(scope==='global'?'전체 공통':'이 프로젝트만')+'으로 추가했어요.';
+  state.dictMsgType='ok';
+  recompute(); renderAllProof();
+  return true;
+};
+window.csProofEditRule=function(id){ captureDictDraft(); state.dictEditId=id||null; setDictMsg('',''); renderAllProof(); };
+window.csProofSaveEdit=function(id){
+  const rule=(db.proofreaderRules||[]).find(r=>r&&r.id===id);
+  if(!rule) return;
+  const wrong=String(byId('csProofEditWrong')?.value||'').replace(/\s+/g,' ').trim();
+  const right=String(byId('csProofEditRight')?.value||'').replace(/\s+/g,' ').trim();
+  const note=String(byId('csProofEditNote')?.value||'').trim();
+  if(!wrong||!right) return setDictMsg('틀린 말과 고칠 말을 모두 입력해 주세요.','error');
+  if(wrong===right) return setDictMsg('틀린 말과 고칠 말이 같아요.','error');
+  const dup=(db.proofreaderRules||[]).find(r=>r&&r.id!==id&&r.wrong===wrong&&(rule.scope==='global'?r.scope==='global':(r.scope==='project'&&r.project===rule.project)));
+  if(dup) return setDictMsg('같은 범위에 이미 같은 틀린 말의 규칙이 있어요.','error');
+  rule.wrong=wrong; rule.right=right; rule.note=note; rule.updated=Date.now();
+  state.dictEditId=null; persist(); recompute();
+  state.dictMsg='규칙을 수정했어요.'; state.dictMsgType='ok';
+  renderAllProof();
+};
+window.csProofDeleteRule=function(id){
+  const before=(db.proofreaderRules||[]).length;
+  db.proofreaderRules=(db.proofreaderRules||[]).filter(r=>!(r&&r.id===id));
+  if(db.proofreaderRules.length===before) return;
+  if(state.dictEditId===id) state.dictEditId=null;
+  persist(); recompute();
+  state.dictMsg='규칙을 삭제했어요.'; state.dictMsgType='ok';
+  renderAllProof();
+};
+window.csProofToggleRuleScope=function(id){
+  const rule=(db.proofreaderRules||[]).find(r=>r&&r.id===id);
+  if(!rule) return;
+  if(rule.scope==='global'){ rule.scope='project'; rule.project=state.projectId; state.dictMsg='‘이 프로젝트만’으로 바꿨어요.'; }
+  else { rule.scope='global'; rule.project=''; state.dictMsg='‘전체 공통’으로 바꿨어요.'; }
+  rule.updated=Date.now(); state.dictMsgType='ok';
+  persist(); recompute(); renderAllProof();
+};
+window.csProofRestoreIgnore=function(id){
+  db.proofreaderIgnore=(db.proofreaderIgnore||[]).filter(x=>!(x&&x.id===id));
+  persist(); recompute(); renderAllProof();
+};
+window.csProofIgnore=function(i){
+  const f=state.findings[i]; if(!f) return;
+  const pid=state.projectId;
+  if(!Array.isArray(db.proofreaderIgnore)) db.proofreaderIgnore=[];
+  if(!db.proofreaderIgnore.some(x=>x&&x.project===pid&&x.ruleKey===f.ruleKey&&x.word===f.word)){
+    db.proofreaderIgnore.unshift({id:uid(), word:f.word, ruleKey:f.ruleKey, cat:f.cat, project:pid, created:Date.now()});
+    persist();
+  }
+  state.applyMsg=''; recompute(); renderAllProof();
+};
+window.csProofApply=function(i){ applyList([i]); };
+window.csProofApplySame=function(i){
+  const f=state.findings[i]; if(!f||f.canApply===false) return;
+  const idx=[];
+  state.findings.forEach((g,j)=>{ if(g.canApply!==false&&g.ruleKey===f.ruleKey&&g.word===f.word&&g.suggestion===f.suggestion) idx.push(j); });
+  applyList(idx.length?idx:[i]);
+};
+window.csProofBatchApply=function(){
+  const idx=[];
+  state.findings.forEach((g,j)=>{ if(g.canApply===false) return; if(g.batchSafe||(state.includeNames&&g.cat==='name')) idx.push(j); });
+  if(!idx.length){ state.applyMsg='일괄 적용할 수 있는 항목이 없어요.'; renderAllProof(); return 0; }
+  return applyList(idx);
+};
+window.csProofUndo=function(){
+  const snap=state.lastSnapshot; if(!snap||snap.serialId!==state.serialId) return;
+  if(snap.oldRec) upsert('serials', JSON.parse(JSON.stringify(snap.oldRec)));
+  if(snap.mode==='editor'){
+    const el=byId('serialBody');
+    if(el&&snap.editorHtml!=null) el.innerHTML=snap.editorHtml;
+    try{ if(typeof updateSerialStats==='function') updateSerialStats(); }catch(_){ }
+  } else if(snap.oldRec){
+    const html=snap.oldRec.bodyHtml?sanitizeSerialHtml(snap.oldRec.bodyHtml):esc(snap.oldRec.body||'').replace(/\n/g,'<br>');
+    updateViewerDom(snap.oldRec, html);
+  }
+  state.lastSnapshot=null;
+  state.applyMsg='방금 적용을 되돌렸어요.';
+  recompute(); renderAllProof();
+};
+
+/* ------------------------------------------------------------------ *
+ *  연재본 편집·보기 화면에 [오타 점검] 버튼
+ * ------------------------------------------------------------------ */
+function editorSerialId(){
+  try{
+    const b=document.querySelector('#modalCard .right .primary');
+    if(b){ const m=String(b.getAttribute('onclick')||'').match(/saveSerial\('([^']+)'\)/); if(m) return m[1]; }
+  }catch(_){ }
+  return '';
+}
+function injectEditorTrigger(serialId){
+  const card=byId('modalCard'); if(!card) return;
+  const helper=card.querySelector('#longHelper_serialBody')||byId('longHelper_serialBody');
+  let host=helper;
+  if(!host) host=card.querySelector('.serialActions');
+  if(!host) return;
+  if(host.querySelector('.csProofOpenBtn')) return;
+  const b=document.createElement('button');
+  b.type='button'; b.className='csProofOpenBtn'; b.textContent='오타 점검';
+  b.onclick=function(ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } openProof({mode:'editor', serialId:serialId||editorSerialId()}); };
+  host.appendChild(b);
+  if(host===helper) host.classList.add('csProofHelperHasBtn');
+}
+function injectViewerTrigger(id){
+  const card=byId('modalCard'); if(!card||card.__csProofViewId!==id) return;
+  const stack=card.querySelector(':scope > .stack')||card.querySelector('.stack'); if(!stack) return;
+  let row=stack.querySelector(':scope > .csProofTriggerRow');
+  if(row&&row.__proofForId===id) return;
+  if(row) row.remove();
+  row=document.createElement('div'); row.className='csProofTriggerRow'; row.__proofForId=id;
+  const b=document.createElement('button');
+  b.type='button'; b.className='csProofOpenBtn'; b.textContent='오타 점검';
+  b.onclick=function(ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } openProof({mode:'viewer', serialId:id}); };
+  row.appendChild(b);
+  const head=stack.querySelector(':scope > .detailHead');
+  if(head&&head.parentElement===stack) stack.insertBefore(row, head.nextSibling);
+  else stack.insertBefore(row, stack.firstChild);
+  try{ if(typeof adjustModalPlacement==='function') adjustModalPlacement(); }catch(_){ }
+}
+const prevNewSerial=window.newSerial;
+window.newSerial=function(){
+  const r=prevNewSerial.apply(this,arguments);
+  try{ injectEditorTrigger(); }catch(_){ }
+  [0,40,160,300].forEach(ms=>setTimeout(()=>{ try{ injectEditorTrigger(); }catch(_){ } }, ms));
+  return r;
+};
+const prevViewSerial=window.viewSerial;
+window.viewSerial=function(id){
+  const r=prevViewSerial.apply(this,arguments);
+  try{ const card=byId('modalCard'); if(card) card.__csProofViewId=id; }catch(_){ }
+  [0,80,300,420].forEach(ms=>setTimeout(()=>{
+    try{
+      const m=byId('modal'); if(m&&m.classList.contains('hidden')) return;
+      injectViewerTrigger(id);
+    }catch(_){ }
+  }, ms));
+  return r;
+};
+
+/* ------------------------------------------------------------------ *
+ *  공개 API (테스트 · 내보내기/가져오기 연동)
+ * ------------------------------------------------------------------ */
+window.csSerialProofreader={
+  version:'3.8.4',
+  BUILTIN:BUILTIN,
+  CAT_LABELS:CAT_LABELS,
+  knownNames:knownNames,
+  analyzeText:analyzeRawText,
+  jamoDist:jamoDist,
+  state:state,
+  open:openProof,
+  close:window.csProofClose,
+  normalize:normalizeProofreaderStorage,
+  recompute:recompute,
+  applyList:applyList,
+  buildContent:buildContent,
+  projectRuleCount:function(pid){
+    return (db.proofreaderRules||[]).filter(r=>r&&r.scope==='project'&&r.project===pid).length;
+  },
+  projectIgnore:function(pid){
+    return (db.proofreaderIgnore||[]).filter(x=>x&&x.project===pid);
+  }
+};
+})();
