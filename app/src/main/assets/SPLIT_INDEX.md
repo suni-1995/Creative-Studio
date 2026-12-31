@@ -446,6 +446,8 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
   · `extras/creative-import.js` — v3.8.4 `proofreader` 항목 복원(프로젝트 규칙·무시 목록을 겹침 없이 `db.proofreaderRules`·`db.proofreaderIgnore` 에 추가 · 구버전 ZIP 처럼 항목이 없으면 그대로 둠).
   · `index.html`(v3.8.4 주석 · 338 CSS 는 307 마지막 link 앞 · 340 스크립트) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.8.4' 2곳) · `app/build.gradle` 117/3.8.4 · `CHANGELOG_KO.txt` v3.8.4.
 - (신규) v3.8.4: `styles/338-v384-serial-proofreader.css` (id: `serialProofreaderV384Styles`, 로드 순서 337 CSS 뒤 · 307 선택모드 마지막 link 앞) — [오타 점검] 버튼(.csProofOpenBtn/.csProofTriggerRow) · 바텀시트 `.csProofLayer/.csProofSheet`(325 토큰 + 프로젝트 --theme, 라이트/다크 대칭, 360×840 가로 스크롤 0, reduced-motion).
+- (확장) v3.8.5: `scripts/340-v384-serial-proofreader.js` (같은 파일 확장, `serialProofreaderV384Script`) — 내장 오타 사전 `BUILTIN_PAIRS` **79 → 373쌍**(중복 0 · 자기 매핑 0 · 정상 낱말에 쓰이지 않는 명백히 틀린 형태만) 대폭 확장: 자주 틀리는 낱말/표준어 69 · `-이/-히` 부사 50 · `률/율` 64 · `-게/-께 · -ㄹ꺼` 30 · `됐/했 · -었/-였 · 어미` 37 · 구어/웹소설·자모/받침 19 · 외래어/표준 표기 25 (+ v3.8.4 기본 79쌍). 매칭 엔진·STOP2 2자 낱말 목록·Tier3 캐릭터/설정 이름 후보는 v3.8.4 그대로(이름 오탐은 사용자가 [무시]로 처리).
+  · `index.html`(v3.8.5 주석 · 새 파일·새 CSS 없음 · 340 스크립트만 확장) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.8.5' 2곳) · `app/build.gradle` 118/3.8.5 · `CHANGELOG_KO.txt` v3.8.5 · 공개 API `version:'3.8.5'`.
 
 
 
@@ -459,6 +461,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **프로젝트 내부 하단 메뉴 스와이프(개요/작업 공간→메모→음악→백업) + 빈 화면 수정(v3.8.2 · versionCode 115 · 115/3.8.2)**: `scripts/339-v382-project-nav-swipe.js`, `scripts/338-v381-project-tab-swipe.js`(비활성 스텁), `styles/337-v372-home-tab-slide.css`(스테이지 스타일 재사용)
 - **음악 '듣던 곳으로 자동 이동' 5분 쿨타임(v3.8.2 · versionCode 115)**: `scripts/286-music-auto-scroll-notification20261221.js`
 - **프로젝트 하단 메뉴 5탭 전체 스와이프(내보내기/휴지통 포함) + 메모→홈 복귀 세로 들썩임 0px + 하단 active 5탭 정리(v3.8.3 · versionCode 116 · 116/3.8.3)**: `scripts/339-v382-project-nav-swipe.js`, `scripts/127-studio-final-project-context-navigation.js`
+- **연재본 1차 오타·표기 점검 내장 오타 사전 대폭 확장(79→373쌍 · v3.8.5 · versionCode 118 · 118/3.8.5)**: `scripts/340-v384-serial-proofreader.js`
 - **연재본 1차 오타·표기 점검(내장 맞춤법 · 내 교정 사전 전체 공통/이 프로젝트만 · 캐릭터·설정 이름 후보 · 무시 목록 · 적용/되돌리기 · v3.8.4 · versionCode 117 · 117/3.8.4)**: `scripts/340-v384-serial-proofreader.js`, `styles/338-v384-serial-proofreader.css`, `scripts/337-v381-overlay-dismiss.js`, `scripts/320-creative-export20261226.js`, `extras/creative-import.js`
 - **터치 파란 하이라이트 제거 · 은은한 눌림 효과 · 홈 4탭 스와이프(v3.7.1)**: `styles/336-v371-tap-highlight-and-swipe.css`, `scripts/336-v371-home-tab-swipe.js`
 - **조직도 피커 스크롤 유지 · 내부 관계도 탭 칩 축소(v3.7.0)**: `styles/335-v370-org-picker-tabs.css`, `scripts/322-org-relation-chart20261227.js`
