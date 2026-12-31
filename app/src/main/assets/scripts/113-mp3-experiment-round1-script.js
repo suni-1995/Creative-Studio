@@ -274,9 +274,11 @@
     renderMusicList();
   }
 
+  /* v4.0.1: 사용자 음악 재생 상태가 바뀌면 휴게실 게임 BGM이 즉시 양보/복귀하도록 알린다. */
+  function notifyGameAudioMusicState(){try{if(window.StudioGameSfx&&typeof window.StudioGameSfx.noteUserMusicState==='function')window.StudioGameSfx.noteUserMusicState(!!musicPlaying)}catch(_){ }}
   window.playMusicAt=function(index){
     index=Number(index);if(index<0||index>=musicTracks.length)return;
-    musicExternalTrack=null;musicCurrentIndex=index;musicRestoredUri=musicTracks[index].uri||'';musicRestoredPosition=0;musicPlaying=true;renderMusicPlayer();
+    musicExternalTrack=null;musicCurrentIndex=index;musicRestoredUri=musicTracks[index].uri||'';musicRestoredPosition=0;musicPlaying=true;renderMusicPlayer();notifyGameAudioMusicState();
     try{Android.playMusic(musicTracks[index].uri)}catch(_){musicPlaying=false;renderMusicPlayer();alert('이 음악을 재생하지 못했습니다.')}
   };
   window.stopMusicAt=function(index){
@@ -286,6 +288,7 @@
       if(typeof Android.stopMusic==='function')Android.stopMusic();
       else{Android.pauseMusic();if(typeof Android.seekMusic==='function')Android.seekMusic(0)}
       musicPlaying=false;musicRestoredPosition=0;musicRestoredUri='';
+      notifyGameAudioMusicState();
       const seek=document.getElementById('musicSeek');if(seek)seek.value='0';
       const cur=document.getElementById('musicCurrentTime');if(cur)cur.textContent='0:00';
       renderMusicPlayer();
@@ -303,19 +306,20 @@
         musicPlaying=true;
       }
       renderMusicPlayer();
+      notifyGameAudioMusicState();
     }catch(_){ }
   };
   window.playNextMusic=function(){
     if(!musicTracks.length)return;
     try{
-      if(typeof Android.nextMusic==='function'){Android.nextMusic();musicPlaying=true;}
+      if(typeof Android.nextMusic==='function'){Android.nextMusic();musicPlaying=true;notifyGameAudioMusicState();}
       else if(musicCurrentIndex+1<musicTracks.length)playMusicAt(musicCurrentIndex+1);
     }catch(_){ }
   };
   window.playPreviousMusic=function(){
     if(!musicTracks.length)return;
     try{
-      if(typeof Android.previousMusic==='function'){Android.previousMusic();musicPlaying=true;}
+      if(typeof Android.previousMusic==='function'){Android.previousMusic();musicPlaying=true;notifyGameAudioMusicState();}
       else playMusicAt(musicCurrentIndex>0?musicCurrentIndex-1:musicTracks.length-1);
     }catch(_){ }
   };
@@ -330,7 +334,7 @@
   window.syncNativeMusicAppearance=syncNativeMusicAppearance;
   window.toggleMusicShuffle=function(){musicShuffle=!musicShuffle;syncNativeMusicMode();renderMusicPlayer()};
   window.cycleMusicRepeat=function(){musicRepeat=musicRepeat==='off'?'all':musicRepeat==='all'?'one':'off';syncNativeMusicMode();renderMusicPlayer()};
-  window.onNativeMusicState=function(playing){musicPlaying=!!playing;renderMusicPlayer()};
+  window.onNativeMusicState=function(playing){musicPlaying=!!playing;renderMusicPlayer();notifyGameAudioMusicState()};
   /* Background service owns completion/next-track behavior. Kept for compatibility with older APK callbacks. */
   window.onNativeMusicEnded=function(){playNextMusic(true)};
   window.onNativeMusicError=function(){musicPlaying=false;renderMusicPlayer();alert('음악 파일을 재생하지 못했습니다.')};
@@ -371,6 +375,7 @@
       if(i>=0){musicCurrentIndex=i;musicExternalTrack=null;}
       else if(st.title||st.duration){musicCurrentIndex=-1;musicExternalTrack={uri,title:st.title||'프로젝트 음악',artist:st.artist||'',duration:Number(st.duration)||0};}
     }
+    notifyGameAudioMusicState();
   }
   window.syncNativeMusicState=function(){
     if(!nativeMusicAvailable())return;

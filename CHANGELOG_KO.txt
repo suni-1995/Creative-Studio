@@ -3234,3 +3234,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ⑥ 5차: 버전 표기 `app/build.gradle` 119/4.0.0 · `scripts/119-…js` '창작소 · v4.0.0'(2곳) · `index.html` v4.0.0 주석 · 이 CHANGELOG · `SPLIT_INDEX.md`. 신규 `tests/v400-stability-and-proofreader-pc.test.cjs`(proofreader ZIP 제외·구 ZIP 호환·PC 수정본 가져오기 시 규칙·무시 보존·전체 백업 보존·로드 순서·핵심 기능 점검) + 핵심 회귀 스위트(v385·v384·v383·v382·v381·v380·v373·v370·v369·v366·v364) + Chromium 360×840 다크/라이트 시각 확인.
 - 테스트: `tests/v400-stability-and-proofreader-pc.test.cjs` 신규, 기존 핵심 스위트의 하드코딩 버전 기대값을 119/4.0.0으로 갱신(v384의 프로젝트 ZIP proofreader 단언은 Section 8에 맞게 '미포함 + 구 ZIP 호환 + 기존 규칙 보존'으로 갱신).
 - versionCode 119, versionName 4.0.0로 업데이트
+
+[v4.0.1 음악 재생 중 휴게실 미니게임 BGM 양보 (versionCode 120)]
+- ① 요청(사용자): "음악을 듣고 있을 때 미니게임에 들어갈 때 음악이 꺼지거나 브금으로 넘어가는데, 음악을 듣고 있으면 음악이 들리고 음악을 안 듣고 있을 때 미니게임에 들어가면 브금이 재생될 수 있게 할 수 있어??"
+- ② 원인: 미니게임 BGM·효과음(WebView `<audio>`)이 Android 오디오 포커스(`AUDIOFOCUS_GAIN`)를 가져가고, `MusicPlaybackService`가 `AUDIOFOCUS_LOSS_TRANSIENT`를 받아 `pausePlayback()`으로 사용자 음악을 멈추고 있었음(음악 탭 재생은 네이티브 서비스 소유). JS가 음악을 직접 멈추는 코드는 없었음.
+- ③ `extras/lounge/game-sfx.js` — 사용자 음악 재생 여부(`Android.isMusicPlaying()`/`getMusicState()`, 없으면 `csMusicGetCurrentTrack()`) 확인 후:
+  - 사용자 음악 재생 중: 게임에 들어가도 게임 BGM을 시작하지 않고 `bgmYielded`로 기억(효과음 `play`/`wav`/`file`은 그대로 재생).
+  - 사용자 음악이 멈추면(끝·일시정지·정지): 같은 게임 세션 안에서 게임 BGM을 이어서 시작(끝까지 멈춰 있지 않음).
+  - 사용자 음악이 시작되면: 게임 BGM을 즉시 멈춤(`yieldToMusic`) — 겹침 0.
+  - 500ms 감시(`startMusicWatch`) + `noteUserMusicState(playing)` 공개. BGM/효과음 ON/OFF 토글·BGM 30%/효과음 60%·이어하기(`pauseBgm`/`resumeBgm`)·곡 전환은 기존 그대로(9종 게임 모두 공통 `bgmStart` 경로 사용).
+- ④ `scripts/113-mp3-experiment-round1-script.js` — `notifyGameAudioMusicState()`로 음악 재생 상태가 바뀌는 즉시 `StudioGameSfx.noteUserMusicState(musicPlaying)` 호출(playMusicAt·stopMusicAt·toggleMusicPlayback·next·previous·onNativeMusicState·applyNativeMusicState).
+- ⑤ `MusicPlaybackService.java` — `appInForeground` 플래그(`setAppInForeground`)·`onAppBackgrounded()`·`onAudioFocusChange()`: 앱 화면이 앞에 있을 때 들어오는 `AUDIOFOCUS_LOSS_TRANSIENT`(같은 앱 WebView 게임 효과음이 포커스를 가져간 경우)는 사용자 음악을 멈추지 않음. `AUDIOFOCUS_LOSS`(영구)와 백그라운드에서의 일시 상실은 기존처럼 일시정지. 포커스 요청에 `setAcceptsDelayedFocusGain(true)` + 결과 추적(`focusHeldByUs`), 앱이 뒤로 가면(`MainActivity.onPause`) `onAppBackgrounded()`가 포커스를 다시 확보하고 지연 응답(다른 앱·전화)이면 일시정지.
+- ⑥ `MainActivity.java` — `onResume()`에서 `MusicPlaybackService.setAppInForeground(true)`, `onPause()`에서 `setAppInForeground(false)` + `onAppBackgrounded()`.
+- ⑦ 버전 표기: `app/build.gradle` versionCode 120 / versionName 4.0.1 · `scripts/119-…js` '창작소 · v4.0.1'(2곳) · `index.html` v4.0.1 주석 · `SPLIT_INDEX.md` 기록. 새 파일/새 CSS 없음, 오디오 파일 삭제 없음.
+- 테스트: `tests/v401-music-vs-game-bgm.test.cjs` 신규(음악 재생 중 게임 진입 시 BGM 양보·효과음 유지 · 음악 정지/일시정지 시 BGM 재생 · 게임 중 음악 시작 시 BGM 즉시 양보 · 음악이 끝나면 BGM 재개 · BGM/효과음 음소거 토글 · 9종 게임 정적 점검 · Java 오디오 포커스 가드 정적 점검 · 버전 120/4.0.1) · `v400` 정적 검사 통과. 실기기 확인 필요: WebView 효과음과 네이티브 음악의 실제 Android AudioFocus 동작.
+- versionCode 120, versionName 4.0.1로 업데이트

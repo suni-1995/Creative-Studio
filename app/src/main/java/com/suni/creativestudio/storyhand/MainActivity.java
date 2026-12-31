@@ -489,6 +489,9 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         activityResumed = false;
+        // v4.0.1: 앱이 뒤로 가면 음악 서비스가 오디오 포커스를 다시 확보하게 한다(게임 효과음에 잃었을 수 있음).
+        MusicPlaybackService.setAppInForeground(false);
+        MusicPlaybackService.onAppBackgrounded();
         ++surfaceRefreshGeneration;
         // v3.0.1: webView.onPause()는 WebView 렌더링 표면을 해제해, 백그라운드 복귀 직후 새로 만든 화면(백업·설정·모달 등)이
         // 다시 그려지지 않고 검은 화면으로 남는 원인이 된다. onPause에서는 호출하지 않고 onResume의 onResume()+refreshWebViewSurface()로만 복귀를 처리한다.
@@ -499,6 +502,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         activityResumed = true;
+        MusicPlaybackService.setAppInForeground(true);
         if (rendererRecoveryPending) {
             if (!isFinishing() && !isDestroyed()) recreate();
             return;

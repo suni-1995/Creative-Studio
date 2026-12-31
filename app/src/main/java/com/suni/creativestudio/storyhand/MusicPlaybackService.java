@@ -83,6 +83,11 @@ public class MusicPlaybackService extends Service {
     private MediaSession mediaSession;
     private AudioManager audioManager;
     private AudioFocusRequest focusRequest;
+    /* v4.0.1: 휴게실 미니게임의 효과음(WebView HTML audio)도 Android 오디오 포커스를 가져간다.
+       같은 앱 화면이 앞에 있는 동안에는 그 포커스 요청 때문에 사용자 음악을 멈추지 않는다.
+       (음악 재생 중 게임 BGM은 JS가 시작하지 않고, 효과음만 음악 위에 겹쳐 재생된다.) */
+    private static volatile boolean appInForeground = false;
+    private boolean focusHeldByUs = false;
     private boolean prepared = false;
     private int currentIndex = -1;
     private boolean shuffle = false;
@@ -114,6 +119,23 @@ public class MusicPlaybackService extends Service {
     }
 
     public static boolean isRunning() { return instance != null; }
+
+    /** MainActivity.onResume()/onPause()에서 호출. 앱 화면이 앞에 있는지 기록한다. */
+    public static void setAppInForeground(boolean foreground) { appInForeground = foreground; }
+
+    /** MainActivity.onPause(): 앱이 뒤로 가면 게임 효과음 때문에 잃었을 수 있는 포커스를 되찾는다.
+     *  다른 앱(전화 등)이 잠시 포커스를 가져가 지연 응답이면 음악을 멈춘다. */
+    public static void onAppBackgrounded() {
+        final MusicPlaybackService s = instance;
+        if (s == null) return;
+        s.stateHandler.post(() -> {
+            if (!isPlayingNow()) return;
+            if (s.focusHeldByUs) return;
+            int result = s.requestAudioFocus();
+            if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) s.pausePlayback();
+        });
+    }
+
     public static boolean isPlayingNow() {
         try { return instance != null && instance.player != null && instance.prepared && instance.player.isPlaying(); }
         catch (Exception e) { return false; }
@@ -557,8 +579,20 @@ public class MusicPlaybackService extends Service {
         prepareCurrent(true, 0);
     }
 
-    private void requestAudioFocus() {
-        if (audioManager == null) return;
+    private void onAudioFocusChange(int change) {
+        if (change == AudioManager.AUDIOFOCUS_GAIN) { focusHeldByUs = true; return; }
+        if (change == AudioManager.AUDIOFOCUS_LOSS) { focusHeldByUs = false; pausePlayback(); return; }
+        if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            focusHeldByUs = false;
+            // v4.0.1: 앱 화면이 앞에 있을 때의 일시 포커스 상실은 같은 앱 WebView의 게임 효과음이 원인 → 음악 계속 재생.
+            if (appInForeground && isPlayingNow()) return;
+            pausePlayback();
+        }
+    }
+
+    private int requestAudioFocus() {
+        if (audioManager == null) return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+        int result = AudioManager.AUDIOFOCUS_REQUEST_FAILED;
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 if (focusRequest == null) {
@@ -567,20 +601,21 @@ public class MusicPlaybackService extends Service {
                                     .setUsage(AudioAttributes.USAGE_MEDIA)
                                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                                     .build())
-                            .setOnAudioFocusChangeListener(change -> {
-                                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pausePlayback();
-                            }).build();
+                            .setAcceptsDelayedFocusGain(true)
+                            .setOnAudioFocusChangeListener(this::onAudioFocusChange)
+                            .build();
                 }
-                audioManager.requestAudioFocus(focusRequest);
+                result = audioManager.requestAudioFocus(focusRequest);
             } else {
-                audioManager.requestAudioFocus(change -> {
-                    if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pausePlayback();
-                }, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+                result = audioManager.requestAudioFocus(this::onAudioFocusChange, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             }
         } catch (Exception ignored) { }
+        focusHeldByUs = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        return result;
     }
 
     private void abandonAudioFocus() {
+        focusHeldByUs = false;
         if (audioManager == null) return;
         try { if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) audioManager.abandonAudioFocusRequest(focusRequest); }
         catch (Exception ignored) { }

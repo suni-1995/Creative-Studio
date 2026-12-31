@@ -68,6 +68,40 @@ const BGM_TRACKS=['bgm_small_moments.mp3','bgm_pixel_playground_2.mp3','bgm_pixe
 const TRACK_IDS=BGM_TRACKS;
 let bgmAudio=null,bgmTrack=null,bgmSession=null,bgmPaused=false,bgmLast=null,bgmRunning=false;
 let bgmLoadedId=null,bgmRetryTimer=0,bgmRetries=0,bgmErrorStreak=0,bgmGestureArmed=false;
+/* v4.0.1: 사용자 음악(음악 탭·백그라운드 재생 서비스)이 재생 중이면 게임 BGM만 양보한다.
+   - 사용자 음악 재생 중: 게임에 들어가도 BGM을 시작하지 않고 bgmYielded=true 로 기억한다(효과음 SFX는 그대로).
+   - 사용자 음악이 멈추면(정지·일시정지·끝) 같은 게임 세션 안에서 게임 BGM을 이어서 시작한다.
+   - 사용자 음악이 시작되면 게임 BGM을 즉시 멈춰 둘이 겹치지 않게 한다. */
+let bgmYielded=false,bgmMusicWatch=0;
+function userMusicPlaying(){
+ try{
+  if(window.Android){
+   if(typeof Android.isMusicPlaying==='function')return !!Android.isMusicPlaying();
+   if(typeof Android.getMusicState==='function'){const st=JSON.parse(Android.getMusicState()||'{}');return !!(st&&st.playing)}
+  }
+ }catch(_){}
+ try{if(typeof window.csMusicGetCurrentTrack==='function'){const t=window.csMusicGetCurrentTrack();if(t)return !!t.playing}}catch(_){}
+ return false;
+}
+function yieldToMusic(){bgmYielded=true;silence()}
+function startMusicWatch(){
+ if(bgmMusicWatch)return;
+ try{bgmMusicWatch=setInterval(()=>{if(bgmSession)syncUserMusic();else stopMusicWatch()},500)}catch(_){bgmMusicWatch=0}
+}
+function stopMusicWatch(){if(bgmMusicWatch){try{clearInterval(bgmMusicWatch)}catch(_){}bgmMusicWatch=0}}
+/* 사용자 음악 재생 여부가 바뀔 때마다(500ms 감시 + 음악 스크립트의 즉시 알림) 호출된다. */
+function syncUserMusic(playing){
+ const musicOn=typeof playing==='boolean'?playing:userMusicPlaying();
+ if(musicOn){
+  if(bgmSession&&bgmTrack&&!bgmPaused&&!bgmYielded)yieldToMusic();
+  return true;
+ }
+ if(bgmYielded){
+  bgmYielded=false;
+  if(bgmSession&&bgmTrack&&!bgmPaused&&bgmOn&&!document.hidden&&!bgmRunning)startAudio();
+ }
+ return false;
+}
 function bgmUrl(id){return BGM_DIR+id}
 function bgmWarn(msg,err){try{console.warn('[StudioGameSfx] '+msg,err||'')}catch(_){}}
 function ensureAudio(){
@@ -112,6 +146,7 @@ function releaseAudio(){
  if(a){try{a.onended=null}catch(_){}try{a.ontimeupdate=null}catch(_){}try{a.onerror=null}catch(_){}try{a.onplaying=null}catch(_){}}
 }
 function playAudio(){
+ if(userMusicPlaying()){yieldToMusic();return}
  const a=bgmAudio;if(!a)return;
  try{
   const p=a.play();
@@ -159,6 +194,8 @@ function advanceTrack(reason){
 function audioHasTrack(a,id){try{return String(a.src||'').endsWith(bgmUrl(id))}catch(_){return false}}
 function startAudio(){
  if(!bgmTrack||!bgmOn||document.hidden||bgmPaused)return;
+ if(userMusicPlaying()){yieldToMusic();return}
+ bgmYielded=false;
  const a=ensureAudio();if(!a){bgmRunning=false;return}
  if(bgmLoadedId!==bgmTrack||!audioHasTrack(a,bgmTrack)){
   bgmLoadedId=bgmTrack;
@@ -176,12 +213,15 @@ function bgmStart(id){
  if(bgmPaused&&bgmSession===id&&bgmTrack){resumeBgm();return}
  bgmSession=id;bgmPaused=false;bgmRetries=0;bgmErrorStreak=0;
  const t=pickTrack();bgmTrack=t;
+ startMusicWatch();
+ if(userMusicPlaying()){bgmYielded=true;silence();bgmRunning=false;return}
+ bgmYielded=false;
  if(bgmOn&&!document.hidden)startAudio();else bgmRunning=false;
 }
 /* Pause keeps the session track & position; resume continues the same track. */
 function pauseBgm(){if(!bgmTrack)return;bgmPaused=true;silence()}
-function resumeBgm(){if(!bgmTrack)return;bgmPaused=false;if(!bgmRunning)startAudio()}
-function bgmStop(){bgmTrack=null;bgmSession=null;bgmPaused=false;bgmRunning=false;releaseAudio()}
+function resumeBgm(){if(!bgmTrack)return;bgmPaused=false;if(userMusicPlaying()){yieldToMusic();return}bgmYielded=false;if(!bgmRunning)startAudio()}
+function bgmStop(){bgmTrack=null;bgmSession=null;bgmPaused=false;bgmRunning=false;bgmYielded=false;stopMusicWatch();releaseAudio()}
 function setSfxOn(v){sfxOn=!!v;writeFlag(SFX_KEY,sfxOn);if(!sfxOn)stopWavs()}
 function setBgmOn(v){bgmOn=!!v;writeFlag(BGM_KEY,bgmOn);if(bgmOn){if(bgmTrack&&!bgmPaused&&!bgmRunning&&!document.hidden)startAudio()}else silence()}
 document.addEventListener('visibilitychange',()=>{
@@ -195,9 +235,11 @@ window.StudioGameSfx={
  toggleSfx:()=>{setSfxOn(!sfxOn);return sfxOn},
  toggleBgm:()=>{setBgmOn(!bgmOn);return bgmOn},
  bgmStart,bgmStop,pauseBgm,resumeBgm,
+ userMusicPlaying,noteUserMusicState:syncUserMusic,syncUserMusic,
  bgmSession:()=>bgmSession,
  bgmTrack:()=>bgmTrack,
  bgmPaused:()=>bgmPaused,
+ bgmYielded:()=>bgmYielded,
  bgmIds:()=>TRACK_IDS.slice(),
  bgmVolume:()=>BGM_VOL,sfxVolume:()=>SFX_VOL,
  bgmPlaying:()=>!!bgmRunning,

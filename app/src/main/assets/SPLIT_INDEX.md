@@ -463,8 +463,18 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **4차**: 성능·리소스 최적화(실측: `docs/performance-v4.md`) — `scripts/012-core-app.js` 장문 이미지 추가 미리보기의 누수 Object URL을 `window._storyPendingUrls`로 추적해 재렌더 시 `revokeObjectURL`(해제 없는 생성 지점 1→0), `extras/diary-integration.js` 일기 이미지 재선택 시 기존 blob URL 해제. 루트 미사용 프로토타입 스냅샷 `all.js`(319,945B)·`check.js`(55,435B) 삭제. 시작 로딩 바이트/요청 수는 3차와 동일(외부 스크립트 180개 · 시작 총량 4,446,685B, +496B는 주석·가드). 지연 로딩은 동기 전역 계약 때문에 미적용, 오디오는 삭제·재인코딩 없음(옵션 수치는 문서에만 기록).
 
 - **5차**: 버전 `versionCode 119` / `versionName 4.0.0` — `app/build.gradle` 119/4.0.0 · `scripts/119-studio-main-redesign2026-script.js` '창작소 · v4.0.0'(2곳) · `index.html` v4.0.0 주석 · `CHANGELOG_KO.txt` v4.0.0 항목 · 이 문서. 신규 테스트 `tests/v400-stability-and-proofreader-pc.test.cjs` + 핵심 회귀 스위트(v385·v384·v383·v382·v381·v380·v373·v370·v369·v366·v364) 통과, Chromium 360×840 다크/라이트 확인. 전체 백업/복원은 `db.proofreaderRules`·`db.proofreaderIgnore` 포함 그대로(구버전 백업은 `normalize`가 빈 배열 기본값).
+### v4.0.1 (versionCode 120) — 음악 재생 중 휴게실 미니게임 BGM 양보
+
+- **요청(사용자)**: "음악을 듣고 있을 때 미니게임에 들어갈 때 음악이 꺼지거나 브금으로 넘어가는데, 음악을 듣고 있으면 음악이 들리고 음악을 안 듣고 있을 때 미니게임에 들어가면 브금이 재생될 수 있게." — 원인: 미니게임 BGM/효과음(WebView `<audio>`)이 Android 오디오 포커스(`AUDIOFOCUS_GAIN`)를 가져가 `MusicPlaybackService`가 `AUDIOFOCUS_LOSS_TRANSIENT`를 받아 `pausePlayback()`으로 사용자 음악을 멈춤.
+- **`extras/lounge/game-sfx.js`**: `userMusicPlaying()`(Android `isMusicPlaying()`/`getMusicState()`, 없으면 `csMusicGetCurrentTrack()`) 추가 · `bgmStart()`는 사용자 음악 재생 중이면 BGM을 시작하지 않고 `bgmYielded`로 기억 · `startAudio()`/`playAudio()`/`resumeBgm()`도 가드 · 사용자 음악이 시작되면 `yieldToMusic()`으로 게임 BGM 즉시 `silence()` · 사용자 음악이 멈추면(끝·일시정지·정지) 같은 게임 세션 안에서 게임 BGM 재개 · 500ms 감시(`startMusicWatch`) + `noteUserMusicState(playing)` 공개(즉시 반응) · 효과음(`play`/`wav`/`file`)은 그대로 · BGM/효과음 ON/OFF 토글·볼륨(30%/60%)·이어하기(`pauseBgm`/`resumeBgm`) 유지.
+- **`scripts/113-mp3-experiment-round1-script.js`**: `notifyGameAudioMusicState()` 추가 — `playMusicAt`/`stopMusicAt`/`toggleMusicPlayback`/`next`/`previous`/`onNativeMusicState`/`applyNativeMusicState`에서 `StudioGameSfx.noteUserMusicState(musicPlaying)` 호출.
+- **`MusicPlaybackService.java`**: `appInForeground` 플래그 + `setAppInForeground()` · `onAppBackgrounded()` · `onAudioFocusChange()` — 앱 화면이 앞에 있을 때의 `AUDIOFOCUS_LOSS_TRANSIENT`(같은 앱 WebView 게임 효과음)는 사용자 음악을 멈추지 않음 · `AUDIOFOCUS_LOSS`/백그라운드에서의 일시 상실은 기존처럼 일시정지 · 포커스 재요청 시 `setAcceptsDelayedFocusGain(true)` + 결과 추적(`focusHeldByUs`), 앱이 뒤로 가면(`onAppBackgrounded`) 포커스를 되찾고 지연 응답(다른 앱·전화)이면 일시정지.
+- **`MainActivity.java`**: `onResume()`에서 `MusicPlaybackService.setAppInForeground(true)`, `onPause()`에서 `setAppInForeground(false)` + `onAppBackgrounded()`.
+- **버전 표기**: `app/build.gradle` 120/4.0.1 · `scripts/119-…js` '창작소 · v4.0.1'(2곳) · `index.html` v4.0.1 주석 · `CHANGELOG_KO.txt` v4.0.1 · 이 문서. 새 파일/새 CSS 없음. 신규 테스트 `tests/v401-music-vs-game-bgm.test.cjs`.
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
+- **음악 재생 중 휴게실 미니게임 BGM 양보(v4.0.1 · versionCode 120 · 120/4.0.1)**: `extras/lounge/game-sfx.js`(userMusicPlaying·bgmYielded·noteUserMusicState), `scripts/113-mp3-experiment-round1-script.js`(notifyGameAudioMusicState), `java/.../MusicPlaybackService.java`·`MainActivity.java`(오디오 포커스 보호)
 - **v4.0.0 구조 개선(119/4.0.0 · 1~5차)**: `docs/architecture-audit-v4.md`(분석), `docs/performance-v4.md`(성능 측정), `scripts/012b-timeline-subevents.js`(012 분리), `scripts/320-creative-export20261226.js`(proofreader 제외), `extras/creative-import.js`·`docs/app.js`(구 ZIP 호환)
 - **타임라인 세부 사건(추가/수정/삭제/댓글/PDF, fix24)**: `scripts/012b-timeline-subevents.js` (v4.0.0 3차에서 012-core-app.js 끝에서 분리), 기본 타임라인: `scripts/012-core-app.js`, 직접 정렬: `scripts/014-timeline-manual-sort.js`
 - **홈 4탭 실시간 2D 뷰페이저(v3.8.0)**: `scripts/336-v371-home-tab-swipe.js`, `styles/337-v372-home-tab-slide.css`
