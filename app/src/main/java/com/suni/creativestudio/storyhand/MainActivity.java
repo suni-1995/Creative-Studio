@@ -297,6 +297,7 @@ public class MainActivity extends Activity {
                         String path = uri.getPath();
                         if (path != null && !path.contains("..")) {
                             String assetPath = path.substring(1);
+                            String lowerPath = path.toLowerCase(java.util.Locale.US);
                             if (path.startsWith("/fonts/")) {
                                 InputStream font = getAssets().open(assetPath);
                                 return new WebResourceResponse("font/ttf", null, font);
@@ -325,12 +326,21 @@ public class MainActivity extends Activity {
                                 InputStream wav = getAssets().open(assetPath);
                                 return new WebResourceResponse("audio/wav", null, wav);
                             }
+                            // v4.3.1: extras/ 이미지(배경 명칭 사전 대표 일러스트 WebP 등)를 creative.local 가상 오리진에서 서빙.
+                            //  v4.3.0까지는 extras/ 에서 css/js/svg/wav만 서빙해 /extras/bg-dict/images/*.webp 요청이
+                            //  가상 오리진 밖으로 새어 나가 모두 실패(빈 검은 상자)했다.
+                            if (lowerPath.startsWith("/extras/") && (lowerPath.endsWith(".webp") || lowerPath.endsWith(".png") || lowerPath.endsWith(".jpg") || lowerPath.endsWith(".jpeg") || lowerPath.endsWith(".gif"))) {
+                                InputStream img = getAssets().open(assetPath);
+                                String mime = lowerPath.endsWith(".webp") ? "image/webp"
+                                        : (lowerPath.endsWith(".png") ? "image/png"
+                                        : (lowerPath.endsWith(".gif") ? "image/gif" : "image/jpeg"));
+                                return new WebResourceResponse(mime, null, img);
+                            }
                             // v3.5.0: 게임 BGM/효과음 파일 서빙 (Range 헤더가 없는 호출용)
                             if (path.startsWith("/audio/") && (path.endsWith(".mp3") || path.endsWith(".wav"))) {
                                 return assetAudioResponse(assetPath, path.endsWith(".mp3") ? "audio/mpeg" : "audio/wav", null);
                             }
                             // v2.9.3: 앱 내부 브랜드 이미지(홈 상단 초승달 로고 등)를 assets/img/ 에서 서빙
-                            String lowerPath = path.toLowerCase(java.util.Locale.US);
                             if (lowerPath.startsWith("/img/") && (lowerPath.endsWith(".png") || lowerPath.endsWith(".webp") || lowerPath.endsWith(".jpg") || lowerPath.endsWith(".jpeg"))) {
                                 InputStream img = getAssets().open(assetPath);
                                 String mime = lowerPath.endsWith(".png") ? "image/png" : (lowerPath.endsWith(".webp") ? "image/webp" : "image/jpeg");

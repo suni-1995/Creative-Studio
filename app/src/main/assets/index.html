@@ -1280,3 +1280,5 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <script id="musicScrollRestoreV420Script" src="scripts/343-v420-music-scroll-restore.js"></script>
 
 <!-- ===== v4.3.0 (versionCode 123): 배경 명칭 사전 대개편 — ① 도구함 단색 외곽선 책 SVG 아이콘(toolbox.js/toolbox.css · 컬러 이모지 대체) ② 상단 헤더 2줄 스택(제목 / 부제 · N개 명칭) · 넉넉한 상단 여백(340 CSS) ③ 33팩 990개 확장(현대 15 · 판타지 13 · 동양·사극 5 · +12팩 360개) ④ 팩별 대표 일러스트 33장(extras/bg-dict/images/<팩 id>.webp · 720×405 WebP · bg-dict-packs.js image 필드) + 팩 선택 배너 카드 · 전체 팩 도감 가로 스트립 · 미리보기 라이트박스(337 레이어 등록 · csBgDictLightboxClose · z-index 1400) · 새 스크립트/CSS 파일 없음(340/342/337/toolbox/bg-dict-packs/images 갱신) ===== -->
+
+<!-- ===== v4.3.1 (versionCode 124): 배경 명칭 사전 이미지 경로 핫픽스 — ① scripts/342-v420-bg-dict.js IMG_BASE '/extras/bg-dict/' → 'extras/bg-dict/' (문서 기준 상대 경로 — https://creative.local/·file:///android_asset/·GitHub Pages 하위 경로 모두 같은 위치로 해석) ② 배너 대표 일러스트 loading="eager" (도감 썸네일은 lazy+async 유지) ③ MainActivity shouldInterceptRequest 가 creative.local 의 /extras/ 이미지(.webp/.png/.jpg/.jpeg/.gif)를 assets 에서 올바른 MIME 으로 서빙 ④ 배치·헤더·아이콘·이미지 33장 그대로 ===== -->

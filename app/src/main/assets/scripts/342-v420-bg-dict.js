@@ -10,7 +10,12 @@
    - 헤더(v4.3.0): 좌측 뒤로가기 + 2줄 스택(제목 / 부제 · N개 명칭) — 360px에서 잘림·밀집 없음.
    - v4.3.0 이미지 UI: 팩 선택 시 목록 맨 위 배너 카드(일러스트 + 팩 이름 + 장르 알약 + 개수) ·
      [전체]일 때 가로 스크롤 팩 도감(작은 WebP 썸네일 카드) · 배너 이미지 탭 = 전체 너비 미리보기 라이트박스 ·
-     모든 이미지 loading="lazy" decoding="async".
+     팩 도감 썸네일은 loading="lazy" decoding="async", 배너·라이트박스 대표 일러스트는 즉시 로드(decoding="async").
+   - v4.3.1 이미지 경로 핫픽스: IMG_BASE 를 앞 슬래시 없는 문서 기준 상대 경로 'extras/bg-dict/' 로 바꿨다
+     (v4.3.0의 '/extras/bg-dict/' 는 호스트 루트 기준이라 앱의 creative.local 가상 오리진에서는 MainActivity 가
+     /extras/ 이미지를 서빙하지 않아 404 · file:///android_asset/·GitHub Pages 하위 경로에서도 깨졌다).
+     이제 img.src 는 문서 위치 기준으로 풀린다 — creative.local/extras/bg-dict/images/<id>.webp ·
+     file:///android_asset/extras/bg-dict/images/<id>.webp · suni-1995.github.io/Creative-Studio/extras/bg-dict/images/<id>.webp.
    - 기능: 장르 탭(전체/현대/판타지/동양·사극/내 명칭/즐겨찾기) · 팩 칩 · 명칭·설명·동의어·묘사 팁·팩 이름 검색 ·
      카드마다 한 번에 복사(토스트 피드백) · 즐겨찾기(db.bgDictFavorites) ·
      내 명칭 추가/수정/삭제(db.bgDictCustom · 기존 팩 선택 또는 새 팩 이름 직접 입력).
@@ -37,7 +42,7 @@ const NEW_PACK = '__new__';
 /* ------------------------------------------------------------------ *
  *  팩 레지스트리 (데이터 파일 → 런타임 목록)
  * ------------------------------------------------------------------ */
-const IMG_BASE = '/extras/bg-dict/';
+const IMG_BASE = 'extras/bg-dict/';
 const PACKS = [];            /* [{ id, genre, label, summary, image }] */
 const PACK_BY_ID = new Map();
 const BUILTIN = [];          /* [{ id, genre, pack, name, desc, synonyms[], tip }] */
@@ -421,7 +426,7 @@ function bannerHtml(p, count){
   if(!url) return '';
   return '<div class="csBgDictBanner" data-bg-banner="' + escp(p.id) + '">'
     + '<button type="button" class="csBgDictBannerMedia" data-bg-lightbox="' + escp(p.id) + '" aria-label="' + escp(p.label) + ' 대표 일러스트 크게 보기">'
-    +   '<img class="csBgDictBannerImg" src="' + escp(url) + '" alt="' + escp(p.label) + ' 대표 일러스트" loading="lazy" decoding="async">'
+    +   '<img class="csBgDictBannerImg" src="' + escp(url) + '" alt="' + escp(p.label) + ' 대표 일러스트" loading="eager" decoding="async">'
     +   '<span class="csBgDictBannerShade" aria-hidden="true"></span>'
     +   '<span class="csBgDictBannerZoom" aria-hidden="true">⤢ 크게 보기</span>'
     +   '<span class="csBgDictBannerOverlay">'
@@ -880,7 +885,7 @@ window.csBgDictClose = close;
 window.csBgDictFormClose = function(){ return closeForm(false); };
 window.csBgDictLightboxClose = closeLightbox;
 window.StudioBgDict = {
-  version:'4.3.0',
+  version:'4.3.1',
   GENRES:GENRES,
   packs:function(){ return PACKS.map(function(p){ return { id:p.id, genre:p.genre, label:p.label, summary:p.summary, image:p.image }; }); },
   entries:function(){ return allEntries(); },

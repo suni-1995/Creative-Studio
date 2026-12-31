@@ -519,9 +519,21 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **버전 표기**: `app/build.gradle` 123/4.3.0 · `scripts/119-…js` '창작소 · v4.3.0'(2곳) · `index.html` v4.3.0 주석 · `CHANGELOG_KO.txt` v4.3.0 · 이 문서. 새 스크립트/CSS 없음. 신규 테스트 `tests/v430-bg-dict-images.test.cjs`.
 
 - **배경 명칭 사전(v4.3.0 · versionCode 123 · 123/4.3.0 · 33팩 990개 · 대표 일러스트 33장)**: `extras/bg-dict/bg-dict-packs.js`, `extras/bg-dict/images/*.webp`, `scripts/342-v420-bg-dict.js`, `styles/340-v420-bg-dict.css`, `extras/toolbox/toolbox.js`, `extras/toolbox/toolbox.css`, `scripts/337-v381-overlay-dismiss.js`(레이어 등록), `db.bgDictFavorites`, `db.bgDictCustom`
+### v4.3.1 (versionCode 124) — 배경 명칭 사전 이미지 경로 핫픽스(실기기 대표 일러스트 33장 빈 검은 상자 수정)
+
+- **증상(사용자 실기기 스크린샷)**: `배경 명칭 사전` 레이아웃·2줄 헤더는 정상인데 대표 일러스트 WebP 33장(팩 도감 가로 스트립 · 팩 선택 배너 · 라이트박스)이 모두 빈 검은 상자.
+- **원인**: 앱 WebView 는 `loadDataWithBaseURL("https://creative.local/", …)` 가상 오리진으로 index.html 을 열고 자산 요청을 `MainActivity.shouldInterceptRequest` 가 APK assets 에서 서빙한다. v4.3.0까지 이 서빙기는 `/extras/*.css|js|svg|wav` 만 처리하고 **`/extras/` 이미지는 서빙하지 않았고**, `342-v420-bg-dict.js` 는 앞 슬래시 절대 경로 `IMG_BASE = '/extras/bg-dict/'` 를 썼다 → `https://creative.local/extras/bg-dict/images/<id>.webp` 가 가상 오리진 서빙을 못 받아 `super.shouldInterceptRequest` → 존재하지 않는 호스트 네트워크 요청으로 실패(배경색 `#14121d` 만 남은 빈 상자). 앞 슬래시 경로는 `file:///android_asset/index.html`(→ `file:///extras/…`)·GitHub Pages 하위 경로(`/Creative-Studio/` → 루트 `/extras/…`)에서도 깨진다. `loading="lazy"`/`decoding="async"` 는 원인이 아님.
+- **`MainActivity.java`**(`shouldInterceptRequest`): `lowerPath` 를 경로 파싱 직후로 올리고 `creative.local` 가상 오리진에서 `/extras/` 아래 `.webp`·`.png`·`.jpg`·`.jpeg`·`.gif` 를 assets 에서 올바른 MIME(`image/webp` 등)으로 서빙하는 분기 추가(기존 `..` 차단 · `/img/` 분기 유지).
+- **`scripts/342-v420-bg-dict.js`**(id: `bgDictV420Script`): `IMG_BASE` `'/extras/bg-dict/'` → `'extras/bg-dict/'` (문서 기준 상대 경로) · 배너 `.csBgDictBannerImg` `loading="eager"` `decoding="async"` · 도감 썸네일 `.csBgDictPeekImg` `loading="lazy"` `decoding="async"` 유지 · 라이트박스 즉시 로드 유지 · `window.StudioBgDict.version` `'4.3.1'`. 이미지 33장 · `bg-dict-packs.js` · `styles/340-v420-bg-dict.css`(레이아웃·2줄 헤더·단색 아이콘) 변경 없음.
+- **해석되는 img.src**: 앱 `https://creative.local/extras/bg-dict/images/<id>.webp` · `file:///android_asset/extras/bg-dict/images/<id>.webp` · GitHub Pages `https://suni-1995.github.io/Creative-Studio/extras/bg-dict/images/<id>.webp`.
+- **버전 표기**: `app/build.gradle` 124/4.3.1 · `scripts/119-…js` '창작소 · v4.3.1'(2곳) · `index.html` v4.3.1 주석 · `CHANGELOG_KO.txt` v4.3.1 · 이 문서. 새 스크립트/CSS/이미지 없음. 신규 테스트 `tests/v431-bg-dict-image-path-hotfix.test.cjs`.
+
+- **배경 명칭 사전 이미지 경로 핫픽스(v4.3.1 · versionCode 124 · 124/4.3.1)**: `MainActivity.java`(`/extras/` 이미지 서빙 분기), `scripts/342-v420-bg-dict.js`(상대 `IMG_BASE` · 배너 eager)
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **배경 명칭 사전(v4.3.0 · versionCode 123 · 123/4.3.0 · 33팩 990개 · 팩별 대표 일러스트 WebP 33장)**: `extras/bg-dict/bg-dict-packs.js`, `extras/bg-dict/images/`, `scripts/342-v420-bg-dict.js`, `styles/340-v420-bg-dict.css`, `extras/toolbox/toolbox.js`(단색 책 SVG), `scripts/337-v381-overlay-dismiss.js`(`#csBgDictLightbox`)
+- **배경 명칭 사전 이미지 경로(v4.3.1 · versionCode 124 · 124/4.3.1)**: `MainActivity.java`(`shouldInterceptRequest` 의 `/extras/` 이미지 서빙), `scripts/342-v420-bg-dict.js`(`IMG_BASE = 'extras/bg-dict/'` 상대 경로)
 - **시크릿 메모(v4.1.0 · versionCode 121 · 121/4.1.0 · 바텀시트·메모별 4자리 PIN·힌트)**: `scripts/341-v410-secret-memo.js`, `styles/339-v410-secret-memo.css`, `scripts/337-v381-overlay-dismiss.js`(레이어 등록), `db.secretMemos`
 - **음악 재생 중 휴게실 미니게임 BGM 양보(v4.0.1 · versionCode 120 · 120/4.0.1)**: `extras/lounge/game-sfx.js`(userMusicPlaying·bgmYielded·noteUserMusicState), `scripts/113-mp3-experiment-round1-script.js`(notifyGameAudioMusicState), `java/.../MusicPlaybackService.java`·`MainActivity.java`(오디오 포커스 보호)
 - **v4.0.0 구조 개선(119/4.0.0 · 1~5차)**: `docs/architecture-audit-v4.md`(분석), `docs/performance-v4.md`(성능 측정), `scripts/012b-timeline-subevents.js`(012 분리), `scripts/320-creative-export20261226.js`(proofreader 제외), `extras/creative-import.js`·`docs/app.js`(구 ZIP 호환)
