@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v384 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'dd897af';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'results';
+const CDN=qs.get('cdn')||'jsdelivr';
+const base=CDN==='githack'?`https://raw.githack.com/suni-1995/Creative-Studio/${SHA}/app/src/main/assets/`:`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    const html=await r.text();
+    let docHtml=html.replace(/<head>/i,`<head><base href="${base}"><script>try{localStorage.clear();}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<900;i++){ let ready=false; try{ ready=!!win.eval("typeof db==='object' && typeof viewSerial==='function' && typeof window.csSerialProofreader==='object' && typeof window.newSerial==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof window.csSerialProofreader==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function')try{win.closePermOnboarding();}catch(_){} }catch(_){}
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await win.csDbStorage.init(); } }catch(_){}
+    await sleep(900);
+    const now=1798550000000;
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>true;
+    win.eval(`(() => {
+      const now=${now};
+      if(!Array.isArray(db.projects)) db.projects=[];
+      db.projects=db.projects.filter(function(p){return p&&p.id!=='pA';});
+      db.projects.push({id:'pA',name:'루미나스 아카데미',desc:'별빛 아래 펼쳐지는 마법 학교 이야기',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',favorite:true,created:now-900000,updated:now-10000,timelineCategories:[],sortPrefs:{},categoryGroupOrder:{}});
+      db.characters=(db.characters||[]).filter(function(c){return !c||c.project!=='pA';});
+      db.characters.push({id:'c1',project:'pA',name:'세라핀',alias:'별빛',age:'17',role:'학생회 부회장',status:'확정',favorite:false,linkedIds:[],relationIds:[],relationNotes:{},relationRanks:{},musicTracks:[],created:now-500000,updated:now-50000});
+      db.characters.push({id:'c2',project:'pA',name:'가람',alias:'',created:now-400000,updated:now-60000});
+      db.settings=(db.settings||[]).filter(function(s){return !s||s.project!=='pA';});
+      db.settings.push({id:'s1',project:'pA',title:'루미나스',type:'지역',status:'확정',tags:'도서관',body:'별빛 마법 학교가 있는 지역.',linkedIds:[],created:now-700000,updated:now-70000});
+      db.serials=(db.serials||[]).filter(function(s){return !s||s.project!=='pA';});
+      const bodyHtml='<div>몇일 전부터 세라빈은 루미나쓰 도서관에 틀어박혀 있었다. 그날도 그녀는 창가에 기대어 오래 앉아 있었다.</div><div>“오늘은 꼭 돌아와야 해… 기다릴게...” 그가 낮게 말했다. 그녀는 대답하지 않았다.</div><div>별빛이  창백하게 번졌고, 그녀는 금새 고개를 돌렸다. 설겆이를 마친 접시들이 부딪히는 소리가 났다.</div><div>마도서관 깊은 곳에서 어케 그런 일이 있었는지 아무도 몰랐다. 그녀는 그저 조용히 책장을 넘겼다..</div>';
+      const body=bodyHtml.replace(/<br\\s*\\/?>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();
+      db.serials.push({id:'sr1',project:'pA',title:'제17화 — 별빛 아래에서',episode:'17화',status:'퇴고중',tags:'세라핀, 도서관',body:body,bodyHtml:bodyHtml,created:now-300000,updated:now-30000,favorite:false});
+      db.proofreaderRules=[];
+      db.proofreaderRules.push({id:'rp1',wrong:'마도서관',right:'마법도서관',note:'작중 명칭 통일',scope:'project',project:'pA',created:now-20000,updated:now-20000});
+      db.proofreaderRules.push({id:'rg1',wrong:'어케',right:'어떻게',note:'구어체 표기',scope:'global',project:'',created:now-25000,updated:now-25000});
+      db.proofreaderIgnore=[{id:'ig1',word:'할께',ruleKey:'builtin:할께',cat:'spelling',project:'pA',created:now-10000}];
+      currentProjectId='pA';
+      if(typeof applyTheme==='function') applyTheme('#7b61a8');
+      persist();
+      if(typeof renderAll==='function') renderAll();
+    })()`);
+    await sleep(300);
+    try{ await win.openProject('pA'); }catch(_){}
+    await sleep(700);
+    try{ win.eval("if(document.documentElement.dataset.mode!== "+JSON.stringify(mode)+") document.documentElement.dataset.mode="+JSON.stringify(mode)+"; applyTheme('#7b61a8');"); }catch(_){}
+    await sleep(200);
+
+    const el=id=>doc.getElementById(id);
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,bodyScrollW:doc.body.scrollWidth});
+    const sheetOverflow=()=>{ const sh=doc.querySelector('.csProofSheet'); const b=doc.querySelector('.csProofBody'); return {sheetScrollW:sh?sh.scrollWidth:null,sheetClientW:sh?sh.clientWidth:null,bodyScrollW:b?b.scrollWidth:null,bodyClientW:b?b.clientWidth:null}; };
+    function findingsSnap(){
+      try{ return win.csSerialProofreader.state.findings.map(x=>({cat:x.cat,word:x.word,sug:x.suggestion})); }catch(_){ return []; }
+    }
+    out.modeNow=doc.documentElement.dataset.mode;
+    out.overflow0=overflow();
+
+    if(shot==='editor'){
+      win.eval("window.newSerial(getDoc('serials','sr1'))");
+      await sleep(600);
+      out.helperButtons=[...doc.querySelectorAll('#longHelper_serialBody button')].map(b=>b.textContent.trim());
+      out.trigger=rectOf(doc.querySelector('#modalCard .csProofOpenBtn'));
+      const card=el('modalCard'); if(card) card.scrollTop=card.scrollHeight;
+      await sleep(200);
+      out.helperRect=rectOf(doc.querySelector('#longHelper_serialBody'));
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='viewer'){
+      win.viewSerial('sr1');
+      await sleep(900);
+      out.triggerRow=rectOf(doc.querySelector('#modalCard .csProofTriggerRow'));
+      out.footerButtons=[...doc.querySelectorAll('#modalCard .detailFooter > button')].map(b=>b.textContent.trim());
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    /* results / empty / dict: 편집창 → [오타 점검] 버튼 클릭 */
+    win.eval("window.newSerial(getDoc('serials','sr1'))");
+    await sleep(600);
+    const trig=doc.querySelector('#modalCard .csProofOpenBtn');
+    if(!trig) throw new Error('no trigger button');
+    trig.click();
+    await sleep(400);
+    out.layer=rectOf(el('csProofLayer'));
+    out.sheet=rectOf(doc.querySelector('.csProofSheet'));
+    out.tabs=[...doc.querySelectorAll('.csProofTab')].map(b=>b.textContent.trim());
+    out.findings0=findingsSnap();
+    out.overflow=overflow();
+    out.sheetOverflow=sheetOverflow();
+    out.footButtons=[...doc.querySelectorAll('.csProofFootBtns .csProofBtn')].map(b=>({t:b.textContent.trim(),dis:b.disabled}));
+
+    if(shot==='results'){
+      out.cards=doc.querySelectorAll('.csProofCard').length;
+      out.firstCard=rectOf(doc.querySelector('.csProofCard'));
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='dict'){
+      doc.querySelector('.csProofTab[data-proof-tab="dict"]').click();
+      await sleep(250);
+      const box=doc.querySelector('.csProofIgnoreBox'); if(box){ box.open=true; }
+      await sleep(150);
+      out.dictRules=doc.querySelectorAll('#csProofDictList .csProofRuleRow').length;
+      out.ignoreRows=doc.querySelectorAll('.csProofIgnoreRow').length;
+      out.scopeActive=(doc.querySelector('.csProofSegBtn.active')||{}).textContent;
+      out.overflow=overflow(); out.sheetOverflow=sheetOverflow();
+      out.status='done'; setRep(out); return;
+    }
+    if(shot==='empty'){
+      /* 이름 후보 포함 → 일괄 적용 → 0건 빈 상태 */
+      const cb=el('csProofIncludeNames'); if(cb){ cb.checked=true; if(typeof win.csProofToggleNames==='function') win.csProofToggleNames(true); }
+      await sleep(150);
+      const bb=doc.querySelector('.csProofBatchBtn'); if(bb) bb.click();
+      await sleep(500);
+      out.afterBody=win.eval("getDoc('serials','sr1').body").slice(0,80);
+      out.findingsAfter=findingsSnap();
+      out.emptyText=(doc.querySelector('.csProofEmpty')||{}).textContent||'';
+      out.undoDisabled=(doc.querySelector('.csProofUndoBtn')||{}).disabled;
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+    out.status='unknown shot'; setRep(out);
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+</script>
+</body></html>
