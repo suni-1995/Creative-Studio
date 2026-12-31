@@ -4924,7 +4924,14 @@
     const staged = [];
     const known = items.map(it => cleanItemForExport(it));
     let skipped = 0;
+    let ignoredPcOnly = 0;
     for (const raw of list) {
+      /* v4.0.0 (Section 8): 오타 교정 사전(proofreader)은 Android 내부 데이터다. PC는 편집·보관하지 않으므로
+         과거 ZIP에 이 항목이 들어 있어도 전체 가져오기를 실패시키지 않고 조용히 건너뛴다. */
+      if (raw && typeof raw === 'object' && raw.kind === 'proofreader') {
+        ignoredPcOnly++;
+        continue;
+      }
       const data = normalizeImportedData(raw);
       const exported = cleanItemForExport({data});
       const signature = JSON.stringify(exported);
@@ -4938,7 +4945,7 @@
       known.push(exported);
       staged.push({uid: makeUid(), selected: true, updatedAt: Date.now() + staged.length, data});
     }
-    return {staged, skipped};
+    return {staged, skipped, ignoredPcOnly};
   }
 
   function readFileBytes(file) {
@@ -4958,7 +4965,7 @@
       const bytes = await readFileBytes(file);
       const parsed = await CreativeZip.parseCreativeFile(bytes);
       writeSourceMeta(parsed);
-      const {staged, skipped} = planImport(parsed);
+      const {staged, skipped, ignoredPcOnly} = planImport(parsed);
       const saved = [];
       try {
         for (const it of staged) {
@@ -4971,7 +4978,7 @@
       }
       items.unshift(...staged);
       if (staged.length) editingUid = staged[0].uid;
-      showToast(`${staged.length}개 추가 · 동일 항목 ${skipped}개 제외`);
+      showToast(`${staged.length}개 추가 · 동일 항목 ${skipped}개 제외` + (ignoredPcOnly ? ` · PC 미지원 ${ignoredPcOnly}개 건너뜀` : ''));
       renderAll();
     } catch (err) {
       showToast(err.message || '창작소 ZIP·JSON 파일을 읽을 수 없어요');

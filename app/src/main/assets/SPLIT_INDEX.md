@@ -152,9 +152,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 120 `styles/120-studio-main-followup.css` (id: `studioMainFollowup`) — Settings are available from More; remove duplicate global header.
 - 121 `scripts/121-studio-main-followup-script.js` (id: `studioMainFollowupScript`)
 - 122 `styles/122-studio-project-bottom-nav-round9.css` (id: `studioProjectBottomNavRound9`) — body.studioDetail #studioBottomNav
-- 123 `scripts/123-studio-project-bottom-nav-round9-script.js` (id: `studioProjectBottomNavRound9Script`) — Superseded by Round 12 unified navigation.
 - 124 `styles/124-studio-round12-styles.css` (id: `studioRound12Styles`) — body.studioDetail #studioBottomNav
-- 125 `scripts/125-studio-round12-navigation.js` (id: `studioRound12Navigation`) — Replaced by Round 13 final navigation owner.
 - 126 `styles/126-studio-final-project-context-styles.css` (id: `studioFinalProjectContextStyles`) — #studioBottomNav[data-project-context="yes"]
 - 127 `scripts/127-studio-final-project-context-navigation.js` (id: `studioFinalProjectContextNavigation`)
 - 128 `scripts/128-studio-final-back-path-repair.js` (id: `studioFinalBackPathRepair`)
@@ -210,7 +208,6 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 178 `scripts/178-studio-round8-script.js` (id: `studioRound8Script`)
 - 179 `styles/179-studio-workspace-bottom-clearance-round10.css` (id: `studioWorkspaceBottomClearanceRound10`) — Keep the final workspace card (including its trash action) above the f
 - 180 `styles/180-studio-round11-project-nav.css` (id: `studioRound11ProjectNav`) — body.studioDetail #studioBottomNav
-- 181 `scripts/181-studio-round11-project-nav-script.js` (id: `studioRound11ProjectNavScript`) — Superseded by Round 12 unified navigation.
 - 182 `styles/182-studio-round14-nav-style.css` (id: `studioRound14NavStyle`) — #studioBottomNav[data-project-menu="yes"]
 - 183 `styles/183-studio-round15-nav-visibility.css` (id: `studioRound15NavVisibility`) — body.studioDetail #studioBottomNav[data-project-menu="yes"]
 - 184 `scripts/184-studio-authoritative-project-back-routing.js` (id: `studioAuthoritativeProjectBackRouting`)
@@ -451,6 +448,17 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 
 
 
+### v4.0.0 (versionCode 119) — 구조 개선 패치 (1~5차)
+
+- **1차(1bb8219)**: `docs/architecture-audit-v4.md` 전체 구조 분석 문서 추가(코드·에셋 변경 없음).
+- **2차**:
+  - `scripts/320-creative-export20261226.js` — PC 왕복용 프로젝트 ZIP 내보내기에서 `kind:'proofreader'` 항목 제거(`KIND_ORDER`/`KIND_LABELS` 정리). 오타 교정 사전(`db.proofreaderRules`·`db.proofreaderIgnore`)은 Android 내부 데이터로만 두며 전체 백업(`db` 전체)에는 예전처럼 포함된다.
+  - `extras/creative-import.js` — 구버전 ZIP의 `proofreader` 항목 호환 병합 유지(추가만, 기존 규칙·무시 목록 절대 삭제/덮어쓰기 없음). `proofreader` 항목이 없는 PC 수정본을 가져오면 기존 교정 사전·무시 목록 그대로 유지.
+  - `docs/app.js` — PC 가져오기 `planImport`가 과거 ZIP의 `proofreader` 항목을 조용히 건너뜀(전체 가져오기 실패 방지 · PC에는 교정 사전 편집 UI 없음).
+  - 미사용 스텁 스크립트 3개 삭제: `scripts/123-…`(48B), `scripts/125-…`(50B), `scripts/181-…`(48B) + `index.html`의 해당 `<script>` 태그. 루트 구본 `app/src/main/assets/ledger-extension.js`(14,919B, 미참조) 삭제.
+  - 스크립트 태그 182 → 179개(scripts 161 → 158). 로드 순서·전역 계약 변화 없음.
+
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **홈 4탭 실시간 2D 뷰페이저(v3.8.0)**: `scripts/336-v371-home-tab-swipe.js`, `styles/337-v372-home-tab-slide.css`
@@ -485,7 +493,7 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **음악**: `scripts/073-mp3-exp3-global-music-handlers.js`, `styles/112-mp3-experiment-round1-style.css`, `scripts/113-mp3-experiment-round1-script.js`, `styles/115-music-search-and-scroll-fix.css`, `scripts/116-studio-music-filter.js`, `styles/144-uiux1v17-music-controller-final.css`, `styles/174-mp3-exp3-project-music-styles.css`, `styles/206-uiux1v13-music-dock-width-final.css`, `styles/207-uiux1v15-music-final.css`, `scripts/208-uiux1v15-music-final-script.js`, `styles/209-uiux1v16-music-dock-size-only.css`, `styles/210-uiux1v18-music-controller-final-priority.css`, `styles/211-uiux1v19-music-polish-final-priority.css`, `scripts/212-uiux1v19-music-header-order.js`, `styles/213-uiux1v20-music-controls-center-fix.css`, `styles/232-music-scroll-actual-final-fix.css`, `scripts/233-music-scroll-viewport-fix.js`, `styles/263-studio-music-background-tint-removal.css`, `scripts/286-music-auto-scroll-notification20261221.js`
 - **백업·ZIP·복원·저장소**: `scripts/062-fix26-backup-phase1.js`, `scripts/065-fix26-global-draft-autosave-patch.js`, `styles/131-studio-project-backup-and-trash-label20260925-safe.css`, `scripts/147-uiux1v26-story-backup-files.js`, `scripts/288-db-storage-idb20261221.js`
 - **휴게실·미니게임**: `styles/148-studio-breakroom-styles.css`, `styles/150-uiux1v34-breakroom-mobile-fix.css`, `scripts/151-uiux1v34-breakroom-routing-fix.js`, `scripts/215-uiux1v36-breakroom-back-route.js`, `styles/218-uiux1v40-breakroom-only-fix.css`, `styles/229-uiux1v51-more-gomoku.css`, `styles/230-uiux1v53-breakroom-audio-pause.css`, `extras/lounge/game-resume.js`, `extras/lounge/game-resume.css`, `extras/lounge/game-sfx.js`, `extras/lounge/match3/*`, `extras/lounge/chess/*`, `extras/lounge/blockdrop/*`, `extras/lounge/linkblast/*`
-- **테마·레이아웃·UI**: `scripts/001-boot-theme.js`, `styles/011-v25-compact-group-layout.css`, `styles/038-source-detail-footer-print-layout.css`, `styles/076-creative-work-preview-styles.css`, `styles/112-mp3-experiment-round1-style.css`, `scripts/113-mp3-experiment-round1-script.js`, `styles/114-studio-main-redesign2026.css`, `styles/117-studio-workspace-direct20260925.css`, `styles/118-studio-more-inline-settings20260926.css`, `scripts/119-studio-main-redesign2026-script.js`, `styles/120-studio-main-followup.css`, `styles/122-studio-project-bottom-nav-round9.css`, `scripts/123-studio-project-bottom-nav-round9-script.js`, `styles/124-studio-round12-styles.css`, `scripts/125-studio-round12-navigation.js`, `styles/126-studio-final-project-context-styles.css`, `scripts/127-studio-final-project-context-navigation.js`, `styles/129-studio-final-visual-correction20260924-b.css`, `styles/131-studio-project-backup-and-trash-label20260925-safe.css`, `styles/134-v29-project-card-alignment.css`, `styles/136-v64-corrections.css`, `styles/137-v66-card-only-layout.css`, `styles/138-uiux1v05-styles.css`, `scripts/139-uiux1v05-script.js`, `styles/140-uiux1v05-flash.css`, `styles/141-uiux1v12-corrections.css`, `styles/142-uiux1v14-styles.css`, `scripts/143-uiux1v14-script.js`, `styles/144-uiux1v17-music-controller-final.css`, `styles/145-uiux1v22-correction.css` … 외 77개
+- **테마·레이아웃·UI**: `scripts/001-boot-theme.js`, `styles/011-v25-compact-group-layout.css`, `styles/038-source-detail-footer-print-layout.css`, `styles/076-creative-work-preview-styles.css`, `styles/112-mp3-experiment-round1-style.css`, `scripts/113-mp3-experiment-round1-script.js`, `styles/114-studio-main-redesign2026.css`, `styles/117-studio-workspace-direct20260925.css`, `styles/118-studio-more-inline-settings20260926.css`, `scripts/119-studio-main-redesign2026-script.js`, `styles/120-studio-main-followup.css`, `styles/122-studio-project-bottom-nav-round9.css`, `styles/124-studio-round12-styles.css`, `styles/126-studio-final-project-context-styles.css`, `scripts/127-studio-final-project-context-navigation.js`, `styles/129-studio-final-visual-correction20260924-b.css`, `styles/131-studio-project-backup-and-trash-label20260925-safe.css`, `styles/134-v29-project-card-alignment.css`, `styles/136-v64-corrections.css`, `styles/137-v66-card-only-layout.css`, `styles/138-uiux1v05-styles.css`, `scripts/139-uiux1v05-script.js`, `styles/140-uiux1v05-flash.css`, `styles/141-uiux1v12-corrections.css`, `styles/142-uiux1v14-styles.css`, `scripts/143-uiux1v14-script.js`, `styles/144-uiux1v17-music-controller-final.css`, `styles/145-uiux1v22-correction.css` … 외 77개
 
 ## 원본 분리 기준과 검증
 
