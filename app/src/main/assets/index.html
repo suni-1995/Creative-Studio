@@ -1311,3 +1311,10 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
      ④ scripts/041-fix24-diary-memo-polish.js: MODAL_TOP_MIN_OVERFLOW=220 · modalTopMinOverflow(card)=Math.max(220, Math.round(clientHeight*0.35)) — 한 화면에 거의 다 들어오는 모달(일기·타임라인·스케줄·글꼴 설정)에는 '↑ 위로 올라가기' 없음.
      ⑤ styles/343-v442-project-nav-and-diary-modal.css(신규 · 342 뒤 · 307 앞): 일기(#pdBody 를 가진 .stack) 모달만 카드 padding · gap · h2 아래 여백 · 입력칸 높이 · 본문 textarea 기본 높이(220→150) · 빈 사진 미리보기 상자(130→64) · 하단 바 여백을 압축해 360×840 한 화면에 들어가게 한다. 이미지 선택/미리보기는 그대로. -->
 <script id="projectNavV442Script" src="scripts/346-v442-project-nav-context-and-back.js"></script>
+
+<!-- ===== v4.5.0 (versionCode 128): 오프라인 데이터 4종 대확장 (새 스크립트/스타일 파일 없음 · 데이터·문구만 갱신) =====
+     ① app/src/main/assets/scripts/314-fantasy-dict-data20261226.js: 판타지 사전 720 → 1,350개 (신·신화, 전승·전설, 몬스터·환수, 종족·민족, 아이템·유물, 마법·개념 6분류 × 각 225개 = +630).
+     ② app/src/main/assets/scripts/340-v384-serial-proofreader.js: 연재본 오타 점검 Tier1 내장 맞춤법 373 → 766쌍 (+393쌍). STOP2·Tier3 캐릭터 이름 매칭은 그대로(사용자 [무시] 버튼 규칙 유지).
+     ③ app/src/main/assets/scripts/316-name-gen-data20261226.js: 이름 및 명칭 생성기 101,400 → 302,400조합 (24칸 모두 앞 105 × 뒤 120 = 12,600조합/칸 · +2,280개 어근).
+     ④ app/src/main/assets/extras/bg-dict/bg-dict-packs.js + images/*.webp: 배경 명칭 사전 33팩 990 → 45팩 1,620개 (기존 33팩 각 +6개, 신규 12팩 각 36개 · 새 팩 일러스트 WebP 12장 720×405 추가 · 45팩 모두 36개).
+     ⑤ scripts/119-studio-main-redesign2026-script.js: 앱 가이드 문구 판타지 사전 1,350개 · 이름 생성기 302,400조합 갱신, 버전 라벨 '창작소 · v4.5.0'(2곳). -->

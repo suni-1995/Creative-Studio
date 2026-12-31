@@ -569,6 +569,18 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **프로젝트 5탭 컨텍스트 유지 · 뒤로가기 순서(v4.4.2 · versionCode 127 · 127/4.4.2)**: `scripts/127-studio-final-project-context-navigation.js`, `scripts/346-v442-project-nav-context-and-back.js`, `scripts/119-studio-main-redesign2026-script.js`, `scripts/339-v382-project-nav-swipe.js`
 - **'↑ 위로 올라가기' 의미 있는 스크롤 기준 · 일기 모달 한 화면 압축(v4.4.2 · versionCode 127 · 127/4.4.2)**: `scripts/041-fix24-diary-memo-polish.js`, `styles/343-v442-project-nav-and-diary-modal.css`
 
+### v4.5.0 (versionCode 128) — 오프라인 데이터 4종 대확장 + 배경 팩 12개 WebP 일러스트
+
+- **판타지 사전 720 → 1,350개**: `scripts/314-fantasy-dict-data20261226.js` — 10차 시드 630개 추가(6분류 × 225개), `relatedIds` 전부 실존 id 검증, id/이름 중복 0 · 빈 필드 0, `version:10, seed:'2027-01-01-v10'`.
+- **연재본 오타 점검 내장 규칙 373 → 766쌍**: `scripts/340-v384-serial-proofreader.js` — Tier1 맞춤법 +393쌍. `STOP2`·Tier3 이름 매칭·엔진 로직 변경 없음. 깨끗한 문장 385개 + 저장소 5.5MB 스캔 오탐 0.
+- **이름 및 명칭 생성기 101,400 → 302,400조합**: `scripts/316-name-gen-data20261226.js` — 24칸 모두 앞 105 × 뒤 120 = 12,600조합/칸, 어근 +2,280개, 풀 내 중복 0.
+- **배경 명칭 사전 33팩 990 → 45팩 1,620개**: `extras/bg-dict/bg-dict-packs.js` (+198 기존 팩 · 신규 12팩 432) · 새 WebP 12장 `extras/bg-dict/images/`(720×405 · 합계 0.94MB). 장르 현대 19팩 684 · 판타지 18팩 648 · 동양·사극 8팩 288.
+- **`scripts/119-studio-main-redesign2026-script.js`**: 앱 가이드 문구(판타지 사전 1,350개 · 이름 생성기 302,400조합) · '창작소 · v4.5.0'(2곳).
+- **`scripts/342-v420-bg-dict.js`**: 헤더 주석 45팩 1,620개로 갱신(동작 변경 없음).
+- **버전 표기**: `app/build.gradle` 128/4.5.0 · `scripts/119-…js` '창작소 · v4.5.0'(2곳) · `index.html` v4.5.0 주석 · `CHANGELOG_KO.txt` v4.5.0 · 이 문서. 신규 테스트 `tests/v450-data-expansion.test.cjs`. 새 스크립트/스타일 파일 없음(스크립트 188 · 스타일 197 참조 유지).
+
+- **오프라인 데이터 대확장(v4.5.0 · versionCode 128 · 128/4.5.0)**: `scripts/314-fantasy-dict-data20261226.js`(판타지 사전 1,350개), `scripts/340-v384-serial-proofreader.js`(맞춤법 766쌍), `scripts/316-name-gen-data20261226.js`(302,400조합), `extras/bg-dict/bg-dict-packs.js`(45팩 1,620개), `extras/bg-dict/images/`(WebP 45장)
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭: 보관함·룰렛·미션·묘사 사전 · 프로젝트로 보내기 · 내 대사/묘사 기록)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개)

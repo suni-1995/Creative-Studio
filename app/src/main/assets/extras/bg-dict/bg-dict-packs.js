@@ -1425,7 +1425,7 @@ window.StudioBgDictPacks=[
         { id:"seaport-012", genre:"modern", pack:"seaport", name:"해양 경찰정", desc:"바다를 지키는 경찰 배", synonyms:["해경정","해양 순찰정"], tip:"해양 경찰정이 빠르게 부두를 빠져나갔다." },
         { id:"seaport-013", genre:"modern", pack:"seaport", name:"구명정", desc:"배에서 비상시 내리는 작은 배", synonyms:["구명 보트","비상정"], tip:"구명정이 갑판 옆에 매달려 있었다." },
         { id:"seaport-014", genre:"modern", pack:"seaport", name:"구명부환", desc:"물에 빠진 사람에게 던지는 둥근 튜브", synonyms:["구명 튜브","구명환"], tip:"구명부환이 난간에 빨갛게 걸려 있었다." },
-        { id:"seaport-015", genre:"modern", pack:"seaport", name:"선박 관제탑", desc:"배들의 드나듦을 지휘하는 탑", synonyms:["항만 관제탑","VTS 센터"], tip:"선박 관제탑에서 관제사가 무전을 보냈다." },
+        { id:"seaport-015", genre:"modern", pack:"seaport", name:"선박 관제탑", desc:"배들의 드나듦을 지휘하는 탑", synonyms:["항만 관제탑","관제 센터"], tip:"선박 관제탑에서 관제사가 무전을 보냈다." },
         { id:"seaport-016", genre:"modern", pack:"seaport", name:"조선소", desc:"배를 짓는 공장", synonyms:["배 짓는 곳","조선 공장"], tip:"조선소 선대 위에 배의 뼈대가 드러나 있었다." },
         { id:"seaport-017", genre:"modern", pack:"seaport", name:"드라이독", desc:"배를 물 밖으로 올려 고치는 곳", synonyms:["건선거","선거"], tip:"드라이독에 오른 배 밑바닥에 따개비가 붙어 있었다." },
         { id:"seaport-018", genre:"modern", pack:"seaport", name:"매표소", desc:"배 표를 파는 곳", synonyms:["선표 판매소","표 파는 곳"], tip:"매표소 창구에 출항 시각이 적혀 있었다." },
