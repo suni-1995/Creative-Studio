@@ -97,7 +97,11 @@ const LAYERS=[
   /* 휴게실 이어하기 안내 */
   { name:'게임 이어하기', sel:'#grResumeOverlay', close:removeEl },
   /* 연재본 1차 오타·표기 점검 시트(v3.8.4 · 340) — 닫기 = csProofClose(텍스트는 그대로, 시트만 닫힘) */
-  { name:'연재본 오타·표기 점검', sel:'#csProofLayer', close:function(el){ return callFn('csProofClose')||removeEl(el); } }
+  { name:'연재본 오타·표기 점검', sel:'#csProofLayer', close:function(el){ return callFn('csProofClose')||removeEl(el); } },
+  /* 시크릿 메모 시트(v4.1.0 · 341) — 닫기 = csSecretClose(슬라이드 다운, 열려 있던 메모는 다시 잠김) */
+  { name:'시크릿 메모', sel:'#csSecretLayer', close:function(el){ return callFn('csSecretClose')||removeEl(el); } },
+  /* 시크릿 메모 PIN·관리 입력 창(v4.1.0 · 341) — z-index 1300 으로 시트보다 위 → 뒤로가기 1회에 먼저 닫힘 */
+  { name:'시크릿 메모 PIN 입력', sel:'#csSecretPromptLayer', close:function(el){ return callFn('csSecretPromptClose')||removeEl(el); } }
 ];
 
 /* ---------- 열림 판정(숨김 클래스/표시 스타일) ---------- */

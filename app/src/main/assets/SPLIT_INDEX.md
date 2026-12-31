@@ -447,6 +447,13 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - (확장) v3.8.5: `scripts/340-v384-serial-proofreader.js` (같은 파일 확장, `serialProofreaderV384Script`) — 내장 오타 사전 `BUILTIN_PAIRS` **79 → 373쌍**(중복 0 · 자기 매핑 0 · 정상 낱말에 쓰이지 않는 명백히 틀린 형태만) 대폭 확장: 자주 틀리는 낱말/표준어 69 · `-이/-히` 부사 50 · `률/율` 64 · `-게/-께 · -ㄹ꺼` 30 · `됐/했 · -었/-였 · 어미` 37 · 구어/웹소설·자모/받침 19 · 외래어/표준 표기 25 (+ v3.8.4 기본 79쌍). 매칭 엔진·STOP2 2자 낱말 목록·Tier3 캐릭터/설정 이름 후보는 v3.8.4 그대로(이름 오탐은 사용자가 [무시]로 처리).
   · `index.html`(v3.8.5 주석 · 새 파일·새 CSS 없음 · 340 스크립트만 확장) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v3.8.5' 2곳) · `app/build.gradle` 118/3.8.5 · `CHANGELOG_KO.txt` v3.8.5 · 공개 API `version:'3.8.5'`.
 
+### v4.1.0 (versionCode 121) — 시크릿 메모 (바텀시트 · 메모별 4자리 PIN · 힌트)
+
+- (신규) v4.1.0: `scripts/341-v410-secret-memo.js` (id: `secretMemoV410Script`, 340 뒤 로드 · 로드 순서상 마지막 스크립트) — 메모 탭 작성 바 색상 팔레트(무지개 버튼) 바로 위 [시크릿 메모] 버튼 · `#csSecretLayer` 바텀시트(아래→위 슬라이드 업 / 닫힘 슬라이드 다운 · 338 오타·표기 점검 시트 디자인 언어) · 탭 `[시크릿 메모]`/`[메모 관리]`(카운트 배지) · `db.secretMemos`(일반 메모·캘린더·빠른 메모와 완전 분리) · 메모별 4자리 PIN(`pinSalt` + 순수 JS SHA-256 `pinHash`, 평문 저장 금지) · 힌트 · 잠긴 메모는 제목+🔒 배지+수정 시각만(내용 DOM 미포함) · PIN 입력 창 `#csSecretPromptLayer`(z-index 1300) · 닫으면 열려 있던 메모 재잠금 · 관리 탭에서만 삭제(확인) · PIN 변경/제거는 현재 PIN 확인 · `window.csSecretMemos`/`csSecretOpen`/`csSecretClose`/`csSecretPromptClose` · `window.normalize`·`window.emptyDB`·`window.persist` 래퍼(전체 백업/복원 정규화, 프로젝트 ZIP 320 은 화이트리스트라 미포함).
+  · `scripts/337-v381-overlay-dismiss.js` — 레이어 표에 `#csSecretLayer`(시크릿 메모, 닫기=`csSecretClose`) · `#csSecretPromptLayer`(시크릿 메모 PIN 입력, 닫기=`csSecretPromptClose`, z-index 1300) 등록 → 뒤로가기/Escape 1회 = 입력 창 먼저, 다음 1회 = 시트 닫기(메모 탭 유지).
+  · `index.html`(v4.1.0 주석 · 339 CSS 는 338 뒤 · 307 마지막 link 앞 · 341 스크립트는 340 뒤) · `scripts/119-studio-main-redesign2026-script.js`('창작소 · v4.1.0' 2곳) · `app/build.gradle` 121/4.1.0 · `CHANGELOG_KO.txt` v4.1.0 · 신규 테스트 `tests/v410-secret-memo.test.cjs`.
+- (신규) v4.1.0: `styles/339-v410-secret-memo.css` (id: `secretMemoV410Styles`, 로드 순서 338 CSS 뒤 · 307 선택모드 마지막 `<link>` 앞) — 작성 바 [시크릿 메모] 버튼(.csSecretEntryRow/.csSecretOpenBtn) · 바텀시트 `.csSecretLayer/.csSecretSheet`(`@keyframes csSecretRise`/`csSecretFall`, prefers-reduced-motion 해제) · 탭 `.csSecretTab/.csSecretTabCount` · 카드·배지·입력칸·버튼 · PIN 입력 창 `.csSecretPromptLayer/.csSecretPromptCard` · 325 토큰 + `--theme` 라이트/다크 대칭 · 360px 조정.
+
 
 
 ### v4.0.0 (versionCode 119) — 구조 개선 패치 (1~5차)
@@ -472,8 +479,17 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **`MainActivity.java`**: `onResume()`에서 `MusicPlaybackService.setAppInForeground(true)`, `onPause()`에서 `setAppInForeground(false)` + `onAppBackgrounded()`.
 - **버전 표기**: `app/build.gradle` 120/4.0.1 · `scripts/119-…js` '창작소 · v4.0.1'(2곳) · `index.html` v4.0.1 주석 · `CHANGELOG_KO.txt` v4.0.1 · 이 문서. 새 파일/새 CSS 없음. 신규 테스트 `tests/v401-music-vs-game-bgm.test.cjs`.
 
+### v4.1.0 (versionCode 121) — 시크릿 메모 (바텀시트 · 메모별 4자리 PIN · 힌트)
+
+- **요청(사용자)**: 메모 탭 작성 바의 색상 팔레트(무지개 버튼) 바로 위에 작은 `시크릿 메모` 버튼 → 338 `오타·표기 점검` 시트와 같은 둥근 바텀시트(슬라이드 업/다운) · 탭 `시크릿 메모`(보기·작성·수정) / `메모 관리`(삭제·PIN 설정/변경/제거·힌트) · 메모별 4자리 PIN(솔트 SHA-256, 평문 금지) · 일반 메모와 완전 분리 · 전체 백업/복원 정규화(프로젝트 ZIP 제외).
+- **`scripts/341-v410-secret-memo.js`**: `db.secretMemos` 항목 `{ id, title, content, createdAt, updatedAt, pinEnabled, pinSalt, pinHash, pinHint }` · 잠긴 메모는 내용을 렌더하지 않음 · PIN 입력 창(`#csSecretPromptLayer`) · 닫으면 재잠금 · 관리 탭에서만 삭제(확인, 휴지통 미경유) · PIN 변경/제거 시 현재 PIN 검증 · `normalize`/`emptyDB`/`persist` 래퍼.
+- **`styles/339-v410-secret-memo.css`**: 작성 바 버튼 · 바텀시트(라운드 상단 모서리, 헤더+닫기, 카운트 배지 탭, 325 토큰, 라이트/다크 대칭, reduced-motion) · PIN 입력 창 · 360px 대응.
+- **`scripts/337-v381-overlay-dismiss.js`**: `#csSecretLayer` · `#csSecretPromptLayer` 등록(입력 창 → 시트 순서로 뒤로가기 닫기).
+- **버전 표기**: `app/build.gradle` 121/4.1.0 · `scripts/119-…js` '창작소 · v4.1.0'(2곳) · `index.html` v4.1.0 주석 · `CHANGELOG_KO.txt` v4.1.0 · 이 문서. 신규 테스트 `tests/v410-secret-memo.test.cjs`.
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
+- **시크릿 메모(v4.1.0 · versionCode 121 · 121/4.1.0 · 바텀시트·메모별 4자리 PIN·힌트)**: `scripts/341-v410-secret-memo.js`, `styles/339-v410-secret-memo.css`, `scripts/337-v381-overlay-dismiss.js`(레이어 등록), `db.secretMemos`
 - **음악 재생 중 휴게실 미니게임 BGM 양보(v4.0.1 · versionCode 120 · 120/4.0.1)**: `extras/lounge/game-sfx.js`(userMusicPlaying·bgmYielded·noteUserMusicState), `scripts/113-mp3-experiment-round1-script.js`(notifyGameAudioMusicState), `java/.../MusicPlaybackService.java`·`MainActivity.java`(오디오 포커스 보호)
 - **v4.0.0 구조 개선(119/4.0.0 · 1~5차)**: `docs/architecture-audit-v4.md`(분석), `docs/performance-v4.md`(성능 측정), `scripts/012b-timeline-subevents.js`(012 분리), `scripts/320-creative-export20261226.js`(proofreader 제외), `extras/creative-import.js`·`docs/app.js`(구 ZIP 호환)
 - **타임라인 세부 사건(추가/수정/삭제/댓글/PDF, fix24)**: `scripts/012b-timeline-subevents.js` (v4.0.0 3차에서 012-core-app.js 끝에서 분리), 기본 타임라인: `scripts/012-core-app.js`, 직접 정렬: `scripts/014-timeline-manual-sort.js`

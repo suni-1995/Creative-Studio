@@ -3249,3 +3249,18 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ⑦ 버전 표기: `app/build.gradle` versionCode 120 / versionName 4.0.1 · `scripts/119-…js` '창작소 · v4.0.1'(2곳) · `index.html` v4.0.1 주석 · `SPLIT_INDEX.md` 기록. 새 파일/새 CSS 없음, 오디오 파일 삭제 없음.
 - 테스트: `tests/v401-music-vs-game-bgm.test.cjs` 신규(음악 재생 중 게임 진입 시 BGM 양보·효과음 유지 · 음악 정지/일시정지 시 BGM 재생 · 게임 중 음악 시작 시 BGM 즉시 양보 · 음악이 끝나면 BGM 재개 · BGM/효과음 음소거 토글 · 9종 게임 정적 점검 · Java 오디오 포커스 가드 정적 점검 · 버전 120/4.0.1) · `v400` 정적 검사 통과. 실기기 확인 필요: WebView 효과음과 네이티브 음악의 실제 Android AudioFocus 동작.
 - versionCode 120, versionName 4.0.1로 업데이트
+
+[v4.1.0 시크릿 메모 — 바텀시트 · 메모별 4자리 PIN · 힌트 (versionCode 121)]
+- ① 요청(사용자): 메모 탭 작성 바의 색상 팔레트(무지개 버튼) 바로 위에 작은 [시크릿 메모] 버튼을 두고, 338 `오타·표기 점검` 시트와 같은 디자인 언어의 둥근 바텀시트(아래→위 슬라이드 업 · 닫을 때 슬라이드 다운 · prefers-reduced-motion 존중)로 열어 `시크릿 메모` / `메모 관리` 두 탭(카운트 배지)을 제공. 일반 메모 탭·검색·캘린더 메모·프로젝트 빠른 메모에는 절대 섞이지 않는 별도 보관함(`db.secretMemos`).
+- ② `scripts/341-v410-secret-memo.js` (신규 · `secretMemoV410Script`, 340 뒤 로드): 메모 탭 작성 바(색상 팔레트 바로 위)에 `#csSecretOpenBtn` 주입 · `#csSecretLayer` 바텀시트(열림 `csSecretRise` / 닫힘 `csSecretFall`) · 헤더 여백·`닫기` · 탭 `[시크릿 메모 N]` / `[메모 관리 N]`.
+  - 탭 1 `시크릿 메모`: 새 시크릿 메모(제목 선택·비우면 내용 첫 줄로 자동 · 내용 · 선택 4자리 PIN·힌트) · 잠긴 메모는 제목+🔒 잠김 배지+수정 시각(+힌트 보기 버튼)만 렌더하고 **내용은 DOM에도 넣지 않음** · PIN 입력 창(`#csSecretPromptLayer`, z-index 1300)에서 맞는 PIN이면 이번 시트 세션에서만 열림(보기·수정) · 틀리면 `PIN이 일치하지 않습니다.` 인라인 오류 + 설정된 힌트 표시 · 시트를 닫으면 열려 있던 메모는 모두 다시 잠금 · [다시 잠그기] 버튼.
+  - 탭 2 `메모 관리`: PIN 설정(새 PIN 4자리+확인+힌트) · PIN 변경(현재 PIN 확인 필수 → 새 PIN+확인) · PIN 제거(현재 PIN 확인 필수, PIN·힌트 삭제) · 힌트 수정/지우기 · 삭제(확인 창, **여기서만** 가능 · 휴지통에 남기지 않음).
+  - PIN 검증: `^[0-9]{4}$` 엄격 검사 · 평문 저장 금지 — 메모마다 무작위 32자리 hex 솔트(`pinSalt`) + 순수 JS SHA-256(`pinSalt + ':' + pin` = `pinHash`, 64 hex · UTF-8)이라 jsdom·Android WebView 모두 오프라인 동기 동작.
+  - `db.secretMemos` 항목: `{ id, title, content, createdAt, updatedAt, pinEnabled, pinSalt, pinHash, pinHint }` · `normalize` 래퍼(구버전 백업 필드 없음 → `[]`, 항목 정규화·중복 id 재발급) · `emptyDB` 래퍼 · `persist` 래퍼(저장 시 정규화). 전체 백업(JSON/ZIP)은 `db` 전체 직렬화라 `secretMemos` 그대로 보존, 프로젝트별 창작 데이터 ZIP(`320`)은 화이트리스트라 미포함.
+  - 공개 API `window.csSecretMemos`(open/close/create/update/remove/setPin/changePin/removePin/setHint/unlock/verifyPin/hashPin/sha256Hex/normalize/state…) · `window.csSecretOpen` · `window.csSecretClose` · `window.csSecretPromptClose`.
+- ③ `styles/339-v410-secret-memo.css` (신규 · `secretMemoV410Styles`, 338 뒤 · 307 선택모드 마지막 `<link>` 앞): 작성 바 [시크릿 메모] 버튼(작은 pill · 색상 팔레트 바로 위 · 선택모드에서는 흐림) · 325 디자인 토큰 + 프로젝트 `--theme` 라이트/다크 대칭 · 22px 라운드 상단 모서리 바텀시트 · 슬라이드 업/다운 keyframes + `prefers-reduced-motion` 해제 · 탭 바(활성 밑줄+카운트 배지) · 카드/배지/입력칸/버튼 · PIN 입력 창(중앙 sub-modal) · 360px 좁은 화면 조정.
+- ④ `scripts/337-v381-overlay-dismiss.js` — 레이어 표에 `#csSecretLayer`(닫기=`csSecretClose`) · `#csSecretPromptLayer`(닫기=`csSecretPromptClose`, z-index 1300 으로 시트보다 위) 등록. 뒤로가기/Escape 1회 = PIN·관리 입력 창 먼저 닫기, 다음 1회 = 시트 닫기(메모 탭 유지). 시트 바깥 탭으로도 닫힘.
+- ⑤ 버전 표기: `app/build.gradle` versionCode 121 / versionName 4.1.0 · `scripts/119-…js` '창작소 · v4.1.0'(2곳) · `index.html` v4.1.0 주석 · `SPLIT_INDEX.md` 기록 · 이 CHANGELOG. 새 파일 `scripts/341-v410-secret-memo.js`, `styles/339-v410-secret-memo.css`.
+- ⑥ 테스트: `tests/v410-secret-memo.test.cjs` 신규(정적 검사 · 격리 · CRUD · PIN 검증/솔트 해시/잠금/오류+힌트/해제/재잠금/변경·제거 시 현재 PIN · 전체 백업/복원 normalize · 337 뒤로가기 순서) · `v400`·`v401` 정적 버전 기대값을 121/4.1.0으로 갱신.
+- 실기기 확인 필요: 시트 슬라이드 업/다운 체감 프레임 · 시트 안 입력 시 키보드 열림/스크롤 · SAF 전체 백업/복원의 실제 파일 왕복.
+- versionCode 121, versionName 4.1.0로 업데이트
