@@ -23,7 +23,7 @@
 .csSkillDescRow .characterSkillMeta{margin-top:2px;line-height:1.45}
 .skillDocFields{gap:7px}
 .skillDocFields.hidden,.skillEditorRow .hidden,.skillDocFields .hidden{display:none!important}
-.skillDetailMetaGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.skillDetailMetaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px}
 .skillDetailMetaGrid>div{display:grid;gap:3px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-width:0}
 .skillDetailMetaGrid span{font-size:10.5px;font-weight:750;color:var(--muted)}
 .skillDetailMetaGrid b{font-size:13px;font-weight:850;overflow-wrap:anywhere}
@@ -60,3 +60,24 @@
 .skillEditorRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:7px}
 .skillEditorRow>select,.skillEditorRow>input{min-width:0;margin:0;width:100%}
 @media(max-width:390px){.skillEditorRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.skillEditorRow>select{grid-column:1/-1}.skillDetailMetaGrid{grid-template-columns:1fr}}
+
+/* v4.7.1: 스킬 속성 — 캐릭터 상세 왼쪽 배지 기둥(세부 분류 아래 속성 배지) · 편집 빠른 선택 칩 + 직접 입력 */
+.characterSkillRail{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;max-width:96px}
+.characterSkillRail .characterSkillBadge{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.characterSkillAttr{display:block;max-width:100%;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:color-mix(in srgb,var(--soft) 70%,var(--card));color:var(--muted);font-size:10px;font-weight:750;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csSkillDescRow .characterSkillRail{align-items:flex-start;margin-top:1px}
+.skillAttrField{display:grid;gap:5px;min-width:0}
+.skillAttrFieldWrap{margin-top:7px}
+.skillAttrFieldWrap.hidden{display:none!important}
+.skillAttrChips{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.skillAttrChipWrap{display:inline-flex;align-items:center;min-width:0;border:1px solid var(--line);border-radius:999px;background:var(--card);overflow:hidden}
+.skillAttrChipWrap.is-custom{border-style:dashed}
+.skillAttrChip{border:0;border-radius:999px;background:transparent;color:var(--ink);font-size:11px;font-weight:750;line-height:1.3;padding:4px 9px;min-height:26px;white-space:nowrap}
+.skillAttrChip:active{background:var(--soft)}
+.skillAttrChip.is-active{background:color-mix(in srgb,var(--theme) 18%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 55%,var(--line))}
+.skillAttrChipWrap.is-custom .skillAttrChip{padding-right:5px;color:var(--muted)}
+.skillAttrChipWrap.is-custom .skillAttrChip.is-active{color:var(--ink)}
+.skillAttrChipX{border:0;border-left:1px solid var(--line);background:transparent;color:var(--muted);font-size:12px;font-weight:800;line-height:1;width:20px;min-height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.skillAttrChipX:active{background:var(--soft)}
+.skillAttrInput{min-width:0;width:100%}
+@media(max-width:390px){.characterSkillRail{max-width:76px}}

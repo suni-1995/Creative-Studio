@@ -92,13 +92,14 @@
     const projectId=character.project||currentProjectId;
     const commons=resolveCommonSkillDocs(bp.commonSkills, projectId);
     const inds=(bp.individualSkills||[]).filter(s=>s&&typeof s==='object'&&CS.skillTrim(s.name));
+    const rail=obj=>{ const kind=CS.skillKindLabel(obj), meta=CS.skillMetaOf(obj), attr=meta.skillAttr||''; return `<span class="characterSkillRail"><span class="characterSkillBadge">${esc(kind)}</span>${attr?`<span class="characterSkillAttr" data-skill-attr-badge>${esc(attr)}</span>`:''}</span>`; };
     const commonRows=commons.map(doc=>{
-      const kind=CS.skillKindLabel(doc), meta=CS.skillMetaText(doc), desc=CS.skillRowDescText(CS.pdfSkillPlainText(doc));
-      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="common" data-setting-id="${esc(doc.id)}" data-branch-id="${bid}" onclick="openCommonSkillDetail('${esc(doc.id)}','${cid}','${bid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillMain"><span class="characterSkillName">${esc(doc.title||'제목 없음')}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
+      const meta=CS.skillMetaText(doc), desc=CS.skillRowDescText(CS.pdfSkillPlainText(doc));
+      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="common" data-setting-id="${esc(doc.id)}" data-branch-id="${bid}" onclick="openCommonSkillDetail('${esc(doc.id)}','${cid}','${bid}')">${rail(doc)}<span class="characterSkillMain"><span class="characterSkillName">${esc(doc.title||'제목 없음')}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
     }).join('');
     const indRows=inds.map(s=>{
-      const sid=esc(s.id||''), kind=CS.skillKindLabel(s), meta=CS.skillMetaText(s), desc=CS.skillRowDescText(CS.skillDescOf(s));
-      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="individual" data-skill-id="${sid}" data-branch-id="${bid}" onclick="openIndividualSkillDetail('${cid}','${sid}','${bid}')"><span class="characterSkillBadge">${esc(kind)}</span><span class="characterSkillMain"><span class="characterSkillName">${esc(CS.skillTrim(s.name))}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
+      const sid=esc(s.id||''), meta=CS.skillMetaText(s), desc=CS.skillRowDescText(CS.skillDescOf(s));
+      return `<button type="button" class="characterSkillRow csSkillDescRow" data-skill-source="individual" data-skill-id="${sid}" data-branch-id="${bid}" onclick="openIndividualSkillDetail('${cid}','${sid}','${bid}')">${rail(s)}<span class="characterSkillMain"><span class="characterSkillName">${esc(CS.skillTrim(s.name))}</span>${desc?`<span class="characterSkillDesc">${esc(desc)}</span>`:''}</span>${meta?`<span class="characterSkillMeta">${esc(meta)}</span>`:''}</button>`;
     }).join('');
     return `<div class="detailSection characterSkillSection branchSkillSection" data-branch-skill-section="${bid}">
       <div class="characterSkillHead">
@@ -382,6 +383,7 @@
       <div><div class="detailLabel">분기 공통 스킬 · ${esc(kind)}</div><h2>${esc(doc.title||'제목 없음')}</h2></div>
       <div class="skillDetailMetaGrid">
         <div><span>세부 분류</span><b data-skill-detail-kind>${esc(kind)}</b></div>
+        <div><span>속성</span><b data-skill-detail-attr>${esc(m.skillAttr||'미지정')}</b></div>
         <div><span>레벨</span><b data-skill-detail-level>${esc(m.skillLevel||'미지정')}</b></div>
         <div><span>등급</span><b data-skill-detail-grade>${esc(m.skillGrade||'미지정')}</b></div>
       </div>
@@ -406,6 +408,7 @@
       <div><div class="detailLabel">분기 개별 스킬 · ${esc(kind)}</div><h2>${esc(CS.skillTrim(s.name)||'제목 없음')}</h2></div>
       <div class="skillDetailMetaGrid">
         <div><span>세부 분류</span><b data-skill-detail-kind>${esc(kind)}</b></div>
+        <div><span>속성</span><b data-skill-detail-attr>${esc(m.skillAttr||'미지정')}</b></div>
         <div><span>레벨</span><b data-skill-detail-level>${esc(m.skillLevel||'미지정')}</b></div>
         <div><span>등급</span><b data-skill-detail-grade>${esc(m.skillGrade||'미지정')}</b></div>
       </div>
@@ -434,6 +437,7 @@
         <input id="indSkillLevel" placeholder="레벨 (예: Lv.3)" value="${esc(m.skillLevel)}">
       </div>
       <input id="indSkillGrade" placeholder="등급 (예: A급, 희귀)" value="${esc(m.skillGrade)}">
+      ${CS.skillAttrFieldHtml?CS.skillAttrFieldHtml(m.skillAttr,'indSkillAttr'):''}
       <textarea id="indSkillDesc" placeholder="스킬 설명">${esc(s?CS.skillDescOf(s):'')}</textarea>
       <div class="right">
         ${editing?`<button type="button" class="danger" onclick="deleteIndividualSkill('${cid}','${esc(s.id)}','${bid}')">삭제</button>`:''}
@@ -450,10 +454,12 @@
     }
     const card=document.getElementById('modalCard'); if(card) card.scrollTop=0;
   }
-  function saveBranchIndividualSkill(charId, skillId, branchId, name, kind, custom, level, grade, description){
+  function saveBranchIndividualSkill(charId, skillId, branchId, name, kind, custom, level, grade, description, attr){
     const c=getDoc('characters',charId); const bp=branchById(c,branchId); if(!c||!bp) return;
     if(!Array.isArray(bp.individualSkills)) bp.individualSkills=[];
-    const data={name:name.slice(0,80),skillKind:kind,skillKindCustom:custom,skillLevel:level,skillGrade:grade,description};
+    const skillAttr=CS.skillAttrValue?CS.skillAttrValue(attr):trim(attr).slice(0,30);
+    if(skillAttr&&typeof CS.rememberSkillAttrCustom==='function') CS.rememberSkillAttrCustom(skillAttr);
+    const data={name:name.slice(0,80),skillKind:kind,skillKindCustom:custom,skillLevel:level,skillGrade:grade,skillAttr,description};
     if(skillId){
       const s=bp.individualSkills.find(x=>x&&x.id===skillId);
       if(!s){ alert('스킬을 찾을 수 없습니다.'); viewDoc('characters',charId); return; }
@@ -540,8 +546,9 @@
       const custom=kind==='기타'?CS.skillTrim(v('indSkillKindCustom')).slice(0,40):'';
       const level=CS.skillTrim(v('indSkillLevel')).slice(0,40);
       const grade=CS.skillTrim(v('indSkillGrade')).slice(0,40);
+      const attr=CS.skillAttrValue?CS.skillAttrValue(v('indSkillAttr')):CS.skillTrim(v('indSkillAttr')).slice(0,30);
       const description=String(v('indSkillDesc')||'');
-      return saveBranchIndividualSkill(charId,skillId,branchId,name,kind,custom,level,grade,description);
+      return saveBranchIndividualSkill(charId,skillId,branchId,name,kind,custom,level,grade,description,attr);
     }
     return baseSaveIndividualSkill.apply(this,arguments);
   };
@@ -555,9 +562,9 @@
     const m=CS.skillMetaOf(obj);
     return [m.skillLevel?('레벨 '+m.skillLevel):'', m.skillGrade?('등급 '+m.skillGrade):''].filter(Boolean).join(' · ');
   }
-  function branchPdfRowHtml(kindLabel, name, meta, desc, attrs){
+  function branchPdfRowHtml(kindLabel, name, meta, desc, attrs, attr){
     const descHtml=desc?esc(desc).replace(/\n/g,'<br>'):'';
-    return `<tr ${attrs||''}><th><span class="pdfSkillName">${esc(name)}</span><span class="pdfSkillBadge">${esc(kindLabel)}</span></th><td>${meta?`<div class="pdfSkillMeta">${esc(meta)}</div>`:''}${descHtml?`<div class="pdfSkillDesc">${descHtml}</div>`:''}${(!meta&&!descHtml)?'<div class="pdfSkillDesc">설명 없음</div>':''}</td></tr>`;
+    return `<tr ${attrs||''}><th><span class="pdfSkillName">${esc(name)}</span><span class="pdfSkillBadge">${esc(kindLabel)}</span>${attr?`<span class="pdfSkillAttrBadge">${esc(attr)}</span>`:''}</th><td>${meta?`<div class="pdfSkillMeta">${esc(meta)}</div>`:''}${descHtml?`<div class="pdfSkillDesc">${descHtml}</div>`:''}${(!meta&&!descHtml)?'<div class="pdfSkillDesc">설명 없음</div>':''}</td></tr>`;
   }
   function branchPdfSkillBlockHtml(character, bp){
     const projectId=character.project||currentProjectId;
@@ -566,11 +573,11 @@
     if(!commons.length&&!inds.length) return '';
     let commonHtml='';
     if(commons.length){
-      commonHtml=`<div class="pdfSkillGroup" data-pdf-skill-group="common"><div class="pdfSkillGroupTitle">공통 스킬</div><table class="metaTable pdfSkillTable"><tbody>${commons.map(d=>branchPdfRowHtml(CS.skillKindLabel(d),d.title||'제목 없음',branchSkillMetaOf(d),CS.pdfSkillPlainText(d),`data-pdf-skill-source="common" data-setting-id="${esc(d.id)}"`)).join('')}</tbody></table></div>`;
+      commonHtml=`<div class="pdfSkillGroup" data-pdf-skill-group="common"><div class="pdfSkillGroupTitle">공통 스킬</div><table class="metaTable pdfSkillTable"><tbody>${commons.map(d=>branchPdfRowHtml(CS.skillKindLabel(d),d.title||'제목 없음',branchSkillMetaOf(d),CS.pdfSkillPlainText(d),`data-pdf-skill-source="common" data-setting-id="${esc(d.id)}"`,CS.skillMetaOf(d).skillAttr)).join('')}</tbody></table></div>`;
     }
     let indHtml='';
     if(inds.length){
-      indHtml=`<div class="pdfSkillGroup" data-pdf-skill-group="individual"><div class="pdfSkillGroupTitle">개별 스킬</div><table class="metaTable pdfSkillTable"><tbody>${inds.map((s,i)=>branchPdfRowHtml(CS.skillKindLabel(s),CS.skillTrim(s.name),branchSkillMetaOf(s),CS.skillDescOf(s).trim(),`data-pdf-skill-source="individual" data-skill-index="${i}"`)).join('')}</tbody></table></div>`;
+      indHtml=`<div class="pdfSkillGroup" data-pdf-skill-group="individual"><div class="pdfSkillGroupTitle">개별 스킬</div><table class="metaTable pdfSkillTable"><tbody>${inds.map((s,i)=>branchPdfRowHtml(CS.skillKindLabel(s),CS.skillTrim(s.name),branchSkillMetaOf(s),CS.skillDescOf(s).trim(),`data-pdf-skill-source="individual" data-skill-index="${i}"`,CS.skillMetaOf(s).skillAttr)).join('')}</tbody></table></div>`;
     }
     return `<section class="pdfCharacterSkillBlock pdfBranchSkillBlock" data-pdf-branch-skills="1"><h4>스킬</h4>${commonHtml}${indHtml}</section>`;
   }
@@ -656,11 +663,11 @@
       lines.push('스킬:');
       for(const d of commons){
         const m=CS.skillMetaOf(d), desc=CS.pdfSkillPlainText(d);
-        lines.push(`- [공통] ${d.title||'제목 없음'} (${CS.skillKindLabel(d)}${m.skillLevel?' · '+m.skillLevel:''}${m.skillGrade?' · '+m.skillGrade:''})${desc?': '+desc.replace(/\n/g,' / '):''}`);
+        lines.push(`- [공통] ${d.title||'제목 없음'} (${CS.skillKindLabel(d)}${m.skillAttr?' · '+m.skillAttr:''}${m.skillLevel?' · '+m.skillLevel:''}${m.skillGrade?' · '+m.skillGrade:''})${desc?': '+desc.replace(/\n/g,' / '):''}`);
       }
       for(const s of inds){
         const m=CS.skillMetaOf(s), desc=CS.skillDescOf(s).trim();
-        lines.push(`- [개별] ${CS.skillTrim(s.name)} (${CS.skillKindLabel(s)}${m.skillLevel?' · '+m.skillLevel:''}${m.skillGrade?' · '+m.skillGrade:''})${desc?': '+desc.replace(/\n/g,' / '):''}`);
+        lines.push(`- [개별] ${CS.skillTrim(s.name)} (${CS.skillKindLabel(s)}${m.skillAttr?' · '+m.skillAttr:''}${m.skillLevel?' · '+m.skillLevel:''}${m.skillGrade?' · '+m.skillGrade:''})${desc?': '+desc.replace(/\n/g,' / '):''}`);
       }
     }
     const body=trim(bp.body);

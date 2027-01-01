@@ -3439,3 +3439,12 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ③ 더보기 탭(scripts/119-studio-main-redesign2026-script.js · extras/toolbox/toolbox.js · styles/347): "더보기" 20px/800, 카드 5개는 한 화면 배치 그대로 16px 라운드·헤어라인·앱 보랏빛 70%-soft 3.5px 페이드 띠/색 워시(라이트 8% · 다크 13%). 카드 제목(h3)은 800 굵기 + 작은 보랏빛 막대, 각 행은 왼쪽 단색 외곽선 SVG 아이콘 칩(24px) + 라벨 + 오른쪽 쉐브론 SVG 로 통일. ◐ ☀ ☾ ▣ ♧ ▷ ▤ ⓘ 글리프와 🧰 🎮 컬러 이모지 → 모두 단색 외곽선 SVG(테마·라이트·다크·글꼴·백업·휴지통·동영상·문서·가이드·도구함·휴게실). 테마 버튼은 10px 라운드·선택 시 은은한 보랏빛. 앱 가이드 모달 카드 16px. 도구함(#studioToolbox) 카드도 같은 16px·띠/워시·44px 아이콘 칩으로 통일하고 8개 도구 아이콘(⌁ ♙ ⌨ ✦ ✎ ♪ 포함)을 모두 같은 1.65 선 굵기 SVG 로 교체, 뒤로가기 버튼도 SVG 쉐브론. 모든 항목/링크/동작 그대로.
 - ④ 버전 표기: app/build.gradle versionCode 136 · versionName 4.7.0 · scripts/119-…js '창작소 · v4.7.0'(2곳) · index.html v4.7.0 주석/링크(스타일 201 · 스크립트 190) · SPLIT_INDEX.md 기록 · 이 CHANGELOG. 신규 테스트 tests/v470-memo-music-more-unify.test.cjs.
 - versionCode 136, versionName 4.7.0로 업데이트
+
+[v4.7.1 스킬 속성 — 빠른 선택 칩 + 직접 입력 · PC/PDF 반영 (versionCode 137)]
+- ① 스킬 속성 필드(scripts/291-character-skill-system20261222.js · scripts/293-character-branch-profiles20261222.js): 스킬 편집창(설정 '스킬' 문서 · 캐릭터/분기 개별 스킬)에 속성 입력 한 개 추가. 기본 빠른 선택 칩 불·물·빛·어둠·바람·대지·번개·얼음·정신·무속성 + 직접 입력(최대 30자), 칩을 누르면 채워지고 선택된 칩을 다시 누르면 비워짐. 직접 입력해 저장한 값은 db.skillAttrCustom 에 저장되어 다음부터 점선 테두리 커스텀 칩으로 남고, 작은 × 로 칩 목록에서 지울 수 있음(스킬 값은 유지). 설정 유형을 스킬에서 바꾸면 skillAttr 제거.
+- ② 캐릭터 상세(291 · 293 · styles/290-character-skill-styles20261222.css): 스킬 행 왼쪽 배지 기둥에 세부 분류 배지 아래 속성 배지(작은 헤어라인 칩 · 10px · 값 있을 때만) 표시 — 공통/개별/분기 스킬 모두. 속성 없는 기존 스킬은 그대로.
+- ③ 상세 모달·설정 칩(291 · 293): 공통/개별/분기 스킬 상세 그리드에 속성(미지정 시 미지정) · 설정 상세 '스킬 정보' 칩 줄에 속성이 있을 때만 '속성 · 값' 알약.
+- ④ PDF·TXT(291 · 293): 스킬 행에 속성 배지(.pdfSkillAttrBadge) · 스킬 설정 PDF 메타 표에 속성 행(미지정 포함) · TXT 설정/캐릭터/분기 스킬 줄에 속성 표기.
+- ⑤ 프로젝트 ZIP · PC 웹(320-creative-export20261226.js · extras/creative-import.js · docs/app.js · docs/style.css): skillAttr 내보내기/가져오기(구버전 호환 — 없으면 빈 값) · payload.skillAttrCustom 로 커스텀 속성 칩 목록 왕복 · PC 웹 설정/개별 스킬 편집 칩·직접 입력·목록 배지·가져오기/내보내기 반영.
+- ⑥ 버전 표기: app/build.gradle versionCode 137 · versionName 4.7.1 · scripts/119-…js '창작소 · v4.7.1'(2곳) · index.html v4.7.1 주석(스타일 201 · 스크립트 190 그대로) · SPLIT_INDEX.md 기록 · 이 CHANGELOG. 신규 테스트 tests/v471-skill-attribute.test.cjs.
+- versionCode 137, versionName 4.7.1로 업데이트

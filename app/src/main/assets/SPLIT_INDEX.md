@@ -719,3 +719,10 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **더보기 탭**: `scripts/119-studio-main-redesign2026-script.js` · `extras/toolbox/toolbox.js` · `styles/347` — 한 화면 5카드 배치 유지, 카드 16px/헤어라인/보랏빛 띠·워시, h3 800 + 보랏빛 막대, 행은 단색 SVG 아이콘 칩(24px) + 라벨 + 쉐브론 SVG. ◐ ☀ ☾ ▣ ♧ ▷ ▤ ⓘ · 🧰 🎮 → 전부 단색 외곽선 SVG. 앱 가이드 모달 카드 16px. 도구함(#studioToolbox) 카드 16px/띠·워시·44px 아이콘 칩 + 8개 도구 아이콘 모두 1.65 선 굵기 SVG · 뒤로가기 SVG.
 - **버전 표기**: `app/build.gradle` 136/4.7.0 · `scripts/119-…js` '창작소 · v4.7.0'(2곳) · `index.html` v4.7.0 주석/링크(스크립트 190 · 스타일 201) · `CHANGELOG_KO.txt` v4.7.0 · 이 문서. 신규 테스트 `tests/v470-memo-music-more-unify.test.cjs`.
 - **3탭 디자인 통일(v4.7.0 · versionCode 136 · 136/4.7.0)**: `styles/347-v470-memo-music-more-unify.css`, `extras/standalone-memos.js`, `scripts/113-mp3-experiment-round1-script.js`, `scripts/119-studio-main-redesign2026-script.js`, `extras/toolbox/toolbox.js`, `index.html`
+
+### v4.7.1 (versionCode 137) — 스킬 속성(빠른 선택 칩 + 직접 입력 · 직접 입력 값은 칩으로 저장) · PC/PDF 반영
+- **스킬 속성**: `scripts/291-character-skill-system20261222.js` · `scripts/293-character-branch-profiles20261222.js` · `styles/290-character-skill-styles20261222.css` — 설정 '스킬' 문서·개별 스킬 편집창에 `속성` 빠른 선택 칩(불·물·빛·어둠·바람·대지·번개·얼음·정신·무속성) + 직접 입력(최대 30자, 한 개). 직접 입력해 저장한 값은 `db.skillAttrCustom` 에 쌓여 다음부터 점선 커스텀 칩(× 로 목록 정리)으로 재선택. 캐릭터 상세 스킬 행은 세부 분류 배지 아래 속성 배지, 상세 모달 그리드·설정 상세 칩·PDF 스킬 행/메타·TXT 에 반영.
+- **PC 웹·ZIP**: `scripts/320-creative-export20261226.js` · `extras/creative-import.js` · `docs/app.js` · `docs/style.css` — `skillAttr` 왕복(구버전 호환) · `payload.skillAttrCustom` 로 커스텀 칩 목록 왕복 · PC 웹 편집 칩/배지/목록 메타 반영(커스텀 목록은 localStorage `cs_skill_attr_custom_v1`).
+- **버전 표기**: `app/build.gradle` 137/4.7.1 · `scripts/119-…js` '창작소 · v4.7.1'(2곳) · `index.html` v4.7.1 주석(스크립트 190 · 스타일 201 그대로) · `CHANGELOG_KO.txt` v4.7.1 · 이 문서. 신규 테스트 `tests/v471-skill-attribute.test.cjs`.
+- **스킬 속성 · PC/PDF 반영(v4.7.1 · versionCode 137 · 137/4.7.1)**: `scripts/291-character-skill-system20261222.js`, `scripts/293-character-branch-profiles20261222.js`, `styles/290-character-skill-styles20261222.css`, `scripts/320-creative-export20261226.js`, `extras/creative-import.js`, `docs/app.js`, `docs/style.css`, `index.html`
+

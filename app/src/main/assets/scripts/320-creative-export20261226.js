@@ -27,7 +27,7 @@ const KIND_ORDER=['settings','characters','relations','organization','characterR
 const SYNC_META_KEYS=['appId','baseUpdatedAt','baseHash','_appPreserve','presentFields'];
 /* 앱 항목에서 PC 항목 필드로 변환해 내보내는 필드(나머지는 _appPreserve 로 그대로 보존) */
 const HANDLED_FIELDS={
-  settings:['title','type','group','skillKind','skillKindCustom','skillLevel','skillGrade','body','tags','status','linkedIds','linkedCharNotes','linkedRegionIds','linkedCultureIds','linkedLawIds','era','lawArticles','specialGrades','baseStats','rankName','rankTiers'],
+  settings:['title','type','group','skillKind','skillKindCustom','skillLevel','skillGrade','skillAttr','body','tags','status','linkedIds','linkedCharNotes','linkedRegionIds','linkedCultureIds','linkedLawIds','era','lawArticles','specialGrades','baseStats','rankName','rankTiers'],
   characters:['name','group','alias','age','role','raceId','regionId','classificationId','linkedIds','jobIds','specialIds','specialGradeMap','linkedRanks','statGraph','commonSkills','individualSkills','branchProfiles','body','tags','status'],
   relations:['title','kind','status','members','people','body','tags','linkedIds'],
   organization:['title','kind','status','ranks','rankNotes','rankCharacterIds','relationCharts','body','tags','linkedIds'],
@@ -156,7 +156,7 @@ function skillMeta(raw){
   let custom=trim(raw&&raw.skillKindCustom).slice(0,40);
   if(rawKind&&!SKILL_KINDS.includes(rawKind)&&!custom) custom=rawKind.slice(0,40);
   if(kind!=='기타') custom='';
-  return {skillKind:kind, skillKindCustom:custom, skillLevel:trim(raw&&raw.skillLevel).slice(0,40), skillGrade:trim(raw&&raw.skillGrade).slice(0,40)};
+  return {skillKind:kind, skillKindCustom:custom, skillLevel:trim(raw&&raw.skillLevel).slice(0,40), skillGrade:trim(raw&&raw.skillGrade).slice(0,40), skillAttr:trim(raw&&raw.skillAttr).slice(0,30)};
 }
 function normIndividualSkills(raw){
   if(!Array.isArray(raw)) return [];
@@ -167,7 +167,7 @@ function normIndividualSkills(raw){
     if(!name) continue;
     const m=skillMeta(s);
     const desc=s.description!=null?s.description:(s.desc!=null?s.desc:(s.body!=null?s.body:''));
-    out.push({name, skillKind:m.skillKind, skillKindCustom:m.skillKindCustom, skillLevel:m.skillLevel, skillGrade:m.skillGrade, description:str(desc)});
+    out.push({name, skillKind:m.skillKind, skillKindCustom:m.skillKindCustom, skillLevel:m.skillLevel, skillGrade:m.skillGrade, skillAttr:m.skillAttr, description:str(desc)});
   }
   return out;
 }
@@ -361,6 +361,7 @@ function buildCreativeExportPayload(projectId){
       if(m.skillKindCustom) out.skillKindCustom=m.skillKindCustom;
       if(m.skillLevel) out.skillLevel=m.skillLevel;
       if(m.skillGrade) out.skillGrade=m.skillGrade;
+      if(m.skillAttr) out.skillAttr=m.skillAttr;
     }
     out.body=str(s.body);
     const tags=tagList(s.tags); if(tags.length) out.tags=tags;
@@ -684,7 +685,10 @@ function buildCreativeExportPayload(projectId){
   const counts={};
   for(const item of items) counts[item.kind]=(counts[item.kind]||0)+1;
   const summary=KIND_ORDER.filter(k=>counts[k]).map(k=>(KIND_LABELS[k]||k)+' '+counts[k]).join(' · ');
+  /* v4.7.1: 직접 입력해 칩으로 저장해 둔 스킬 속성 목록(db.skillAttrCustom)도 PC 왕복에 함께 싣는다 */
+  const attrCustom=(()=>{ const raw=Array.isArray(db.skillAttrCustom)?db.skillAttrCustom:[]; const out=[], seen=new Set(); for(const a of raw){ const v=trim(a).slice(0,30); if(!v) continue; const l=v.toLowerCase(); if(seen.has(l)) continue; seen.add(l); out.push(v); } return out; })();
   const payload={format:FORMAT, version:FORMAT_VERSION, projectId:pid, projectName:trim(project.name||project.title), exportedAt:Date.now(), fieldPresence:true, items};
+  if(attrCustom.length) payload.skillAttrCustom=attrCustom;
   return {ok:items.length>0, reason:items.length?'':'empty', items, counts, summary:summary+(items.length?' (총 '+items.length+'개)':''), payload, project:project};
 }
 

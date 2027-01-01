@@ -119,7 +119,7 @@
   function defaultDataForKind(kind) {
     switch (kind) {
       case 'settings':
-        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], rankName: '', rankTiers: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedCharNotes: {}, linkedIds: [] };
+        return { kind, status: '초안', key: '', title: '', type: '세계관', group: '', body: '', tags: [], skillKind: '', skillKindCustom: '', skillLevel: '', skillGrade: '', skillAttr: '', era: '', lawArticles: [], baseStats: null, specialGrades: [], rankName: '', rankTiers: [], linkedRegionKeys: [], linkedCultureKeys: [], linkedLawKeys: [], linkedCharNotes: {}, linkedIds: [] };
       case 'characters':
         return { kind, status: '아이디어', key: '', name: '', group: '', alias: '', age: '', role: '', raceKey: '', regionKey: '', classificationKey: '', jobKeys: [], specialKeys: [], specialGradeMap: {}, linkedRanks: [], statGraph: null, body: '', tags: [], commonSkills: [], individualSkills: [], branchProfiles: [], linkedIds: [] };
       case 'relations':
@@ -197,7 +197,7 @@
     }
     if (d.kind === 'settings' && d.type === '스킬') {
       const m = pcSkillMeta(d);
-      const meta = ['스킬', pcSkillKindLabel(d), m.skillLevel, m.skillGrade, d.group].filter(Boolean).join(' · ');
+      const meta = ['스킬', pcSkillKindLabel(d), m.skillAttr, m.skillLevel, m.skillGrade, d.group].filter(Boolean).join(' · ');
       return meta ? `${meta}${d.body ? ' — ' + d.body : ''}` : (d.body || '내용 없음');
     }
     if (d.kind === 'settings') {
@@ -1119,13 +1119,109 @@
 
   /* -------- 스킬 (설정 공통 스킬 · 캐릭터 공통/개별 스킬) -------- */
   const SKILL_KINDS = ['버프', '스킬', '기타'];
+  /* v4.7.1 (PC): 스킬 속성 — 빠른 선택 칩 + 직접 입력(한 개) · 직접 입력한 값은 cs_skill_attr_custom_v1 에 칩으로 저장 */
+  const SKILL_ATTRS = ['불', '물', '빛', '어둠', '바람', '대지', '번개', '얼음', '정신', '무속성'];
+  const SKILL_ATTR_MAX = 30;
+  const SKILL_ATTR_STORAGE_KEY = 'cs_skill_attr_custom_v1';
   function pcSkillTrim(v) { return String(v == null ? '' : v).trim(); }
+  function pcSkillAttrValue(v) { return pcSkillTrim(v).slice(0, SKILL_ATTR_MAX); }
+  function pcSkillAttrLower(v) { return pcSkillAttrValue(v).toLowerCase(); }
+  function pcSkillAttrIsPreset(v) { const l = pcSkillAttrLower(v); return !!l && SKILL_ATTRS.some(a => a.toLowerCase() === l); }
+  function pcSkillAttrCustomList() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SKILL_ATTR_STORAGE_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      const out = [], seen = new Set();
+      for (const it of raw) {
+        const a = pcSkillAttrValue(it); if (!a || pcSkillAttrIsPreset(a)) continue;
+        const l = a.toLowerCase(); if (seen.has(l)) continue;
+        seen.add(l); out.push(a);
+      }
+      return out;
+    } catch (_) { return []; }
+  }
+  function pcSaveSkillAttrCustom(list) { try { localStorage.setItem(SKILL_ATTR_STORAGE_KEY, JSON.stringify(list)); } catch (_) { } }
+  function pcRememberSkillAttrCustom(attr) {
+    const a = pcSkillAttrValue(attr); if (!a || pcSkillAttrIsPreset(a)) return false;
+    const list = pcSkillAttrCustomList(); const l = a.toLowerCase();
+    if (list.some(x => x.toLowerCase() === l)) return false;
+    list.push(a); pcSaveSkillAttrCustom(list); return true;
+  }
+  function pcRemoveSkillAttrCustom(attr) {
+    const l = pcSkillAttrLower(attr); if (!l) return false;
+    const list = pcSkillAttrCustomList(); const next = list.filter(x => x.toLowerCase() !== l);
+    if (next.length === list.length) return false;
+    pcSaveSkillAttrCustom(next); return true;
+  }
+  function pcMergeSkillAttrCustom(values) {
+    if (!Array.isArray(values)) return false;
+    let changed = false;
+    for (const v of values) { if (pcRememberSkillAttrCustom(v)) changed = true; }
+    return changed;
+  }
+  function pcSkillAttrChipsHtml(current) {
+    const cur = pcSkillAttrLower(current);
+    const mk = (a, custom) => `<span class="skillAttrChipWrap${custom ? ' is-custom' : ''}"><button type="button" class="skillAttrChip${cur === a.toLowerCase() ? ' active' : ''}" data-skill-attr-chip="${escapeAttr(a)}"${custom ? ' data-skill-attr-custom="1"' : ''} aria-pressed="${cur === a.toLowerCase() ? 'true' : 'false'}">${escapeHtml(a)}</button>${custom ? `<button type="button" class="skillAttrChipX" data-skill-attr-remove="${escapeAttr(a)}" aria-label="${escapeAttr(a)} 속성 칩 삭제">×</button>` : ''}</span>`;
+    return SKILL_ATTRS.map(a => mk(a, false)).join('') + pcSkillAttrCustomList().map(a => mk(a, true)).join('');
+  }
+  function pcSkillAttrFieldHtml(current, inputClass, extraAttrs) {
+    const val = pcSkillAttrValue(current);
+    return `<div class="skillAttrField" data-skill-attr-field><div class="skillAttrChips" data-skill-attr-chips role="group" aria-label="속성 빠른 선택">${pcSkillAttrChipsHtml(val)}</div><input type="text" class="${escapeAttr(inputClass || 'skillAttrInput')}" data-skill-attr-input maxlength="${SKILL_ATTR_MAX}" placeholder="속성 직접 입력 (예: 독, 마력)" value="${escapeAttr(val)}" ${extraAttrs || ''}></div>`;
+  }
+  function bindSkillAttrField(field, onChange) {
+    if (!field) return;
+    const input = field.querySelector('[data-skill-attr-input]');
+    const sync = () => {
+      const cur = pcSkillAttrLower(input ? input.value : '');
+      field.querySelectorAll('[data-skill-attr-chip]').forEach(btn => {
+        const on = pcSkillAttrLower(btn.dataset.skillAttrChip) === cur;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    };
+    const refresh = () => {
+      const chips = field.querySelector('[data-skill-attr-chips]');
+      if (chips) chips.innerHTML = pcSkillAttrChipsHtml(input ? input.value : '');
+      field.querySelectorAll('[data-skill-attr-chip]').forEach(btn => { btn.onclick = onChip; });
+      field.querySelectorAll('[data-skill-attr-remove]').forEach(btn => { btn.onclick = onRemove; });
+      sync();
+    };
+    const onChip = (e) => {
+      const btn = e.currentTarget;
+      if (!input) return;
+      const val = pcSkillAttrValue(btn.dataset.skillAttrChip);
+      const next = pcSkillAttrLower(input.value) === val.toLowerCase() ? '' : val;
+      input.value = next;
+      if (next) pcRememberSkillAttrCustom(next);
+      if (onChange) onChange(next);
+      refresh();
+    };
+    const onRemove = (e) => {
+      const btn = e.currentTarget;
+      pcRemoveSkillAttrCustom(btn.dataset.skillAttrRemove || '');
+      refresh();
+    };
+    field.querySelectorAll('[data-skill-attr-chip]').forEach(btn => { btn.onclick = onChip; });
+    field.querySelectorAll('[data-skill-attr-remove]').forEach(btn => { btn.onclick = onRemove; });
+    if (input) {
+      input.oninput = (e) => {
+        const val = pcSkillAttrValue(e.target.value);
+        if (onChange) onChange(val);
+        sync();
+      };
+      input.onchange = (e) => {
+        const val = pcSkillAttrValue(e.target.value);
+        if (val) { pcRememberSkillAttrCustom(val); if (onChange) onChange(val); refresh(); }
+      };
+    }
+    sync();
+  }
   function pcSkillMeta(obj) {
     const rawKind = pcSkillTrim(obj && obj.skillKind);
     const kind = SKILL_KINDS.includes(rawKind) ? rawKind : (rawKind ? '기타' : '스킬');
     let custom = pcSkillTrim(obj && obj.skillKindCustom).slice(0, 40);
     if (rawKind && !SKILL_KINDS.includes(rawKind) && !custom) custom = rawKind.slice(0, 40);
-    return { skillKind: kind, skillKindCustom: kind === '기타' ? custom : '', skillLevel: pcSkillTrim(obj && obj.skillLevel).slice(0, 40), skillGrade: pcSkillTrim(obj && obj.skillGrade).slice(0, 40) };
+    return { skillKind: kind, skillKindCustom: kind === '기타' ? custom : '', skillLevel: pcSkillTrim(obj && obj.skillLevel).slice(0, 40), skillGrade: pcSkillTrim(obj && obj.skillGrade).slice(0, 40), skillAttr: pcSkillAttrValue(obj && obj.skillAttr) };
   }
   function pcSkillKindLabel(obj) {
     const m = pcSkillMeta(obj);
@@ -1152,7 +1248,7 @@
       if (!name) continue;
       const m = pcSkillMeta(s);
       const descRaw = s.description != null ? s.description : (s.desc != null ? s.desc : (s.body != null ? s.body : ''));
-      out.push({ name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(descRaw == null ? '' : descRaw) });
+      out.push({ name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, skillAttr: m.skillAttr, description: String(descRaw == null ? '' : descRaw) });
     }
     return out;
   }
@@ -1196,6 +1292,7 @@
         if (m.skillKindCustom) out.skillKindCustom = m.skillKindCustom;
         if (m.skillLevel) out.skillLevel = m.skillLevel;
         if (m.skillGrade) out.skillGrade = m.skillGrade;
+        if (m.skillAttr) out.skillAttr = m.skillAttr;
       }
       out.body = d.body || '';
       if (d.tags && d.tags.length) out.tags = d.tags;
@@ -1394,6 +1491,8 @@
     if (src.projectName) payload.projectName = src.projectName;
     if (src.exportedAt != null) payload.exportedAt = src.exportedAt;
     if (src.fieldPresence === true) payload.fieldPresence = true;
+    const attrCustom = pcSkillAttrCustomList();
+    if (attrCustom.length) payload.skillAttrCustom = attrCustom;
     return payload;
   }
 
@@ -2392,6 +2491,10 @@
             <label style="margin-top:8px">등급 <span class="field-desc">스킬 등급 표기</span></label>
             <input id="f_skillGrade" value="${escapeAttr(d.skillGrade || '')}" placeholder="예: A급, 희귀">
           </div>
+          <div class="field" id="skillAttrEditorField">
+            <label>속성 <span class="field-desc">스킬에 붙는 속성 — 빠른 선택 칩 또는 직접 입력</span></label>
+            ${pcSkillAttrFieldHtml(d.skillAttr || '', 'pcSkillAttrInput', 'id="f_skillAttr"')}
+          </div>
         </div>
       `;
     } else if (d.kind === 'characters') {
@@ -2935,6 +3038,16 @@
       }
       if ($('f_type')) $('f_type').addEventListener('input', toggleSkillFields);
       toggleSkillFields();
+      const skillAttrField = document.querySelector('#skillAttrEditorField [data-skill-attr-field]');
+      if (skillAttrField) {
+        bindSkillAttrField(skillAttrField, (val) => {
+          if (!item.data.skillAttr && 'skillAttr' in item.data) { /* keep field present */ }
+          item.data.skillAttr = val;
+          saveItem(item);
+          renderList();
+          updateExportBar();
+        });
+      }
       bindSettingCharSync(item);
       bindSettingRelPickers(item);
       if ($('f_type')) $('f_type').addEventListener('input', () => {
@@ -3448,7 +3561,7 @@
           const m = pcSkillMeta(s.data);
           const label = document.createElement('span');
           label.className = 'commonSkillLabel';
-          label.innerHTML = `<span class="skillKindBadge">${escapeHtml(pcSkillKindLabel(s.data))}</span> <b>${escapeHtml(s.data.title || '(제목 없음)')}</b>${(m.skillLevel || m.skillGrade) ? ` <span class="hint-inline">${escapeHtml([m.skillLevel, m.skillGrade].filter(Boolean).join(' · '))}</span>` : ''}`;
+          label.innerHTML = `<span class="skillKindBadge">${escapeHtml(pcSkillKindLabel(s.data))}</span>${m.skillAttr ? ` <span class="skillAttrBadge" data-skill-attr-badge>${escapeHtml(m.skillAttr)}</span>` : ''} <b>${escapeHtml(s.data.title || '(제목 없음)')}</b>${(m.skillAttr || m.skillLevel || m.skillGrade) ? ` <span class="hint-inline">${escapeHtml([m.skillAttr, m.skillLevel, m.skillGrade].filter(Boolean).join(' · '))}</span>` : ''}`;
           cb.onchange = () => {
             const k = ensureKey(s, 'skill');
             d.commonSkills = d.commonSkills || [];
@@ -3562,6 +3675,7 @@
               <input type="text" class="indSkillLevel" maxlength="40" placeholder="레벨 (예: Lv.3)" value="${escapeAttr(sk.skillLevel || '')}">
               <input type="text" class="indSkillGrade" maxlength="40" placeholder="등급 (예: A급)" value="${escapeAttr(sk.skillGrade || '')}">
             </div>
+            ${pcSkillAttrFieldHtml(sk.skillAttr || '', 'indSkillAttr', '')}
             <textarea class="indSkillDesc" placeholder="스킬 설명">${escapeHtml(sk.description || '')}</textarea>
             <button type="button" class="btn btn-sm btn-danger indSkillDelete" aria-label="개별 스킬 삭제">×</button>`;
           const kindSel = row.querySelector('.indSkillKind');
@@ -3576,6 +3690,7 @@
           customEl.oninput = (e) => { sk.skillKindCustom = e.target.value; saveItem(item); updateExportBar(); };
           row.querySelector('.indSkillLevel').oninput = (e) => { sk.skillLevel = e.target.value; saveItem(item); updateExportBar(); };
           row.querySelector('.indSkillGrade').oninput = (e) => { sk.skillGrade = e.target.value; saveItem(item); updateExportBar(); };
+          bindSkillAttrField(row.querySelector('[data-skill-attr-field]'), (val) => { sk.skillAttr = val; saveItem(item); renderList(); updateExportBar(); });
           row.querySelector('.indSkillDesc').oninput = (e) => { sk.description = e.target.value; saveItem(item); updateExportBar(); };
           row.querySelector('.indSkillDelete').onclick = () => {
             d.individualSkills.splice(idx, 1);
@@ -3590,7 +3705,7 @@
       };
       drawIndividualSkills();
       $('addIndividualSkillBtn').onclick = () => {
-        d.individualSkills.push({ name: '', skillKind: '스킬', skillKindCustom: '', skillLevel: '', skillGrade: '', description: '' });
+        d.individualSkills.push({ name: '', skillKind: '스킬', skillKindCustom: '', skillLevel: '', skillGrade: '', skillAttr: '', description: '' });
         saveItem(item);
         drawIndividualSkills();
         renderList();
@@ -3621,7 +3736,7 @@
           const m = pcSkillMeta(s.data);
           const label = document.createElement('span');
           label.className = 'commonSkillLabel';
-          label.innerHTML = `<span class="skillKindBadge">${escapeHtml(pcSkillKindLabel(s.data))}</span> <b>${escapeHtml(s.data.title || '(제목 없음)')}</b>${(m.skillLevel || m.skillGrade) ? ` <span class="hint-inline">${escapeHtml([m.skillLevel, m.skillGrade].filter(Boolean).join(' · '))}</span>` : ''}`;
+          label.innerHTML = `<span class="skillKindBadge">${escapeHtml(pcSkillKindLabel(s.data))}</span>${m.skillAttr ? ` <span class="skillAttrBadge" data-skill-attr-badge>${escapeHtml(m.skillAttr)}</span>` : ''} <b>${escapeHtml(s.data.title || '(제목 없음)')}</b>${(m.skillAttr || m.skillLevel || m.skillGrade) ? ` <span class="hint-inline">${escapeHtml([m.skillAttr, m.skillLevel, m.skillGrade].filter(Boolean).join(' · '))}</span>` : ''}`;
           cb.onchange = () => {
             const k = ensureKey(s, 'skill');
             bp.commonSkills = bp.commonSkills || [];
@@ -3654,6 +3769,7 @@
               <input type="text" class="indSkillLevel" maxlength="40" placeholder="레벨 (예: Lv.3)" value="${escapeAttr(sk.skillLevel || '')}">
               <input type="text" class="indSkillGrade" maxlength="40" placeholder="등급 (예: A급)" value="${escapeAttr(sk.skillGrade || '')}">
             </div>
+            ${pcSkillAttrFieldHtml(sk.skillAttr || '', 'indSkillAttr', '')}
             <textarea class="indSkillDesc" placeholder="스킬 설명">${escapeHtml(sk.description || '')}</textarea>
             <button type="button" class="btn btn-sm btn-danger indSkillDelete" aria-label="개별 스킬 삭제">×</button>`;
           const kindSel = row.querySelector('.indSkillKind');
@@ -3668,6 +3784,7 @@
           customEl.oninput = (e) => { sk.skillKindCustom = e.target.value; saveItem(item); updateExportBar(); };
           row.querySelector('.indSkillLevel').oninput = (e) => { sk.skillLevel = e.target.value; saveItem(item); updateExportBar(); };
           row.querySelector('.indSkillGrade').oninput = (e) => { sk.skillGrade = e.target.value; saveItem(item); updateExportBar(); };
+          bindSkillAttrField(row.querySelector('[data-skill-attr-field]'), (val) => { sk.skillAttr = val; saveItem(item); renderList(); updateExportBar(); });
           row.querySelector('.indSkillDesc').oninput = (e) => { sk.description = e.target.value; saveItem(item); updateExportBar(); };
           row.querySelector('.indSkillDelete').onclick = () => {
             bp.individualSkills.splice(idx, 1);
@@ -3781,7 +3898,7 @@
           drawBranchIndividual(bp, indHost);
           indField.querySelector('.branchAddIndBtn').onclick = () => {
             bp.individualSkills = Array.isArray(bp.individualSkills) ? bp.individualSkills : [];
-            bp.individualSkills.push({ name: '', skillKind: '스킬', skillKindCustom: '', skillLevel: '', skillGrade: '', description: '' });
+            bp.individualSkills.push({ name: '', skillKind: '스킬', skillKindCustom: '', skillLevel: '', skillGrade: '', skillAttr: '', description: '' });
             saveItem(item);
             drawBranchIndividual(bp, indHost);
             renderList();
@@ -4673,13 +4790,13 @@
           if (sk.name != null && typeof sk.name !== 'string') throw new Error('개별 스킬 ' + (i + 1) + ' 이름 형식이 올바르지 않아요.');
           const name = String(sk.name == null ? '' : sk.name).trim().slice(0, 80);
           if (!name) throw new Error('개별 스킬 ' + (i + 1) + ' 이름이 비어 있어요.');
-          for (const f of ['skillKind', 'skillKindCustom', 'skillLevel', 'skillGrade', 'description']) {
+          for (const f of ['skillKind', 'skillKindCustom', 'skillLevel', 'skillGrade', 'skillAttr', 'description']) {
             if (sk[f] != null && typeof sk[f] !== 'string') throw new Error('개별 스킬 ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
           }
           const kindRaw = String(sk.skillKind || '').trim();
           if (kindRaw && !SKILL_KINDS.includes(kindRaw)) throw new Error('개별 스킬 ' + (i + 1) + ' 세부 분류는 버프·스킬·기타 중 하나여야 해요.');
           const m = pcSkillMeta(sk);
-          return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(sk.description || '') };
+          return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, skillAttr: m.skillAttr, description: String(sk.description || '') };
         });
       }
     }
@@ -4737,13 +4854,13 @@
               if (sk.name != null && typeof sk.name !== 'string') throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' 이름 형식이 올바르지 않아요.');
               const name = String(sk.name == null ? '' : sk.name).trim().slice(0, 80);
               if (!name) throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' 이름이 비어 있어요.');
-              for (const f of ['skillKind', 'skillKindCustom', 'skillLevel', 'skillGrade', 'description']) {
+              for (const f of ['skillKind', 'skillKindCustom', 'skillLevel', 'skillGrade', 'skillAttr', 'description']) {
                 if (sk[f] != null && typeof sk[f] !== 'string') throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' ' + f + ' 형식이 올바르지 않아요.');
               }
               const kindRaw = String(sk.skillKind || '').trim();
               if (kindRaw && !SKILL_KINDS.includes(kindRaw)) throw new Error('분기 ' + (bi + 1) + ' 개별 스킬 ' + (i + 1) + ' 세부 분류는 버프·스킬·기타 중 하나여야 해요.');
               const m = pcSkillMeta(sk);
-              return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, description: String(sk.description || '') };
+              return { name, skillKind: m.skillKind, skillKindCustom: m.skillKindCustom, skillLevel: m.skillLevel, skillGrade: m.skillGrade, skillAttr: m.skillAttr, description: String(sk.description || '') };
             });
           }
           let linkedRanks = [];
@@ -4758,7 +4875,7 @@
     }
     if (data.kind === 'settings') {
       if (data.type === '스킬') Object.assign(data, pcSkillMeta(data));
-      else { data.skillKind = ''; data.skillKindCustom = ''; data.skillLevel = ''; data.skillGrade = ''; }
+      else { data.skillKind = ''; data.skillKindCustom = ''; data.skillLevel = ''; data.skillGrade = ''; data.skillAttr = ''; }
       data.era = String(data.era == null ? '' : data.era).trim().slice(0, 80);
       if (raw.lawArticles == null) data.lawArticles = [];
       else {
@@ -4966,6 +5083,22 @@
       const parsed = await CreativeZip.parseCreativeFile(bytes);
       writeSourceMeta(parsed);
       const {staged, skipped, ignoredPcOnly} = planImport(parsed);
+      /* v4.7.1: 직접 입력해 칩으로 저장해 둔 스킬 속성 목록을 가져온다 */
+      try {
+        const attrs = [];
+        if (parsed && Array.isArray(parsed.skillAttrCustom)) attrs.push(...parsed.skillAttrCustom);
+        for (const raw of (parsed && Array.isArray(parsed.items) ? parsed.items : [])) {
+          if (!raw || typeof raw !== 'object') continue;
+          if (raw.kind === 'settings' && raw.type === '스킬') attrs.push(raw.skillAttr);
+          else if (raw.kind === 'characters') {
+            const lists = [];
+            if (Array.isArray(raw.individualSkills)) lists.push(...raw.individualSkills);
+            if (Array.isArray(raw.branchProfiles)) raw.branchProfiles.forEach(bp => { if (bp && Array.isArray(bp.individualSkills)) lists.push(...bp.individualSkills); });
+            lists.forEach(sk => { if (sk && typeof sk === 'object') attrs.push(sk.skillAttr); });
+          }
+        }
+        pcMergeSkillAttrCustom(attrs);
+      } catch (_) { }
       const saved = [];
       try {
         for (const it of staged) {
