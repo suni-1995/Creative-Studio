@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>v480 check</title>
+<title>v481 check</title>
 <title>v481 check</title>
 html,body{margin:0;padding:0;background:#000;overflow:hidden}
 #appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
@@ -81,7 +81,7 @@ setRep(out);
         {id:'p4',name:'시크릿 모드 중',projectType:'general',projectTypeVersion:8,color:'#c9485b',desc:'',created:now-700000,updated:now-3000,secretMode:true}
       ];
       db.settings=[];
-      for(let i=0;i<6;i++)db.settings.push({id:'s'+i,project:'p1',title:['마탑','세계관 설정','지역 설정','종족 설정','분류 설정','계급 설정'][i]||('설정'+(i+1)),type:'세계관',body:i===0?'마계의 마법을 관리하는 대표기관\n\n마탑의 마법사들은 던전이나 미궁을 공략하며 마구나 마법을 습득하여 관리하는 일을 하고 있으며, 마계의 모든 마법을 관리하기에 마계의 삼대 권력 중 한 획을 가지고 있다.':'',tags:[],status:'완성',favorite:false,linkedIds:[],group:'마계',created:now,updated:now});
+      for(let i=0;i<6;i++)db.settings.push({id:'s'+i,project:'p1',title:['마탑','세계관 설정','지역 설정','종족 설정','분류 설정','계급 설정'][i]||('설정'+(i+1)),type:'세계관',body:i===0?'마계의 마법을 관리하는 대표기관\\n\\n마탑의 마법사들은 던전이나 미궁을 공략하며 마구나 마법을 습득하여 관리하는 일을 하고 있으며, 마계의 모든 마법을 관리하기에 마계의 삼대 권력 중 한 획을 가지고 있다.':'',tags:[],status:'완성',favorite:false,linkedIds:[],group:'마계',created:now,updated:now});
       db.characters=[{id:'c1',project:'p1',name:'가온',alias:''},{id:'c2',project:'p1',name:'린',alias:''}];
       db.stories=[]; db.serials=[]; db.sseol=[]; db.relations=[]; db.characterTimelines=[];
       db.quickMemos=[{id:'qm1',project:'p1',text:'빠른 메모 테스트',created:now,updated:now}]; db.projectMemos=[{id:'pm1',project:'p1',title:'프로젝트 메모',body:'내용',created:now,updated:now}];
