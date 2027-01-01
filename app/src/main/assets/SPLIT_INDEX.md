@@ -701,3 +701,13 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **2열 격자**: `styles/346-v461-hub-redesign.css` — `.fix27ProjectViewCards` 구조 유지, 카드 상단 `--pcolor` 3.5px 페이드 띠 + 38px 색 워시, [수정]/[삭제] 버튼 32px·라운드 10px 로 통일.
 - **버전 표기**: `app/build.gradle` 134/4.6.3 · `scripts/119-…js` '창작소 · v4.6.3'(2곳) · `index.html` v4.6.3 주석(스크립트 190 · 스타일 200 그대로) · `CHANGELOG_KO.txt` v4.6.3 · 이 문서. 신규 테스트 `tests/v463-project-home-unify.test.cjs`.
 - **프로젝트 홈 디자인 통일(v4.6.3 · versionCode 134 · 134/4.6.3)**: `styles/346-v461-hub-redesign.css`
+
+### v4.6.4 (versionCode 135) — 홈 상단 브랜드 헤더 · 즐겨찾는 프로젝트 · 블로그 · 최근 프로젝트 마감 통일
+- **브랜드 헤더**: `styles/346-v461-hub-redesign.css` — 유리 초승달 로고 이미지 그대로, 로고 뒤 테마별 라디얼 글로우 + 제목/부제 위계 정리.
+- **즐겨찾는 프로젝트**: `scripts/119-studio-main-redesign2026-script.js` · `styles/346-v461-hub-redesign.css` — 노란 ★ 이모지 → 프로스티드 글래스 알약 배지 + SVG 별, 프로젝트 색 `--pcolor` 로 70%-soft 3.5px 페이드 띠/색 워시 · 16px 라운드.
+- **SUNI,E 블로그 배너**: 클릭 동작·보라 별가루 그대로, 테두리·안쪽 대비·글로우·간격 정돈.
+- **최근 프로젝트 행**: 은은한 `--pcolor` 3px 띠 + 색 워시 · 12px 썸네일, ◎ → 폴더 색 소프트 도트 배지, 시크릿 행 비공개 유지.
+- **섹션 헤더 · 전체보기 › · 리듬**: 즐겨찾는 프로젝트 · 최근 프로젝트 · 프로젝트 헤더 활자/간격 통일 · 가로 넘침 0.
+- **하단 메뉴 중앙 + 버튼**: `styles/346-v461-hub-redesign.css` — 앱 기본색 은은한 그라데이션 + 헤어라인 림 하이라이트 + 부드러운 그림자(라이트/다크 대칭).
+- **버전 표기**: `app/build.gradle` 135/4.6.4 · `scripts/119-…js` '창작소 · v4.6.4'(2곳) · `index.html` v4.6.4 주석(스크립트 190 · 스타일 200 그대로) · `CHANGELOG_KO.txt` v4.6.4 · 이 문서. 신규 테스트 `tests/v464-home-top-polish.test.cjs`.
+- **홈 상단 디자인 통일(v4.6.4 · versionCode 135 · 135/4.6.4)**: `styles/346-v461-hub-redesign.css`, `scripts/119-studio-main-redesign2026-script.js`
