@@ -694,3 +694,10 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **빠른 메모 높이 통일**: `styles/346-v461-hub-redesign.css` `.quickMemoComposer` align-items:start · textarea 44px(min-height 44) · button 44px, `scripts/119-studio-main-redesign2026-script.js` 자동 확장 `Math.min(140,Math.max(44,t.scrollHeight||44))`.
 - **버전 표기**: `app/build.gradle` 133/4.6.2 · `scripts/119-…js` '창작소 · v4.6.2'(2곳) · `index.html` v4.6.2 주석(스크립트 190 · 스타일 200 그대로) · `CHANGELOG_KO.txt` v4.6.2 · 이 문서. 신규 테스트 `tests/v462-project-polish.test.cjs`.
 - **프로젝트 카드·알약 스크롤·빠른 메모(v4.6.2 · versionCode 133 · 133/4.6.2)**: `styles/346-v461-hub-redesign.css`, `scripts/119-studio-main-redesign2026-script.js`
+
+### v4.6.3 (versionCode 134) — 프로젝트 파일 영역 · 시크릿 카드 · 2열 격자 디자인 통일
+- **프로젝트 파일 영역**: `styles/346-v461-hub-redesign.css` — `.projectFolderManageBar` 헤어라인 헤더 줄 + 36px·라운드 12px [파일 관리] 버튼. `.projectFolderBlock` 상단 3.5px `--folderColor` 페이드 띠 + 44px 색 워시 + 라운드 표시 점 + 알약 개수 배지. `.folderNativeCard` 와 폴더 안 카드 3.5px `--pcolor` 페이드 띠 + 색 워시(라이트 14% · 다크 22%) · 32px 라운드 10px [수정]/[삭제] 버튼 통일.
+- **시크릿 카드**: `styles/346-v461-hub-redesign.css` — 목록 위 `.secretProjectCard` min-height 168px + `--pcolor` 페이드 띠/색 워시, 폴더 안 시크릿 카드는 ::after 띠 + 색 워시. 문구 옆 단색 자물쇠 아이콘(SVG mask) · 잠금 배지 단색화 · [수정] 버튼 일반 카드와 동일. 제목/설명 숨김 규칙 유지.
+- **2열 격자**: `styles/346-v461-hub-redesign.css` — `.fix27ProjectViewCards` 구조 유지, 카드 상단 `--pcolor` 3.5px 페이드 띠 + 38px 색 워시, [수정]/[삭제] 버튼 32px·라운드 10px 로 통일.
+- **버전 표기**: `app/build.gradle` 134/4.6.3 · `scripts/119-…js` '창작소 · v4.6.3'(2곳) · `index.html` v4.6.3 주석(스크립트 190 · 스타일 200 그대로) · `CHANGELOG_KO.txt` v4.6.3 · 이 문서. 신규 테스트 `tests/v463-project-home-unify.test.cjs`.
+- **프로젝트 홈 디자인 통일(v4.6.3 · versionCode 134 · 134/4.6.3)**: `styles/346-v461-hub-redesign.css`

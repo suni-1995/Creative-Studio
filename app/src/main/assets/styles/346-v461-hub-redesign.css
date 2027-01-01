@@ -1,4 +1,13 @@
-/* ===== v4.6.2 (346 style 보강): 프로젝트 카드 지정색·배지 위치 · 개요 알약 가로 스크롤 · 빠른 메모 44px 높이 통일 =====
+/* ===== v4.6.3 (346 style 보강): 프로젝트 파일 영역 · 시크릿 카드 · 2열 격자 디자인 통일 =====
+   - ① 프로젝트 파일 영역: 헤어라인 구분선 + 균형 잡힌 헤더 줄(파일 N개 · 보관 프로젝트 N개) · 상단 컨트롤과 같은 라운드의 슬림 [파일 관리] 버튼.
+        폴더 카드(.projectFolderBlock): 좌측 4px 빨간 띠 제거 → 상단 3.5px 폴더 색 페이드 띠 + 44px 색 워시 + 라운드 표시 점 + 알약 개수 배지.
+        폴더 안 프로젝트 카드(.folderNativeCard): 2px 단색 윗선 → v4.6.2 와 같은 3.5px 그라데이션 페이드 띠 + 색 워시,
+        제목/날짜/설명 위계 정리, [수정]/[삭제] 버튼을 목록 카드와 똑같은 스타일(32px·라운드 10px·연한 붉은 테두리 삭제)로 통일.
+   - ② 시크릿 카드(목록 위 + 폴더 안): 같은 3.5px --pcolor 페이드 띠 + 색 워시 · 높이/패딩 균형(목록 168px) · 가운데 문구 + 단색 자물쇠 아이콘,
+        [수정] 버튼은 일반 카드와 동일 스타일, 잠금 배지의 노란 이모지 → 단색 자물쇠. 제목/설명 등 숨김 규칙은 그대로 두어 개인정보 노출 0.
+   - ③ 2열 격자(.fix27ProjectViewCards): 레이아웃 구조는 그대로 두고 카드 상단에 --pcolor 페이드 띠 + 색 워시,
+        [수정]/[삭제] 버튼만 v4.6.2 스타일로 통일.
+   ===== v4.6.2 (346 style 보강): 프로젝트 카드 지정색·배지 위치 · 개요 알약 가로 스크롤 · 빠른 메모 44px 높이 통일 =====
    - ① 프로젝트 목록 카드: 상단 3.5px 프로젝트 지정색(--pcolor) 띠(::before) + 38px 부드러운 색 워시. 옛 137 의
         grid-template-rows:110px!important 가 남아 첫 행이 110px 로 늘어나던 탓에 .projectHead 가 표지(88px)보다 22px 커지고
         그 안의 .projectTitleWrap(flex:1) 이 늘어나 [작품] 배지가 표지 아래로 밀렸다 → 행 높이 auto + 제목 묶음 flex:0 0 auto 로
@@ -251,3 +260,249 @@ body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.s
   #projectHome .fix27ProjectControls #projectSearch{order:9;flex:1 0 100%!important;width:100%!important;box-sizing:border-box}
   #projectHome .fix27ProjectControls .fix27ProjectViewToggle{margin-left:auto}
 }
+
+/* =====================================================================
+   v4.6.3 — 프로젝트 홈 파일 · 시크릿 · 격자 디자인 통일
+   ===================================================================== */
+
+/* ---------- ① 프로젝트 파일 영역: 헤더 줄 + [파일 관리] 버튼 ---------- */
+#projectFolderArea{margin:12px 0 0!important}
+#projectFolderArea .projectFolderManageBar{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+  box-sizing:border-box;min-height:44px;margin:0 0 12px!important;padding:12px 2px 0!important;
+  border-top:1px solid var(--line,#d9d3e0)!important;
+}
+#projectFolderArea .projectFolderSummary{
+  min-width:0;font-size:12px!important;font-weight:600;line-height:1.4;letter-spacing:-.01em;color:var(--muted,#716b7b)!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#projectFolderArea .projectFolderManageBar>button{
+  flex:0 0 auto!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:auto!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0 14px!important;
+  border-radius:12px!important;border:1px solid var(--line,#d9d3e0)!important;
+  background:var(--soft,#e2dce9)!important;color:var(--ink,#302d39)!important;
+  font-size:12.5px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;box-shadow:none!important;
+}
+:root[data-mode="dark"] #projectFolderArea .projectFolderManageBar>button{background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important}
+
+/* ---------- ① 폴더 카드: 상단 폴더 색 페이드 띠 + 워시 + 라운드 점 + 알약 개수 ---------- */
+#projectFolderArea .projectFolderCollection{gap:12px!important}
+#projectFolderArea .projectFolderBlock{
+  position:relative!important;box-sizing:border-box!important;
+  border:1px solid var(--line,#d9d3e0)!important;border-radius:16px!important;overflow:hidden!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--folderColor,#7b61a8) 8%,var(--card,#fff)) 0,var(--card,#fff) 44px)!important;
+  box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#projectFolderArea .projectFolderBlock::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;
+  pointer-events:none;z-index:2;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--folderColor,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--folderColor,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--folderColor,#7b61a8) 8%,transparent) 100%)!important;
+}
+#projectFolderArea .projectFolderBlock>summary{
+  position:relative!important;box-sizing:border-box!important;min-height:48px;
+  border-left:0!important;padding:14px 14px 12px 15px!important;gap:8px!important;align-items:center!important;
+}
+#projectFolderArea .projectFolderBlock>summary .projectFolderName{
+  position:relative!important;display:block!important;padding-left:20px!important;
+  font-size:14.5px!important;font-weight:800!important;line-height:1.35!important;letter-spacing:-.015em!important;color:var(--ink,#302d39)!important;
+}
+#projectFolderArea .projectFolderBlock>summary .projectFolderName::before{
+  content:""!important;position:absolute!important;left:0!important;top:50%!important;
+  width:10px!important;height:10px!important;margin:0!important;transform:translateY(-50%)!important;
+  border:0!important;border-radius:50%!important;background:var(--folderColor,#7b61a8)!important;
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--folderColor,#7b61a8) 18%,transparent)!important;
+  clip-path:none!important;
+}
+#projectFolderArea .projectFolderCount{
+  flex:0 0 auto!important;margin:0!important;padding:3px 10px!important;border-radius:999px!important;
+  font-size:11px!important;font-weight:700!important;line-height:1.45!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--muted,#716b7b)!important;
+}
+#projectFolderArea .projectFolderItems{padding:2px 10px 10px!important;gap:9px!important}
+:root[data-mode="dark"] #projectFolderArea .projectFolderBlock{
+  border-color:var(--line,#34323a)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--folderColor,#7b61a8) 14%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 44px)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+}
+:root[data-mode="dark"] #projectFolderArea .projectFolderCount{background:#26252d!important;border-color:#3c3a45!important;color:#c9c4d4!important}
+
+/* ---------- ① 폴더 안 프로젝트 카드: 3.5px 페이드 띠 + 색 워시 + 버튼 통일 ---------- */
+#projectFolderArea .projectFolderItems>.folderNativeCard{
+  position:relative!important;
+  border:1px solid var(--line,#d9d3e0)!important;border-top:1px solid var(--line,#d9d3e0)!important;
+  border-radius:14px!important;
+  padding:11px!important;gap:11px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 10%,var(--card,#fff)) 0,var(--card,#fff) 36px)!important;
+  box-shadow:0 2px 8px rgba(20,16,34,.05)!important;
+}
+#projectFolderArea .projectFolderItems>.folderNativeCard::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;
+  pointer-events:none;z-index:1;border-radius:14px 14px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pcolor,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--pcolor,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--pcolor,#7b61a8) 8%,transparent) 100%)!important;
+}
+#projectFolderArea .folderNativeCard>.folderCardCover{border-radius:11px!important}
+#projectFolderArea .folderNativeCard>.folderCardInfo{justify-content:flex-start!important;gap:3px!important}
+#projectFolderArea .folderNativeCard .folderCardTitle{
+  font-size:14.5px!important;font-weight:800!important;line-height:1.32!important;letter-spacing:-.02em!important;color:var(--ink,#302d39)!important;
+}
+#projectFolderArea .folderNativeCard .folderCardDate{
+  font-size:10.5px!important;line-height:1.4!important;letter-spacing:-.01em!important;color:var(--muted,#716b7b)!important;
+}
+#projectFolderArea .folderNativeCard .folderCardDesc{
+  font-size:11.5px!important;line-height:1.45!important;color:var(--muted,#716b7b)!important;margin-top:2px!important;
+}
+#projectFolderArea .folderNativeCard .folderCardActions{gap:8px!important;margin-top:auto!important;padding-top:6px!important}
+#projectFolderArea .folderNativeCard .folderCardActions>button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  height:32px!important;min-height:32px!important;margin:0!important;padding:0 8px!important;
+  border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--ink,#302d39)!important;
+}
+#projectFolderArea .folderNativeCard .folderCardActions>button.danger{
+  background:transparent!important;border-color:color-mix(in srgb,#c9485b 38%,transparent)!important;color:#c9485b!important;
+}
+:root[data-mode="dark"] #projectFolderArea .projectFolderItems>.folderNativeCard{
+  border-color:var(--line,#34323a)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 15%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 38px)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+}
+:root[data-mode="dark"] #projectFolderArea .folderNativeCard .folderCardActions>button{background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important}
+:root[data-mode="dark"] #projectFolderArea .folderNativeCard .folderCardActions>button.danger{background:transparent!important;border-color:color-mix(in srgb,#ff9aa4 35%,transparent)!important;color:#ff9aa4!important}
+
+/* ---------- ② 시크릿 카드 공통: 단색 자물쇠 · 문구 · 수정 버튼(일반 카드와 같은 스타일) ---------- */
+.secretProjectCard .secretProjectMessage{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+  font-size:13px!important;font-weight:700!important;line-height:1.4!important;letter-spacing:.01em!important;color:var(--muted,#716b7b)!important;
+}
+.secretProjectCard .secretProjectMessage::before{
+  content:""!important;display:inline-block!important;flex:0 0 13px!important;width:13px!important;height:13px!important;
+  background:var(--muted,#716b7b)!important;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'/%3E%3C/svg%3E") center/contain no-repeat!important;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'/%3E%3C/svg%3E") center/contain no-repeat!important;
+}
+/* 잠금 배지의 노란 이모지 → 단색 자물쇠 칩(시크릿 카드 전용) */
+.secretProjectCard .fix27ProjectLockBadge{
+  width:30px!important;height:30px!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  font-size:0!important;line-height:0!important;color:transparent!important;
+  background:color-mix(in srgb,var(--card,#fff) 82%,transparent)!important;
+  border:1px solid var(--line,#d9d3e0)!important;box-shadow:none!important;
+}
+.secretProjectCard .fix27ProjectLockBadge::before{
+  content:""!important;display:block!important;width:14px!important;height:14px!important;
+  background:var(--muted,#716b7b)!important;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'/%3E%3C/svg%3E") center/contain no-repeat!important;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'/%3E%3C/svg%3E") center/contain no-repeat!important;
+}
+#projectList .secretProjectCard .secretProjectActions>button,
+#projectFolderArea .secretProjectCard .secretProjectActions>button{
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  height:32px!important;min-height:32px!important;margin:0!important;padding:0 10px!important;
+  border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--ink,#302d39)!important;
+}
+:root[data-mode="dark"] #projectList .secretProjectCard .secretProjectActions>button,
+:root[data-mode="dark"] #projectFolderArea .secretProjectCard .secretProjectActions>button{background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important}
+
+/* ---------- ② 목록 위 시크릿 카드: 높이 균형 + 페이드 띠 + 색 워시 ---------- */
+#projectList.fix27ProjectViewList>.projectCard.secretProjectCard{
+  position:relative!important;box-sizing:border-box!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  padding:18px 16px!important;
+  height:auto!important;min-height:168px!important;max-height:none!important;
+  border:1px solid var(--line,#d9d3e0)!important;border-top:1px solid var(--line,#d9d3e0)!important;
+  border-radius:16px!important;overflow:hidden!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 10%,var(--card,#fff)) 0,var(--card,#fff) 38px)!important;
+  box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard.secretProjectCard::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;
+  pointer-events:none;z-index:1;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pcolor,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--pcolor,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--pcolor,#7b61a8) 8%,transparent) 100%)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard.secretProjectCard>.fix27ProjectGridCover{display:none!important}
+#projectList.fix27ProjectViewList>.projectCard.secretProjectCard>.secretProjectInner{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;gap:14px!important;
+}
+#projectList.fix27ProjectViewList>.projectCard.secretProjectCard .secretProjectMessage{margin:0!important;width:auto!important;max-width:100%!important}
+#projectList.fix27ProjectViewList>.projectCard.secretProjectCard .secretProjectActions{margin:0!important;width:100%!important;display:flex!important;justify-content:center!important}
+#projectList.fix27ProjectViewList>.projectCard.secretProjectCard .secretProjectActions>button{width:150px!important;max-width:70%!important}
+:root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard.secretProjectCard{
+  border-color:var(--line,#34323a)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 15%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 40px)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+}
+:root[data-mode="dark"] .secretProjectCard .fix27ProjectLockBadge{background:#26252d!important;border-color:#3c3a45!important}
+
+/* ---------- ② 폴더 안 시크릿 카드: 같은 페이드 띠(::after) + 색 워시 · 일반 카드와 높이 균형 ---------- */
+#projectFolderArea .projectFolderItems>.projectCard.secretProjectCard{
+  position:relative!important;box-sizing:border-box!important;
+  border:1px solid var(--line,#d9d3e0)!important;border-top:1px solid var(--line,#d9d3e0)!important;
+  border-radius:14px!important;padding:11px!important;gap:11px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 10%,var(--card,#fff)) 0,var(--card,#fff) 36px)!important;
+  box-shadow:0 2px 8px rgba(20,16,34,.05)!important;
+}
+#projectFolderArea .projectFolderItems>.projectCard.secretProjectCard::after{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;
+  pointer-events:none;z-index:2;border-radius:14px 14px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pcolor,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--pcolor,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--pcolor,#7b61a8) 8%,transparent) 100%)!important;
+}
+#projectFolderArea .projectFolderItems>.projectCard.secretProjectCard .secretProjectInner{gap:12px!important;justify-content:center!important}
+#projectFolderArea .projectFolderItems>.projectCard.secretProjectCard .secretProjectMessage{margin:0!important;width:auto!important;max-width:100%!important}
+#projectFolderArea .projectFolderItems>.projectCard.secretProjectCard .secretProjectActions{margin:0!important;padding:0!important;display:flex!important;justify-content:center!important;width:100%!important;gap:8px!important}
+:root[data-mode="dark"] #projectFolderArea .projectFolderItems>.projectCard.secretProjectCard{
+  border-color:var(--line,#34323a)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 15%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 38px)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+}
+
+/* ---------- ③ 2열 격자(.fix27ProjectViewCards): 구조 유지 + 페이드 띠/색 워시 + 버튼 통일 ---------- */
+#projectList.fix27ProjectViewCards>.projectCard:not(.folderNativeCard){
+  position:relative!important;overflow:hidden!important;
+  border:1px solid var(--line,#d9d3e0)!important;border-top:1px solid var(--line,#d9d3e0)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 10%,var(--card,#fff)) 0,var(--card,#fff) 38px)!important;
+  box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#projectList.fix27ProjectViewCards>.projectCard:not(.folderNativeCard)::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;
+  pointer-events:none;z-index:1;border-radius:18px 18px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pcolor,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--pcolor,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--pcolor,#7b61a8) 8%,transparent) 100%)!important;
+}
+#projectList.fix27ProjectViewCards .projectActions>button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;padding:0 8px!important;
+  border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--ink,#302d39)!important;
+}
+#projectList.fix27ProjectViewCards .projectActions>button.danger{
+  background:transparent!important;border-color:color-mix(in srgb,#c9485b 38%,transparent)!important;color:#c9485b!important;
+}
+:root[data-mode="dark"] #projectList.fix27ProjectViewCards>.projectCard:not(.folderNativeCard){
+  border-color:var(--line,#34323a)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 15%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 40px)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+}
+:root[data-mode="dark"] #projectList.fix27ProjectViewCards .projectActions>button{background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important}
+:root[data-mode="dark"] #projectList.fix27ProjectViewCards .projectActions>button.danger{background:transparent!important;border-color:color-mix(in srgb,#ff9aa4 35%,transparent)!important;color:#ff9aa4!important}
+:root[data-mode="dark"] .fix27ProjectFavoriteDivider{background:var(--line,#34323a)!important}
+
+/* ---------- 전체 공통: 상단 색 워시·띠 강도를 v4.6.2 대비 약 70% 로 은은하게 (목록 일반 카드 포함) ---------- */
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 10%,var(--card,#fff)) 0,var(--card,#fff) 38px)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)::before{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pcolor,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--pcolor,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--pcolor,#7b61a8) 8%,transparent) 100%)!important;
+}
+:root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 15%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 40px)!important;
+}
+
+/* ---------- 프로젝트 개요·작업 공간 허브 상단의 중복 [프로젝트 수정] 버튼 숨김 ----------
+   058 스크립트가 시크릿 프로젝트를 열면 .crumb 오른쪽에 '프로젝트 수정'(#secretProjectInsideEdit)을 붙이고,
+   119 의 공용 헤더(.studioHubSharedHead)에는 제목 옆에 '프로젝트 편집'([data-hub-edit]) 버튼이 있다.
+   둘 다 같은 newProject(p) 편집 창을 열어 중복이므로, 허브 화면(#projectView.studioHubLanding)에서만
+   .crumb 의 [프로젝트 수정] 을 숨긴다. 하위 작업 화면 등 다른 화면에서는 그대로 둔다. */
+#projectView.studioHubLanding>.crumb>#secretProjectInsideEdit{display:none!important}
