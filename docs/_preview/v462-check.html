@@ -158,13 +158,16 @@ setRep(out);
       out.composer={rect:rectOf(comp), cs:comp?cs(comp,['display','gridTemplateColumns','alignItems','gap']):null};
       out.textarea={rect:rectOf(ta), cs:ta?cs(ta,['height','minHeight','maxHeight','padding','lineHeight','fontSize','borderRadius','boxSizing','resize']):null};
       out.button={rect:rectOf(btn), cs:btn?cs(btn,['height','minHeight','padding','fontSize','borderRadius','lineHeight','boxSizing']):null};
-      /* 멀티라인 입력 시 성장 확인 */
+      /* 멀티라인 입력 시 성장 확인(요청 시에만 — 스크린샷은 휴지 상태 유지) */
+      if(qs.get('grow')==='1'){
       try{
         ta.value='첫째 줄\n둘째 줄\n셋째 줄'; ta.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(80);
         out.textareaGrown={rect:rectOf(ta), height:r2(ta.getBoundingClientRect().height)};
-        ta.value=''; ta.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(80);
+        await sleep(60);
+        ta.value=''; ta.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(120);
         out.textareaReset={rect:rectOf(ta), height:r2(ta.getBoundingClientRect().height)};
       }catch(e){ out.growError=String(e&&e.message||e); }
+      }
       out.overflow=overflow();
       out.status='done'; setRep(out); return;
     }
