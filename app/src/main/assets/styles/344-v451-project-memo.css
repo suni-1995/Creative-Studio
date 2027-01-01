@@ -290,7 +290,7 @@ body.csProjectMemoBarOn.studioDetail #studioBottomNav{z-index:330}
 }
 
 /* ===== v4.5.1: 작업 공간 허브 [프로젝트 메모] 버튼 (자료 관리 아래 · 다른 프로젝트 인용과 같은 가로 카드형) ===== */
-#studioHub .studioHubPMemoGroup{margin-top:14px}
+#studioHub .studioHubPMemoGroup{margin-top:14px;margin-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 #studioHub .studioHubPMemoGroup .studioHubPMemoBtn{display:flex;width:100%;align-items:center;gap:10px;min-height:52px;padding:12px 14px;border:1px solid var(--md325-btn-border,rgba(63,53,92,.16));border-radius:12px;background:var(--studio-cream,#f4f1f6);color:var(--md325-ink,#2f2b3b);font-size:13.5px;font-weight:700;letter-spacing:-.01em;line-height:1.35;text-align:left;cursor:pointer}
 #studioHub .studioHubPMemoGroup .studioHubPMemoBtn svg{width:20px;height:20px;flex:0 0 20px;color:var(--theme,#5d5870)}
 #studioHub .studioHubPMemoGroup .studioHubPMemoBtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
