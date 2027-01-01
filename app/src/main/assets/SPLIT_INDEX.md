@@ -678,3 +678,12 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - 원본 커밋: `c961953` (v2.4.4) `app/src/main/assets/index.html` — SHA-256 `b41bf44d7b9b06d488f72985753c0938bb26fd1e4512a6d390006ba46d6ceb9a`
 - 분리 파일 전체 목록: 148 CSS + 121 JS = 269개, 모두 원본 블록 내용을 공백·주석까지 그대로 보존
 - `scripts/*.js` 121개 전부 `node --check` 통과
+
+
+### v4.6.1 (versionCode 132) — 프로젝트 개요·작업 공간 공용 헤더·본문 순서 개편 · 컴팩트 빠른 메모 · 프로젝트 메모 3탭 양방향 연동 · 하단 여백 축소 · 프로젝트 목록 정리
+- **공용 상단 헤더 + 개요 본문 순서**: `scripts/119-studio-main-redesign2026-script.js` — `#studioHub` 첫머리에 `.studioHubSharedHead`(표지 → 이름+[프로젝트 편집] → 생성일자) → `#studioHubTabs` 순으로 두 탭 공통 렌더(탭 전환 제로 점프). 개요 본문은 `.studioHubWorkBox`(작품 배지 + `#studioHubAlarmCard` 알람) → `.studioOverviewStats` → `.studioHubRecentGroup` → `.studioHubDescription` 순서. `extras/project-alarm.js` 는 공용 클래스로 알람 카드를 채우고 `window.refreshProjectAlarmCard` 를 노출.
+- **작업 공간 빠른 메모 컴팩트 · 프로젝트 메모 3탭**: `scripts/347-v451-project-memo.js`, `styles/344-v451-project-memo.css`, `styles/346-v461-hub-redesign.css` — [프로젝트 메모] | [빠른 메모] | [메모 관리] 3탭. [빠른 메모] 탭은 작업 공간 상단 빠른 메모와 같은 `db.quickMemos` 원본을 읽고 써서 추가·삭제가 양쪽에 즉시 반영된다(`quickListFor/quickAdd/quickDelete`, 열린 시트는 `renderQuickMemos` 래핑으로 즉시 재렌더).
+- **하단 여백 축소**: `styles/344-v451-project-memo.css` `.studioHubPMemoBtn{margin-bottom:0}` · `styles/346-v461-hub-redesign.css` 프로젝트 홈 패딩 = 하단 내비 높이 + 14px.
+- **프로젝트 목록 정리**: `styles/346-v461-hub-redesign.css` — 목록형 카드 그리드(표지 88px · 제목/날짜/종류 배지 · 설명 · 요약 알약 · 수정/삭제 버튼) · 라이트/다크 대칭 · 360px 넘침 0.
+- **버전 표기**: `app/build.gradle` 132/4.6.1 · `scripts/119-…js` '창작소 · v4.6.1'(2곳) · `index.html` v4.6.1 주석/링크(스크립트 190 · 스타일 200 참조) · `CHANGELOG_KO.txt` v4.6.1 · 이 문서. 신규 테스트 `tests/v461-project-redesign-and-quickmemo.test.cjs`.
+- **프로젝트 개요·작업 공간 개편 · 빠른 메모 3탭(v4.6.1 · versionCode 132 · 132/4.6.1)**: `scripts/119-studio-main-redesign2026-script.js`, `scripts/347-v451-project-memo.js`, `styles/344-v451-project-memo.css`, `styles/346-v461-hub-redesign.css`, `extras/project-alarm.js`

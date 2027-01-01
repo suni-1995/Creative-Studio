@@ -1,0 +1,210 @@
+/* ===== v4.6.1 (346 style): 프로젝트 개요·작업 공간 개편 + 프로젝트 목록 정리 =====
+   - ① 개요·작업 공간 공용 상단 헤더: ← 프로젝트 목록(crumb) → 표지 → 이름+[프로젝트 편집] → 생성일자 → 개요 | 작업 공간 탭.
+        두 탭 모두 #studioHub 안 같은 자리에서 렌더되므로 탭을 바꿔도 표지·제목·날짜·탭 위치가 1px도 움직이지 않는다.
+        (원래 .hero 안에 있던 프로젝트 이름·알람 카드는 허브 안으로 옮겨 studioHubLanding 에서는 .hero 를 숨긴다.)
+   - ② 개요 본문 순서: ① 작품 박스(작품 배지 + 🔔 알람) ② 작은 알약 박스(설정·캐릭터·…) ③ 최근 문서 ④ 프로젝트 내용.
+   - ③ 작업 공간 [빠른 메모] 컴팩트: 입력칸 54px·슬림 저장 버튼·한 줄 안내 — 아래 [프로젝트 내 전체 검색]·[문서 작업]이
+        스크롤 없이 바로 보인다. 저장·목록·수정·삭제 기능과 db.quickMemos 원본은 그대로.
+   - ④ 하단 여백: .studioHubPMemoBtn 의 86px margin-bottom 제거(344 에서 0 으로 변경) + 프로젝트 홈 패딩을 하단 내비 높이 + 14px 로
+        맞춰 스크롤 끝이 하단 내비 위 14px 에서 깔끔하게 멈춘다(개요·작업 공간 공통).
+   - ⑤ 프로젝트 목록(#projectList 목록형): 표지 88px + 제목·날짜·종류 배지 / 설명 / 항목 알약 / 수정·삭제 버튼을
+        한 카드 안에 또렷한 위계로 정리(360px 가로 넘침 0 · 기존 기능·버튼 그대로).
+   - 345 뒤 · 307 마지막 <link> 앞에 링크한다. */
+
+/* ---------- ① 공용 상단 헤더 ---------- */
+#projectView.studioHubLanding>.hero{display:none!important}
+#studioHub{margin-top:10px}
+#studioHub .studioHubSharedHead{display:block;min-width:0}
+#studioHub .studioHubCover{height:170px;margin:0;border-radius:15px}
+#studioHub .studioHubTitle{margin:12px 0 10px;gap:10px;align-items:center}
+#studioHub .studioHubTitle h2{font-size:22px;line-height:1.3;letter-spacing:-.02em}
+#studioHub .studioHubDate{display:block;margin-top:4px;font-size:11.5px;line-height:1.35;color:var(--muted);letter-spacing:-.01em}
+#studioHub .studioHubTitle button{flex:0 0 auto;min-height:38px;padding:8px 13px;border-radius:12px;font-size:12.5px;font-weight:700}
+#studioHub #studioHubTabs{margin:0 0 14px}
+#studioHub #studioHubTabs button{padding:11px 4px 12px;font-size:14px}
+
+/* ---------- ② 개요 본문 ---------- */
+#studioHub .studioHubWorkBox{
+  display:flex;flex-direction:column;gap:10px;min-width:0;
+  margin:0 0 12px;padding:12px 13px;border-radius:14px;
+  background:var(--card,#fff);border:1px solid var(--line,#9992);
+}
+#studioHub .studioHubWorkTop{display:flex;align-items:center;gap:8px;min-width:0}
+#studioHub .studioHubTypeBadge{
+  display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;
+  padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;line-height:1.3;letter-spacing:-.01em;
+  background:var(--soft,#e2dce9);border:1px solid var(--line,#d9d3e0);color:var(--ink,#302d39);
+}
+#studioHub .studioHubAlarmCard{margin:0!important;padding:0!important;min-height:0!important;border:0!important;background:transparent!important;border-radius:0!important}
+#studioHub .studioHubAlarmRow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+#studioHub .studioHubAlarmText{min-width:0;display:flex;flex-direction:column;gap:2px}
+#studioHub .studioHubAlarmTitle{font-size:14.5px;font-weight:700;line-height:1.35}
+#studioHub .studioHubAlarmSub{font-size:12px;line-height:1.4;margin:0}
+#studioHub .studioHubAlarmBtn{flex:0 0 auto;min-height:34px!important;margin:0!important;padding:7px 13px!important;border-radius:11px;font-size:12.5px;font-weight:700}
+
+#studioHub .studioOverviewStats{margin:0 0 12px;padding:10px;gap:6px;border-radius:14px;flex-wrap:nowrap;overflow:hidden}
+#studioHub .studioOverviewStats .projectStats{gap:6px;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#studioHub .studioOverviewStats .projectStats::-webkit-scrollbar{display:none}
+#studioHub .studioOverviewStats .statPill{
+  flex:0 0 auto!important;max-width:none!important;white-space:nowrap!important;
+  padding:6px 10px!important;border-radius:999px!important;font-size:11px!important;line-height:1.35!important;font-weight:700!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--ink,#302d39)!important;
+}
+
+#studioHub .studioHubRecentGroup{margin:0 0 12px;padding:12px 13px;border-radius:14px}
+#studioHub .studioHubRecentGroup h3{font-size:13.5px;margin:0 0 9px;line-height:1.35}
+#studioHub .studioHubRecentGroup .studioHubRecentActions{gap:8px}
+#studioHub .studioHubRecentGroup .studioHubRecentActions>button{min-height:40px;border-radius:11px;font-weight:700}
+#studioHub .studioHubRecentGroup .studioHubWorkspaceBtn{min-height:40px;border-radius:11px;font-size:12.5px;font-weight:700}
+
+#studioHub .studioHubDescription{margin:0;padding:14px 15px;border-radius:14px;font-size:14px;line-height:1.72}
+
+/* 다크 모드 대비(라이트와 같은 계열의 차분한 표면) */
+:root[data-mode="dark"] #studioHub .studioHubTypeBadge{background:#2b2a33;border-color:#3c3a45;color:#ece8f4}
+:root[data-mode="dark"] #studioHub .studioOverviewStats .statPill{background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important}
+
+/* ---------- ③ 작업 공간 빠른 메모 컴팩트 ---------- */
+#studioHubEmbeddedSlot #projectQuickMemos>.toolbar{margin:0 0 8px!important;padding:0!important;min-height:0}
+#studioHubEmbeddedSlot #projectQuickMemos>.toolbar h3{font-size:13.5px!important;line-height:1.35!important;margin:0 0 2px!important}
+#studioHubEmbeddedSlot #projectQuickMemos>.toolbar .meta{font-size:11px!important;line-height:1.4!important}
+#studioHubEmbeddedSlot .quickMemoComposer{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:end!important;
+  margin:0 0 9px!important;
+}
+#studioHubEmbeddedSlot .quickMemoComposer textarea{
+  min-height:54px!important;height:54px;max-height:140px!important;box-sizing:border-box;
+  padding:9px 11px!important;border-radius:11px!important;font-size:13.5px!important;line-height:1.5!important;
+  resize:none!important;overflow-y:auto;
+}
+#studioHubEmbeddedSlot .quickMemoComposer button{
+  width:auto!important;min-width:74px!important;min-height:38px!important;height:38px!important;
+  margin:0!important;padding:0 13px!important;border-radius:11px!important;font-size:12.5px!important;font-weight:700;white-space:nowrap;
+}
+#studioHubEmbeddedSlot .quickMemoList{gap:7px!important;max-height:236px}
+#studioHubEmbeddedSlot .quickMemoList>.empty{
+  margin:0!important;padding:9px 12px!important;min-height:0!important;border-radius:11px!important;
+  border:1px dashed var(--line,#bdb6c8)!important;background:transparent!important;
+  font-size:12px!important;line-height:1.4!important;text-align:center;color:var(--muted);
+}
+#studioHubEmbeddedSlot .quickMemoCard{padding:9px 11px!important;border-radius:11px!important}
+#studioHubEmbeddedSlot .quickMemoText{font-size:13px;line-height:1.55}
+#studioHubEmbeddedSlot .quickMemoFoot{margin-top:6px!important}
+#studioHubEmbeddedSlot .quickMemoActions button{min-height:30px!important;padding:4px 9px!important;font-size:11px!important}
+#studioQuickMore{margin:8px auto 0!important;min-height:34px;font-size:12px}
+
+/* ---------- ④ 하단 여백(개요·작업 공간 공통, 하단 내비 위 14px) ---------- */
+body.studioDetail .wrap{padding-bottom:calc(var(--studio-bottom-nav-clearance,68px) + 10px + env(safe-area-inset-bottom,0px))!important}
+body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.studioWorkspaceDetail{padding-bottom:4px!important}
+#studioHub .studioSnsEntrance.studioHubPMemoBtn{margin-bottom:0!important}
+#studioHub>*:last-child{margin-bottom:0!important}
+
+/* ---------- ⑤ 프로젝트 목록(목록형) 정리 ---------- */
+#projectList.fix27ProjectViewList{gap:11px!important}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard){
+  --v67-cover:88px;--v67-gap:12px;--v67-pad:13px;
+  display:grid!important;position:relative!important;
+  grid-template-columns:88px minmax(0,1fr)!important;
+  grid-template-areas:"cover head" "desc desc" "stats stats" "actions actions";
+  column-gap:12px!important;row-gap:8px!important;
+  align-items:start!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  padding:13px!important;border-radius:16px!important;overflow:hidden!important;
+  background:var(--card,#fff)!important;border:1px solid var(--line,#9992)!important;
+  box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.fix27ProjectGridCover{
+  display:block!important;position:static!important;grid-area:cover!important;
+  grid-column:auto!important;grid-row:auto!important;
+  width:88px!important;height:88px!important;min-width:0!important;min-height:0!important;
+  margin:0!important;border-radius:12px!important;overflow:hidden!important;
+  background:linear-gradient(135deg,var(--pcolor,#293d5a),var(--soft,#e2dce9))!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.fix27ProjectGridCover img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectHead{
+  display:flex!important;position:static!important;grid-area:head!important;
+  grid-column:auto!important;grid-row:auto!important;
+  flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:4px!important;
+  align-self:stretch!important;
+  width:auto!important;min-width:0!important;min-height:0!important;height:auto!important;
+  margin:0!important;padding:0!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectHead>.projectCover,
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectHead:not(.hasCover):before{
+  display:none!important;content:none!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .projectTitleWrap{
+  display:flex!important;flex-direction:column!important;gap:3px!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .projectTitleWrap h3{
+  font-size:15px!important;font-weight:800!important;line-height:1.32!important;letter-spacing:-.02em!important;
+  margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .projectTitleWrap .meta{
+  font-size:11px!important;line-height:1.35!important;margin:0!important;color:var(--muted)!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .typeBadge{
+  display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;
+  margin:2px 0 0!important;padding:3px 8px!important;border-radius:999px!important;
+  font-size:10px!important;font-weight:800!important;line-height:1.3!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--ink,#302d39)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectDesc{
+  position:static!important;grid-area:desc!important;width:auto!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;
+  font-size:12px!important;line-height:1.5!important;
+  color:var(--muted)!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  display:block!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectStats{
+  display:flex!important;grid-area:stats!important;flex-wrap:nowrap!important;gap:5px!important;
+  position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0 0 1px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+#projectList.fix27ProjectViewList>.projectCard>.projectStats::-webkit-scrollbar{display:none}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectStats .statPill{
+  flex:0 0 auto!important;white-space:nowrap!important;
+  padding:4px 9px!important;border-radius:999px!important;
+  font-size:10.5px!important;line-height:1.3!important;font-weight:700!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--ink,#302d39)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectActions{
+  display:grid!important;position:static!important;grid-area:actions!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+  width:auto!important;margin:0!important;padding:0!important;align-self:stretch!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectActions>button{
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;height:32px!important;min-height:32px!important;
+  margin:0!important;padding:0 8px!important;border-radius:10px!important;
+  font-size:12px!important;font-weight:700!important;white-space:nowrap!important;
+  background:var(--soft,#e2dce9)!important;border:1px solid var(--line,#d9d3e0)!important;color:var(--ink,#302d39)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectActions>button.danger{
+  background:transparent!important;border-color:color-mix(in srgb,#c9485b 38%,transparent)!important;color:#c9485b!important;
+}
+:root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard){
+  background:var(--card,#1e1e23)!important;border-color:var(--line,#34323a)!important;box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+}
+:root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .typeBadge,
+:root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectStats .statPill{
+  background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important;
+}
+:root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectActions>button{
+  background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important;
+}
+:root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectActions>button.danger{
+  background:transparent!important;border-color:color-mix(in srgb,#ff9aa4 35%,transparent)!important;color:#ff9aa4!important;
+}
+
+@media(max-width:400px){
+  #studioHub .studioHubTitle h2{font-size:20px}
+  #studioHub .studioHubCover{height:160px}
+  #studioHubEmbeddedSlot .quickMemoComposer{grid-template-columns:minmax(0,1fr) auto!important}
+  #studioHubEmbeddedSlot .quickMemoComposer button{min-width:66px!important;padding:0 10px!important;font-size:12px!important}
+}

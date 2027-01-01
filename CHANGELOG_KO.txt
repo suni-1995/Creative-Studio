@@ -3396,3 +3396,13 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ④ 버전 표기: `app/build.gradle` versionCode 131 / versionName 4.6.0 · `scripts/119-…js` '창작소 · v4.6.0'(2곳) · `index.html` v4.6.0 주석 · `SPLIT_INDEX.md` 기록 · 이 CHANGELOG. 신규 테스트 `tests/v460-keyboard-typo-expansion.test.cjs`. 새 스크립트/스타일 파일 없음(스크립트 190 · 스타일 199 참조 유지).
 - ⑤ 스크린샷: `downloads/creative-studio-v460/screenshots/01-blog-keyboard-typo.png` (360×840 블로그 글쓰기 오타 점검 시트에서 "싥수를 랬다" → 자판 의심 2건).
 - versionCode 131, versionName 4.6.0로 업데이트
+
+[v4.6.1 프로젝트 개요·작업 공간 개편 + 프로젝트 메모 3탭 빠른 메모 연동 + 프로젝트 목록 정리 (versionCode 132)]
+- ① 카드 08783ad3e975 — 개요·작업 공간 상단 공용 헤더: ← 프로젝트 목록 → 표지(170px) → 프로젝트 이름+[프로젝트 편집] → 생성일자(작은 날짜) → 개요 | 작업 공간 탭. 두 탭 모두 #studioHub 안 같은 자리에서 그려 탭을 바꿔도 표지·제목·날짜·탭이 1px도 움직이지 않는다(제로 점프). 원래 .hero 에 있던 프로젝트 이름·알람 카드는 개요 본문 [작품 박스]로 옮기고 studioHubLanding 에서는 .hero 를 숨긴다.
+- 개요 본문 순서: ① 작품 박스(작품 배지 + 🔔 알람 설정 줄 · db.projects[].alarm 상태 표시 · Android 알람 카드 연동) ② 작은 알약 박스(설정·캐릭터·장문·썰·연재본·관계도·타임라인 N · 가로 스크롤) ③ 최근 문서 박스(창작 데이터 내보내기/가져오기 · 작업 공간으로 이동 ›) ④ 프로젝트 내용(설명).
+- 작업 공간 [빠른 메모] 컴팩트: 입력칸 54px(입력한 만큼 54~140px 자동 확장) · 슬림 [메모 저장] 버튼(오른쪽 인라인) · 빈 상태 한 줄 안내 · 카드 여백 축소 — 바로 아래 [프로젝트 내 전체 검색]·[문서 작업]이 스크롤 없이 보인다. 저장·목록·수정·삭제 기능과 db.quickMemos 원본은 그대로.
+- 프로젝트 메모 바텀시트 3탭(scripts/347-v451-project-memo.js · styles/344-v451-project-memo.css): [프로젝트 메모] | [빠른 메모] | [메모 관리]. [빠른 메모] 탭은 작업 공간 상단 빠른 메모 상자와 같은 db.quickMemos 원본을 그대로 읽고 쓴다(사본 없음) — 탭 안에서 바로 추가·저장할 수 있고, 항목마다 [삭제] 버튼이 있으며, 작업 공간 상단에서 저장·수정·삭제해도 열려 있는 [빠른 메모] 탭이 즉시 함께 갱신된다(양방향). [메모 관리] 탭은 기존처럼 PIN·힌트·삭제 전용.
+- ② 카드 6b7b1d2d2d79 — 개요·작업 공간 하단 남는 여백 축소: [프로젝트 메모] 버튼의 margin-bottom 86px 제거 · 프로젝트 홈 패딩을 하단 내비 높이 + 14px 로 정리해 스크롤 끝이 하단 내비 위 14px 에서 깔끔하게 멈춘다(개요·작업 공간 공통).
+- ③ 프로젝트 목록(목록형) 정리(styles/346-v461-hub-redesign.css): 표지 88px + 제목·날짜·종류 배지 / 설명 / 항목 요약 알약(가로 스크롤) / [수정]·[삭제] 버튼을 한 카드 안에 또렷한 위계로 배치. 라운드 16px · 라이트/다크 대칭 · 360px 가로 넘침 0 · 기존 기능과 버튼·시크릿/메모/가계부 카드 그대로.
+- ④ 파일: scripts/119-studio-main-redesign2026-script.js(renderHub 공용 헤더·개요 순서·알람 박스·빠른 메모 자동 확장) · scripts/347-v451-project-memo.js(3탭·빠른 메모 CRUD·양방향 동기화) · styles/344-v451-project-memo.css(3탭·빠른 메모 탭·하단 margin 0) · styles/346-v461-hub-redesign.css(신규 · 345 뒤 · 307 앞) · extras/project-alarm.js(공용 알람 클래스 · refreshProjectAlarmCard) · app/build.gradle 132/4.6.1 · 119 '창작소 · v4.6.1'(2곳) · index.html v4.6.1 주석/링크(스타일 200 참조) · SPLIT_INDEX.md · 이 CHANGELOG. 신규 테스트 tests/v461-project-redesign-and-quickmemo.test.cjs.
+- versionCode 132, versionName 4.6.1로 업데이트

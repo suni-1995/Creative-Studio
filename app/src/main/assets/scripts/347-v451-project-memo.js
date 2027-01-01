@@ -174,6 +174,32 @@ function rawList(){
 }
 function listFor(pid){ return rawList().filter(m=>m&&m.project===pid).slice().sort(function(a,b){ return ((b.updatedAt||0)-(a.updatedAt||0))||((b.createdAt||0)-(a.createdAt||0)); }); }
 function findMemo(id){ return rawList().find(function(m){ return m&&m.id===id; })||null; }
+
+/* ---------- 빠른 메모(작업 공간 상단 #projectQuickMemos 와 같은 db.quickMemos 원본을 그대로 읽고 쓴다) ---------- */
+function quickRaw(){ try{ if(!Array.isArray(db.quickMemos)) db.quickMemos=[]; return db.quickMemos; }catch(_){ return []; } }
+function quickListFor(pid){ return quickRaw().filter(function(x){ return x&&x.project===pid; }).slice().sort(function(a,b){ return ((b.updated||b.created||0)-(a.updated||a.created||0)); }); }
+function quickAdd(pid,text){
+  const t=String(text==null?'':text).trim();
+  if(!pid) return {ok:false,error:'프로젝트를 찾을 수 없습니다.'};
+  if(!t) return {ok:false,error:'빠른 메모 내용을 입력해 주세요.'};
+  const list=quickRaw(), before=list.slice();
+  const item={id:uidSafe(),text:t,project:pid,created:Date.now(),updated:Date.now()};
+  list.unshift(item);
+  try{ persist(); }catch(e){ db.quickMemos=before; return {ok:false,error:'빠른 메모를 저장하지 못했습니다.'}; }
+  return {ok:true,id:item.id,item:item};
+}
+function quickDelete(id){
+  const list=quickRaw(); const idx=list.findIndex(function(x){ return x&&x.id===id; });
+  if(idx<0) return {ok:false,error:'빠른 메모를 찾을 수 없습니다.'};
+  const before=list.slice(); list.splice(idx,1);
+  try{ persist(); }catch(e){ db.quickMemos=before; return {ok:false,error:'빠른 메모를 삭제하지 못했습니다.'}; }
+  return {ok:true};
+}
+/* 작업 공간 상단 빠른 메모 상자·하단 바를 즉시 함께 갱신 */
+function syncQuickMemosUi(){
+  try{ if(typeof window.renderQuickMemos==='function') window.renderQuickMemos(); }catch(_){ }
+  try{ scheduleBar(); }catch(_){ }
+}
 function verifyPin(m,pin){
   if(!m||!m.pinEnabled||!m.pinSalt||!m.pinHash) return false;
   return hashPin(pin,m.pinSalt)===String(m.pinHash).toLowerCase();
@@ -288,7 +314,7 @@ function setHint(id,hint){
 
 /* ---------- 시트 HTML ---------- */
 function sheetShellHtml(){
-  const list=listFor(state.pid);
+  const list=listFor(state.pid),quick=quickListFor(state.pid);
   return '<div class="csPMemoSheet" id="csPMemoSheet" role="document">'+
     '<div class="csPMemoHead">'+
       '<div class="csPMemoHeadText">'+
@@ -300,6 +326,7 @@ function sheetShellHtml(){
     '</div>'+
     '<div class="csPMemoTabs" role="tablist" aria-label="프로젝트 메모 탭">'+
       '<button type="button" role="tab" class="csPMemoTab" data-pmemo-tab="list" aria-selected="false">프로젝트 메모<span class="csPMemoTabCount" data-pmemo-count="list">'+list.length+'</span></button>'+
+      '<button type="button" role="tab" class="csPMemoTab" data-pmemo-tab="quick" aria-selected="false">빠른 메모<span class="csPMemoTabCount" data-pmemo-count="quick">'+quick.length+'</span></button>'+
       '<button type="button" role="tab" class="csPMemoTab" data-pmemo-tab="manage" aria-selected="false">메모 관리<span class="csPMemoTabCount" data-pmemo-count="manage">'+list.length+'</span></button>'+
     '</div>'+
     '<div class="csPMemoBody" id="csPMemoBody"></div>'+
@@ -361,6 +388,52 @@ function manageCardHtml(m){
     '<div class="csPMemoCardActions">'+btns.join('')+'</div>'+
   '</article>';
 }
+function quickCardHtml(x){
+  const idAttr=escHtml(x.id);
+  return '<article class="csPMemoQuickCard" data-pmemo-quick-id="'+idAttr+'">'+
+    '<div class="csPMemoQuickText">'+escHtml(x.text||'')+'</div>'+
+    '<div class="csPMemoQuickFoot"><span class="csPMemoCardMeta">'+escHtml(fmtTs(x.updated||x.created))+'</span>'+
+      '<button type="button" class="csPMemoBtn xs danger csPMemoQuickDeleteBtn" data-pmemo-quick="delete" data-id="'+idAttr+'">'+ICON.trash+'삭제</button></div>'+
+  '</article>';
+}
+function quickTabHtml(list){
+  const msg='<div class="csPMemoFormMsg '+(state.formMsgType||'')+'" id="csPMemoQuickMsg" role="alert">'+escHtml(state.formMsg||'')+'</div>';
+  const note='<div class="csPMemoQuickNote">작업 공간의 [빠른 메모]와 같은 내용이에요. 어느 쪽에서 저장하거나 삭제해도 바로 함께 바뀌어요.</div>';
+  const composer='<div class="csPMemoQuickComposer">'+
+    '<textarea id="csPMemoQuickInput" class="csPMemoInput csPMemoQuickTextarea" rows="2" maxlength="2000" placeholder="떠오른 내용을 짧게 적어두세요..."></textarea>'+
+    '<button type="button" class="csPMemoBtn primary csPMemoQuickSaveBtn" id="csPMemoQuickSaveBtn">'+ICON.plus+'저장</button></div>';
+  const body=list.length
+    ? '<div class="csPMemoQuickList">'+list.map(quickCardHtml).join('')+'</div>'
+    : '<div class="csPMemoQuickEmpty">아직 빠른 메모가 없어요. 위에 적고 저장하면 작업 공간에도 바로 보여요.</div>';
+  return note+composer+msg+body;
+}
+function submitQuickMemo(){
+  const input=byId('csPMemoQuickInput');
+  const res=quickAdd(state.pid,input?input.value:'');
+  if(!res||!res.ok){
+    state.formMsg=(res&&res.error)||'빠른 메모를 저장하지 못했습니다.'; state.formMsgType='error';
+    const m=byId('csPMemoQuickMsg');
+    if(m){ m.textContent=state.formMsg; m.className='csPMemoFormMsg error'; }
+    return;
+  }
+  state.formMsg=''; state.formMsgType='';
+  renderSheet(true);
+  syncQuickMemosUi();
+  const ni=byId('csPMemoQuickInput'); if(ni){ try{ ni.focus({preventScroll:true}); }catch(_){ } }
+}
+function requestQuickDelete(id){
+  const q=quickListFor(state.pid).find(function(x){ return x&&x.id===id; });
+  if(!q) return;
+  const first=(String(q.text||'').split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean)[0]||'빠른 메모');
+  const label=first.length>20?first.slice(0,20)+'…':first;
+  const ok=typeof window.confirm==='function'?window.confirm('빠른 메모「'+label+'」를 삭제할까요?\n작업 공간의 빠른 메모에서도 함께 삭제됩니다.'):true;
+  if(!ok) return;
+  const res=quickDelete(id);
+  if(!res.ok){ state.formMsg=res.error||'빠른 메모를 삭제하지 못했습니다.'; state.formMsgType='error'; }
+  else { state.formMsg=''; state.formMsgType=''; }
+  renderSheet();
+  syncQuickMemosUi();
+}
 function manageHtml(list){
   const intro='<div class="csPMemoManageNote">PIN 설정·변경·제거, 힌트 수정, 삭제는 여기서만 할 수 있어요. PIN을 바꾸거나 없앨 때는 현재 PIN을 먼저 확인해요.</div>';
   const msg=state.formMsg?'<div class="csPMemoFormMsg '+(state.formMsgType||'')+'" id="csPMemoManageMsg">'+escHtml(state.formMsg)+'</div>':'';
@@ -404,6 +477,7 @@ function editFormHtml(){
 function renderSheet(resetScroll){
   const layer=byId('csProjectMemoLayer'); if(!layer) return;
   const list=listFor(state.pid);
+  const quick=quickListFor(state.pid);
   const lockedCount=list.filter(memoLocked).length;
   const meta=byId('csPMemoMeta');
   if(meta) meta.textContent=projectName(state.pid)+' · 전체 '+list.length+' · 잠김 '+lockedCount;
@@ -414,11 +488,12 @@ function renderSheet(resetScroll){
     btn.classList.toggle('active',active);
     btn.setAttribute('aria-selected',String(active));
     const c=btn.querySelector('.csPMemoTabCount');
-    if(c) c.textContent=String(list.length);
+    if(c) c.textContent=String(c.getAttribute('data-pmemo-count')==='quick'?quick.length:list.length);
   }
   const body=byId('csPMemoBody'); if(!body) return;
   const scroll=resetScroll?0:(body.scrollTop||0);
   if(state.tab==='manage') body.innerHTML=manageHtml(list);
+  else if(state.tab==='quick') body.innerHTML=quickTabHtml(quick);
   else if(state.view==='create') body.innerHTML=createFormHtml();
   else if(state.view==='edit') body.innerHTML=editFormHtml();
   else body.innerHTML=listHtml(list);
@@ -537,7 +612,7 @@ function submitPrompt(){
 
 /* ---------- 시트 열기/닫기 · 동작 ---------- */
 function setTab(tab){
-  state.tab=tab==='manage'?'manage':'list';
+  state.tab=tab==='manage'?'manage':(tab==='quick'?'quick':'list');
   state.view='list'; state.editId=null; state.formMsg=''; state.formMsgType='';
   renderSheet(true);
 }
@@ -594,6 +669,9 @@ function onSheetClick(ev){
     if(btn.id==='csPMemoNewBtn'){ openCreate(); return; }
     if(btn.id==='csPMemoFormCancel'){ state.view='list'; state.editId=null; state.formMsg=''; state.formMsgType=''; renderSheet(true); return; }
     if(btn.id==='csPMemoFormSave'){ submitForm(); return; }
+    if(btn.id==='csPMemoQuickSaveBtn'){ submitQuickMemo(); return; }
+    const qact=btn.getAttribute('data-pmemo-quick'), qid=btn.getAttribute('data-id');
+    if(qact==='delete'&&qid){ requestQuickDelete(qid); return; }
     const act=btn.getAttribute('data-pmemo-action'), id=btn.getAttribute('data-id');
     if(act&&id){
       if(act==='unlock'){ openPrompt('unlock',id); return; }
@@ -804,6 +882,21 @@ try{
   });
 }catch(_){ }
 
+/* ---------- 작업 공간 상단 빠른 메모가 바뀌면(삭제·수정·저장) 열려 있는 [빠른 메모] 탭도 즉시 다시 그린다 ---------- */
+function wrapQuickRenderer(){
+  try{
+    const orig=window.renderQuickMemos;
+    if(typeof orig!=='function'||orig.__csPMemoWrapped) return;
+    const wrapped=function(){
+      const r=orig.apply(this,arguments);
+      try{ if(state.open&&state.tab==='quick'&&byId('csProjectMemoLayer')&&!state.closing) renderSheet(); }catch(_){ }
+      return r;
+    };
+    wrapped.__csPMemoWrapped=true;
+    window.renderQuickMemos=wrapped;
+  }catch(_){ }
+}
+
 /* ---------- 전역 패치 — normalize · emptyDB · persist ---------- */
 function patchGlobals(){
   try{
@@ -829,6 +922,7 @@ function patchGlobals(){
   }catch(_){ }
 }
 patchGlobals();
+wrapQuickRenderer();
 try{ normalizeProjectMemos(db); }catch(_){ }
 try{ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',scheduleBar,{once:true}); else scheduleBar(); }catch(_){ }
 
@@ -836,7 +930,7 @@ window.csProjectMemoOpen=openSheet;
 window.csProjectMemoClose=closeSheet;
 window.csProjectMemoPromptClose=closePrompt;
 window.csProjectMemos={
-  version:'4.5.1',
+  version:'4.6.1',
   KEY:KEY,
   PIN_RE:PIN_RE,
   sha256Hex:sha256Hex,
@@ -864,6 +958,9 @@ window.csProjectMemos={
   setTab:setTab,
   updateBar:updateProjectMemoBar,
   previewText:previewText,
+  quickList:quickListFor,
+  quickAdd:quickAdd,
+  quickDelete:quickDelete,
   state:state
 };
 })();

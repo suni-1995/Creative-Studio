@@ -1199,6 +1199,8 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 <link id="projectNavV442Styles" rel="stylesheet" href="styles/343-v442-project-nav-and-diary-modal.css">
 <link id="projectMemoV451Styles" rel="stylesheet" href="styles/344-v451-project-memo.css">
 <link id="blogToolsV451Styles" rel="stylesheet" href="styles/345-v451-blog-tools.css">
+<!-- ===== v4.6.1 (versionCode 132): 프로젝트 개요·작업 공간 공용 헤더 + 본문 순서 개편(작품/알람 → 알약 → 최근 문서 → 프로젝트 내용) + 작업 공간 컴팩트 빠른 메모 + 프로젝트 메모 3탭(빠른 메모 양방향 연동) + 하단 여백 축소 + 프로젝트 목록 정리 — 346 스타일(345 뒤 · 307 앞) ===== -->
+<link id="hubRedesignV461Styles" rel="stylesheet" href="styles/346-v461-hub-redesign.css">
 
 <!-- ===== v2.6.4: 창작소 전체 선택모드 통일 (문장 보관함 디자인: ✓ 배지 없음 · 테마 테두리+옅은 배경 · 내용 이동 없음) ===== -->
 <link id="unifiedSelectModeStyles20261225" rel="stylesheet" href="styles/307-unified-select-mode20261225.css">
@@ -1342,6 +1344,15 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
         내장 오타 사전 1,018 → 1,425쌍(+407쌍: 햇/갓/왓/봣/됏/됫/줫/썻/냇/떳/졋/켯 · 엇/앗/겟/갰/랏 받침 slip · 습니다/됩니다/입니다 · 낱말·부사·외래어). 기존 1,018쌍·STOP2·Tier3 그대로.
      ② styles/338-v384-serial-proofreader.css: 자판 의심 배지(.csProofBadge-typo)·카드 테두리·체크박스 행(.csProofTypoOpt) — 라이트/다크 대칭.
      ③ scripts/119-studio-main-redesign2026-script.js: 버전 라벨 '창작소 · v4.6.0'(2곳) · scripts/348-v451-blog-tools.js 헤더 주석 내장 사전 1,425쌍. -->
+
+<!-- ===== v4.6.1 (versionCode 132): 보드 2건 + 프로젝트 목록 정리 =====
+     ① 카드 08783ad3e975 — 프로젝트 개요·작업 공간 상단 공용 헤더(← 프로젝트 목록 → 표지 → 이름+[프로젝트 편집] → 생성일자 → 개요 | 작업 공간):
+        탭을 바꿔도 표지·제목·날짜·탭 전환줄이 같은 위치(제로 점프). 개요 본문은 ① 작품 박스(작품 배지 + 🔔 알람) ② 작은 알약 박스 ③ 최근 문서 ④ 프로젝트 내용 순서.
+        작업 공간 [빠른 메모] 컴팩트(입력칸 54px 자동 확장 · 슬림 저장 버튼 · 한 줄 빈 안내) — 아래 [프로젝트 내 전체 검색]·[문서 작업]이 스크롤 없이 보인다.
+        프로젝트 메모 바텀시트 3탭(프로젝트 메모 | 빠른 메모 | 메모 관리): [빠른 메모] 탭은 작업 공간 상단 빠른 메모와 같은 db.quickMemos 원본을 읽고 써서 어느 쪽에서 저장·삭제해도 즉시 양방향 반영.
+     ② 카드 6b7b1d2d2d79 — 개요·작업 공간 하단 남는 여백 축소(.studioHubPMemoBtn 86px margin-bottom 제거 · 하단 내비 위 14px 에서 깔끔하게 멈춤).
+     ③ 프로젝트 목록(목록형) 정리: 표지 88px + 제목·날짜·종류 배지 / 설명 / 항목 알약 / 수정·삭제 버튼을 한 카드에 또렷한 위계로 배치(라이트·다크 대칭 · 360px 넘침 0 · 기능 그대로).
+     ④ 파일: scripts/119-studio-main-redesign2026-script.js · scripts/347-v451-project-memo.js · styles/344-v451-project-memo.css · styles/346-v461-hub-redesign.css(신규 · 345 뒤 · 307 앞) · extras/project-alarm.js · 버전 '창작소 · v4.6.1'(2곳). -->
 
 
 <script id="projectMemoV451Script" src="scripts/347-v451-project-memo.js"></script>
