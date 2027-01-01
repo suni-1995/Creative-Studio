@@ -96,13 +96,17 @@ setRep(out);
       persist(); renderAll();
     })()`);
     await sleep(400);
-    /* 샷별 보기 모드 강제(이전 방문 localStorage 값에 영향받지 않게) */
-    try{ win.setProjectViewMode(shot==='grid'?'cards':'list'); }catch(_){ }
-    await sleep(300);
+    /* 샷별 보기 모드 강제(이전 방문 localStorage 값·늦게 끝나는 비동기 렌더에 영향받지 않게 두 번 적용) */
+    const wantView=shot==='grid'?'cards':'list';
+    try{ win.setProjectViewMode(wantView); }catch(_){ }
+    await sleep(600);
     try{ await win.v39ApplyProjectFolders(); }catch(_){ }
-    await sleep(400);
+    try{ win.setProjectViewMode(wantView); }catch(_){ }
+    try{ await win.v39ApplyProjectFolders(); }catch(_){ }
+    await sleep(500);
 
     if(shot==='secret'){
+      try{ win.setProjectViewMode('list'); }catch(_){ }
       await waitFor(()=>doc.querySelectorAll('#projectList .projectCard').length>=3,9000);
       await sleep(700);
       try{ win.scrollTo(0, Math.max(0, doc.getElementById('projectHome').getBoundingClientRect().top + win.scrollY - 6)); }catch(_){ }
@@ -118,6 +122,7 @@ setRep(out);
       out.status='done'; setRep(out); return;
     }
     if(shot==='files'){
+      try{ win.setProjectViewMode('list'); }catch(_){ }
       await waitFor(()=>doc.getElementById('projectFolderArea'),9000);
       await sleep(600);
       try{ const d=doc.querySelector('#projectFolderArea .projectFolderBlock'); if(d&&!d.open){ d.open=true; } }catch(_){ }
