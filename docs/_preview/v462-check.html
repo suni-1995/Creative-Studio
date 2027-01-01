@@ -120,11 +120,11 @@ setRep(out);
       out.status='done'; setRep(out); return;
     }
 
-    if(shot==='overview'||shot==='workspace'){
+    if(shot==='overview'||shot==='pills'||shot==='workspace'){
       win.eval("window.openProject('p1')");
       await waitFor(()=>doc.querySelector('#studioHubTabs [data-hub="workspace"]'),9000);
       await sleep(700);
-      if(shot==='overview'){
+      if(shot==='overview'||shot==='pills'){
         const box=doc.querySelector('#studioHub .studioOverviewStats');
         const inner=doc.querySelector('#studioHub .studioOverviewStats .projectStats');
         out.statsBox={rect:rectOf(box), scrollW:box&&box.scrollWidth, clientW:box&&box.clientWidth, cs:box?cs(box,['display','overflowX','overflowY','flexWrap','touchAction','webkitOverflowScrolling','scrollbarWidth','width','maxWidth','minWidth']):null};
@@ -145,6 +145,7 @@ setRep(out);
         }catch(e){ out.swipeError=String(e&&e.message||e); }
         /* scrollLeft 실측 */
         try{ if(box){ box.scrollLeft=40; out.boxScrollLeft=box.scrollLeft; box.scrollLeft=0; } if(inner){ inner.scrollLeft=40; out.innerScrollLeft=inner.scrollLeft; inner.scrollLeft=0; } }catch(e){ out.scrollError=String(e&&e.message||e); }
+        if(shot==='pills'){ try{ box.scrollLeft=150; out.pillsScrolledLeft=box.scrollLeft; }catch(e){ out.pillScrollError=String(e&&e.message||e); } await sleep(200); }
         out.overflow=overflow();
         out.status='done'; setRep(out); return;
       }
