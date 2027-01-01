@@ -53,6 +53,7 @@ setRep(out);
     const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,bodyScrollW:doc.body.scrollWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1});
     const waitFor=async(fn,limit=12000,step=40)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
     const cs=(node,keys)=>{ if(!node) return null; const c=win.getComputedStyle(node); const o={}; keys.forEach(k=>{ o[k]=c[k]; }); return o; };
+    const finish=async()=>{ const sy=Number(qs.get('scrollY')||0); if(sy){ try{ win.scrollTo(0,sy); }catch(_){ } await sleep(300); } return finish(); };
     const now=Date.now();
     const pse=sel=>{ const n=doc.querySelector(sel); return n?win.getComputedStyle(n,'::before'):null; };
 
@@ -120,9 +121,11 @@ setRep(out);
     if(shot==='home'){
       seedBase();
       await sleep(500);
+      await waitFor(()=>doc.querySelector('#projectList .projectCard'),8000);
+      await sleep(300);
       try{ await win.v39ApplyProjectFolders(); }catch(_){ }
-      await waitFor(()=>doc.querySelector('#projectFolderArea .projectFolderBlock'));
-      await sleep(400);
+      await waitFor(()=>doc.querySelector('#projectFolderArea .projectFolderBlock'),8000);
+      await sleep(450);
       const folder=doc.querySelector('#projectFolderArea .projectFolderBlock');
       const dot=folder?folder.querySelector('.projectFolderName'):null;
       const fav=doc.querySelector('#studioHome .studioFavBadge');
@@ -133,7 +136,7 @@ setRep(out);
         favBadge:fav?{rect:rectOf(fav),bg:win.getComputedStyle(fav).backgroundColor,bi:win.getComputedStyle(fav).backgroundImage.slice(0,90),color:win.getComputedStyle(fav).color,border:win.getComputedStyle(fav).borderTopColor}:null,
         audit:auditButtons('#studioHome'),
       };
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
     if(shot==='music'){
@@ -167,7 +170,7 @@ setRep(out);
         firstRow, rows:rows.length, gapBelowList:r2(playerRect.top-listRect.bottom),
         afterScroll,
       };
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
     if(shot==='more'){
@@ -181,7 +184,7 @@ setRep(out);
         groups:groups.map(g=>{ const rb=g.getBoundingClientRect(); const pb=win.getComputedStyle(g,'::before'); return {rect:rectOf(g),overflow:win.getComputedStyle(g).overflow,borderRadius:win.getComputedStyle(g).borderRadius,beforeH:pb.height,beforeLeft:pb.left,beforeRight:pb.right,beforeRadius:pb.borderRadius}; }),
         audit:auditButtons('#studioMore'),
       };
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
     if(shot==='overview'||shot==='workspace'){
@@ -201,7 +204,7 @@ setRep(out);
         recentBtns:[...doc.querySelectorAll('#studioHub .studioHubRecentActions button, #studioHub .studioHubWorkspaceBtn')].map(b=>({txt:b.textContent.trim(),rect:rectOf(b),cs:cs(b,['backgroundColor','borderTopColor','borderTopWidth','borderRadius'])})),
         audit:auditButtons('#projectView'),
       };
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
     if(shot==='calendar'){
@@ -233,7 +236,7 @@ setRep(out);
         entry0:rectOf(doc.querySelector('.calendarEntry')),
         audit:auditButtons('#studioStandaloneCalendar'),
       };
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
     if(shot==='ledger'||shot==='ledger-day'||shot==='calc'){
@@ -280,7 +283,7 @@ setRep(out);
         calcRecord:(()=>{const d=doc.querySelector('.ledgerCalcRecordButton'); return d?{rect:rectOf(d),cs:cs(d,['height','minHeight','borderRadius'])}:null;})(),
         audit:[...auditButtons('#studioLedgerSlot')],
       };
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
     if(shot==='skill'){
@@ -317,7 +320,7 @@ setRep(out);
         modal:rectOf(doc.getElementById('modalCard')),
         presetInText:/불\s*물\s*빛|무속성/.test((field||doc.body).textContent||''),
       };
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
     if(shot==='audit'){
@@ -344,10 +347,10 @@ setRep(out);
         results[page]=auditButtons('body');
       }
       out.rep={page,...overflow(),results};
-      out.status='done'; setRep(out); return;
+      return finish();
     }
 
-    out.rep={...overflow()}; out.status='done'; setRep(out); return;
+    out.rep={...overflow()}; return finish();
   }catch(e){
     out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
   }
