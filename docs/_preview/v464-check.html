@@ -47,6 +47,13 @@ setRep(out);
         for(let i=0;i<60;i++){ if(typeof win.csProjectGlobalSearch!=='undefined') break; await sleep(100); }
       }catch(_){ }
     }
+    for(let k=0;k<5;k++){
+      try{
+        if(typeof win.studioOpenBlog==='function'&&typeof win.studioBlogEntranceName==='function') break;
+        const sc=win.document.createElement('script'); sc.src=base+'extras/blog/blog.js'+(k?('?retry='+k):''); win.document.head.appendChild(sc);
+        for(let i=0;i<50;i++){ if(typeof win.studioOpenBlog==='function'&&typeof win.studioBlogEntranceName==='function') break; await sleep(100); }
+      }catch(_){ }
+    }
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     try{ doc.documentElement.dataset.mode=mode; }catch(_){}
     try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
