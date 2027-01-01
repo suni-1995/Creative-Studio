@@ -212,3 +212,10 @@ body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.s
   #studioHubEmbeddedSlot .quickMemoComposer{grid-template-columns:minmax(0,1fr) auto!important}
   #studioHubEmbeddedSlot .quickMemoComposer button{min-width:66px!important;padding:0 10px!important;font-size:12px!important}
 }
+
+/* 프로젝트 목록 상단 정렬/검색/보기 전환 줄: 좁은 화면에서는 검색칸이 자기 줄을 써서 placeholder 잘림 없이 깔끔하게 */
+@media(max-width:420px){
+  #projectHome .fix27ProjectControls{flex-wrap:wrap!important;row-gap:8px!important}
+  #projectHome .fix27ProjectControls #projectSearch{order:9;flex:1 0 100%!important;width:100%!important;box-sizing:border-box}
+  #projectHome .fix27ProjectControls .fix27ProjectViewToggle{margin-left:auto}
+}
