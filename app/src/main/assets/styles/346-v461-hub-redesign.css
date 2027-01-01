@@ -1,4 +1,14 @@
-/* ===== v4.6.1 (346 style): 프로젝트 개요·작업 공간 개편 + 프로젝트 목록 정리 =====
+/* ===== v4.6.2 (346 style 보강): 프로젝트 카드 지정색·배지 위치 · 개요 알약 가로 스크롤 · 빠른 메모 44px 높이 통일 =====
+   - ① 프로젝트 목록 카드: 상단 3.5px 프로젝트 지정색(--pcolor) 띠(::before) + 38px 부드러운 색 워시. 옛 137 의
+        grid-template-rows:110px!important 가 남아 첫 행이 110px 로 늘어나던 탓에 .projectHead 가 표지(88px)보다 22px 커지고
+        그 안의 .projectTitleWrap(flex:1) 이 늘어나 [작품] 배지가 표지 아래로 밀렸다 → 행 높이 auto + 제목 묶음 flex:0 0 auto 로
+        배지가 제목·날짜 바로 아래, 표지 오른쪽 같은 열에 정렬된다.
+   - ② 개요 알약 줄(.studioOverviewStats) 가로 스크롤: 바깥 상자를 overflow-x:auto 스크롤러로 되돌리고 안쪽 .projectStats 는
+        flex:0 0 auto + width:max-content(overflow:visible) 로 내용 폭을 그대로 갖게 했다. 339 스와이프는 hasHorizontalScroller 로
+        안쪽(overflow visible) → 바깥(overflow-x auto · scrollWidth>clientWidth)을 찾아 가로 드래그를 잡지 않는다.
+   - ③ 작업 공간 빠른 메모: 입력칸·[메모 저장] 버튼 모두 44px · align-items:start — 한 줄에 나란히 같은 높이로 서고,
+        여러 줄을 입력하면 입력칸만 44~140px 로 자란다(119 input 핸들러).
+   ===== v4.6.1 (346 style): 프로젝트 개요·작업 공간 개편 + 프로젝트 목록 정리 =====
    - ① 개요·작업 공간 공용 상단 헤더: ← 프로젝트 목록(crumb) → 표지 → 이름+[프로젝트 편집] → 생성일자 → 개요 | 작업 공간 탭.
         두 탭 모두 #studioHub 안 같은 자리에서 렌더되므로 탭을 바꿔도 표지·제목·날짜·탭 위치가 1px도 움직이지 않는다.
         (원래 .hero 안에 있던 프로젝트 이름·알람 카드는 허브 안으로 옮겨 studioHubLanding 에서는 .hero 를 숨긴다.)
@@ -42,9 +52,20 @@
 #studioHub .studioHubAlarmSub{font-size:12px;line-height:1.4;margin:0}
 #studioHub .studioHubAlarmBtn{flex:0 0 auto;min-height:34px!important;margin:0!important;padding:7px 13px!important;border-radius:11px;font-size:12.5px;font-weight:700}
 
-#studioHub .studioOverviewStats{margin:0 0 12px;padding:10px;gap:6px;border-radius:14px;flex-wrap:nowrap;overflow:hidden}
-#studioHub .studioOverviewStats .projectStats{gap:6px;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#studioHub .studioOverviewStats .projectStats::-webkit-scrollbar{display:none}
+/* v4.6.2: 알약 줄 가로 스크롤 복구 — 스크롤 주체는 바깥 .studioOverviewStats(overflow-x:auto).
+   (v4.6.1 은 바깥을 overflow:hidden 으로 막고 안쪽 .projectStats 에 스크롤을 맡겼는데, 좁은 화면 inline 규칙
+    `.projectStats{overflow:hidden!important;width:100%!important}` + 259 의 min-width:max-content 로 안쪽 폭이 내용 폭(461px)과
+    같아져 아무도 스크롤하지 못했다. 안쪽은 내용 폭 그대로 두고 바깥이 가로로 스크롤한다.) */
+#studioHub .studioOverviewStats{
+  margin:0 0 12px;padding:10px;gap:6px;border-radius:14px;flex-wrap:nowrap;
+  overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;
+}
+#studioHub .studioOverviewStats::-webkit-scrollbar{display:none}
+#studioHub .studioOverviewStats .projectStats{
+  display:flex!important;flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;
+  gap:6px!important;flex-wrap:nowrap!important;overflow:visible!important;
+}
 #studioHub .studioOverviewStats .statPill{
   flex:0 0 auto!important;max-width:none!important;white-space:nowrap!important;
   padding:6px 10px!important;border-radius:999px!important;font-size:11px!important;line-height:1.35!important;font-weight:700!important;
@@ -69,18 +90,19 @@
 #studioHubEmbeddedSlot #projectQuickMemos>.toolbar>div:first-child{padding-right:0!important}
 #studioHubEmbeddedSlot #projectQuickMemos>.toolbar h3{font-size:13px!important;line-height:1.3!important;margin:0 0 1px!important}
 #studioHubEmbeddedSlot #projectQuickMemos>.toolbar .meta{font-size:10.5px!important;line-height:1.35!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v4.6.2: 입력칸 ↔ [메모 저장] 버튼 높이 통일 — 둘 다 44px 로 같은 윗선·아랫선(한 줄), 입력이 늘면 입력칸만 아래로 자란다 */
 #studioHubEmbeddedSlot .quickMemoComposer{
-  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;align-items:end!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;align-items:start!important;
   margin:0 0 8px!important;
 }
 #studioHubEmbeddedSlot .quickMemoComposer textarea{
-  min-height:54px!important;height:54px;max-height:140px!important;box-sizing:border-box;
-  padding:8px 10px!important;border-radius:11px!important;font-size:13px!important;line-height:1.45!important;
+  min-height:44px!important;height:44px;max-height:140px!important;box-sizing:border-box;
+  padding:11px 10px!important;border-radius:11px!important;font-size:13px!important;line-height:1.45!important;
   resize:none!important;overflow-y:auto;
 }
 #studioHubEmbeddedSlot .quickMemoComposer button{
-  width:auto!important;min-width:64px!important;min-height:36px!important;height:36px!important;
-  margin:0!important;padding:0 11px!important;border-radius:11px!important;font-size:12px!important;font-weight:700;white-space:nowrap;
+  width:auto!important;min-width:64px!important;min-height:44px!important;height:44px!important;
+  margin:0!important;padding:0 12px!important;border-radius:11px!important;font-size:12px!important;font-weight:700;white-space:nowrap;
 }
 #studioHubEmbeddedSlot .quickMemoList{gap:6px!important;max-height:152px;scrollbar-width:none}
 #studioHubEmbeddedSlot .quickMemoList::-webkit-scrollbar{display:none}
@@ -108,13 +130,21 @@ body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.s
   --v67-cover:88px;--v67-gap:12px;--v67-pad:13px;
   display:grid!important;position:relative!important;
   grid-template-columns:88px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto!important; /* v4.6.2: 옛 137 의 110px 행 높이가 남아 배지가 표지 아래로 밀리던 것 차단 */
   grid-template-areas:"cover head" "desc desc" "stats stats" "actions actions";
   column-gap:12px!important;row-gap:8px!important;
   align-items:start!important;
   height:auto!important;min-height:0!important;max-height:none!important;
   padding:13px!important;border-radius:16px!important;overflow:hidden!important;
-  background:var(--card,#fff)!important;border:1px solid var(--line,#9992)!important;
+  /* v4.6.2: 프로젝트 지정색(--pcolor)을 카드 위쪽에 은은하게 — 상단 3.5px 띠(::before) + 38px 부드러운 워시 */
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 14%,var(--card,#fff)) 0,var(--card,#fff) 38px)!important;
+  border:1px solid var(--line,#9992)!important;
   box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;
+  pointer-events:none;z-index:1;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,var(--pcolor,#7b61a8) 0%,color-mix(in srgb,var(--pcolor,#7b61a8) 58%,transparent) 62%,color-mix(in srgb,var(--pcolor,#7b61a8) 12%,transparent) 100%)!important;
 }
 #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.fix27ProjectGridCover{
   display:block!important;position:static!important;grid-area:cover!important;
@@ -130,7 +160,7 @@ body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.s
   display:flex!important;position:static!important;grid-area:head!important;
   grid-column:auto!important;grid-row:auto!important;
   flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:4px!important;
-  align-self:stretch!important;
+  align-self:stretch!important;flex-wrap:nowrap!important;
   width:auto!important;min-width:0!important;min-height:0!important;height:auto!important;
   margin:0!important;padding:0!important;
 }
@@ -140,6 +170,7 @@ body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.s
 }
 #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .projectTitleWrap{
   display:flex!important;flex-direction:column!important;gap:3px!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  flex:0 0 auto!important; /* v4.6.2: 제목·날짜 묶음이 늘어나지 않아야 배지가 바로 그 아래(표지 옆)에 붙는다 */
 }
 #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .projectTitleWrap h3{
   font-size:15px!important;font-weight:800!important;line-height:1.32!important;letter-spacing:-.02em!important;
@@ -193,7 +224,8 @@ body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.s
   background:transparent!important;border-color:color-mix(in srgb,#c9485b 38%,transparent)!important;color:#c9485b!important;
 }
 :root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard){
-  background:var(--card,#1e1e23)!important;border-color:var(--line,#34323a)!important;box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pcolor,#7b61a8) 22%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 40px)!important;
+  border-color:var(--line,#34323a)!important;box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
 }
 :root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard) .typeBadge,
 :root[data-mode="dark"] #projectList.fix27ProjectViewList>.projectCard:not(.secretProjectCard):not(.memoProjectCard):not(.ledgerProjectCard):not(.folderNativeCard)>.projectStats .statPill{

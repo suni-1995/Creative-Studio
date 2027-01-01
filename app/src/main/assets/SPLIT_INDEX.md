@@ -687,3 +687,10 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **프로젝트 목록 정리**: `styles/346-v461-hub-redesign.css` — 목록형 카드 그리드(표지 88px · 제목/날짜/종류 배지 · 설명 · 요약 알약 · 수정/삭제 버튼) · 라이트/다크 대칭 · 360px 넘침 0.
 - **버전 표기**: `app/build.gradle` 132/4.6.1 · `scripts/119-…js` '창작소 · v4.6.1'(2곳) · `index.html` v4.6.1 주석/링크(스크립트 190 · 스타일 200 참조) · `CHANGELOG_KO.txt` v4.6.1 · 이 문서. 신규 테스트 `tests/v461-project-redesign-and-quickmemo.test.cjs`.
 - **프로젝트 개요·작업 공간 개편 · 빠른 메모 3탭(v4.6.1 · versionCode 132 · 132/4.6.1)**: `scripts/119-studio-main-redesign2026-script.js`, `scripts/347-v451-project-memo.js`, `styles/344-v451-project-memo.css`, `styles/346-v461-hub-redesign.css`, `extras/project-alarm.js`
+
+### v4.6.2 (versionCode 133) — 프로젝트 카드 지정색·배지 정렬 · 개요 알약 가로 스크롤 복구 · 빠른 메모 높이 통일
+- **프로젝트 카드 지정색·배지 정렬**: `styles/346-v461-hub-redesign.css` — 목록형 카드 상단 3.5px `--pcolor` 띠(::before) + 38px 색 워시(라이트/다크). `grid-template-rows:auto auto auto auto!important` + `.projectTitleWrap{flex:0 0 auto!important}` 로 옛 137 의 110px 행 높이를 덮어 [작품] 배지를 제목·날짜 바로 아래(표지 오른쪽 열)에 붙임.
+- **개요 알약 가로 스크롤 복구**: `styles/346-v461-hub-redesign.css` — `.studioOverviewStats` 가 overflow-x:auto 스크롤러(터치 pan 허용 · overscroll-behavior-x:contain), `.projectStats` 는 flex:0 0 auto + width:max-content + overflow:visible. 339/336 스와이프의 hasHorizontalScroller 가 이 상자를 찾아 가로 드래그를 탭 전환으로 가로채지 않음.
+- **빠른 메모 높이 통일**: `styles/346-v461-hub-redesign.css` `.quickMemoComposer` align-items:start · textarea 44px(min-height 44) · button 44px, `scripts/119-studio-main-redesign2026-script.js` 자동 확장 `Math.min(140,Math.max(44,t.scrollHeight||44))`.
+- **버전 표기**: `app/build.gradle` 133/4.6.2 · `scripts/119-…js` '창작소 · v4.6.2'(2곳) · `index.html` v4.6.2 주석(스크립트 190 · 스타일 200 그대로) · `CHANGELOG_KO.txt` v4.6.2 · 이 문서. 신규 테스트 `tests/v462-project-polish.test.cjs`.
+- **프로젝트 카드·알약 스크롤·빠른 메모(v4.6.2 · versionCode 133 · 133/4.6.2)**: `styles/346-v461-hub-redesign.css`, `scripts/119-studio-main-redesign2026-script.js`
