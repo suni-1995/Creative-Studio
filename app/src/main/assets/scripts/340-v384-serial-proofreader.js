@@ -15,7 +15,12 @@
      · 전체 JSON/ZIP 백업은 db 를 통째로 쓰므로 자동 포함(공통 규칙 포함), 프로젝트 ZIP 내보내기(320)는 이 프로젝트 규칙+무시 목록만
        kind:'proofreader' 항목으로 싣고 creative-import.js 가 다시 복원한다.
    - UI: 연재본 편집창 도우미 바(#longHelper_serialBody — 읽기 전용·찾기/바꾸기 옆)와 보기창(.detailHead 아래)에 [오타 점검] 버튼 → #csProofLayer 시트(337 레이어 표에 등록:
-     뒤로가기/Escape 1회로 이 시트만 닫히고 뒤의 연재본 창은 유지). 탭 [점검 결과] / [교정 사전]. */
+     뒤로가기/Escape 1회로 이 시트만 닫히고 뒤의 연재본 창은 유지). 탭 [점검 결과] / [교정 사전].
+   - v4.5.1: 블로그 글쓰기 오타·표기 점검 추가 — openProof({mode:'blog'}) / [오타 점검] 버튼은 348 이 주입.
+     블로그는 프로젝트와 완전히 분리된 범위(projectId='__blog__')를 쓴다: 내 사전의 '이 블로그만' 규칙과
+     무시 목록은 project:'__blog__' 로 저장되어 어떤 프로젝트와도 섞이지 않고, 내장 766쌍·전체 공통 규칙만 공유한다.
+     적용/모두 적용/일괄 적용/방금 적용 되돌리기는 #blogBody(블로그 편집기 본문)의 텍스트 노드를 고치고
+     input·blogchange 이벤트를 보내 블로그 편집기의 자동 저장이 그대로 이어진다. */
 (function(){
 'use strict';
 if(window.csSerialProofreader) return;
@@ -23,6 +28,12 @@ if(window.csSerialProofreader) return;
 const CAT_LABELS={spelling:'맞춤법', custom:'내 사전', name:'이름', format:'표기'};
 const CATS=['all','spelling','custom','name','format'];
 const SCOPE_LABELS={global:'전체 공통', project:'이 프로젝트만'};
+/* v4.5.1: 블로그 전용 범위 키 — 실제 프로젝트 id(uid)와 절대 겹치지 않는 예약값 */
+const BLOG_PID='__blog__';
+function isBlogCtx(){ return state.ctx==='blog'; }
+function scopeLabel(scope){ return isBlogCtx()?(scope==='global'?'전체 공통':'이 블로그만'):(SCOPE_LABELS[scope]||scope); }
+function projectScopeLabel(){ return isBlogCtx()?'이 블로그만':'이 프로젝트만'; }
+function projectNoun(){ return isBlogCtx()?'이 블로그':'이 프로젝트'; }
 
 /* ------------------------------------------------------------------ *
  *  Tier 1 — 내장 기본 규칙 (전체 프로젝트 공통)
@@ -811,7 +822,7 @@ function analyzeRawText(text, pid){
  *  상태 · DOM
  * ------------------------------------------------------------------ */
 const state={
-  open:false, mode:'viewer', serialId:'', projectId:'',
+  open:false, mode:'viewer', ctx:'serial', serialId:'', projectId:'',
   tab:'results', filter:'all',
   dictFilter:'all', dictQuery:'', dictScope:'project', dictEditId:null, dictMsg:'', dictMsgType:'',
   dictDraftWrong:'', dictDraftRight:'', dictDraftNote:'',
@@ -822,6 +833,12 @@ function byId(id){ return document.getElementById(id); }
 function displayWord(w){ const s=String(w==null?'':w); if(!s) return ''; if(/^\s+$/.test(s)) return '␣'.repeat(Math.min(s.length,3)); return s; }
 function metaLine(){
   let title='', episode='';
+  if(state.mode==='blog'){
+    const t=byId('blogTitle');
+    title=t?String(t.value||'').trim():'';
+    const parts=[]; if(title) parts.push('‘'+title+'’'); parts.push(String(state.fullText||'').replace(/\s+/g,'').length.toLocaleString()+'자');
+    return parts.join(' · ');
+  }
   if(state.mode==='editor'){
     title=(typeof v==='function'?v('serialTitle'):'').trim();
     episode=(typeof v==='function'?v('serialEpisode'):'').trim();
@@ -848,7 +865,18 @@ function dictRuleCount(){
 /* ------------------------------------------------------------------ *
  *  현재 연재본 내용 읽기 / 적용 / 저장
  * ------------------------------------------------------------------ */
+function notifyBlogChanged(bodyEl){
+  try{ bodyEl.dispatchEvent(new Event('input',{bubbles:true})); }catch(_){ }
+  try{ const host=byId('blogEditorHost'); if(host) host.dispatchEvent(new Event('blogchange',{bubbles:true})); }catch(_){ }
+}
 function buildContent(){
+  if(state.mode==='blog'){
+    const el=byId('blogBody');
+    if(!el) return null;
+    const c=document.createElement('div');
+    c.innerHTML=el.innerHTML||'';
+    return contentFromContainer(c);
+  }
   if(state.mode==='editor'){
     const el=byId('serialBody');
     if(!el) return null;
@@ -887,6 +915,10 @@ function htmlToText(root){
   return out.replace(/\u00a0/g,' ').replace(/\n{3,}/g,'\n\n').replace(/^\n+|\n+$/g,'');
 }
 function buildSnapshot(){
+  if(state.mode==='blog'){
+    const el=byId('blogBody');
+    return {serialId:'', projectId:BLOG_PID, mode:'blog', ctx:'blog', oldRec:null, editorHtml:el?el.innerHTML:null};
+  }
   const rec=state.serialId?getDoc('serials', state.serialId):null;
   const oldRec=rec?JSON.parse(JSON.stringify(rec)):null;
   const editorEl=state.mode==='editor'?byId('serialBody'):null;
@@ -900,6 +932,11 @@ function updateViewerDom(record, html){
   if(meta) meta.textContent=(record.episode||'회차 미지정')+' · '+(record.status||'초안')+' · '+String(record.body||'').length.toLocaleString()+'자';
 }
 function commitContent(content, snap){
+  if(state.mode==='blog'){
+    const bodyEl=byId('blogBody');
+    if(bodyEl){ bodyEl.innerHTML=content.container.innerHTML; notifyBlogChanged(bodyEl); }
+    return;
+  }
   const old=snap.oldRec?{...snap.oldRec}:{};
   const html=sanitizeSerialHtml(content.container.innerHTML);
   if(state.mode==='editor'){
@@ -1041,7 +1078,7 @@ function dictListHtml(){
   const q=state.dictQuery.trim().toLowerCase();
   if(q) rules=rules.filter(r=>((r.wrong||'')+' '+(r.right||'')+' '+(r.note||'')).toLowerCase().includes(q));
   rules=[...rules].sort((a,b)=>{ if(a.scope!==b.scope) return a.scope==='project'?-1:1; return (b.updated||0)-(a.updated||0); });
-  let html=`<div class="csProofDictCounts">공통 <b>${ng}</b> · 이 프로젝트 <b>${np}</b>${total?'':''}</div>`;
+  let html=`<div class="csProofDictCounts">공통 <b>${ng}</b> · ${projectNoun()} <b>${np}</b>${total?'':''}</div>`;
   if(!rules.length){
     html+=`<div class="csProofEmpty small">${total?'조건에 맞는 규칙이 없어요.':'아직 추가한 교정 규칙이 없어요.<div class="csProofEmptySub">위 칸에 틀린 말과 고칠 말을 적고 범위를 골라 추가해 보세요.</div>'}</div>`;
     return html;
@@ -1061,9 +1098,9 @@ function dictListHtml(){
         ${r.note?`<div class="csProofRuleNote">${esc(r.note)}</div>`:''}
       </div>
       <div class="csProofRuleMeta">
-        <span class="csProofScopeBadge ${r.scope}">${SCOPE_LABELS[r.scope]||r.scope}</span>
+        <span class="csProofScopeBadge ${r.scope}">${scopeLabel(r.scope)}</span>
         <div class="csProofRuleActions">
-          <button type="button" class="csProofBtn xs" onclick="csProofToggleRuleScope('${id}')">${r.scope==='global'?'이 프로젝트로':'공통으로'}</button>
+          <button type="button" class="csProofBtn xs" onclick="csProofToggleRuleScope('${id}')">${r.scope==='global'?projectScopeLabel().replace('만','으로'):'공통으로'}</button>
           <button type="button" class="csProofBtn xs" onclick="csProofEditRule('${id}')">수정</button>
           <button type="button" class="csProofBtn xs ghost" onclick="csProofDeleteRule('${id}')">삭제</button>
         </div>
@@ -1100,14 +1137,14 @@ function dictHtml(){
       <div class="csProofScopeRow">
         <div class="csProofScopeSeg" role="radiogroup" aria-label="적용 범위">
           <button type="button" class="csProofSegBtn ${scope==='global'?'active':''}" data-proof-scope="global" onclick="csProofSetScope('global')">전체 공통</button>
-          <button type="button" class="csProofSegBtn ${scope==='project'?'active':''}" data-proof-scope="project" onclick="csProofSetScope('project')">이 프로젝트만</button>
+          <button type="button" class="csProofSegBtn ${scope==='project'?'active':''}" data-proof-scope="project" onclick="csProofSetScope('project')">${projectScopeLabel()}</button>
         </div>
         <button type="button" class="csProofBtn primary csProofAddBtn" onclick="csProofAddRule()">추가</button>
       </div>
       <div class="csProofFormMsg ${state.dictMsgType||''}" id="csProofFormMsg">${esc(state.dictMsg||'')}</div>
     </div>
     <div class="csProofDictFilterRow">
-      <div class="csProofChips" role="tablist" aria-label="사전 범위 필터">${chipsHtml([['all','전체',count],['global','공통'],['project','이 프로젝트']], state.dictFilter, 'csProofSetDictFilter')}</div>
+      <div class="csProofChips" role="tablist" aria-label="사전 범위 필터">${chipsHtml([['all','전체',count],['global','공통'],['project',projectNoun()]], state.dictFilter, 'csProofSetDictFilter')}</div>
       <input id="csProofDictSearch" class="csProofInput csProofDictSearch" type="search" placeholder="사전 검색" autocomplete="off" value="${esc(state.dictQuery)}" oninput="csProofDictSearch(this.value)">
     </div>
     <div id="csProofDictList" class="csProofDictList">${dictListHtml()}</div>
@@ -1117,7 +1154,7 @@ function dictHtml(){
 function sheetHtml(){
   return `<div class="csProofSheet" id="csProofSheet" role="document">
     <div class="csProofHead">
-      <div class="csProofHeadText"><div class="csProofEyebrow">연재본 1차 점검</div><h2 class="csProofTitle">오타·표기 점검</h2><div class="csProofMeta" id="csProofMeta">${esc(metaLine())}</div></div>
+      <div class="csProofHeadText"><div class="csProofEyebrow">${isBlogCtx()?'블로그 1차 점검':'연재본 1차 점검'}</div><h2 class="csProofTitle">오타·표기 점검</h2><div class="csProofMeta" id="csProofMeta">${esc(metaLine())}</div></div>
       <button type="button" class="csProofBtn csProofClose" onclick="csProofClose()">닫기</button>
     </div>
     <div class="csProofTabs" role="tablist" aria-label="오타 점검 탭">
@@ -1146,9 +1183,10 @@ function openProof(opts){
   const old=byId('csProofLayer'); if(old) old.remove();
   const rec=opts.serialId?getDoc('serials',opts.serialId):null;
   state.open=true;
-  state.mode=opts.mode==='editor'?'editor':'viewer';
-  state.serialId=String(opts.serialId||'');
-  state.projectId=String(opts.projectId|| (rec&&rec.project) || currentProjectId || '');
+  state.ctx=opts.mode==='blog'?'blog':'serial';
+  state.mode=opts.mode==='blog'?'blog':(opts.mode==='editor'?'editor':'viewer');
+  state.serialId=state.ctx==='blog'?'':String(opts.serialId||'');
+  state.projectId=state.ctx==='blog'?BLOG_PID:String(opts.projectId|| (rec&&rec.project) || currentProjectId || '');
   state.tab='results'; state.filter='all';
   state.dictFilter='all'; state.dictQuery=''; state.dictScope='project'; state.dictEditId=null;
   state.dictMsg=''; state.dictMsgType=''; state.dictDraftWrong=''; state.dictDraftRight=''; state.dictDraftNote='';
@@ -1157,7 +1195,7 @@ function openProof(opts){
   recompute();
   const layer=document.createElement('div');
   layer.id='csProofLayer'; layer.className='csProofLayer';
-  layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true'); layer.setAttribute('aria-label','연재본 오타·표기 점검');
+  layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true'); layer.setAttribute('aria-label',state.ctx==='blog'?'블로그 오타·표기 점검':'연재본 오타·표기 점검');
   layer.innerHTML=sheetHtml();
   layer.addEventListener('click',function(ev){ if(ev.target===layer) try{ window.csProofClose(); }catch(_){ } });
   layer.addEventListener('keydown',function(ev){ if(ev&&ev.key==='Escape'&&!ev.defaultPrevented){ ev.preventDefault(); ev.stopPropagation(); try{ window.csProofClose(); }catch(_){ } } },true);
@@ -1202,7 +1240,7 @@ window.csProofAddRule=function(){
   db.proofreaderRules.unshift({id:uid(), wrong:wrong, right:right, note:note, scope:scope, project:scope==='project'?pid:'', created:Date.now(), updated:Date.now()});
   persist();
   state.dictDraftWrong=''; state.dictDraftRight=''; state.dictDraftNote='';
-  state.dictMsg='‘'+wrong+' → '+right+'’ 규칙을 '+(scope==='global'?'전체 공통':'이 프로젝트만')+'으로 추가했어요.';
+  state.dictMsg='‘'+wrong+' → '+right+'’ 규칙을 '+(scope==='global'?'전체 공통':projectScopeLabel())+'으로 추가했어요.';
   state.dictMsgType='ok';
   recompute(); renderAllProof();
   return true;
@@ -1235,7 +1273,7 @@ window.csProofDeleteRule=function(id){
 window.csProofToggleRuleScope=function(id){
   const rule=(db.proofreaderRules||[]).find(r=>r&&r.id===id);
   if(!rule) return;
-  if(rule.scope==='global'){ rule.scope='project'; rule.project=state.projectId; state.dictMsg='‘이 프로젝트만’으로 바꿨어요.'; }
+  if(rule.scope==='global'){ rule.scope='project'; rule.project=state.projectId; state.dictMsg='‘'+projectScopeLabel()+'’으로 바꿨어요.'; }
   else { rule.scope='global'; rule.project=''; state.dictMsg='‘전체 공통’으로 바꿨어요.'; }
   rule.updated=Date.now(); state.dictMsgType='ok';
   persist(); recompute(); renderAllProof();
@@ -1270,7 +1308,10 @@ window.csProofBatchApply=function(){
 window.csProofUndo=function(){
   const snap=state.lastSnapshot; if(!snap||snap.serialId!==state.serialId) return;
   if(snap.oldRec) upsert('serials', JSON.parse(JSON.stringify(snap.oldRec)));
-  if(snap.mode==='editor'){
+  if(snap.mode==='blog'){
+    const el=byId('blogBody');
+    if(el&&snap.editorHtml!=null){ el.innerHTML=snap.editorHtml; notifyBlogChanged(el); }
+  } else if(snap.mode==='editor'){
     const el=byId('serialBody');
     if(el&&snap.editorHtml!=null) el.innerHTML=snap.editorHtml;
     try{ if(typeof updateSerialStats==='function') updateSerialStats(); }catch(_){ }
@@ -1346,7 +1387,8 @@ window.viewSerial=function(id){
  *  공개 API (테스트 · 내보내기/가져오기 연동)
  * ------------------------------------------------------------------ */
 window.csSerialProofreader={
-  version:'3.8.5',
+  version:'4.5.1',
+  BLOG_PID:BLOG_PID,
   BUILTIN:BUILTIN,
   CAT_LABELS:CAT_LABELS,
   knownNames:knownNames,
@@ -1354,6 +1396,7 @@ window.csSerialProofreader={
   jamoDist:jamoDist,
   state:state,
   open:openProof,
+  openBlog:function(){ return openProof({mode:'blog'}); },
   close:window.csProofClose,
   normalize:normalizeProofreaderStorage,
   recompute:recompute,
@@ -1361,6 +1404,9 @@ window.csSerialProofreader={
   buildContent:buildContent,
   projectRuleCount:function(pid){
     return (db.proofreaderRules||[]).filter(r=>r&&r.scope==='project'&&r.project===pid).length;
+  },
+  blogRuleCount:function(){
+    return (db.proofreaderRules||[]).filter(r=>r&&r.scope==='project'&&r.project===BLOG_PID).length;
   },
   projectIgnore:function(pid){
     return (db.proofreaderIgnore||[]).filter(x=>x&&x.project===pid);

@@ -73,3 +73,25 @@
 #studioBreakroom .m3-overlayCard small{display:block;font-size:12px;font-weight:500;margin:7px 0 2px;color:var(--muted);line-height:1.6}
 #studioBreakroom .m3-overlayCard button{display:block;width:100%;margin-top:9px;min-height:44px}
 #studioBreakroom .m3-record{color:#e0484f;font-weight:800}
+
+/* ===== v4.5.1: 60초 종료 시 남은 특수 아이템 일괄 발동 배너 + 게임 방법 도움말 창 ===== */
+#studioBreakroom .m3-burstBanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;max-width:calc(100% - 20px);padding:6px 12px;border-radius:999px;background:var(--theme,#5d5870);color:var(--themeInk,#fff);font-size:12px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none;animation:m3BurstBannerIn .18s ease-out both}
+@keyframes m3BurstBannerIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+#studioBreakroom .m3HelpBtn{min-height:0}
+.m3HelpLayer{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,9,16,.6);-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}
+.m3HelpLayer *,.m3HelpLayer *::before,.m3HelpLayer *::after{box-sizing:border-box}
+.m3HelpCard{width:min(420px,100%);max-height:calc(100% - 24px);display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:20px;background:var(--card,#f4f1f6);color:var(--ink,#2f2b3b);border:1px solid var(--line,#d7d0e4);box-shadow:0 18px 52px rgba(12,9,24,.44);animation:m3HelpIn .18s ease-out both}
+@keyframes m3HelpIn{from{transform:translate3d(0,10px,0);opacity:.55}to{transform:translate3d(0,0,0);opacity:1}}
+.m3HelpHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line,#d7d0e4);flex:0 0 auto}
+.m3HelpEyebrow{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--theme,#5d5870)}
+.m3HelpTitle{margin:2px 0 0;font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.m3HelpClose{flex:0 0 auto;min-height:36px;padding:7px 12px;border-radius:11px;border:1px solid var(--line,#d7d0e4);background:var(--soft,#e2dce9);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer}
+.m3HelpBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 6px;display:flex;flex-direction:column;gap:11px}
+.m3HelpSec{padding:10px 12px;border-radius:13px;background:var(--soft,#ebe7f1);border:1px solid var(--line,#d7d0e4);min-width:0}
+.m3HelpSec h3{margin:0 0 6px;font-size:13px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.m3HelpSec ul{margin:0;padding:0 0 0 15px;display:flex;flex-direction:column;gap:4px}
+.m3HelpSec li{font-size:12.5px;line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.m3HelpFoot{padding:10px 16px 14px;flex:0 0 auto}
+.m3HelpCloseBig{width:100%;min-height:44px;border-radius:12px;font-size:13.5px;font-weight:800;border:1px solid var(--theme,#5d5870);background:var(--theme,#5d5870);color:var(--themeInk,#fff);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.m3HelpCard{animation:none}#studioBreakroom .m3-burstBanner{animation:none}}
+@media (max-width:380px){.m3HelpHead{padding:12px 12px 9px}.m3HelpBody{padding:10px 11px 4px}.m3HelpFoot{padding:9px 12px 12px}.m3HelpSec{padding:9px 10px}.m3HelpSec li{font-size:12px}}

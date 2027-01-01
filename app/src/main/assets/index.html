@@ -1197,6 +1197,8 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
 
 <!-- ===== v4.4.2 (versionCode 127): 프로젝트 5탭 컨텍스트 유지(첫 탭 '▱ 프로젝트' 고정 · 복귀 시 개요/작업 공간+스크롤 보존) + Android 뒤로가기 순서(작업 공간 → 개요 → 홈) + '↑ 위로 올라가기' 의미 있는 스크롤 기준(max(220px, 카드 높이 35%)) + 일기 모달 한 화면 압축(343 스타일 — 342 뒤 · 307 마지막 <link> 앞) ===== -->
 <link id="projectNavV442Styles" rel="stylesheet" href="styles/343-v442-project-nav-and-diary-modal.css">
+<link id="projectMemoV451Styles" rel="stylesheet" href="styles/344-v451-project-memo.css">
+<link id="blogToolsV451Styles" rel="stylesheet" href="styles/345-v451-blog-tools.css">
 
 <!-- ===== v2.6.4: 창작소 전체 선택모드 통일 (문장 보관함 디자인: ✓ 배지 없음 · 테마 테두리+옅은 배경 · 내용 이동 없음) ===== -->
 <link id="unifiedSelectModeStyles20261225" rel="stylesheet" href="styles/307-unified-select-mode20261225.css">
@@ -1311,6 +1313,23 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
      ④ scripts/041-fix24-diary-memo-polish.js: MODAL_TOP_MIN_OVERFLOW=220 · modalTopMinOverflow(card)=Math.max(220, Math.round(clientHeight*0.35)) — 한 화면에 거의 다 들어오는 모달(일기·타임라인·스케줄·글꼴 설정)에는 '↑ 위로 올라가기' 없음.
      ⑤ styles/343-v442-project-nav-and-diary-modal.css(신규 · 342 뒤 · 307 앞): 일기(#pdBody 를 가진 .stack) 모달만 카드 padding · gap · h2 아래 여백 · 입력칸 높이 · 본문 textarea 기본 높이(220→150) · 빈 사진 미리보기 상자(130→64) · 하단 바 여백을 압축해 360×840 한 화면에 들어가게 한다. 이미지 선택/미리보기는 그대로. -->
 <script id="projectNavV442Script" src="scripts/346-v442-project-nav-context-and-back.js"></script>
+
+<!-- ===== v4.5.1 (versionCode 129): 보드 3건 — 프로젝트 메모(4자리 PIN) · 블로그 오타 점검/비밀글 · 60초 팡팡 남은 아이템 일괄 발동/게임 방법 =====
+     ① scripts/347-v451-project-memo.js + styles/344-v451-project-memo.css (신규): db.projectMemos(프로젝트별) · 작업 공간 허브 [프로젝트 메모] 버튼 ·
+        메뉴/목록 화면 하단 100% 불투명 한 줄 바(편집창·모달에서는 숨김) · 썰/다른 프로젝트 인용 입력칸 아래 인라인 띠 ·
+        바텀시트 [프로젝트 메모]/[메모 관리] · 메모별 4자리 PIN(솔트+SHA-256 · 평문 없음) + 힌트 · 전체 백업 포함 · 프로젝트 ZIP/PC 웹 제외.
+     ② scripts/340-v384-serial-proofreader.js(블로그 모드 추가) + scripts/348-v451-blog-tools.js + styles/345-v451-blog-tools.css (신규): 블로그 글쓰기 [오타 점검]
+        (projectId='__blog__' 로 프로젝트와 완전 분리 · 내장 766쌍/전체 공통만 공유) · [잠금(비밀글)] 글별 4자리 PIN + 힌트 ·
+        목록/읽기에서 잠김 배지 + 본문 숨김 + 힌트 보기 ↔ PIN으로 열기 · 현재 PIN 확인 후 변경/해제 · 전체·블로그 ZIP 백업 보존.
+     ③ extras/lounge/match3/match3.js + match3.css: 60초 종료 시 남은 특수 아이템(줄·무지개·💣·🎲) 유한 라운드 일괄 발동 후 최종 점수 반영 ·
+        보드 아래 긴 설명 제거 → 상단 [게임 방법] 버튼 + 도움말 창(열면 타이머 일시정지, 닫으면 재개).
+     ④ scripts/337-v381-overlay-dismiss.js: #csProjectMemoLayer · #csProjectMemoPromptLayer · #csBlogLockLayer · #csBlogPostPromptLayer · #m3HelpLayer 등록.
+     ⑤ scripts/119-studio-main-redesign2026-script.js: 작업 공간 허브 맨 아래 [프로젝트 메모] 버튼 + '창작소 · v4.5.1'(2곳). -->
+
+
+
+<script id="projectMemoV451Script" src="scripts/347-v451-project-memo.js"></script>
+<script id="blogToolsV451Script" src="scripts/348-v451-blog-tools.js"></script>
 
 <!-- ===== v4.5.0 (versionCode 128): 오프라인 데이터 4종 대확장 (새 스크립트/스타일 파일 없음 · 데이터·문구만 갱신) =====
      ① app/src/main/assets/scripts/314-fantasy-dict-data20261226.js: 판타지 사전 720 → 1,350개 (신·신화, 전승·전설, 몬스터·환수, 종족·민족, 아이템·유물, 마법·개념 6분류 × 각 225개 = +630).

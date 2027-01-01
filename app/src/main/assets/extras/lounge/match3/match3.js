@@ -426,7 +426,73 @@ function reshuffle(b){
  for(const s of specials)base[s.i]={t:base[s.i].t,sp:s.sp};
  return base;
 }
-window.StudioMatch3Engine={R,C,TYPES,DURATION,EMOJI,NAMES,findRuns,findSquares,findBlast33,swapCells,wouldMatch,specialSwapPair,hasPossibleMove,adjacent,randomBoard,detectSpecialSwap,comboTransform,resolveStep,applyGravity,reshuffle};
+
+/* v4.5.1: 60초 종료 시 보드에 남은 특수 아이템(줄 ↔/↕ · 무지개 ✦ · 4×4 폭발 💣 · 랜덤 🎲 · 기존 폭탄)을
+   한 번의 배치로 모두 발동한다. 모든 칸은 processed 에 한 번만 들어가므로(최대 49칸) 무한 루프가 없다.
+   발동에 휩쓸린 다른 특수 아이템도 연쇄로 함께 발동한다. */
+function hasSpecial(b){
+ if(!Array.isArray(b)) return false;
+ for(let i=0;i<R*C;i++){ const c=b[i]; if(c&&c.sp) return true; }
+ return false;
+}
+function resolveBurst(b, combo=1){
+ if(!Array.isArray(b)) return null;
+ const specials=[];
+ for(let i=0;i<R*C;i++){ const c=b[i]; if(c&&c.sp) specials.push(i); }
+ if(!specials.length) return null;
+ const wb=cloneBoard(b);
+ const toClear=new Set(specials), activated=new Set(), processed=new Set(), effects=[], spawns=new Map();
+ const queue=specials.slice(), queued=new Set(specials);
+ const addCell=t=>{
+  if(t<0||t>=R*C||!wb[t]) return;
+  if(!toClear.has(t)){
+   toClear.add(t);
+   if(wb[t].sp&&!processed.has(t)&&!queued.has(t)){ queued.add(t); queue.push(t); }
+  }else if(wb[t].sp&&!processed.has(t)&&!queued.has(t)){ queued.add(t); queue.push(t); }
+ };
+ /* limit the batch regardless (safety guard; 49 cells make this unreachable) */
+ let guard=0;
+ while(queue.length&&guard++<200){
+  const i=queue.shift();
+  if(processed.has(i)) continue; processed.add(i);
+  const cell=wb[i]; if(!cell||!cell.sp) continue;
+  const r=Math.floor(i/C), c=i%C;
+  activated.add(i);
+  if(cell.sp==='row'){
+   const cs=[]; for(let k=0;k<C;k++){ const t=r*C+k; cs.push(t); addCell(t); }
+   effects.push({kind:'row',r,c,cells:cs,burst:true});
+  }else if(cell.sp==='col'){
+   const cs=[]; for(let k=0;k<R;k++){ const t=k*C+c; cs.push(t); addCell(t); }
+   effects.push({kind:'col',r,c,cells:cs,burst:true});
+  }else if(cell.sp==='bomb'){
+   const cs=[]; for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){ const rr=r+dr,cc=c+dc; if(rr>=0&&rr<R&&cc>=0&&cc<C){ const t=rr*C+cc; cs.push(t); addCell(t); } }
+   effects.push({kind:'bomb',r,c,cells:cs,burst:true});
+  }else if(cell.sp==='blast4'){
+   const r0=Math.max(0,Math.min(R-4,r-1)), c0=Math.max(0,Math.min(C-4,c-1)), cs=[];
+   for(let rr=r0;rr<r0+4;rr++)for(let cc=c0;cc<c0+4;cc++){ const t=rr*C+cc; cs.push(t); addCell(t); }
+   effects.push({kind:'blast4',r,c,r0,c0,cells:cs,burst:true});
+  }else if(cell.sp==='lucky'){
+   const same=[]; for(let k=0;k<R*C;k++) if(k!==i&&wb[k]&&wb[k].t===cell.t&&!toClear.has(k)) same.push(k);
+   let pick=same.length?same[Math.floor(Math.random()*same.length)]:-1;
+   if(pick<0){ const any=[]; for(let k=0;k<R*C;k++) if(k!==i&&wb[k]&&!toClear.has(k)) any.push(k); pick=any.length?any[Math.floor(Math.random()*any.length)]:-1; }
+   if(pick>=0) addCell(pick);
+   effects.push({kind:'lucky',r,c,fruit:cell.t,target:pick,cells:pick>=0?[pick]:[],burst:true});
+  }else if(cell.sp==='rainbow'){
+   const cs=[];
+   for(let k=0;k<R*C;k++){ if(k===i||(wb[k]&&wb[k].t===cell.t)){ cs.push(k); addCell(k); } }
+   addCell(i);
+   effects.push({kind:'rainbow',center:i,fruit:cell.t,cells:cs,burst:true});
+  }
+ }
+ const cleared=new Set(toClear);
+ const nb=cloneBoard(wb);
+ for(const i of cleared) nb[i]=null;
+ const base=cleared.size*10+activated.size*45;
+ const gained=base*Math.max(1,combo);
+ return {board:nb,cleared,spawns,activated,transformed:new Map(),effects,gained,combo,runs:[]};
+}
+
+window.StudioMatch3Engine={R,C,TYPES,DURATION,EMOJI,NAMES,findRuns,findSquares,findBlast33,swapCells,wouldMatch,specialSwapPair,hasPossibleMove,adjacent,randomBoard,detectSpecialSwap,comboTransform,resolveStep,applyGravity,reshuffle,hasSpecial,resolveBurst};
 
 /* ============================================================
    UI
@@ -437,6 +503,8 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
  const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  let board=[],score=0,combo=0,sel=-1,busy=false,paused=false,state='PLAYING',remaining=DURATION,endAt=0,tickTimer=0,runGen=0,lastTickSec=-1,newRecord=false,disposed=false,drag=null,dragHandledAt=-9999;
+ /* v4.5.1: 종료 시 남은 특수 아이템 일괄 발동(ending) · 게임 방법 도움말 일시정지(helpAutoPaused) */
+ let ending=false,helpAutoPaused=false;
  /* v3.6.0: 자동 저장·이어하기 */
  let moves=0,awaiting=false,unbindResume=null,stableBoard=null,stableScore=0,pendingRemaining=0;
  const GR=()=>window.StudioGameResume;
@@ -462,7 +530,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   S()?.bgmStop?.();S()?.bgmStart?.('match3');updateOverlays();renderBoard({});renderHud();startClock();
  }
  const timers=new Set(),deferred=[];
- const onVis=()=>{if(document.hidden&&state==='PLAYING'&&!paused&&!disposed)pause()};
+ const onVis=()=>{if(document.hidden&&state==='PLAYING'&&!paused&&!disposed&&!ending)pause()};
  document.addEventListener('visibilitychange',onVis);
 
  function clearTimers(){timers.forEach(t=>clearTimeout(t));timers.clear()}
@@ -488,10 +556,10 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
    <div class="m3-boardWrap" id="m3BoardWrap">
     <div class="m3-board" id="m3Board" role="grid" aria-label="퍼즐 판"></div>
     <div class="m3-fxLayer" id="m3Fx" aria-hidden="true"></div>
+    <div class="m3-burstBanner m3-hidden" id="m3BurstBanner" role="status"></div>
     <div class="m3-overlay m3-hidden" id="m3PauseOver"><div class="m3-overlayCard"><b>일시정지</b><small>잠시 멈췄어요 · 타이머가 멈춥니다</small><button type="button" class="primary" id="m3Resume">계속하기</button><button type="button" id="m3Restart">다시 시작</button><button type="button" id="m3Exit">나가기</button></div></div>
     <div class="m3-overlay m3-hidden" id="m3Over"><div class="m3-overlayCard"><b>시간 종료!</b><small id="m3Final"></small><button type="button" class="primary" id="m3Again">다시 하기</button></div></div>
    </div>
-   <div class="brHelp">같은 과일을 가로세로 3개 이상 맞추세요. 4개는 줄 특수(↔/↕), 5개는 무지개(✦), 가로 3×세로 3 교차는 4×4 폭발(💣), 2×2 사각형은 같은 과일 하나를 더 없애 주는 랜덤 아이템(🎲)! 줄 특수끼리 바꾸면 십자, 줄 특수와 💣을 바꾸면 십자줄+3×3 폭발, 무지개와 바꾸면 그 과일이 모두 사라져요. 💣 두 개를 바꾸면 6×6 폭발, 🎲을 다른 특수 아이템과 바꾸면 그 아이템 효과가 랜덤 위치에서 터져요.</div>
   </div>`;
   const grid=root.querySelector('#m3Board');
   grid.addEventListener('pointerdown',onPointerDown);
@@ -503,7 +571,89 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   root.querySelector('#m3Restart').addEventListener('click',()=>{sfx('select');reset()});
   root.querySelector('#m3Exit').addEventListener('click',exitGame);
   root.querySelector('#m3Again').addEventListener('click',()=>{sfx('select');reset()});
+  installHelpButton();
  }
+ /* v4.5.1: 게임 설명은 보드 아래 긴 문단 대신 [게임 방법] 버튼 + 도움말 창으로 뺀다. */
+ const HELP_SECTIONS=[
+  {title:'기본 규칙',items:[
+   '같은 과일을 가로세로 3개 이상 맞추면 사라지고 점수를 얻어요.',
+   '제한 시간은 60초예요. 남은 시간이 0초가 되면 게임이 끝나요.',
+   '인접한 두 과일을 탭하거나 드래그해서 자리를 바꿔요(맞지 않는 교체는 취소돼요).'
+  ]},
+  {title:'특수 아이템 만들기',items:[
+   '4개 줄 맞추기 → 줄 특수(↔ 가로줄 · ↕ 세로줄)',
+   '5개 이상 줄 맞추기 → 무지개(✦)',
+   '가로 3 × 세로 3 교차 → 4×4 폭발(💣)',
+   '2×2 같은 과일 사각형 → 같은 과일 하나를 더 없애 주는 랜덤 아이템(🎲)'
+  ]},
+  {title:'특수 아이템 조합',items:[
+   '줄 특수끼리 바꾸면 십자로 전체 가로줄·세로줄을 지워요.',
+   '줄 특수와 💣을 바꾸면 십자줄 + 3×3 폭발이 터져요.',
+   '💣 두 개를 바꾸면 6×6 폭발이 터져요.',
+   '🎲을 다른 특수 아이템과 바꾸면 그 아이템 효과가 랜덤 위치에서 터져요.',
+   '무지개와 과일을 바꾸면 그 과일이 모두 사라져요.',
+   '무지개와 무지개를 바꾸면 보드 전체가 사라져요.',
+   '무지개와 줄 특수를 바꾸면 그 과일이 줄 특수로 변해 발동해요.',
+   '무지개와 💣을 바꾸면 그 과일이 💣으로 변해 발동해요.'
+  ]},
+  {title:'60초 종료 시',items:[
+   '시간이 끝날 때 보드에 남아 있는 특수 아이템(줄 특수·무지개·💣·🎲)은 자동으로 한꺼번에 발동해요.',
+   '발동으로 지운 칸 점수와 연쇄 점수가 모두 최종 점수에 더해진 뒤 결과가 표시돼요.'
+  ]}
+ ];
+ function helpHtml(){
+  const secs=HELP_SECTIONS.map(sec=>'<section class="m3HelpSec"><h3>'+sec.title+'</h3><ul>'+sec.items.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>').join('');
+  return '<div class="m3HelpCard" role="document">'+
+   '<div class="m3HelpHead"><div><div class="m3HelpEyebrow">60초 퍼즐</div><h2 class="m3HelpTitle" id="m3HelpTitle">게임 방법</h2></div>'+
+   '<button type="button" class="m3HelpClose" data-m3-help-close aria-label="닫기">닫기</button></div>'+
+   '<div class="m3HelpBody">'+secs+'</div>'+
+   '<div class="m3HelpFoot"><button type="button" class="primary m3HelpCloseBig" data-m3-help-close>확인</button></div>'+
+  '</div>';
+ }
+ function installHelpButton(){
+  const audio=root.querySelector('.brHead .brAudio');
+  if(!audio||audio.querySelector('#m3HelpBtn')) return;
+  const b=document.createElement('button');
+  b.type='button'; b.id='m3HelpBtn'; b.className='brAudioBtn m3HelpBtn'; b.textContent='게임 방법'; b.setAttribute('aria-haspopup','dialog');
+  b.addEventListener('click',ev=>{ if(ev){ev.preventDefault();ev.stopPropagation();} openHelp(); });
+  audio.insertBefore(b,audio.firstChild);
+ }
+ function openHelp(){
+  if(disposed||state==='OVER') return null;
+  if(document.getElementById('m3HelpLayer')) return document.getElementById('m3HelpLayer');
+  helpAutoPaused=false;
+  if(state==='PLAYING'&&!paused&&!ending){
+   helpAutoPaused=true; paused=true; drag=null;
+   if(tickTimer){clearInterval(tickTimer);tickTimer=0}
+   remaining=Math.max(0,endAt-Date.now());
+   S()?.pauseBgm?.(); sfx('pause');
+   renderTime();
+  }
+  const layer=document.createElement('div');
+  layer.id='m3HelpLayer'; layer.className='m3HelpLayer';
+  layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true'); layer.setAttribute('aria-label','60초 팡팡 게임 방법');
+  layer.innerHTML=helpHtml();
+  layer.addEventListener('click',ev=>{ if(ev.target===layer||(ev.target&&ev.target.closest&&ev.target.closest('[data-m3-help-close]'))){ if(ev){ev.preventDefault();} closeHelp(); } });
+  layer.addEventListener('keydown',ev=>{ if(ev&&ev.key==='Escape'&&!ev.defaultPrevented){ ev.preventDefault(); ev.stopPropagation(); closeHelp(); } },true);
+  document.body.appendChild(layer);
+  return layer;
+ }
+ function closeHelp(){
+  const layer=document.getElementById('m3HelpLayer'); if(!layer) return false;
+  try{ layer.remove(); }catch(_){ }
+  if(helpAutoPaused){
+   helpAutoPaused=false;
+   if(state==='PLAYING'&&paused&&!disposed&&!ending){
+    paused=false; endAt=Date.now()+remaining;
+    S()?.resumeBgm?.(); sfx('resume');
+    updateOverlays(); startClock();
+    const q=deferred.splice(0); q.forEach(f=>{try{f()}catch(_){ }});
+   }
+  }
+  return true;
+ }
+ window.m3HelpOpen=openHelp;
+ window.m3HelpClose=closeHelp;
  function startClock(){
   if(tickTimer)clearInterval(tickTimer);
   tickTimer=setInterval(tick,100);
@@ -513,7 +663,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   if(disposed||state!=='PLAYING'||paused)return;
   remaining=Math.max(0,endAt-Date.now());
   renderTime();
-  if(remaining<=0){endGame();return}
+  if(remaining<=0){finishGame();return}
   const sec=Math.ceil(remaining/1000);
   if(sec<=5&&sec>0&&sec!==lastTickSec){lastTickSec=sec;sfx('tick')}
  }
@@ -523,6 +673,9 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
   clearTimers();
   if(tickTimer){clearInterval(tickTimer);tickTimer=0}
+  ending=false;helpAutoPaused=false;
+  const hp=document.getElementById('m3HelpLayer'); if(hp){try{hp.remove()}catch(_){ }}
+  const bb0=root.querySelector('#m3BurstBanner'); if(bb0){bb0.classList.add('m3-hidden');bb0.textContent='';}
   board=M.randomBoard();score=0;combo=0;sel=-1;busy=false;paused=false;state='PLAYING';remaining=DURATION;endAt=Date.now()+DURATION;lastTickSec=-1;newRecord=false;drag=null;moves=0;stableBoard=cloneBoard(board);stableScore=0;
   S()?.bgmStop?.();
   S()?.bgmStart?.('match3');
@@ -532,7 +685,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   startClock();
  }
  function pause(){
-  if(disposed||state!=='PLAYING'||paused)return;
+  if(disposed||state!=='PLAYING'||paused||ending)return;
   paused=true;drag=null;
   if(tickTimer){clearInterval(tickTimer);tickTimer=0}
   remaining=Math.max(0,endAt-Date.now());
@@ -550,7 +703,8 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
  }
  function exitGame(){
-  runGen++;
+  runGen++;ending=false;helpAutoPaused=false;
+  const hp=document.getElementById('m3HelpLayer'); if(hp){try{hp.remove()}catch(_){ }}
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
   disposed=true;state='STOPPED';busy=false;
   document.removeEventListener('visibilitychange',onVis);
@@ -558,8 +712,70 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   S()?.bgmStop?.();sfx('select');
   root.querySelector('[data-br-back]')?.click();
  }
+ /* v4.5.1: 60초가 0이 되면 남은 특수 아이템을 먼저 일괄 발동(유한 라운드)하고 최종 점수에 더한 뒤 결과를 띄운다.
+    남은 특수 아이템이 없으면 기다림 없이 곧바로 endGame() 으로 끝난다. */
+ async function finishGame(){
+  if(disposed||state==='OVER'||ending)return;
+  ending=true;paused=false;busy=true;sel=-1;drag=null;
+  if(tickTimer){clearInterval(tickTimer);tickTimer=0}
+  remaining=0;renderTime();updateOverlays();
+  const gen=runGen;
+  if(M.hasSpecial(board)){
+   try{ await runBurstFinish(gen); }catch(_){ }
+   if(disposed||gen!==runGen)return;
+  }
+  ending=false;
+  endGame();
+ }
+ async function runBurstFinish(gen){
+  const banner=root.querySelector('#m3BurstBanner');
+  let total=0,rounds=0;
+  const MAX_ROUNDS=14,MAX_CASCADE=10;
+  while(rounds<MAX_ROUNDS&&gen===runGen&&state==='PLAYING'&&!disposed&&M.hasSpecial(board)){
+   rounds++;
+   const res=M.resolveBurst(board,rounds);
+   if(!res)break;
+   const prevBoard=board;
+   board=res.board;score+=res.gained;total+=res.gained;
+   file('success');
+   renderBoard({pop:res.cleared,preview:prevBoard,spawns:res.spawns,fx:res.effects});
+   renderHud();
+   if(banner){banner.textContent='남은 아이템 발동! +'+total.toLocaleString();banner.classList.remove('m3-hidden')}
+   await wait(190,gen);
+   if(gen!==runGen||disposed||state!=='PLAYING')return;
+   const g=M.applyGravity(board);board=g.board;
+   renderBoard({drop:g.drops});
+   await wait(250,gen);
+   if(gen!==runGen||disposed||state!=='PLAYING')return;
+   let casc=0;
+   while(casc<MAX_CASCADE&&gen===runGen&&state==='PLAYING'&&!disposed){
+    const step=M.resolveStep(board,[],casc+1,null);
+    if(!step)break;
+    casc++;
+    const pb=board;board=step.board;score+=step.gained;total+=step.gained;
+    file('success');
+    renderBoard({pop:step.cleared,preview:pb,spawns:step.spawns,fx:step.effects});
+    renderHud();
+    if(banner)banner.textContent='남은 아이템 발동! +'+total.toLocaleString();
+    await wait(190,gen);
+    if(gen!==runGen||disposed||state!=='PLAYING')return;
+    const g2=M.applyGravity(board);board=g2.board;
+    renderBoard({drop:g2.drops});
+    await wait(250,gen);
+    if(gen!==runGen||disposed||state!=='PLAYING')return;
+   }
+  }
+  renderBoard({});renderHud();
+  if(total>0&&banner){
+   banner.textContent='남은 아이템 보너스 +'+total.toLocaleString()+'점';
+   banner.classList.remove('m3-hidden');
+   await wait(650,gen);
+  }
+  if(banner){banner.classList.add('m3-hidden');banner.textContent='';}
+ }
  function endGame(){
   if(disposed||state==='OVER')return;
+  ending=false;
   clearSave();
   state='OVER';paused=false;busy=false;sel=-1;drag=null;
   runGen++;
@@ -792,8 +1008,8 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{awaiting=false;beginFromSaved()},onNew:()=>{awaiting=false;clearSave();reset()}});
  }else{if(saved)clearSave();reset()}
  unbindResume=GR()?.attach('match3',{canSave:isProgress,onHide:()=>pause(),snapshot})||null;
- M.__ui={getBoard:()=>cloneBoard(board),getScore:()=>score,setBoard:(b)=>{board=cloneBoard(b);sel=-1;busy=false;combo=0;stableBoard=cloneBoard(b);stableScore=score;renderBoard({});renderHud();}};
- return()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;state='STOPPED';runGen++;document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);if(M.__ui)delete M.__ui;S()?.bgmStop?.();S()?.stopWavs?.()};
+ M.__ui={getBoard:()=>cloneBoard(board),getScore:()=>score,setBoard:(b)=>{ending=false;board=cloneBoard(b);sel=-1;busy=false;combo=0;stableBoard=cloneBoard(b);stableScore=score;renderBoard({});renderHud();}};
+ return()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;ending=false;helpAutoPaused=false;state='STOPPED';runGen++;const hl=document.getElementById('m3HelpLayer');if(hl){try{hl.remove()}catch(_){ }}document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);if(M.__ui)delete M.__ui;S()?.bgmStop?.();S()?.stopWavs?.()};
 }};
 api.registerGame(gameDef);
 })();

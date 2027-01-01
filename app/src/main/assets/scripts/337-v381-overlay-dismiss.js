@@ -115,7 +115,17 @@ const LAYERS=[
   /* 소재 보관함 프로젝트로 보내기 바텀시트(v4.4.0 · 344) — z-index 1300 으로 보관함보다 위 → 뒤로가기 1회에 먼저 닫힘 */
   { name:'프로젝트로 보내기', sel:'#csIdeaVaultSendLayer', close:function(el){ return callFn('csIdeaVaultSendClose')||removeEl(el); } },
   /* 소재 보관함 내 대사/묘사 기록 창(v4.4.0 · 344) — z-index 1300 으로 보관함보다 위 → 뒤로가기 1회에 먼저 닫힘(저장 안 함) */
-  { name:'내 대사·묘사 기록', sel:'#csIdeaVaultLineFormLayer', close:function(el){ return callFn('csIdeaVaultLineFormClose')||removeEl(el); } }
+  { name:'내 대사·묘사 기록', sel:'#csIdeaVaultLineFormLayer', close:function(el){ return callFn('csIdeaVaultLineFormClose')||removeEl(el); } },
+  /* 프로젝트 메모 바텀시트(v4.5.1 · 347) — 닫기 = csProjectMemoClose(슬라이드 다운, 열려 있던 메모는 다시 잠김) */
+  { name:'프로젝트 메모', sel:'#csProjectMemoLayer', close:function(el){ return callFn('csProjectMemoClose')||removeEl(el); } },
+  /* 프로젝트 메모 PIN·관리 입력 창(v4.5.1 · 347) — z-index 1300 으로 시트보다 위 → 뒤로가기 1회에 먼저 닫힘 */
+  { name:'프로젝트 메모 PIN 입력', sel:'#csProjectMemoPromptLayer', close:function(el){ return callFn('csProjectMemoPromptClose')||removeEl(el); } },
+  /* 블로그 글 잠금 설정 창(v4.5.1 · 348) — z-index 1250 으로 편집 화면 위 */
+  { name:'블로그 글 잠금 설정', sel:'#csBlogLockLayer', close:function(el){ return callFn('csBlogLockClose')||removeEl(el); } },
+  /* 블로그 비밀글 PIN 잠금 해제 창(v4.5.1 · 348) — z-index 1300 으로 읽기 화면 위, 뒤로가기 1회에 먼저 닫힘 */
+  { name:'블로그 비밀글 PIN', sel:'#csBlogPostPromptLayer', close:function(el){ return callFn('csBlogPostPromptClose')||removeEl(el); } },
+  /* 60초 팡팡 게임 방법 창(v4.5.1 · match3.js) — 닫기 = m3HelpClose(도움말만 닫히고 게임은 이어짐) */
+  { name:'60초 팡팡 게임 방법', sel:'#m3HelpLayer', close:function(el){ return callFn('m3HelpClose')||removeEl(el); } }
 ];
 
 /* ---------- 열림 판정(숨김 클래스/표시 스타일) ---------- */

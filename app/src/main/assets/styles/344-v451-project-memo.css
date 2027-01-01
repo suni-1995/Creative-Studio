@@ -1,0 +1,290 @@
+/* ===== v4.5.1 (344 style): 프로젝트 메모 — 하단 한 줄 바(100% 불투명) · 썰/인용 인라인 띠 · 바텀시트 · PIN 입력 창 =====
+   - 347 스크립트가 만드는 #csProjectMemoBar(프로젝트 하단 내비 바로 위 고정) · .csPMemoInline(썰/다른 프로젝트 인용
+     입력칸 아래) · #csProjectMemoLayer(바텀시트, z-index 1200) · #csProjectMemoPromptLayer(PIN·관리 창, z-index 1300).
+   - 핵심 요구(사용자): 하단 한 줄 바는 100% 불투명 배경이어야 한다 — 뒤로 스크롤한 목록이 비쳐 보이지 않게
+     background:var(--card) + border 를 쓰고, 반투명·backdrop-filter·color-mix(transparent) 를 쓰지 않는다.
+   - 디자인 언어는 339 시크릿 메모 시트와 같다: 325 디자인 토큰(--md325-*) · 프로젝트 테마(--theme/--themeInk) 라이트/다크 대칭 ·
+     라운드 상단 모서리 · 헤더 + [닫기] · 카운트 배지 탭 · 아래→위 슬라이드 업 / 위→아래 슬라이드 다운.
+   - 343 뒤 · 307 마지막 <link> 앞에 링크한다. 360×840 가로 스크롤 0. */
+
+/* ---------- 하단 한 줄 바 (고정 · 하단 내비 바로 위 · 100% 불투명) ---------- */
+.csPMemoBar{
+  position:fixed;left:0;right:0;bottom:var(--csMemoNavH,68px);z-index:320;
+  display:none;align-items:center;gap:8px;width:100%;min-width:0;
+  box-sizing:border-box;margin:0;padding:9px 14px;min-height:46px;
+  border:0;border-top:1px solid var(--line,#34323a);border-bottom:1px solid var(--line,#34323a);
+  border-radius:0;
+  background:var(--card,#f4f1f6);color:var(--ink,#2f2b3b);
+  box-shadow:0 -4px 14px rgba(20,16,34,.10);
+  font-family:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;overflow:hidden;
+}
+:root[data-mode="dark"] .csPMemoBar{background:var(--card,#1e1e23);color:var(--ink,#f2f1f5);box-shadow:0 -4px 16px rgba(0,0,0,.34)}
+.csPMemoBar.on{display:flex}
+.csPMemoBar:active{filter:brightness(.97)}
+.csPMemoBarIcon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;color:var(--theme,#5d5870)}
+:root[data-mode="dark"] .csPMemoBarIcon{color:var(--themeInk,#c9c2e2)}
+.csPMemoBarIcon svg{width:19px;height:19px;display:block}
+.csPMemoBarTitle{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:-.02em;color:var(--ink,#2f2b3b)}
+.csPMemoBarPreview{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:var(--muted,#7d778c)}
+.csPMemoBarCount{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 7px;border-radius:999px;
+  background:var(--theme,#5d5870);color:var(--themeInk,#fff);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;
+}
+/* 하단 바가 보일 때는 스크롤 끝 내용이 바에 가리지 않게 아래 여백을 확보(바 높이 46px) */
+body.csProjectMemoBarOn .wrap{padding-bottom:calc(94px + 48px)!important}
+body.csProjectMemoBarOn.studioDetail #studioBottomNav{z-index:330}
+
+/* ---------- 썰 · 다른 프로젝트 인용 · 채팅소설 입력칸 아래 인라인 띠 (100% 불투명) ---------- */
+.csPMemoInline{
+  display:flex;align-items:center;gap:8px;width:100%;min-width:0;box-sizing:border-box;
+  margin:8px 0 0;padding:9px 12px;min-height:44px;
+  border:1px solid var(--line,#34323a);border-radius:13px;
+  background:var(--card,#f4f1f6);color:var(--ink,#2f2b3b);
+  font-family:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;overflow:hidden;
+  box-shadow:0 1px 2px rgba(45,37,70,.05);
+}
+:root[data-mode="dark"] .csPMemoInline{background:var(--card,#1e1e23);color:var(--ink,#f2f1f5)}
+.csPMemoInline:active{transform:translateY(1px)}
+.csPMemoInline .csPMemoBarIcon{color:var(--theme,#5d5870)}
+:root[data-mode="dark"] .csPMemoInline .csPMemoBarIcon{color:var(--themeInk,#c9c2e2)}
+
+/* ---------- 바텀시트 레이어 (z-index 1200) ---------- */
+.csPMemoLayer{
+  position:fixed;inset:0;z-index:1200;
+  display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(14,12,22,.56);
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:contain;
+}
+.csPMemoLayer *,.csPMemoLayer *::before,.csPMemoLayer *::after{box-sizing:border-box}
+.csPMemoLayer.csPMemoClosing{pointer-events:none}
+.csPMemoSheet{
+  width:100%;max-width:560px;
+  height:min(86vh,720px);max-height:calc(100% - 22px);
+  display:flex;flex-direction:column;overflow:hidden;
+  background:var(--card,#f4f1f6);color:var(--md325-ink,#2f2b3b);
+  border:1px solid var(--md325-border,rgba(63,53,92,.12));
+  border-bottom:0;border-radius:22px 22px 0 0;
+  box-shadow:0 -16px 44px rgba(20,16,34,.34);
+  animation:csPMemoRise .26s cubic-bezier(.22,.9,.3,1);
+  will-change:transform;
+}
+@keyframes csPMemoRise{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes csPMemoFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,100%,0)}}
+.csPMemoLayer.csPMemoClosing .csPMemoSheet{animation:csPMemoFall .2s ease-in forwards}
+@media (min-width:600px){
+  .csPMemoLayer{align-items:center;padding:18px}
+  .csPMemoSheet{border-radius:22px;border-bottom:1px solid var(--md325-border,rgba(63,53,92,.12))}
+}
+@media (prefers-reduced-motion:reduce){
+  .csPMemoSheet{animation:none}
+  .csPMemoLayer.csPMemoClosing .csPMemoSheet{animation:none;opacity:0}
+  .csPMemoPromptCard{animation:none}
+}
+
+/* 헤더 */
+.csPMemoHead{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:14px 16px 10px;border-bottom:1px solid var(--md325-hairline,rgba(63,53,92,.11));
+  background:var(--md325-surface-2,var(--card));flex:0 0 auto;
+}
+.csPMemoHeadText{min-width:0;flex:1}
+.csPMemoEyebrow{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--theme,#5d5870);opacity:.95}
+:root[data-mode="dark"] .csPMemoEyebrow{color:var(--themeInk,#c9c2e2)}
+.csPMemoTitle{margin:2px 0 2px;font-size:18px;line-height:1.25;font-weight:800;letter-spacing:-.02em;color:var(--md325-ink,#2f2b3b)}
+.csPMemoMeta{font-size:12px;color:var(--md325-sub,#7d778c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csPMemoClose{flex:0 0 auto;min-height:36px;padding:7px 12px;border-radius:11px}
+
+/* 탭 */
+.csPMemoTabs{display:flex;gap:6px;padding:8px 14px 0;flex:0 0 auto;background:var(--card,#f4f1f6)}
+.csPMemoTab{
+  flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:40px;padding:8px 8px 9px;border:0;border-bottom:2.5px solid transparent;border-radius:12px 12px 0 0;
+  background:transparent;color:var(--md325-sub,#7d778c);font-size:13.5px;font-weight:700;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;
+}
+.csPMemoTab.active{color:var(--md325-ink,#2f2b3b);border-bottom-color:var(--theme,#5d5870);background:var(--md325-surface-2,var(--soft))}
+.csPMemoTabCount{
+  display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+  background:var(--soft,#e2dce9);color:var(--md325-label,#6a6478);font-size:11px;font-weight:800;
+}
+.csPMemoTab.active .csPMemoTabCount{background:var(--theme,#5d5870);color:var(--themeInk,#fff)}
+
+/* 본문 스크롤 */
+.csPMemoBody{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:12px 14px 18px;background:var(--md325-surface-2,transparent);
+}
+.csPMemoBody *{max-width:100%}
+
+/* 상단 요약 + 새 메모 */
+.csPMemoTopRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.csPMemoSummary{font-size:12.5px;color:var(--md325-sub,#7d778c);font-weight:600}
+.csPMemoSummary b{color:var(--md325-ink,#2f2b3b);font-weight:800}
+.csPMemoNewBtn{min-height:38px!important;padding:7px 12px!important;font-size:12.5px!important}
+
+/* 빈 상태 */
+.csPMemoEmpty{
+  display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;
+  padding:26px 14px;border-radius:16px;border:1px dashed var(--md325-btn-border,#d7d0e4);
+  background:var(--md325-surface,#fbfafd);color:var(--md325-ink,#2f2b3b);font-size:13.5px;
+}
+.csPMemoEmpty.small{padding:18px 12px;font-size:12.5px}
+.csPMemoEmptyIcon{
+  width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(93,88,112,.12);color:var(--theme,#5d5870);margin-bottom:2px;
+}
+.csPMemoEmptyIcon svg{width:20px;height:20px;display:block}
+.csPMemoEmptyTitle{font-size:14px;font-weight:800;line-height:1.35;word-break:keep-all}
+.csPMemoEmptySub{font-size:11.5px;color:var(--md325-sub,#7d778c);line-height:1.55;word-break:keep-all}
+
+/* 목록·카드 */
+.csPMemoList{display:flex;flex-direction:column;gap:8px}
+.csPMemoCard,.csPMemoManageCard{
+  display:flex;flex-direction:column;gap:7px;min-width:0;
+  padding:12px 12px 11px;border-radius:14px;
+  background:var(--md325-surface,#fbfafd);
+  border:1px solid var(--md325-card-border,rgba(63,53,92,.10));
+  box-shadow:var(--md325-card-shadow,0 1px 2px rgba(45,37,70,.04));
+}
+:root[data-mode="dark"] .csPMemoCard,:root[data-mode="dark"] .csPMemoManageCard{background:var(--md325-section,#25242c)}
+.csPMemoCard.locked{cursor:pointer}
+.csPMemoCardTop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.csPMemoCardTitle{flex:1;min-width:0;font-size:14.5px;font-weight:800;line-height:1.35;letter-spacing:-.02em;color:var(--md325-ink,#2f2b3b);overflow-wrap:anywhere;word-break:keep-all}
+.csPMemoCardMeta{font-size:11px;color:var(--md325-sub,#7d778c);line-height:1.35}
+.csPMemoBadge{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:999px;
+  font-size:10.5px;font-weight:800;letter-spacing:-.01em;border:1px solid transparent;white-space:nowrap;
+}
+.csPMemoBadge svg{width:11px;height:11px;display:block}
+.csPMemoBadge.locked{background:rgba(108,92,180,.16);color:#5b4aa6;border-color:rgba(108,92,180,.28)}
+.csPMemoBadge.unlocked{background:rgba(54,146,104,.16);color:#246d4b;border-color:rgba(54,146,104,.28)}
+.csPMemoBadge.plain{background:var(--soft,#e2dce9);color:var(--md325-label,#6a6478);border-color:var(--md325-hairline,rgba(63,53,92,.11))}
+:root[data-mode="dark"] .csPMemoBadge.locked{background:rgba(150,134,230,.2);color:#cfc5ff}
+:root[data-mode="dark"] .csPMemoBadge.unlocked{background:rgba(90,186,140,.2);color:#a8ecc9}
+:root[data-mode="dark"] .csPMemoBadge.plain{background:#2b2a34;color:#a9a4ba}
+.csPMemoContent{
+  font-size:13.5px;line-height:1.68;color:var(--md325-ink,#2f2b3b);
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;min-width:0;
+  padding:9px 10px;border-radius:10px;background:var(--md325-section,#f5f2f9);
+  border:1px solid var(--md325-hairline,rgba(63,53,92,.08));
+}
+:root[data-mode="dark"] .csPMemoContent{background:#232229;color:#e6e2ef}
+.csPMemoCardActions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:1px}
+.csPMemoCardActions.csPMemoLockedRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+.csPMemoLockedRow .csPMemoUnlockBtn{margin-left:auto;flex:0 0 auto}
+.csPMemoHintText{display:block;font-size:12px;color:var(--md325-label,#6a6478);overflow-wrap:anywhere;line-height:1.5;min-width:0}
+.csPMemoManageNote{
+  margin:0 0 10px;padding:9px 11px;border-radius:11px;font-size:12px;line-height:1.5;font-weight:600;
+  background:rgba(93,88,112,.09);border:1px solid var(--md325-hairline,rgba(63,53,92,.11));color:var(--md325-label,#5a5568);
+  word-break:keep-all;
+}
+.csPMemoManageHint{font-size:11.5px;color:var(--md325-sub,#7d778c);overflow-wrap:anywhere;line-height:1.45}
+.csPMemoManageHint b{color:var(--md325-label,#6a6478);font-weight:800}
+
+/* 버튼 */
+.csPMemoBtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:34px;padding:6px 11px;border-radius:10px;
+  border:1px solid var(--md325-btn-border,#d7d0e4);
+  background:var(--md325-btn,#f3f0f8);color:var(--md325-btn-ink,#373347);
+  font-size:12.5px;font-weight:700;line-height:1.15;white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.csPMemoBtn svg{width:13px;height:13px;display:block;flex:0 0 13px}
+.csPMemoBtn:active{transform:translateY(1px)}
+.csPMemoBtn[disabled]{opacity:.42;cursor:default;transform:none}
+.csPMemoBtn.primary{background:var(--theme,#5d5870);border-color:var(--theme,#5d5870);color:var(--themeInk,#fff);box-shadow:0 4px 12px rgba(72,60,112,.2)}
+.csPMemoBtn.danger{background:transparent;color:#b33a4a;border-color:rgba(179,58,74,.35)}
+:root[data-mode="dark"] .csPMemoBtn.danger{color:#ff9aa4;border-color:rgba(255,154,164,.35)}
+.csPMemoBtn.xs{min-height:31px;padding:4px 9px;font-size:11.5px;border-radius:9px}
+.csPMemoHintBtn{background:transparent;border-color:var(--md325-btn-border,#d7d0e4);min-height:28px;padding:3px 9px;font-size:11px;border-radius:999px;color:var(--md325-label,#6a6478)}
+
+/* 입력칸 */
+.csPMemoSheet .csPMemoInput,.csPMemoPromptCard .csPMemoInput{
+  width:100%;min-width:0;height:44px;padding:8px 11px;border-radius:11px;
+  border:1px solid var(--md325-field-border,#d9d2e4);
+  background:var(--md325-field,#f6f3fa);color:var(--md325-ink,#2f2b3b);
+  font-size:15px;font-weight:600;line-height:1.2;outline:none;-webkit-appearance:none;appearance:none;
+}
+.csPMemoSheet .csPMemoInput::placeholder,.csPMemoPromptCard .csPMemoInput::placeholder{color:var(--md325-sub,#8f8a9c);font-weight:500}
+.csPMemoSheet .csPMemoInput:focus,.csPMemoPromptCard .csPMemoInput:focus{border-color:var(--md325-field-focus,#746a9b);box-shadow:0 0 0 3px var(--md325-ring,rgba(116,106,155,.17))}
+.csPMemoSheet .csPMemoTextarea{height:auto;min-height:118px;max-height:240px;resize:vertical;line-height:1.65;font-weight:500;padding:10px 11px}
+.csPMemoPinInput{text-align:center;letter-spacing:.32em;font-size:18px!important;font-variant-numeric:tabular-nums}
+.csPMemoFieldLabel{display:block;font-size:11.5px;font-weight:800;color:var(--md325-label,#6a6478);margin:0 0 4px 1px}
+.csPMemoOpt{font-weight:600;color:var(--md325-sub,#7d778c);font-size:11px}
+
+/* 새·수정 폼 */
+.csPMemoForm{display:flex;flex-direction:column;gap:8px;min-width:0}
+.csPMemoFormTitle{font-size:14px;font-weight:800;color:var(--md325-ink,#2f2b3b);letter-spacing:-.01em}
+.csPMemoCheckRow{display:flex;align-items:center;gap:8px;min-height:36px;font-size:13px;font-weight:700;color:var(--md325-label,#6a6478);cursor:pointer;margin-top:2px}
+.csPMemoCheckRow input{width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;flex:0 0 18px;accent-color:var(--theme,#5d5870)}
+.csPMemoPinFields{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:13px;background:var(--md325-section,#f5f2f9);border:1px solid var(--md325-hairline,rgba(63,53,92,.09))}
+:root[data-mode="dark"] .csPMemoPinFields{background:#232229}
+.csPMemoPinFields.hidden{display:none!important}
+.csPMemoPinGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.csPMemoFormNote{font-size:11.5px;color:var(--md325-sub,#7d778c);line-height:1.45;word-break:keep-all}
+.csPMemoFormMsg{min-height:16px;font-size:12px;font-weight:600;line-height:1.45;color:var(--md325-sub,#7d778c);overflow-wrap:anywhere}
+.csPMemoFormMsg.ok{color:#246d4b}
+.csPMemoFormMsg.error{color:#b33a4a}
+:root[data-mode="dark"] .csPMemoFormMsg.ok{color:#8fe0b7}
+:root[data-mode="dark"] .csPMemoFormMsg.error{color:#ff9aa4}
+.csPMemoFormBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.csPMemoFormBtns .csPMemoBtn{min-height:44px;font-size:13px;padding:8px 6px;width:100%;min-width:0}
+
+/* ---------- PIN·관리 입력 창 (시트 위 sub-modal, z-index 1300) ---------- */
+.csPMemoPromptLayer{
+  position:fixed;inset:0;z-index:1300;
+  display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(10,9,16,.58);
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:contain;
+}
+.csPMemoPromptLayer *,.csPMemoPromptLayer *::before,.csPMemoPromptLayer *::after{box-sizing:border-box}
+.csPMemoPromptCard{
+  width:min(400px,100%);max-height:calc(100% - 24px);overflow-y:auto;
+  display:flex;flex-direction:column;gap:9px;min-width:0;
+  padding:16px 16px 14px;border-radius:20px;
+  background:var(--card,#f4f1f6);color:var(--md325-ink,#2f2b3b);
+  border:1px solid var(--md325-border,rgba(63,53,92,.12));
+  box-shadow:0 18px 52px rgba(12,9,24,.44);
+  animation:csPMemoPromptIn .16s ease-out;
+}
+@keyframes csPMemoPromptIn{from{transform:translate3d(0,10px,0);opacity:.55}to{transform:translate3d(0,0,0);opacity:1}}
+.csPMemoPromptHead{min-width:0}
+.csPMemoPromptTitle{margin:2px 0 0;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.3;color:var(--md325-ink,#2f2b3b)}
+.csPMemoPromptDesc{font-size:12.5px;line-height:1.5;color:var(--md325-sub,#7d778c);word-break:keep-all}
+.csPMemoPromptMemo{
+  display:flex;align-items:center;gap:6px;min-width:0;padding:8px 10px;border-radius:11px;
+  background:var(--md325-section,#f5f2f9);border:1px solid var(--md325-hairline,rgba(63,53,92,.09));
+  font-size:13px;font-weight:800;color:var(--md325-ink,#2f2b3b);overflow-wrap:anywhere;word-break:keep-all;
+}
+:root[data-mode="dark"] .csPMemoPromptMemo{background:#232229}
+.csPMemoPromptLock{flex:0 0 auto;display:inline-flex;width:14px;height:14px}
+.csPMemoPromptLock svg{width:14px;height:14px;display:block}
+.csPMemoPromptHintLine{
+  font-size:12px;font-weight:600;line-height:1.45;color:var(--md325-label,#6a6478);
+  padding:7px 10px;border-radius:10px;background:rgba(93,88,112,.09);
+  border:1px solid var(--md325-hairline,rgba(63,53,92,.09));overflow-wrap:anywhere;word-break:keep-all;
+}
+.csPMemoPromptMsg{min-height:16px;font-size:12px;font-weight:700;line-height:1.45;color:var(--md325-sub,#7d778c);overflow-wrap:anywhere}
+.csPMemoPromptMsg.error{color:#b33a4a}
+:root[data-mode="dark"] .csPMemoPromptMsg.error{color:#ff9aa4}
+.csPMemoPromptBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+.csPMemoPromptBtns .csPMemoBtn{min-height:44px;font-size:13px;padding:8px 6px;width:100%;min-width:0}
+
+/* 360px 좁은 화면 */
+@media (max-width:380px){
+  .csPMemoHead{padding:12px 12px 9px}
+  .csPMemoTabs{padding:7px 10px 0}
+  .csPMemoBody{padding:10px 11px 14px}
+  .csPMemoSheet .csPMemoInput,.csPMemoPromptCard .csPMemoInput{font-size:14.5px;padding:7px 9px}
+  .csPMemoBtn{padding:6px 9px}
+  .csPMemoPinGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+  .csPMemoPromptLayer{padding:12px}
+  .csPMemoPromptCard{padding:14px 13px 12px}
+  .csPMemoFormBtns .csPMemoBtn,.csPMemoPromptBtns .csPMemoBtn{font-size:12.5px}
+  .csPMemoBar{padding:8px 11px;gap:6px}
+  .csPMemoBarTitle{font-size:12.5px}
+  .csPMemoBarPreview{font-size:11.5px}
+}

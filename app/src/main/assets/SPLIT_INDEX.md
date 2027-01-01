@@ -581,6 +581,20 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 
 - **오프라인 데이터 대확장(v4.5.0 · versionCode 128 · 128/4.5.0)**: `scripts/314-fantasy-dict-data20261226.js`(판타지 사전 1,350개), `scripts/340-v384-serial-proofreader.js`(맞춤법 766쌍), `scripts/316-name-gen-data20261226.js`(302,400조합), `extras/bg-dict/bg-dict-packs.js`(45팩 1,620개), `extras/bg-dict/images/`(WebP 45장)
 
+### v4.5.1 (versionCode 129) — 보드 3건: 프로젝트 메모 · 블로그 오타 점검/비밀글 · 60초 팡팡 남은 아이템 일괄 발동/게임 방법
+
+- **프로젝트 메모**: `scripts/347-v451-project-memo.js`, `styles/344-v451-project-memo.css`, `scripts/337-v381-overlay-dismiss.js`(레이어 등록), `scripts/119-studio-main-redesign2026-script.js`(작업 공간 허브 [프로젝트 메모] 버튼) — `db.projectMemos`(프로젝트별 `project`), 메뉴/목록 화면 하단 100% 불투명 한 줄 바(`#csProjectMemoBar`, 편집창·모달에서는 숨김), 썰/다른 프로젝트 인용 입력칸(`.snsComposer`) 아래 인라인 띠(`.csPMemoInline`), 바텀시트 `#csProjectMemoLayer`([프로젝트 메모]/[메모 관리]), 개별 4자리 PIN(솔트+SHA-256 · 평문 없음 · 힌트 · 닫으면 재잠금), 전체 백업 포함 · 프로젝트 ZIP(320)/PC 웹 제외.
+- **블로그 오타·표기 점검**: `scripts/340-v384-serial-proofreader.js`(블로그 모드 `openProof({mode:'blog'})` · `BLOG_PID='__blog__'`), `scripts/348-v451-blog-tools.js`, `styles/345-v451-blog-tools.css` — 글쓰기 도구줄 아래 [오타 점검] 버튼, 블로그 전용 규칙/무시 목록(`project:'__blog__'`)으로 프로젝트와 완전 분리, 내장 766쌍·전체 공통만 공유, 적용/모두 적용/일괄 적용/무시/방금 적용 되돌리기 → `#blogBody` 텍스트 노드 수정 + input·blogchange 이벤트로 자동 저장 연동.
+- **블로그 비밀글(글 잠금)**: `scripts/348-v451-blog-tools.js`, `extras/blog/blog.js`, `styles/345-v451-blog-tools.css` — 글 필드 `lockEnabled·lockSalt·lockHash·lockHint`(솔트+SHA-256 · 평문 PIN 없음), 글쓰기 [잠금(비밀글)] 설정 시트 `#csBlogLockLayer`(켜기·끄기·PIN 변경·힌트 수정 · 현재 PIN 확인), 목록/읽기 잠김 배지 + 본문·썸네일 숨김 + 검색 제외, `#csBlogPostPromptLayer`(힌트 보기 ↔ PIN으로 열기), 목록/다른 화면으로 떠나면 자동 재잠금, 전체·블로그 ZIP 백업/복원 보존.
+- **60초 팡팡**: `extras/lounge/match3/match3.js`(엔진 `hasSpecial`·`resolveBurst`, `finishGame`·`runBurstFinish` 유한 라운드/캐스케이드, `m3BurstBanner`, `m3HelpLayer`·게임 방법 버튼), `extras/lounge/match3/match3.css` — 60초 종료 시 남은 특수 아이템(줄 ↔/↕ · 무지개 ✦ · 💣 · 🎲 · 폭탄) 일괄 발동 → 최종 점수·신기록 반영, 남은 아이템 없으면 지연 0, 보드 아래 긴 설명 제거 → 상단 [게임 방법] 버튼(효과음/브금 버튼과 같은 스타일) + 도움말 모달(열면 타이머 일시정지·닫으면 재개), `scripts/337-v381-overlay-dismiss.js` 등록.
+- **`scripts/337-v381-overlay-dismiss.js`**: `#csProjectMemoLayer` · `#csProjectMemoPromptLayer` · `#csBlogLockLayer` · `#csBlogPostPromptLayer` · `#m3HelpLayer` 레이어 등록.
+- **`scripts/119-studio-main-redesign2026-script.js`**: 작업 공간 허브 맨 아래 [프로젝트 메모] 버튼(`data-project-memo-open`) · '창작소 · v4.5.1'(2곳).
+- **버전 표기**: `app/build.gradle` 129/4.5.1 · `scripts/119-…js` '창작소 · v4.5.1'(2곳) · `index.html` v4.5.1 주석/링크(스크립트 190 · 스타일 199 참조) · `CHANGELOG_KO.txt` v4.5.1 · 이 문서. 신규 테스트 `tests/v451-board-3cards.test.cjs`.
+
+- **프로젝트 메모(v4.5.1 · versionCode 129 · 129/4.5.1 · 4자리 PIN)**: `scripts/347-v451-project-memo.js`, `styles/344-v451-project-memo.css`, `scripts/119-studio-main-redesign2026-script.js`, `scripts/337-v381-overlay-dismiss.js`, `db.projectMemos`
+- **블로그 오타 점검 · 비밀글(v4.5.1 · versionCode 129 · 129/4.5.1)**: `scripts/340-v384-serial-proofreader.js`, `scripts/348-v451-blog-tools.js`, `styles/345-v451-blog-tools.css`, `extras/blog/blog.js`
+- **60초 팡팡 남은 아이템 일괄 발동 · 게임 방법(v4.5.1 · versionCode 129 · 129/4.5.1)**: `extras/lounge/match3/match3.js`, `extras/lounge/match3/match3.css`, `scripts/337-v381-overlay-dismiss.js`
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭: 보관함·룰렛·미션·묘사 사전 · 프로젝트로 보내기 · 내 대사/묘사 기록)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개)
