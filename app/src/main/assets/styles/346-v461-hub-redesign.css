@@ -447,6 +447,7 @@ body.studioDetail #projectView.studioHubLanding,body.studioDetail #projectView.s
 }
 #projectFolderArea .projectFolderItems>.projectCard.secretProjectCard::after{
   content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;
+  min-height:0!important;max-height:none!important;padding:0!important;
   pointer-events:none;z-index:2;border-radius:14px 14px 0 0;
   background:linear-gradient(90deg,color-mix(in srgb,var(--pcolor,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--pcolor,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--pcolor,#7b61a8) 8%,transparent) 100%)!important;
 }
