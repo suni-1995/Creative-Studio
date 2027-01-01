@@ -96,6 +96,9 @@ setRep(out);
       persist(); renderAll();
     })()`);
     await sleep(400);
+    /* 샷별 보기 모드 강제(이전 방문 localStorage 값에 영향받지 않게) */
+    try{ win.setProjectViewMode(shot==='grid'?'cards':'list'); }catch(_){ }
+    await sleep(300);
     try{ await win.v39ApplyProjectFolders(); }catch(_){ }
     await sleep(400);
 
