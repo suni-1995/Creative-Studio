@@ -58,7 +58,8 @@ setRep(out);
       const ir=await fetch(base+'extras/bg-dict/images/darklord.webp');
       if(ir.ok){ const blob=await ir.blob(); coverData=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result||'')); fr.onerror=()=>res(''); fr.readAsDataURL(blob); }); }
     }catch(_){ }
-    if(coverData){ try{ win.__pvCover=coverData; await win.putFile('pvcover461', coverData); }catch(_){ } }
+    if(coverData){ try{ win.__pvCover=coverData; await Promise.race([Promise.resolve(win.putFile('pvcover461', coverData)), sleep(1800)]); }catch(_){ } }
+    try{ win.__pvCover=coverData; }catch(_){ }
 
     /* 샘플 데이터 */
     const now=Date.now();
