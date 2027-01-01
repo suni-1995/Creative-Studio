@@ -595,6 +595,21 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **블로그 오타 점검 · 비밀글(v4.5.1 · versionCode 129 · 129/4.5.1)**: `scripts/340-v384-serial-proofreader.js`, `scripts/348-v451-blog-tools.js`, `styles/345-v451-blog-tools.css`, `extras/blog/blog.js`
 - **60초 팡팡 남은 아이템 일괄 발동 · 게임 방법(v4.5.1 · versionCode 129 · 129/4.5.1)**: `extras/lounge/match3/match3.js`, `extras/lounge/match3/match3.css`, `scripts/337-v381-overlay-dismiss.js`
 
+### v4.5.2 (versionCode 130) — 블로그 오타 검수 표기 보강 · 내장 오타 사전 1,018쌍 · 프로젝트 메모 허브 버튼 그라데이션 카드
+
+- **원인**: 블로그 글쓰기 [오타 점검]으로 `너는 나를 많이 힘게 하더라....`(점 4개)를 넣었을 때 0건이 나왔다. 340 엔진은 점이 2개(`..`)일 때만 `format:dupdot` 으로 잡고, 3개 이상은 `…` 가 섞인 문서의 `...` 만 `format:ellipsis` 로 잡았으며 4개 이상(`....`)은 어떤 규칙도 없었다. 블로그 편집기 본문 읽기(`#blogBody` innerHTML → 텍스트 노드)와 적용(`innerHTML` 교체 + `input`/`blogchange`) 경로 자체는 정상(화면의 ’테스트’ · 15자 = 공백 제외 글자 수가 실제 본문과 일치).
+- **`scripts/340-v384-serial-proofreader.js`**
+  - 표기: 점 4개 이상 연속 마침표를 `format:overdot` 으로 추가 — 제안은 문서가 `…` 를 쓰거나 다른 말줄임표가 없으면 `…`, `...` 만 쓰는 문서면 `...`. 점 2개(`format:dupdot`)·`...`/`…` 혼용(`format:ellipsis`)은 유지. `isPunctDotRun()` 으로 영숫자·`/`·`\`·`:`·`_`·`-`·`?`·`&`·`=`·`@`·`#`·`%` 에 붙은 점(URL·경로·확장자·버전)은 건드리지 않는다.
+  - Tier 1 내장 오타 사전 766 → **1,018쌍**(+252쌍). 기존 766쌍 원문 그대로 · `STOP2` · Tier3 이름 규칙 변경 없음. 0 중복 · 0 자기 매핑 · 오른쪽 표기 0오탐 · 깨끗한 문장 0오탐.
+  - 헤더 주석 갱신, `window.csSerialProofreader.version` → `4.5.2`.
+- **`scripts/119-studio-main-redesign2026-script.js`**: 작업 공간 허브 [프로젝트 메모] 버튼을 바깥 `.studioHubGroup` 감싸개 없이 `.studioSnsEntrance.studioHubPMemoBtn` 독립형 카드로 변경 — [다른 프로젝트 인용]과 같은 둥근 그라데이션·왼쪽 단색 SVG 아이콘·오른쪽 `›` · `'창작소 · v4.5.2'`(2곳).
+- **`styles/344-v451-project-memo.css`**: `.studioHubPMemoBtn` 하단 여백(하단 내비 가림 방지) · 아이콘 20px · 라벨 말줄임 · 누름 효과. 그라데이션·테두리·모서리는 160 스타일 공유.
+- **`scripts/348-v451-blog-tools.js`**: 헤더 주석 내장 사전 수 766 → 1,018.
+- **버전 표기**: `app/build.gradle` 130/4.5.2 · `scripts/119-…js` '창작소 · v4.5.2'(2곳) · `index.html` v4.5.2 주석 · `CHANGELOG_KO.txt` v4.5.2 · 이 문서. 신규 테스트 `tests/v452-blog-proof-and-pmemo-ui.test.cjs`. 새 스크립트/스타일 파일 없음(스크립트 190 · 스타일 199 참조 유지).
+
+- **블로그 오타 검수 표기 보강 · 내장 오타 사전 1,018쌍(v4.5.2 · versionCode 130 · 130/4.5.2)**: `scripts/340-v384-serial-proofreader.js`
+- **프로젝트 메모 허브 버튼 그라데이션 카드(v4.5.2 · versionCode 130 · 130/4.5.2)**: `scripts/119-studio-main-redesign2026-script.js`, `styles/344-v451-project-memo.css`
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭: 보관함·룰렛·미션·묘사 사전 · 프로젝트로 보내기 · 내 대사/묘사 기록)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개)

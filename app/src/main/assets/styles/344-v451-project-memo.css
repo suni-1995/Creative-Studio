@@ -289,11 +289,11 @@ body.csProjectMemoBarOn.studioDetail #studioBottomNav{z-index:330}
   .csPMemoBarPreview{font-size:11.5px}
 }
 
-/* ===== v4.5.1: 작업 공간 허브 [프로젝트 메모] 버튼 (자료 관리 아래 · 다른 프로젝트 인용과 같은 가로 카드형) ===== */
-#studioHub .studioHubPMemoGroup{margin-top:14px;margin-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
-#studioHub .studioHubPMemoGroup .studioHubPMemoBtn{display:flex;width:100%;align-items:center;gap:10px;min-height:52px;padding:12px 14px;border:1px solid var(--md325-btn-border,rgba(63,53,92,.16));border-radius:12px;background:var(--studio-cream,#f4f1f6);color:var(--md325-ink,#2f2b3b);font-size:13.5px;font-weight:700;letter-spacing:-.01em;line-height:1.35;text-align:left;cursor:pointer}
-#studioHub .studioHubPMemoGroup .studioHubPMemoBtn svg{width:20px;height:20px;flex:0 0 20px;color:var(--theme,#5d5870)}
-#studioHub .studioHubPMemoGroup .studioHubPMemoBtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#studioHub .studioHubPMemoGroup .studioHubPMemoBtn:active{transform:translateY(1px)}
-:root[data-mode="dark"] #studioHub .studioHubPMemoGroup .studioHubPMemoBtn{background:var(--md325-section,#25242c);color:var(--md325-ink,#f2f1f5);border-color:rgba(255,255,255,.12)}
-:root[data-mode="dark"] #studioHub .studioHubPMemoGroup .studioHubPMemoBtn svg{color:var(--themeInk,#c9c2e2)}
+/* ===== v4.5.2: 작업 공간 허브 [프로젝트 메모] — [다른 프로젝트 인용](.studioSnsEntrance)과 같은 독립형 둥근 그라데이션 카드 =====
+   바깥 감싸개(.studioHubGroup) 없이 버튼 자체가 카드 · 160 스타일(.studioSnsEntrance)의 그라데이션·테두리·모서리를 그대로 쓴다.
+   왼쪽 단색 외곽선 아이콘 · 가운데 라벨 · 오른쪽 › (margin-left:auto) · 하단 내비에 가리지 않게 아래 여백 확보. */
+#studioHub .studioSnsEntrance.studioHubPMemoBtn{margin-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+#studioHub .studioHubPMemoBtn .studioHubPMemoIco{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px}
+#studioHub .studioHubPMemoBtn .studioHubPMemoIco svg{width:20px;height:20px;display:block}
+#studioHub .studioHubPMemoBtn .studioHubPMemoLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#studioHub .studioHubPMemoBtn:active{transform:translateY(1px)}

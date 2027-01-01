@@ -1326,6 +1326,12 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
      ④ scripts/337-v381-overlay-dismiss.js: #csProjectMemoLayer · #csProjectMemoPromptLayer · #csBlogLockLayer · #csBlogPostPromptLayer · #m3HelpLayer 등록.
      ⑤ scripts/119-studio-main-redesign2026-script.js: 작업 공간 허브 맨 아래 [프로젝트 메모] 버튼 + '창작소 · v4.5.1'(2곳). -->
 
+<!-- ===== v4.5.2 (versionCode 130): 보드 2건 — 블로그 오타 검수 표기 규칙 보강 · 내장 오타 사전 766 → 1,018쌍 · 프로젝트 메모 허브 버튼 그라데이션 카드 (새 스크립트/스타일 파일 없음) =====
+     ① scripts/340-v384-serial-proofreader.js: 표기 규칙 보강 — 점 4개 이상 이어진 마침표(....·.....)를 format:overdot 으로 잡아 말줄임표(… 또는 ...)로 고친다.
+        문서에 … 가 있으면 … 로, ... 만 쓰는 문서면 ... 로 맞춰 혼용을 만들지 않는다. 점 두 개(..)도 같은 자리에서 잡되 URL·경로·확장자·버전(영숫자/슬래시/콜론에 붙은 점)은 제외.
+        내장 오타 사전 766 → 1,018쌍(+252쌍: 낱말 맞춤법 · -되/-돼 · -ㄹ게/-ㄹ께 · -ㄹ 거/-ㄹ꺼 · -(으)려 · -이/-히 · 률/율 · 외래어 · 사이시옷 · 동사 활용). 기존 766쌍·STOP2·Tier3 는 그대로.
+     ② scripts/119-studio-main-redesign2026-script.js: 작업 공간 허브 [프로젝트 메모] 버튼을 [다른 프로젝트 인용]과 같은 독립형 그라데이션 카드(.studioSnsEntrance.studioHubPMemoBtn · 바깥 감싸개 .studioHubGroup 제거 · 왼쪽 단색 아이콘 · 오른쪽 › )로 변경 · '창작소 · v4.5.2'(2곳).
+     ③ styles/344-v451-project-memo.css: [프로젝트 메모] 카드의 하단 여백(하단 내비 가림 방지)과 아이콘·라벨 정리 — 그라데이션·테두리·모서리는 160 의 .studioSnsEntrance 스타일을 그대로 공유. -->
 
 
 <script id="projectMemoV451Script" src="scripts/347-v451-project-memo.js"></script>
