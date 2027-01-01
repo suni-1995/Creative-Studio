@@ -447,7 +447,7 @@ const applyOverwrite=(u)=>{
   impRelocateMeta(t,oldBody,newBody,importStat);
  }
 };
-/* v4.7.1: 직접 입력해 칩으로 저장해 둔 스킬 속성 목록(스킬 속성 · PC 왕복 payload.skillAttrCustom + 항목의 skillAttr)을 가져온다 */
+/* v4.7.1→v4.8.0: 칩으로 쌓아 둔 스킬 속성 목록(PC 왕복 payload.skillAttrCustom + 항목의 skillAttr)을 가져온다 */
 const customAttrCandidates=[];const pushCustomAttr=(v)=>{const a=clean(v).slice(0,30);if(a)customAttrCandidates.push(a);};
 if(Array.isArray(data.skillAttrCustom))data.skillAttrCustom.forEach(pushCustomAttr);
 for(const it of data.items){if(!it||typeof it!=="object")continue;const k=clean(it.kind);if(k==="settings"&&clean(it.type)==="스킬")pushCustomAttr(it.skillAttr);else if(k==="characters"){for(const grp of [it.individualSkills,it.branchProfiles]){if(!Array.isArray(grp))continue;for(const sub of grp){if(!sub||typeof sub!=="object")continue;const list=Array.isArray(sub.individualSkills)?sub.individualSkills:[sub];for(const sk of list){if(sk&&typeof sk==="object")pushCustomAttr(sk.skillAttr);}}}}}
@@ -455,9 +455,9 @@ const snapshot=JSON.stringify(db),stored=localStorage.getItem(KEY),backup=localS
 /* v3.2.0: persist() 뒤 실제 내부 저장(로컬+IndexedDB) 성공까지 확인한다 */
 const verifySaved=async()=>{let ok=true;try{persist();}catch(e){ok=false;}if(window.csDbStorage&&typeof window.csDbStorage.ensurePersisted==="function"){try{const r=await window.csDbStorage.ensurePersisted();if(r===false)ok=false;}catch(_){ok=false;}}return ok;};
 try{
- /* v4.7.1: 직접 입력 스킬 속성을 db.skillAttrCustom 칩 목록에 합친다(중복·기본 속성 제외) */
- if(customAttrCandidates.length){if(!Array.isArray(db.skillAttrCustom))db.skillAttrCustom=[];const presetAttrSet=["불","물","빛","어둠","바람","대지","번개","얼음","정신","무속성"];
-  for(const a of customAttrCandidates){const l=a.toLowerCase();if(presetAttrSet.some(p=>p.toLowerCase()===l))continue;if(db.skillAttrCustom.some(x=>clean(x).toLowerCase()===l))continue;db.skillAttrCustom.push(a);}
+ /* v4.8.0: 스킬에 저장된 속성(값)은 무엇이든 db.skillAttrCustom 칩 목록에 합친다(기본 카드 없음 · 중복만 제외) */
+ if(customAttrCandidates.length){if(!Array.isArray(db.skillAttrCustom))db.skillAttrCustom=[];
+  for(const a of customAttrCandidates){const l=a.toLowerCase();if(db.skillAttrCustom.some(x=>clean(x).toLowerCase()===l))continue;db.skillAttrCustom.push(a);}
  }
  for(const u of updates)applyOverwrite(u);
  for(const k of Object.keys(stage)){if(k==="timelineCategories"){p.timelineCategories=[...(p.timelineCategories||[]),...stage[k]];p.updated=now;}else db[k]=[...(db[k]||[]),...stage[k]];}

@@ -986,15 +986,15 @@ details.wrPcRankGroup[open] > summary.wrPcRankGroupHead { border-bottom: 1px sol
 .skillAttrBadge { display: inline-block; padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--ink-muted); font-size: 10.5px; font-weight: 750; white-space: nowrap; vertical-align: 1px; }
 #skillAttrEditorField { grid-column: 1 / -1; }
 .skillAttrField { display: grid; gap: 5px; min-width: 0; }
+.skillAttrLabel { display: block; font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--ink-muted); }
 .individualSkillRow .skillAttrField { flex: 1 1 100%; }
-.skillAttrChips { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
-.skillAttrChipWrap { display: inline-flex; align-items: center; min-width: 0; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); overflow: hidden; }
-.skillAttrChipWrap.is-custom { border-style: dashed; }
-.skillAttrChip { border: 0; border-radius: 999px; background: transparent; color: var(--ink); font-size: 11px; font-weight: 750; line-height: 1.3; padding: 4px 9px; min-height: 26px; white-space: nowrap; cursor: pointer; }
+.skillAttrChips { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 1px 0 2px; }
+.skillAttrChips::-webkit-scrollbar { display: none; }
+.skillAttrChips:empty { display: none; }
+.skillAttrChipWrap { display: inline-flex; align-items: center; flex: 0 0 auto; min-width: 0; height: 28px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); overflow: hidden; }
+.skillAttrChip { border: 0; border-radius: 999px; background: transparent; color: var(--ink); font-size: 11.5px; font-weight: 700; line-height: 1.2; padding: 0 8px; min-height: 26px; height: 26px; white-space: nowrap; cursor: pointer; }
 .skillAttrChip:hover { background: var(--border); }
 .skillAttrChip.active { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.skillAttrChipWrap.is-custom .skillAttrChip { padding-right: 5px; color: var(--ink-muted); }
-.skillAttrChipWrap.is-custom .skillAttrChip.active { color: var(--ink); }
-.skillAttrChipX { border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--ink-muted); font-size: 12px; font-weight: 800; line-height: 1; width: 20px; min-height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.skillAttrChipX { border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--ink-muted); font-size: 11px; font-weight: 800; line-height: 1; width: 19px; min-height: 26px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .skillAttrChipX:hover { background: var(--border); }
-.skillAttrField input[type=text] { min-width: 0; width: 100%; }
+.skillAttrField input[type=text] { min-width: 0; width: 100%; height: 38px; min-height: 38px; padding: 0 10px; box-sizing: border-box; }

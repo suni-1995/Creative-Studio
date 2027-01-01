@@ -1,0 +1,500 @@
+/* =====================================================================
+   v4.8.0 (348 style) — 음악 목록 페이드 + 더보기 띠 클립 + 라이트 모드 보정
+   + 캘린더 · 가계부 모드 디자인 통일 (v4.7.0 언어: 16px 라운드 · 1px 헤어라인 ·
+   70%-soft 강조 띠/색 워시 · 단색 외곽선 SVG · 34~40px·10~12px 라운드 버튼)
+   347 뒤 · 307 선택모드 마지막 <link> 앞에 링크한다. */
+
+/* =====================================================================
+   ① 음악 탭 (#music) — 목록이 재생 카드 뒤까지 이어지고 위에서 부드럽게 사라짐
+   ===================================================================== */
+/* 347 의 padding-bottom(카드 자리 예약)은 border-box 높이 안쪽을 잘라 목록 위쪽에 검은 띠를 만들었다.
+   예약 여백을 없애 목록 스크롤 영역이 재생 카드 뒤까지 내려가게 하고, 카드 위 구간만 페이드 마스크로 지운다.
+   목록 바닥(clearance)에서 카드 윗선까지는 항상 clearance+12+카드높이 - clearance = 12+134 = 146px. */
+#music .musicPage{padding-bottom:0!important;height:calc(100dvh - var(--studio-bottom-nav-clearance,88px) - 22px)!important;min-height:0!important;overflow:hidden!important}
+#music .musicPage.musicSelectionOpen{padding-bottom:0!important}
+#music #musicList{
+  flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;
+  padding-bottom:166px!important;-webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 186px),rgba(0,0,0,.55) calc(100% - 166px),transparent calc(100% - 146px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 186px),rgba(0,0,0,.55) calc(100% - 166px),transparent calc(100% - 146px),transparent 100%);
+}
+#music .musicPage.musicSelectionOpen #musicList{
+  padding-bottom:312px!important;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 332px),rgba(0,0,0,.55) calc(100% - 312px),transparent calc(100% - 292px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 332px),rgba(0,0,0,.55) calc(100% - 312px),transparent calc(100% - 292px),transparent 100%);
+}
+#music #musicList>.empty{mask-image:none;-webkit-mask-image:none}
+
+/* =====================================================================
+   ② 더보기 (#studioMore) — 카드 상단 색 띠/워시를 16px 라운드 박스 안에 가둔다
+   ===================================================================== */
+#studioMore .studioMoreGroup{overflow:hidden!important}
+
+/* =====================================================================
+   ③ 홈 — 프로젝트 파일 폴더 표시 점(●)의 은은한 할로를 잘리지 않게
+   ===================================================================== */
+/* 192 의 .projectFolderName{overflow:hidden} 이 box-shadow 할로를 네모나게 잘랐다.
+   그림자를 없애고, 18px 상자 안에 점+할로를 함께 그리는 방사형 그라데이션으로 바꾼다. */
+#projectFolderArea .projectFolderBlock>summary .projectFolderName{padding-left:24px!important}
+#projectFolderArea .projectFolderBlock>summary .projectFolderName::before{
+  content:""!important;position:absolute!important;left:0!important;top:50%!important;
+  width:18px!important;height:18px!important;margin:0!important;transform:translateY(-50%)!important;
+  border:0!important;border-radius:0!important;background:radial-gradient(circle closest-side,var(--folderColor,#7b61a8) 0,var(--folderColor,#7b61a8) 54%,color-mix(in srgb,var(--folderColor,#7b61a8) 20%,transparent) 58%,color-mix(in srgb,var(--folderColor,#7b61a8) 20%,transparent) 100%,transparent 100%)!important;
+  box-shadow:none!important;clip-path:none!important;
+}
+
+/* =====================================================================
+   ④ 즐겨찾는 프로젝트 ☆ 배지 — 라이트 모드에서도 밝은 프로스티드 유리
+   ===================================================================== */
+:root:not([data-mode="dark"]) #studioHome .studioFavBadge{
+  background:linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(248,245,252,.90) 100%)!important;
+  border:1px solid rgba(28,22,44,.14)!important;
+  color:#8a6413!important;
+  box-shadow:0 2px 8px rgba(20,16,34,.16),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);
+}
+:root:not([data-mode="dark"]) #studioHome .studioFavBadgeIcon{filter:drop-shadow(0 1px 1px rgba(120,84,20,.18))}
+
+/* =====================================================================
+   ⑤ 라이트 모드 — 채워진 버튼에 1px 헤어라인 (버튼 구분)
+   ===================================================================== */
+/* 기본 button 은 border:1px solid transparent + background:--soft 라 라이트에서 배경과 거의 같아 보였다.
+   낮은 명시도(:where)로 border-color 만 채워, border:0 또는 자체 border-color 를 둔 버튼은 그대로 둔다. */
+:where(html[data-mode="light"]) button,
+:where(html[data-mode="light"]) .btn{
+  border-color:color-mix(in srgb,var(--line,#d9d3e0) 68%,var(--muted,#716b7b))!important;
+}
+/* 테두리만으로 구분되도록 채움 버튼이 아닌 투명 텍스트/아이콘 버튼은 자체 규칙이 border:0 을 유지한다 */
+:where(html[data-mode="light"]) #studioBottomNav button,
+:where(html[data-mode="light"]) #studioBottomNav .studioPlus{border-color:transparent!important}
+
+/* =====================================================================
+   ⑥ 캘린더 모드 (#studioStandaloneCalendar) — 공통 토큰 · 헤더 · 월 이동 · 격자 · 상세
+   ===================================================================== */
+#studioStandaloneCalendar{
+  --v480-accent:#7b61a8;
+  --v480-hair:var(--line,#d9d3e0);
+  --v480-card:var(--card,#fff);
+  --v480-soft:var(--soft,#e2dce9);
+  --v480-ink:var(--ink,#302d39);
+  --v480-muted:var(--muted,#716b7b);
+  --lg-income:#2f7d4f;--lg-expense:#b5485a;--lg-saving:#2f6fc4;--lg-budget:#946c10;
+  --cal-diary:#7b61a8;--cal-timeline:#4a7fc9;--cal-schedule:#c67f3a;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar{
+  --v480-hair:var(--line,#34323a);
+  --v480-card:var(--card,#1e1e23);
+  --v480-soft:#26252d;
+  --v480-ink:var(--ink,#ece8f4);
+  --v480-muted:var(--muted,#a9a4b4);
+  --lg-income:#4fd17c;--lg-expense:#e17885;--lg-saving:#60a5fa;--lg-budget:#e9c44d;
+  --cal-diary:#a58bd6;--cal-timeline:#7aa9e6;--cal-schedule:#e0a56a;
+}
+#studioStandaloneCalendar .ledgerIncome{color:var(--lg-income)!important}
+#studioStandaloneCalendar .ledgerExpense{color:var(--lg-expense)!important}
+#studioStandaloneCalendar .ledgerSavingColor{color:var(--lg-saving)!important}
+#studioStandaloneCalendar .ledgerBudgetColor{color:var(--lg-budget)!important}
+
+/* 헤더: 캘린더 20px/800 + [가계부 모드] [메모 가기] 34px 헤어라인 버튼 */
+#studioStandaloneCalendar .studioCalendarHeader{align-items:center!important;gap:8px!important;margin:2px 0 12px!important}
+#studioStandaloneCalendar .studioCalendarHeader h2{
+  margin:0!important;font-size:20px!important;font-weight:800!important;line-height:1.24!important;letter-spacing:-.02em!important;color:var(--studio-ink,#353247)!important;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar .studioCalendarHeader h2{color:var(--v480-ink)!important}
+#studioStandaloneCalendar .studioCalendarButtons{gap:6px!important;flex:0 0 auto!important}
+#studioStandaloneCalendar #studioLedgerMode,
+#studioStandaloneCalendar #studioCalendarBack{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;box-sizing:border-box!important;
+  height:34px!important;min-height:34px!important;margin:0!important;padding:0 10px!important;
+  border:1px solid var(--v480-hair)!important;border-radius:10px!important;background:var(--v480-soft)!important;color:var(--v480-ink)!important;
+  font-size:11.5px!important;font-weight:700!important;line-height:1!important;letter-spacing:-.01em;white-space:nowrap!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar #studioLedgerMode::before,
+#studioStandaloneCalendar #studioCalendarBack::before{
+  content:"";display:block;width:13px;height:13px;flex:0 0 13px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.8%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M7 7h11l-3 3%22/%3E%3Cpath d%3D%22M17 17H6l3-3%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.8%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M7 7h11l-3 3%22/%3E%3Cpath d%3D%22M17 17H6l3-3%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+#studioStandaloneCalendar #studioCalendarBack::before{
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.8%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M5 4.5h11a2 2 0 0 1 2 2V19l-7-4.5H5A1.5 1.5 0 0 1 3.5 13V6A1.5 1.5 0 0 1 5 4.5z%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.8%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M5 4.5h11a2 2 0 0 1 2 2V19l-7-4.5H5A1.5 1.5 0 0 1 3.5 13V6A1.5 1.5 0 0 1 5 4.5z%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+#studioStandaloneCalendar #studioLedgerMode:active,
+#studioStandaloneCalendar #studioCalendarBack:active{transform:translateY(1px)}
+
+/* 월 이동 ‹ 오늘 › — 달력 모드 */
+#studioStandaloneCalendar .diaryCalendarWrap{gap:10px!important}
+#studioStandaloneCalendar .calendarHead{align-items:center!important;gap:8px!important;width:100%!important}
+#studioStandaloneCalendar .calendarHeadTitle{font-size:16px!important;font-weight:800!important;line-height:1.3!important;letter-spacing:-.015em!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .calendarNav{gap:6px!important;align-items:center!important}
+#studioStandaloneCalendar .calendarNav button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+  height:34px!important;min-height:34px!important;min-width:34px!important;margin:0!important;padding:0 11px!important;
+  border:1px solid var(--v480-hair)!important;border-radius:10px!important;background:var(--v480-soft)!important;color:var(--v480-ink)!important;
+  font-size:12px!important;font-weight:700!important;line-height:1!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .calendarNav button:first-child,
+#studioStandaloneCalendar .calendarNav button:last-child{font-size:0!important;padding:0!important;width:34px!important}
+#studioStandaloneCalendar .calendarNav button:first-child::before,
+#studioStandaloneCalendar .calendarNav button:last-child::before{
+  content:"";display:block;width:15px;height:15px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m14.5 6-6 6 6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m14.5 6-6 6 6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+#studioStandaloneCalendar .calendarNav button:last-child::before{
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m9.5 6 6 6-6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m9.5 6 6 6-6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+
+/* 범례 */
+#studioStandaloneCalendar .calendarLegend{gap:6px 11px!important;font-size:11px!important;font-weight:600!important;color:var(--v480-muted)!important;margin:0!important;align-items:center}
+#studioStandaloneCalendar .calendarLegend span{gap:5px!important}
+#studioStandaloneCalendar .calendarLegend i{width:7px!important;height:7px!important;background:var(--cal-diary)!important}
+#studioStandaloneCalendar .calendarLegend .tl i{background:var(--cal-timeline)!important}
+#studioStandaloneCalendar .calendarLegend .sc i{background:var(--cal-schedule)!important}
+#studioStandaloneCalendar .calendarLegend .pic i{background:var(--cal-diary)!important}
+
+/* 요일 · 7×6 격자 */
+#studioStandaloneCalendar .calendarWeek{gap:4px!important}
+#studioStandaloneCalendar .calendarWeek div{padding:2px 0!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:-.005em;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .calendarGrid{gap:4px!important}
+#studioStandaloneCalendar .calendarDay{
+  position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:52px!important;
+  padding:6px 5px 5px!important;border:1px solid var(--v480-hair)!important;border-radius:12px!important;
+  background:var(--v480-card)!important;color:var(--v480-ink)!important;box-shadow:none!important;overflow:hidden!important;text-align:left!important;
+  transition:transform .14s ease,border-color .16s ease,background-color .16s ease;
+}
+#studioStandaloneCalendar .calendarDay:active{transform:scale(.97)}
+#studioStandaloneCalendar .calendarDay.outside{opacity:.42!important}
+#studioStandaloneCalendar .calendarDay.today{
+  border-color:color-mix(in srgb,var(--v480-accent) 52%,var(--v480-hair))!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 16%,var(--v480-card)) 0,var(--v480-card) 74%)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v480-accent) 24%,transparent)!important;
+}
+#studioStandaloneCalendar .calendarDay.selected{
+  border-color:color-mix(in srgb,var(--v480-accent) 80%,var(--v480-hair))!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 22%,var(--v480-card)) 0,color-mix(in srgb,var(--v480-accent) 8%,var(--v480-card)) 100%)!important;
+  box-shadow:0 3px 12px color-mix(in srgb,var(--v480-accent) 18%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--v480-accent) 40%,transparent)!important;
+}
+#studioStandaloneCalendar .calendarDateNum{font-size:12.5px!important;font-weight:750!important;line-height:1.2!important;font-variant-numeric:tabular-nums;color:inherit!important}
+#studioStandaloneCalendar .calendarDay.selected .calendarDateNum{color:color-mix(in srgb,var(--v480-accent) 72%,var(--v480-ink))!important;font-weight:800!important}
+:root[data-mode="dark"] #studioStandaloneCalendar .calendarDay.selected .calendarDateNum{color:color-mix(in srgb,var(--v480-accent) 30%,#fff)!important}
+#studioStandaloneCalendar .calendarMarks{gap:3px!important;margin-top:5px!important;min-height:6px}
+#studioStandaloneCalendar .calendarMark{width:6px!important;height:6px!important;background:var(--cal-diary)!important;box-shadow:none!important}
+#studioStandaloneCalendar .calendarMark.timeline{background:var(--cal-timeline)!important}
+#studioStandaloneCalendar .calendarMark.schedule{background:var(--cal-schedule)!important}
+#studioStandaloneCalendar .calendarMark.picture{background:var(--cal-diary)!important}
+
+/* 선택일 상세 패널 — 16px 카드 · 강조 띠/워시 */
+#studioStandaloneCalendar .calendarSelected{
+  position:relative!important;overflow:hidden!important;box-sizing:border-box!important;display:grid!important;gap:9px!important;
+  padding:13px 12px 13px!important;border:1px solid var(--v480-hair)!important;border-radius:16px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 9%,var(--v480-card)) 0,var(--v480-card) 44px)!important;
+  box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#studioStandaloneCalendar .calendarSelected::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;pointer-events:none;z-index:2;
+  border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--v480-accent) 70%,transparent) 0%,color-mix(in srgb,var(--v480-accent) 41%,transparent) 62%,color-mix(in srgb,var(--v480-accent) 8%,transparent) 100%)!important;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar .calendarSelected{box-shadow:0 2px 12px rgba(0,0,0,.28)!important}
+:root[data-mode="dark"] #studioStandaloneCalendar .calendarSelected{background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 15%,var(--v480-card)) 0,var(--v480-card) 46px)!important}
+#studioStandaloneCalendar .calendarSelectedHead{align-items:center!important;justify-content:space-between!important;gap:8px!important;flex-wrap:nowrap!important}
+#studioStandaloneCalendar .calendarSelectedHead b{font-size:13.5px!important;font-weight:800!important;line-height:1.3!important;letter-spacing:-.01em!important;color:var(--v480-ink)!important;font-variant-numeric:tabular-nums}
+#studioStandaloneCalendar .calendarSelectedHead .meta{font-size:11px!important;font-weight:600!important;color:var(--v480-muted)!important;margin:0!important;white-space:nowrap}
+#studioStandaloneCalendar .calendarQuickActions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;width:100%!important}
+#studioStandaloneCalendar .calendarQuickActions button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;
+  height:36px!important;min-height:36px!important;margin:0!important;padding:0 4px!important;border:1px solid var(--v480-hair)!important;border-radius:10px!important;
+  background:var(--v480-soft)!important;color:var(--v480-ink)!important;font-size:11.5px!important;font-weight:700!important;line-height:1!important;white-space:nowrap!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .calendarQuickActions button:active{transform:translateY(1px)}
+#studioStandaloneCalendar .diaryFilters{display:flex!important;gap:5px!important;margin:0!important;flex-wrap:wrap!important}
+#studioStandaloneCalendar .diaryFilters button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+  height:30px!important;min-height:30px!important;margin:0!important;padding:0 11px!important;
+  border:1px solid var(--v480-hair)!important;border-radius:999px!important;background:var(--v480-card)!important;color:var(--v480-muted)!important;
+  font-size:11.5px!important;font-weight:700!important;line-height:1!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .diaryFilters button.active{
+  background:color-mix(in srgb,var(--v480-accent) 86%,#fff)!important;
+  border-color:color-mix(in srgb,var(--v480-accent) 62%,#000)!important;color:#fff!important;
+  box-shadow:0 4px 12px color-mix(in srgb,var(--v480-accent) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.24)!important;
+}
+#studioStandaloneCalendar .diaryEntryList{display:grid!important;gap:8px!important}
+#studioStandaloneCalendar .diaryEntryList>.empty,
+#studioStandaloneCalendar .calendarSelected>.empty,
+#studioStandaloneCalendar .diaryDailySchedules .empty{
+  margin:0!important;padding:24px 14px!important;border:1px dashed var(--v480-hair)!important;border-radius:16px!important;
+  background:color-mix(in srgb,var(--v480-card) 55%,transparent)!important;text-align:center!important;
+  font-size:12px!important;line-height:1.5!important;color:var(--v480-muted)!important;
+}
+#studioStandaloneCalendar .calendarEntry,
+#studioStandaloneCalendar .diaryRecord{
+  margin:0!important;padding:10px 11px!important;border:1px solid var(--v480-hair)!important;border-radius:14px!important;
+  background:var(--v480-card)!important;color:var(--v480-ink)!important;box-shadow:none!important;cursor:pointer;
+}
+#studioStandaloneCalendar .calendarEntry+.calendarEntry{margin-top:0!important}
+#studioStandaloneCalendar .calendarEntry:active{transform:translateY(1px)}
+#studioStandaloneCalendar .calendarEntryType{font-size:10px!important;font-weight:800!important;letter-spacing:.02em!important;line-height:1.3!important;color:color-mix(in srgb,var(--v480-accent) 80%,var(--v480-ink))!important;margin-bottom:2px!important}
+#studioStandaloneCalendar .calendarEntry b,
+#studioStandaloneCalendar .calendarEntryTitle{font-size:13px!important;font-weight:750!important;line-height:1.4!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .calendarEntryBody{font-size:11.5px!important;line-height:1.5!important;color:var(--v480-muted)!important;margin-top:2px!important}
+#studioStandaloneCalendar .diaryRecord .diaryTimelineHeader{gap:8px!important}
+#studioStandaloneCalendar .diaryFold{font-size:13px!important;font-weight:750!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .diaryRecord button:not(.diaryFold):not(.diarySubCardOpen):not(.diaryAddSub){
+  box-sizing:border-box!important;height:30px!important;min-height:30px!important;padding:0 10px!important;border:1px solid var(--v480-hair)!important;border-radius:9px!important;
+  background:var(--v480-soft)!important;color:var(--v480-ink)!important;font-size:11.5px!important;font-weight:700!important;line-height:1!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .diaryArrow{color:var(--v480-muted)!important}
+#studioStandaloneCalendar .diaryDailySchedules{margin-top:0!important;padding-top:0!important;border-top:0!important;display:grid!important;gap:8px!important}
+
+/* =====================================================================
+   ⑦ 가계부 모드 (#studioLedgerSlot) — 요약 카드 · 월 이동 · 격자 · 상세 · 하루내역 · 계산기
+   ===================================================================== */
+/* 요약 카드 5장: 16px · 헤어라인 · 의미별 은은한 색조 */
+#studioStandaloneCalendar .ledgerSummaryFour{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin:0 0 10px!important}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard{
+  position:relative!important;overflow:hidden!important;box-sizing:border-box!important;min-width:0!important;margin:0!important;
+  padding:11px 11px 11px!important;border:1px solid color-mix(in srgb,var(--sem,var(--v480-hair)) 26%,var(--v480-hair))!important;border-radius:16px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sem,var(--v480-accent)) 11%,var(--v480-card)) 0,var(--v480-card) 46px)!important;
+  box-shadow:0 2px 10px rgba(20,16,34,.05)!important;display:block!important;
+}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3px;pointer-events:none;z-index:2;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--sem,var(--v480-accent)) 66%,transparent) 0%,color-mix(in srgb,var(--sem,var(--v480-accent)) 34%,transparent) 62%,color-mix(in srgb,var(--sem,var(--v480-accent)) 6%,transparent) 100%)!important;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard{box-shadow:0 2px 12px rgba(0,0,0,.28)!important}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard:nth-child(1){--sem:var(--lg-income)}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard:nth-child(2){--sem:var(--lg-expense)}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard:nth-child(3){--sem:var(--lg-saving)}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard:nth-child(4){--sem:var(--lg-budget)}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard.ledgerBalanceCard{grid-column:1/-1;--sem:var(--v480-accent)}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard span{display:block!important;font-size:10.5px!important;font-weight:700!important;line-height:1.35!important;letter-spacing:-.005em;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard b{display:block!important;margin-top:4px!important;font-size:17px!important;font-weight:800!important;line-height:1.25!important;letter-spacing:-.015em!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard.ledgerBalanceCard b{color:var(--v480-ink)!important}
+
+/* 월 이동 ‹ 2027년 1월 › (가계부 달력) */
+#studioStandaloneCalendar #studioLedgerCalendar>.ledgerSummaryFour{margin-bottom:10px!important}
+#studioStandaloneCalendar .ledgerCalendarWrap>.toolbar{display:grid!important;grid-template-columns:34px minmax(0,1fr) 34px!important;align-items:center!important;gap:8px!important;margin:0 0 2px!important;padding:0!important}
+#studioStandaloneCalendar .ledgerCalendarWrap>.toolbar>b{text-align:center!important;font-size:16px!important;font-weight:800!important;line-height:1.3!important;letter-spacing:-.015em!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .ledgerCalendarWrap>.toolbar>button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;font-size:0!important;
+  width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;margin:0!important;
+  border:1px solid var(--v480-hair)!important;border-radius:10px!important;background:var(--v480-soft)!important;color:var(--v480-ink)!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .ledgerCalendarWrap>.toolbar>button::before{
+  content:"";display:block;width:15px;height:15px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m14.5 6-6 6 6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m14.5 6-6 6 6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+#studioStandaloneCalendar .ledgerCalendarWrap>.toolbar>button:last-child::before{
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m9.5 6 6 6-6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m9.5 6 6 6-6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+#studioStandaloneCalendar .studioLedgerLegend{display:flex!important;gap:6px 10px!important;flex-wrap:wrap!important;margin:2px 0 8px!important;font-size:11px!important;font-weight:600!important;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .studioLedgerLegend>span{display:inline-flex!important;align-items:center!important;gap:5px!important}
+#studioStandaloneCalendar .studioLedgerLegend .studioLedgerDot,
+#studioStandaloneCalendar .ledgerCalDay .studioLedgerDot{width:7px!important;height:7px!important;flex:0 0 7px!important;background:currentColor!important;box-shadow:none!important}
+#studioStandaloneCalendar .ledgerCalGrid{gap:4px!important}
+#studioStandaloneCalendar .ledgerCalHead{padding:2px 0!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:-.005em;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerCalDay{
+  position:relative!important;box-sizing:border-box!important;min-width:0!important;min-height:52px!important;height:auto!important;
+  padding:6px 5px 5px!important;border:1px solid var(--v480-hair)!important;border-radius:12px!important;background:var(--v480-card)!important;color:var(--v480-ink)!important;
+  box-shadow:none!important;overflow:hidden!important;text-align:left!important;transition:transform .14s ease,border-color .16s ease;
+}
+#studioStandaloneCalendar .ledgerCalDay:active{transform:scale(.97)}
+#studioStandaloneCalendar .ledgerCalDay.out{opacity:.42!important}
+#studioStandaloneCalendar .ledgerCalDay.active{
+  border-color:color-mix(in srgb,var(--v480-accent) 80%,var(--v480-hair))!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 22%,var(--v480-card)) 0,color-mix(in srgb,var(--v480-accent) 8%,var(--v480-card)) 100%)!important;
+  box-shadow:0 3px 12px color-mix(in srgb,var(--v480-accent) 18%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--v480-accent) 40%,transparent)!important;
+}
+#studioStandaloneCalendar .ledgerCalDay .num{margin:0 0 4px!important;font-size:12.5px!important;font-weight:750!important;line-height:1.2!important;font-variant-numeric:tabular-nums;color:inherit!important}
+#studioStandaloneCalendar .ledgerCalDay.active .num{color:color-mix(in srgb,var(--v480-accent) 72%,var(--v480-ink))!important;font-weight:800!important}
+:root[data-mode="dark"] #studioStandaloneCalendar .ledgerCalDay.active .num{color:color-mix(in srgb,var(--v480-accent) 30%,#fff)!important}
+#studioStandaloneCalendar .ledgerCalDay .money{display:none!important}
+#studioStandaloneCalendar .ledgerCalDay .studioLedgerDots{gap:3px!important;margin-top:3px!important;min-height:7px}
+#studioStandaloneCalendar .ledgerCalDay .studioLedgerDot{width:6px!important;height:6px!important}
+
+/* 선택일 상세 카드 (가계부 달력 아래) */
+#studioStandaloneCalendar .ledgerCalendarDetail{
+  position:relative!important;overflow:hidden!important;box-sizing:border-box!important;display:grid!important;gap:9px!important;
+  margin:9px 0 0!important;padding:13px 12px 13px!important;border:1px solid var(--v480-hair)!important;border-radius:16px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 9%,var(--v480-card)) 0,var(--v480-card) 44px)!important;box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#studioStandaloneCalendar .ledgerCalendarDetail::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;pointer-events:none;z-index:2;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--v480-accent) 70%,transparent) 0%,color-mix(in srgb,var(--v480-accent) 41%,transparent) 62%,color-mix(in srgb,var(--v480-accent) 8%,transparent) 100%)!important;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar .ledgerCalendarDetail{background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 15%,var(--v480-card)) 0,var(--v480-card) 46px)!important;box-shadow:0 2px 12px rgba(0,0,0,.28)!important}
+#studioStandaloneCalendar .ledgerCalendarDetail>b{font-size:13.5px!important;font-weight:800!important;letter-spacing:-.01em!important;color:var(--v480-ink)!important;font-variant-numeric:tabular-nums}
+#studioStandaloneCalendar .studioLedgerActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:0!important}
+#studioStandaloneCalendar .studioLedgerActions button{
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0 8px!important;
+  border:1px solid var(--v480-hair)!important;border-radius:10px!important;background:var(--v480-soft)!important;color:var(--v480-ink)!important;
+  font-size:11.5px!important;font-weight:700!important;line-height:1!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .studioLedgerActions button:active{transform:translateY(1px)}
+
+/* 하루내역 · 계산기 뒤로가기 버튼 */
+#studioStandaloneCalendar .studioLedgerViewBack{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;box-sizing:border-box!important;
+  height:34px!important;min-height:34px!important;margin:0 0 10px!important;padding:0 11px 0 9px!important;
+  border:1px solid var(--v480-hair)!important;border-radius:10px!important;background:var(--v480-soft)!important;color:var(--v480-ink)!important;
+  font-size:11.5px!important;font-weight:700!important;line-height:1!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .studioLedgerViewBack::before{
+  content:"";display:block;width:14px;height:14px;flex:0 0 14px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m14.5 6-6 6 6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22black%22 stroke-width%3D%221.9%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22m14.5 6-6 6 6 6%22/%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+
+/* 하루내역 · 계산기 화면 제목 */
+#studioStandaloneCalendar #studioLedgerDay>.toolbar,
+#studioStandaloneCalendar #studioLedgerCalculator>.toolbar{margin:0 0 10px!important;padding:0!important;min-height:0!important;align-items:center!important}
+#studioStandaloneCalendar #studioLedgerDay>.toolbar h3,
+#studioStandaloneCalendar #studioLedgerCalculator>.toolbar h3{font-size:19px!important;font-weight:800!important;line-height:1.25!important;letter-spacing:-.02em!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar #studioLedgerDay>.toolbar .meta,
+#studioStandaloneCalendar #studioLedgerCalculator>.toolbar .meta{margin-top:2px!important;font-size:11px!important;line-height:1.45!important;color:var(--v480-muted)!important;overflow-wrap:anywhere}
+
+/* 하루내역 — 입력 카드 · 내역 목록 · 빈 상태 */
+#studioStandaloneCalendar .ledgerExtEntryCard{
+  position:relative!important;overflow:hidden!important;box-sizing:border-box!important;margin:0 0 10px!important;padding:13px 12px 13px!important;
+  border:1px solid var(--v480-hair)!important;border-radius:16px!important;display:grid!important;gap:10px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 9%,var(--v480-card)) 0,var(--v480-card) 44px)!important;box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#studioStandaloneCalendar .ledgerExtEntryCard::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;pointer-events:none;z-index:2;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--v480-accent) 70%,transparent) 0%,color-mix(in srgb,var(--v480-accent) 41%,transparent) 62%,color-mix(in srgb,var(--v480-accent) 8%,transparent) 100%)!important;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar .ledgerExtEntryCard{background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 15%,var(--v480-card)) 0,var(--v480-card) 46px)!important;box-shadow:0 2px 12px rgba(0,0,0,.28)!important}
+#studioStandaloneCalendar .ledgerExtForm{gap:10px!important}
+#studioStandaloneCalendar .ledgerExtForm .ledgerExtField>span{font-size:11px!important;font-weight:700!important;letter-spacing:-.005em;color:var(--v480-muted)!important;line-height:1.3!important}
+#studioStandaloneCalendar .ledgerExtForm .ledgerExtField input,
+#studioStandaloneCalendar .ledgerExtForm .ledgerExtField select,
+#studioStandaloneCalendar .ledgerExtForm .ledgerExtField .appSelectButton{
+  height:44px!important;min-height:44px!important;border:1px solid var(--v480-hair)!important;border-radius:11px!important;
+  background:var(--v480-card)!important;color:var(--v480-ink)!important;font-size:13px!important;
+}
+#studioStandaloneCalendar .ledgerExtForm>.ledgerExtField{grid-column:1/-1}
+#studioStandaloneCalendar .ledgerExtForm>button{box-sizing:border-box!important;width:100%!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 10px!important;border-radius:11px!important;font-size:12.5px!important;font-weight:700!important;box-shadow:none!important;border:1px solid var(--v480-hair)!important;background:var(--v480-soft)!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .ledgerExtForm>button.primary{border:1px solid rgba(255,255,255,.22)!important;color:#fff!important;background:linear-gradient(155deg,color-mix(in srgb,#7b61a8 72%,#ffffff) 0%,#5d5870 54%,#423d55 100%)!important;box-shadow:0 5px 14px rgba(48,34,78,.24),inset 0 1px 0 rgba(255,255,255,.28)!important}
+:root[data-mode="dark"] #studioStandaloneCalendar .ledgerExtForm>button.primary{color:#f3efe8!important;border-color:rgba(255,255,255,.14)!important;background:linear-gradient(155deg,color-mix(in srgb,#8a78ab 46%,#2a2733) 0%,color-mix(in srgb,#5d5870 52%,#23212b) 54%,#26232f 100%)!important;box-shadow:0 5px 14px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.16)!important}
+#studioStandaloneCalendar .ledgerExtForm>button.danger{background:transparent!important;border-color:color-mix(in srgb,#c9485b 38%,transparent)!important;color:#c9485b!important}
+:root[data-mode="dark"] #studioStandaloneCalendar .ledgerExtForm>button.danger{border-color:color-mix(in srgb,#ff9aa4 35%,transparent)!important;color:#ff9aa4!important}
+
+#studioStandaloneCalendar .ledgerDayList{display:grid!important;gap:7px!important;margin:0!important}
+#studioStandaloneCalendar .ledgerExtDayList{margin:0 0 4px!important}
+#studioStandaloneCalendar .ledgerEntry{
+  box-sizing:border-box!important;margin:0!important;padding:10px 11px!important;border:1px solid var(--v480-hair)!important;border-radius:14px!important;
+  background:var(--v480-card)!important;color:var(--v480-ink)!important;box-shadow:none!important;gap:8px!important;
+}
+#studioStandaloneCalendar .ledgerEntry:active{transform:translateY(1px)}
+#studioStandaloneCalendar .ledgerEntry b{font-size:12.5px!important;font-weight:750!important;line-height:1.4!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .ledgerEntry .meta{font-size:10.5px!important;line-height:1.4!important;color:var(--v480-muted)!important;margin-top:2px!important}
+#studioStandaloneCalendar .ledgerEntry .ledgerAmount{font-size:13px!important;font-weight:800!important;line-height:1.3!important;letter-spacing:-.01em!important;font-variant-numeric:tabular-nums}
+#studioStandaloneCalendar .ledgerDayList>.empty,
+#studioStandaloneCalendar .ledgerCalendarDetail .ledgerDayList>.meta{
+  margin:0!important;padding:20px 12px!important;border:1px dashed var(--v480-hair)!important;border-radius:14px!important;
+  background:color-mix(in srgb,var(--v480-card) 55%,transparent)!important;text-align:center!important;font-size:12px!important;line-height:1.5!important;color:var(--v480-muted)!important;
+}
+
+/* 누적/당일 합계 그리드 · 잔액 */
+#studioStandaloneCalendar .ledgerDayFourSummary{display:grid!important;gap:12px!important;margin:0!important;line-height:1.5!important}
+#studioStandaloneCalendar .ledgerDayFourGroup h4{margin:0 0 7px!important;font-size:11.5px!important;font-weight:800!important;letter-spacing:-.005em;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerDayFourGroup+.ledgerDayFourGroup{padding-top:11px!important;border-top:1px solid var(--v480-hair)!important}
+#studioStandaloneCalendar .ledgerDayFourGrid{gap:6px!important}
+#studioStandaloneCalendar .ledgerDayFourGrid>div{padding:9px 9px!important;border:1px solid var(--v480-hair)!important;border-radius:12px!important;background:var(--v480-card)!important;gap:4px!important;display:flex!important;flex-direction:column!important}
+#studioStandaloneCalendar .ledgerDayFourGrid small{font-size:10px!important;line-height:1.3!important;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerDayFourGrid strong{font-size:12.5px!important;font-weight:800!important;line-height:1.3!important;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#studioStandaloneCalendar .ledgerDayExtra,
+#studioStandaloneCalendar .ledgerDayBalance{margin-top:6px!important;padding:8px 10px!important;border:1px solid var(--v480-hair)!important;border-radius:11px!important;background:var(--v480-card)!important;font-size:11px!important;gap:8px!important}
+#studioStandaloneCalendar .ledgerDayExtra small{font-size:10.5px!important;line-height:1.4!important;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerDayBalance{font-size:11.5px!important;font-weight:700!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .ledgerDayBalance strong{font-size:13px!important;font-weight:800!important;color:color-mix(in srgb,var(--v480-accent) 78%,var(--v480-ink))!important;font-variant-numeric:tabular-nums}
+
+/* 가계부 메모 접기 카드 · 상세 합계(아코디언) */
+#studioStandaloneCalendar .studioLedgerMemoDetails{
+  box-sizing:border-box!important;margin:10px 0 0!important;padding:0!important;border:1px solid var(--v480-hair)!important;border-radius:16px!important;
+  background:var(--v480-card)!important;box-shadow:0 2px 10px rgba(20,16,34,.05)!important;overflow:hidden!important;
+}
+#studioStandaloneCalendar .studioLedgerMemoDetails>summary{padding:11px 12px!important;font-size:12px!important;font-weight:750!important;color:var(--v480-ink)!important;cursor:pointer}
+#studioStandaloneCalendar .studioLedgerMemoDetails>#studioLedgerMemos{padding:0 12px 12px!important}
+#studioStandaloneCalendar .ledgerExtTotals{gap:9px!important;margin:10px 0 0!important}
+#studioStandaloneCalendar .ledgerExtSection{border:1px solid var(--v480-hair)!important;border-radius:16px!important;background:var(--v480-card)!important;padding:0!important;overflow:hidden!important}
+#studioStandaloneCalendar .ledgerExtSection>summary{padding:11px 12px!important;font-size:12px!important;font-weight:750!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .ledgerExtSection>summary:after{font-size:15px!important;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerExtSection .ledgerExtSectionBody{padding:0 10px 10px!important;gap:7px!important}
+#studioStandaloneCalendar .ledgerExtLine{border:1px solid var(--v480-hair)!important;border-radius:12px!important;background:color-mix(in srgb,var(--v480-card) 86%,var(--v480-soft))!important;padding:10px!important;gap:8px!important}
+#studioStandaloneCalendar .ledgerExtLine>b{font-size:12px!important;font-weight:750!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .ledgerExtMetrics small{font-size:10px!important;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerExtMetrics strong{font-size:11.5px!important;font-weight:750!important;color:var(--v480-ink)!important}
+#studioStandaloneCalendar .ledgerExtEmpty{font-size:11.5px!important;color:var(--v480-muted)!important}
+#studioStandaloneCalendar .ledgerCardSubSummary{border-left:2px solid color-mix(in srgb,var(--v480-accent) 40%,var(--v480-hair))!important;margin:0 0 8px 4px!important;padding:0 0 0 9px!important}
+
+/* 계산기 — 표시창 카드 · 둥근 키 · 기록하기 */
+#studioStandaloneCalendar .ledgerCalcDisplay{
+  box-sizing:border-box!important;display:flex!important;align-items:flex-end!important;justify-content:flex-end!important;
+  min-height:76px!important;padding:12px 14px!important;border:1px solid var(--v480-hair)!important;border-radius:16px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 9%,var(--v480-card)) 0,var(--v480-card) 46px)!important;
+  color:var(--v480-ink)!important;font-size:32px!important;font-weight:800!important;line-height:1.25!important;letter-spacing:-.02em!important;
+  text-align:right!important;box-shadow:0 2px 10px rgba(20,16,34,.05)!important;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+#studioStandaloneCalendar #studioLedgerCalculator .ledgerCalcDisplay{background:linear-gradient(180deg,color-mix(in srgb,var(--v480-accent) 9%,var(--v480-card)) 0,var(--v480-card) 46px)!important;border-radius:16px!important;border:1px solid var(--v480-hair)!important;font-size:32px!important}
+#studioStandaloneCalendar .ledgerCalcKeys{gap:7px!important;margin-top:9px!important}
+#studioStandaloneCalendar .ledgerCalcKeys button{
+  box-sizing:border-box!important;min-width:0!important;height:48px!important;min-height:48px!important;margin:0!important;padding:0!important;
+  border:1px solid var(--v480-hair)!important;border-radius:13px!important;background:var(--v480-soft)!important;color:var(--v480-ink)!important;
+  font-size:17px!important;font-weight:700!important;line-height:1!important;box-shadow:none!important;filter:none!important;
+}
+#studioStandaloneCalendar .ledgerCalcKeys button:active{transform:translateY(1px)}
+#studioStandaloneCalendar .ledgerCalcKeys .ledgerCalcOperator{
+  background:color-mix(in srgb,var(--v480-accent) 12%,var(--v480-card))!important;color:color-mix(in srgb,var(--v480-accent) 78%,var(--v480-ink))!important;
+  border-color:color-mix(in srgb,var(--v480-accent) 30%,var(--v480-hair))!important;font-weight:750!important;filter:none!important;
+}
+#studioStandaloneCalendar .ledgerCalcKeys button.primary{
+  border:1px solid rgba(255,255,255,.22)!important;color:#fff!important;
+  background:linear-gradient(155deg,color-mix(in srgb,#7b61a8 72%,#ffffff) 0%,#5d5870 54%,#423d55 100%)!important;
+  box-shadow:0 5px 14px rgba(48,34,78,.24),inset 0 1px 0 rgba(255,255,255,.28)!important;font-weight:800!important;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar .ledgerCalcKeys button.primary{color:#f3efe8!important;border-color:rgba(255,255,255,.14)!important;background:linear-gradient(155deg,color-mix(in srgb,#8a78ab 46%,#2a2733) 0%,color-mix(in srgb,#5d5870 52%,#23212b) 54%,#26232f 100%)!important;box-shadow:0 5px 14px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.16)!important}
+#studioStandaloneCalendar #studioLedgerCalculator .ledgerCalcRecordButton{
+  display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+  width:100%!important;height:46px!important;min-height:46px!important;margin:9px 0 0!important;padding:0 12px!important;border-radius:12px!important;
+  border:1px solid rgba(255,255,255,.22)!important;color:#fff!important;font-size:12.5px!important;font-weight:700!important;line-height:1!important;
+  background:linear-gradient(155deg,color-mix(in srgb,#7b61a8 72%,#ffffff) 0%,#5d5870 54%,#423d55 100%)!important;
+  box-shadow:0 5px 14px rgba(48,34,78,.24),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+:root[data-mode="dark"] #studioStandaloneCalendar #studioLedgerCalculator .ledgerCalcRecordButton{
+  color:#f3efe8!important;border-color:rgba(255,255,255,.14)!important;
+  background:linear-gradient(155deg,color-mix(in srgb,#8a78ab 46%,#2a2733) 0%,color-mix(in srgb,#5d5870 52%,#23212b) 54%,#26232f 100%)!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.16)!important;
+}
+#studioStandaloneCalendar .ledgerCalculatorHistoryCard{
+  box-sizing:border-box!important;margin:11px 0 0!important;padding:12px!important;border:1px solid var(--v480-hair)!important;border-radius:16px!important;
+  background:var(--v480-card)!important;display:grid!important;gap:9px!important;box-shadow:0 2px 10px rgba(20,16,34,.05)!important;
+}
+#studioStandaloneCalendar #ledgerCalculatorTotals{margin-top:10px!important}
+
+/* 가계부 모달(내역 미리보기 · 항목 등록)도 같은 라운드/헤어라인 언어로 */
+.ledgerPreviewRows{border:1px solid var(--line,#d9d3e0)!important;border-radius:14px!important;background:var(--card,#fff)!important}
+.ledgerPreviewRow span{font-size:12px!important;color:var(--muted,#716b7b)!important}
+.ledgerPreviewRow strong{font-size:13px!important;font-weight:700!important}
+.ledgerPreviewActions button,
+.ledgerRegistrationActions button{box-sizing:border-box!important;min-height:44px!important;border-radius:11px!important;font-size:12.5px!important;font-weight:700!important}
+.ledgerRegistrationDialog{border-radius:18px!important;border:1px solid var(--line,#d9d3e0)!important;background:var(--card,#fff)!important}
+.ledgerRegistrationDialog h3{font-size:17px!important;font-weight:800!important;letter-spacing:-.02em!important}
+.ledgerRegistrationDialog input{height:44px!important;min-height:44px!important;border-radius:11px!important;border:1px solid var(--line,#d9d3e0)!important;font-size:14px!important}
+
+/* =====================================================================
+   ⑧ 작은 화면(≤360px) — 가로 넘침 0 · 탭 영역 유지
+   ===================================================================== */
+@media(max-width:360px){
+  #studioStandaloneCalendar .studioCalendarHeader{gap:6px!important}
+  #studioStandaloneCalendar #studioLedgerMode,
+  #studioStandaloneCalendar #studioCalendarBack{padding:0 8px!important;font-size:11px!important;gap:4px!important}
+  #studioStandaloneCalendar .calendarQuickActions button{font-size:11px!important}
+  #studioStandaloneCalendar .ledgerSummaryFour .ledgerSumCard b{font-size:15.5px!important}
+  #studioStandaloneCalendar .ledgerCalcKeys button{height:46px!important;min-height:46px!important;border-radius:12px!important}
+}

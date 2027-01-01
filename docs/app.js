@@ -1119,21 +1119,20 @@
 
   /* -------- 스킬 (설정 공통 스킬 · 캐릭터 공통/개별 스킬) -------- */
   const SKILL_KINDS = ['버프', '스킬', '기타'];
-  /* v4.7.1 (PC): 스킬 속성 — 빠른 선택 칩 + 직접 입력(한 개) · 직접 입력한 값은 cs_skill_attr_custom_v1 에 칩으로 저장 */
-  const SKILL_ATTRS = ['불', '물', '빛', '어둠', '바람', '대지', '번개', '얼음', '정신', '무속성'];
+  /* v4.8.0 (PC): 스킬 속성 — 기본 카드 없음. 사용자가 저장한 속성만 cs_skill_attr_custom_v1 에 쌓여 칩이 된다.
+     이미 저장된 스킬(설정·캐릭터 개별·분기별)의 skillAttr 도 처음 열 때 모아 칩으로 보여 준다. */
   const SKILL_ATTR_MAX = 30;
   const SKILL_ATTR_STORAGE_KEY = 'cs_skill_attr_custom_v1';
   function pcSkillTrim(v) { return String(v == null ? '' : v).trim(); }
   function pcSkillAttrValue(v) { return pcSkillTrim(v).slice(0, SKILL_ATTR_MAX); }
   function pcSkillAttrLower(v) { return pcSkillAttrValue(v).toLowerCase(); }
-  function pcSkillAttrIsPreset(v) { const l = pcSkillAttrLower(v); return !!l && SKILL_ATTRS.some(a => a.toLowerCase() === l); }
   function pcSkillAttrCustomList() {
     try {
       const raw = JSON.parse(localStorage.getItem(SKILL_ATTR_STORAGE_KEY) || '[]');
       if (!Array.isArray(raw)) return [];
       const out = [], seen = new Set();
       for (const it of raw) {
-        const a = pcSkillAttrValue(it); if (!a || pcSkillAttrIsPreset(a)) continue;
+        const a = pcSkillAttrValue(it); if (!a) continue;
         const l = a.toLowerCase(); if (seen.has(l)) continue;
         seen.add(l); out.push(a);
       }
@@ -1142,7 +1141,7 @@
   }
   function pcSaveSkillAttrCustom(list) { try { localStorage.setItem(SKILL_ATTR_STORAGE_KEY, JSON.stringify(list)); } catch (_) { } }
   function pcRememberSkillAttrCustom(attr) {
-    const a = pcSkillAttrValue(attr); if (!a || pcSkillAttrIsPreset(a)) return false;
+    const a = pcSkillAttrValue(attr); if (!a) return false;
     const list = pcSkillAttrCustomList(); const l = a.toLowerCase();
     if (list.some(x => x.toLowerCase() === l)) return false;
     list.push(a); pcSaveSkillAttrCustom(list); return true;
@@ -1159,14 +1158,33 @@
     for (const v of values) { if (pcRememberSkillAttrCustom(v)) changed = true; }
     return changed;
   }
+  function pcCollectExistingSkillAttrs() {
+    const vals = [];
+    try {
+      for (const it of (items || [])) {
+        const d = it && it.data; if (!d) continue;
+        if (it.kind === 'settings' && d.type === '스킬') vals.push(d.skillAttr);
+        else if (it.kind === 'characters') {
+          (Array.isArray(d.individualSkills) ? d.individualSkills : []).forEach(sk => { if (sk && typeof sk === 'object') vals.push(sk.skillAttr); });
+          (Array.isArray(d.branchProfiles) ? d.branchProfiles : []).forEach(bp => {
+            if (bp && Array.isArray(bp.individualSkills)) bp.individualSkills.forEach(sk => { if (sk && typeof sk === 'object') vals.push(sk.skillAttr); });
+          });
+        }
+      }
+    } catch (_) { }
+    return pcMergeSkillAttrCustom(vals);
+  }
   function pcSkillAttrChipsHtml(current) {
     const cur = pcSkillAttrLower(current);
-    const mk = (a, custom) => `<span class="skillAttrChipWrap${custom ? ' is-custom' : ''}"><button type="button" class="skillAttrChip${cur === a.toLowerCase() ? ' active' : ''}" data-skill-attr-chip="${escapeAttr(a)}"${custom ? ' data-skill-attr-custom="1"' : ''} aria-pressed="${cur === a.toLowerCase() ? 'true' : 'false'}">${escapeHtml(a)}</button>${custom ? `<button type="button" class="skillAttrChipX" data-skill-attr-remove="${escapeAttr(a)}" aria-label="${escapeAttr(a)} 속성 칩 삭제">×</button>` : ''}</span>`;
-    return SKILL_ATTRS.map(a => mk(a, false)).join('') + pcSkillAttrCustomList().map(a => mk(a, true)).join('');
+    return pcSkillAttrCustomList().map(a => {
+      const active = cur === a.toLowerCase();
+      return `<span class="skillAttrChipWrap"><button type="button" class="skillAttrChip${active ? ' active' : ''}" data-skill-attr-chip="${escapeAttr(a)}" data-skill-attr-custom="1" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(a)}</button><button type="button" class="skillAttrChipX" data-skill-attr-remove="${escapeAttr(a)}" aria-label="${escapeAttr(a)} 속성 칩 삭제">×</button></span>`;
+    }).join('');
   }
   function pcSkillAttrFieldHtml(current, inputClass, extraAttrs) {
+    try { pcCollectExistingSkillAttrs(); } catch (_) { }
     const val = pcSkillAttrValue(current);
-    return `<div class="skillAttrField" data-skill-attr-field><div class="skillAttrChips" data-skill-attr-chips role="group" aria-label="속성 빠른 선택">${pcSkillAttrChipsHtml(val)}</div><input type="text" class="${escapeAttr(inputClass || 'skillAttrInput')}" data-skill-attr-input maxlength="${SKILL_ATTR_MAX}" placeholder="속성 직접 입력 (예: 독, 마력)" value="${escapeAttr(val)}" ${extraAttrs || ''}></div>`;
+    return `<div class="skillAttrField" data-skill-attr-field><span class="skillAttrLabel">속성</span><div class="skillAttrChips" data-skill-attr-chips role="group" aria-label="속성 빠른 선택">${pcSkillAttrChipsHtml(val)}</div><input type="text" class="${escapeAttr(inputClass || 'skillAttrInput')}" data-skill-attr-input maxlength="${SKILL_ATTR_MAX}" placeholder="속성 직접 입력" aria-label="속성" value="${escapeAttr(val)}" ${extraAttrs || ''}></div>`;
   }
   function bindSkillAttrField(field, onChange) {
     if (!field) return;
@@ -5098,6 +5116,7 @@
           }
         }
         pcMergeSkillAttrCustom(attrs);
+        pcCollectExistingSkillAttrs();
       } catch (_) { }
       const saved = [];
       try {
@@ -5160,7 +5179,7 @@
     if (e.key === 'Escape' && !$('confirmModal').hidden) closeConfirm();
   });
 
-  try { loadItems(); } catch (err) {
+  try { loadItems(); pcCollectExistingSkillAttrs(); } catch (err) {
     console.error('창작소 저장소 초기화 실패', err);
     showToast('브라우저 저장소에 접근할 수 없어요. 일반 창에서 다시 열어 주세요.');
   }

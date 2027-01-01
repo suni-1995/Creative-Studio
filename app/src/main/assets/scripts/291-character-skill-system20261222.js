@@ -4,7 +4,6 @@
   if(window.csCharacterSkills) return;
 
   const SKILL_KINDS=['버프','스킬','기타'];
-  const SKILL_ATTRS=['불','물','빛','어둠','바람','대지','번개','얼음','정신','무속성'];
   const SKILL_ATTR_MAX=30;
 
   function skillTrim(v){ return String(v==null?'':v).trim(); }
@@ -23,29 +22,45 @@
     const m=skillMetaOf(obj);
     return [m.skillLevel,m.skillGrade].filter(Boolean).join(' · ');
   }
-  /* v4.7.1: 스킬 속성 — 빠른 선택 칩 + 직접 입력(한 개) · 직접 입력한 값은 db.skillAttrCustom 에 칩으로 저장 */
+  /* v4.8.0: 스킬 속성 — 기본 카드 없음. 사용자가 스킬에 저장한 속성만 db.skillAttrCustom 에 쌓여 칩이 된다.
+     이미 저장된 스킬(설정·캐릭터 개별·분기별)의 skillAttr 도 처음 열 때 모아 칩으로 보여 준다. */
   function skillAttrValue(v){ return skillTrim(v).slice(0,SKILL_ATTR_MAX); }
   function skillAttrLower(v){ return skillAttrValue(v).toLowerCase(); }
-  function skillAttrIsPreset(v){ const l=skillAttrLower(v); return !!l&&SKILL_ATTRS.some(a=>a.toLowerCase()===l); }
   function skillAttrCustomList(){
     const raw=Array.isArray(db.skillAttrCustom)?db.skillAttrCustom:[];
     const out=[], seen=new Set();
     for(const item of raw){
       const a=skillAttrValue(item); if(!a) continue;
       const l=a.toLowerCase();
-      if(seen.has(l)||SKILL_ATTRS.some(p=>p.toLowerCase()===l)) continue;
+      if(seen.has(l)) continue;
       seen.add(l); out.push(a);
     }
     return out;
   }
   function rememberSkillAttrCustom(attr){
-    const a=skillAttrValue(attr); if(!a||skillAttrIsPreset(a)) return false;
+    const a=skillAttrValue(attr); if(!a) return false;
     if(!Array.isArray(db.skillAttrCustom)) db.skillAttrCustom=[];
     const l=a.toLowerCase();
     if(db.skillAttrCustom.some(x=>skillAttrValue(x).toLowerCase()===l)) return false;
     db.skillAttrCustom.push(a);
     try{ persist(); }catch(_){ }
     return true;
+  }
+  /* 기존 스킬에 이미 저장된 속성값을 칩 목록으로 합친다(중복 제거). 바뀐 게 있을 때만 persist. */
+  function collectExistingSkillAttrs(){
+    const vals=[];
+    const add=v=>{ const a=skillAttrValue(v); if(a) vals.push(a); };
+    try{
+      for(const d of (db.settings||[])){ if(d&&d.type==='스킬') add(d.skillAttr); }
+      for(const c of (db.characters||[])){
+        if(!c) continue;
+        for(const sk of (c.individualSkills||[])) if(sk&&typeof sk==='object') add(sk.skillAttr);
+        for(const bp of (c.branchProfiles||[])) if(bp&&Array.isArray(bp.individualSkills)) for(const sk of bp.individualSkills) if(sk&&typeof sk==='object') add(sk.skillAttr);
+      }
+    }catch(_){ }
+    let changed=false;
+    for(const a of vals){ if(rememberSkillAttrCustom(a)) changed=true; }
+    return changed;
   }
   function removeSkillAttrCustom(attr){
     const l=skillAttrLower(attr); if(!l) return false;
@@ -55,19 +70,19 @@
     if(db.skillAttrCustom.length!==before){ try{ persist(); }catch(_){ } return true; }
     return false;
   }
-  function skillAttrChipHtml(attr, active, custom){
-    return `<span class="skillAttrChipWrap${custom?' is-custom':''}"><button type="button" class="skillAttrChip${active?' is-active':''}" data-skill-attr-chip="${esc(attr)}"${custom?' data-skill-attr-custom="1"':''} aria-pressed="${active?'true':'false'}" onclick="csPickSkillAttrChip(this)">${esc(attr)}</button>${custom?`<button type="button" class="skillAttrChipX" data-skill-attr-remove="${esc(attr)}" aria-label="${esc(attr)} 속성 칩 삭제" onclick="csRemoveSkillAttrChip(this)">×</button>`:''}</span>`;
+  function skillAttrChipHtml(attr, active){
+    return `<span class="skillAttrChipWrap"><button type="button" class="skillAttrChip${active?' is-active':''}" data-skill-attr-chip="${esc(attr)}" data-skill-attr-custom="1" aria-pressed="${active?'true':'false'}" onclick="csPickSkillAttrChip(this)">${esc(attr)}</button><button type="button" class="skillAttrChipX" data-skill-attr-remove="${esc(attr)}" aria-label="${esc(attr)} 속성 칩 삭제" onclick="csRemoveSkillAttrChip(this)">×</button></span>`;
   }
   function skillAttrChipsInnerHtml(current){
     const cur=skillAttrLower(current);
-    return SKILL_ATTRS.map(a=>skillAttrChipHtml(a,cur===a.toLowerCase(),false)).join('')
-      +skillAttrCustomList().map(a=>skillAttrChipHtml(a,cur===a.toLowerCase(),true)).join('');
+    return skillAttrCustomList().map(a=>skillAttrChipHtml(a,cur===a.toLowerCase())).join('');
   }
   function skillAttrFieldHtml(objOrAttr, inputId, opts){
+    try{ collectExistingSkillAttrs(); }catch(_){ }
     const attr=typeof objOrAttr==='string'?skillAttrValue(objOrAttr):skillMetaOf(objOrAttr||{}).skillAttr;
     const id=inputId||'skillAttr';
     const label=(opts&&opts.label)||'속성';
-    return `<div class="skillAttrField" data-skill-attr-field><div class="skillAttrChips" data-skill-attr-chips role="group" aria-label="${esc(label)} 빠른 선택">${skillAttrChipsInnerHtml(attr)}</div><input id="${esc(id)}" class="skillAttrInput" data-skill-attr-input maxlength="${SKILL_ATTR_MAX}" placeholder="${esc(label)} 직접 입력 (예: 독, 마력)" value="${esc(attr)}" oninput="csSyncSkillAttrChips(this)"></div>`;
+    return `<div class="skillAttrField" data-skill-attr-field><span class="skillAttrLabel">${esc(label)}</span><div class="skillAttrChips" data-skill-attr-chips role="group" aria-label="${esc(label)} 빠른 선택">${skillAttrChipsInnerHtml(attr)}</div><input id="${esc(id)}" class="skillAttrInput" data-skill-attr-input maxlength="${SKILL_ATTR_MAX}" placeholder="${esc(label)} 직접 입력" aria-label="${esc(label)}" value="${esc(attr)}" oninput="csSyncSkillAttrChips(this)"></div>`;
   }
   function skillSettingDocs(){
     return (db.settings||[]).filter(s=>s&&s.project===currentProjectId&&s.type==='스킬');
@@ -653,8 +668,8 @@
   };
 
   window.csCharacterSkills={
-    SKILL_KINDS, SKILL_ATTRS, SKILL_ATTR_MAX, skillTrim, skillMetaOf, skillKindLabel, skillMetaText,
-    skillAttrValue, skillAttrLower, skillAttrIsPreset, skillAttrCustomList, rememberSkillAttrCustom, removeSkillAttrCustom,
+    SKILL_KINDS, SKILL_ATTR_MAX, skillTrim, skillMetaOf, skillKindLabel, skillMetaText,
+    skillAttrValue, skillAttrLower, skillAttrCustomList, rememberSkillAttrCustom, collectExistingSkillAttrs, removeSkillAttrCustom,
     skillAttrChipsInnerHtml, skillAttrFieldHtml,
     skillSettingDocs, ensureSkillKey, commonSkillSettingIds, ensureIndividualSkillIds, individualSkillsOf,
     skillGroupNameOf, skillGroupRowsHtml, refreshSkillPickerGroups, bindSkillPickerGroupCounts,

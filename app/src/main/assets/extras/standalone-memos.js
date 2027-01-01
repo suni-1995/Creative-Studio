@@ -390,7 +390,7 @@ window.studioShowLedgerView=function(view){
  host.id={calendar:'studioLedgerCalendar',day:'studioLedgerDay',calculator:'studioLedgerCalculator'}[ledgerView];
  ledgerSlot.replaceChildren();
  if(ledgerView!=='calendar'){
-  const back=document.createElement('button');back.type='button';back.className='studioLedgerViewBack';back.textContent='← 가계부 캘린더';
+  const back=document.createElement('button');back.type='button';back.className='studioLedgerViewBack';back.textContent='가계부 캘린더';
   back.onclick=()=>window.studioShowLedgerView('calendar');ledgerSlot.appendChild(back);
  }
  ledgerSlot.appendChild(host);

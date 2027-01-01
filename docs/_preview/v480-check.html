@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v480 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'music';
+const cb=qs.get('cb')||'';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    let docHtml=await r.text();
+    docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><style>html{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,#musicList::-webkit-scrollbar,#studioStandaloneMemo ::-webkit-scrollbar{display:none!important;width:0!important}#musicList{scrollbar-width:none!important}</style><script>try{localStorage.clear();}<\/script><script>(function(){var B=${JSON.stringify(base)};function fix(el){try{var s=el.getAttribute&&el.getAttribute('src');if(s&&s.indexOf('/extras/')===0){el.setAttribute('src',B+s.slice(1));}}catch(_){}}var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(!n||n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix);});});});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('img').forEach(fix);});window.__pvFixImg=fix;})();<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    if(cb){ docHtml=docHtml.replace(/href="(styles\/[^"]+\.css)"/g, 'href="$1?cb='+encodeURIComponent(cb)+'"'); docHtml=docHtml.replace(/src="(scripts\/[^"]+\.js)"/g, 'src="$1?cb='+encodeURIComponent(cb)+'"'); }
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<900;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.renderStandaloneMemos==='function' && typeof window.refreshMusicLibrary==='function' && typeof window.csOverlayDismiss==='object' && typeof window.openProject==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof studioSwitchPage==='function'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await win.csDbStorage.init(); } }catch(_){}
+    await sleep(500);
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>true;
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,bodyScrollW:doc.body.scrollWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1});
+    const waitFor=async(fn,limit=12000,step=40)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
+    const cs=(node,keys)=>{ if(!node) return null; const c=win.getComputedStyle(node); const o={}; keys.forEach(k=>{ o[k]=c[k]; }); return o; };
+    const now=Date.now();
+    const pse=sel=>{ const n=doc.querySelector(sel); return n?win.getComputedStyle(n,'::before'):null; };
+
+    const seedBase=(extra)=>{ win.eval(`(function(){
+      var now=${now};
+      db.projectFolders=[{id:'f1',name:'SUNI,E',color:'#d94a5a'}];
+      db.projects=[
+        {id:'p1',name:'Devil Breaker _ 데빌 브레이커',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',desc:'악마가 지배하는 세계, 그곳에 처음으로 평화를 가져온 존재는 마왕이었다. 악육강식이 지배하던 혼돈의 시대. 압도적인 힘으로 태초의 악마들을 굴복시킨 마왕은 법과 질서를 세우고 마계에 평화를 가져왔다.',created:now-900000,updated:now-1000,timelineCategories:[],alarm:{enabled:false},favorite:true},
+        {id:'p3',name:'2차 창작소',projectType:'general',projectTypeVersion:8,color:'#e0b53c',desc:'2차 창작 중심 프로젝트',created:now-800000,updated:now-2000,projectFolderId:'f1'},
+        {id:'p4',name:'TYCHE : 티케',projectType:'general',projectTypeVersion:8,color:'#3f6f95',desc:'',created:now-700000,updated:now-3000}
+      ];
+      db.settings=[]; for(let i=0;i<6;i++)db.settings.push({id:'s'+i,project:'p1',title:'설정'+(i+1),type:'세계관',body:'',tags:''});
+      db.characters=[{id:'c1',project:'p1',name:'가온',alias:''},{id:'c2',project:'p1',name:'린',alias:''}];
+      db.stories=[]; db.serials=[]; db.sseol=[]; db.relations=[]; db.characterTimelines=[];
+      db.quickMemos=[]; db.projectMemos=[]; db.secretMemos=[]; db.standaloneMemos=[]; db.trash=[];
+      db.diaries=[]; db.pictureDiaries=[]; db.timeline=[]; db.diarySchedules=[]; db.diaryComments=[];
+      db.ledgerEntries=[]; db.ledgerMemos=[]; db.ledgerCategories=[]; db.ledgerCards=[]; db.ledgerSavings=[]; db.ledgerBudgets=[];
+      db.proofreaderRules=[]; db.proofreaderIgnore=[];
+      currentProjectId=null; persist(); renderAll();
+    })()`); };
+
+    const seedCalendar=()=>{ win.eval(`(function(){
+      var now=${now},cid='__creative_studio_calendar__';
+      db.diaries=[{id:'d1',project:cid,date:'2027-01-01',title:'새해 첫 일기',body:'오늘은 새해 첫날. 마음이 차분했다.',created:now,updated:now}];
+      db.pictureDiaries=[];
+      db.timeline=[{id:'t1',project:cid,dateLabel:'2027-01-01',title:'새해 계획 정리',tags:'',body:'올해의 목표를 적어 보았다.',status:'아이디어',favorite:false,linkedIds:[],diaryImageIds:[],subitems:[]}];
+      db.diarySchedules=[{id:'sc1',project:cid,date:'2027-01-01',time:'09:00',title:'아침 산책',category:'일상',body:'',repeat:''},{id:'scd',project:cid,date:'2027-01-01',time:'08:00',title:'비타민 먹기',category:'건강',body:'',repeat:'daily'}];
+      db.characters=[{id:'c1',project:'p1',name:'가온',alias:''}];
+      db.ledgerCards=[{id:'lc1',project:'__creative_studio_ledger__',name:'신한 카드',amount:0,closed:false,created:now}];
+      db.ledgerSavings=[{id:'ls1',project:'__creative_studio_ledger__',name:'청년 적금',amount:0,closed:false,created:now}];
+      db.ledgerBudgets=[{id:'lb1',project:'__creative_studio_ledger__',name:'생활비',amount:0,closed:false,created:now}];
+      var lg='__creative_studio_ledger__';
+      db.ledgerEntries=[
+        {id:'le1',project:lg,type:'income',action:'',date:'2027-01-01',amount:2500000,targetId:'',category:'월급',note:'1월 월급',created:now,updated:now},
+        {id:'le2',project:lg,type:'expense',action:'',date:'2027-01-01',amount:12000,targetId:'',category:'식비',note:'점심 김치찌개',created:now,updated:now},
+        {id:'le3',project:lg,type:'expense',action:'',date:'2027-01-01',amount:34000,targetId:'',category:'생활',note:'마트 장보기',created:now,updated:now},
+        {id:'le4',project:lg,type:'saving',action:'deposit',date:'2027-01-01',amount:500000,targetId:'ls1',category:'',note:'',created:now,updated:now},
+        {id:'le5',project:lg,type:'saving',action:'interest',date:'2027-01-01',amount:2196,targetId:'ls1',category:'',note:'',created:now,updated:now},
+        {id:'le6',project:lg,type:'card',action:'charge',date:'2027-01-01',amount:58000,targetId:'lc1',targetMonth:'2027-01',category:'',note:'온라인 결제',created:now,updated:now},
+        {id:'le7',project:lg,type:'budget',action:'deposit',date:'2027-01-01',amount:200000,targetId:'lb1',category:'',note:'',created:now,updated:now},
+        {id:'le8',project:lg,type:'budget',action:'spend',date:'2027-01-01',amount:42000,targetId:'lb1',category:'',note:'약국',created:now,updated:now},
+        {id:'le9',project:lg,type:'expense',action:'',date:'2026-12-29',amount:8000,targetId:'',category:'식비',note:'커피',created:now,updated:now}
+      ];
+      persist(); renderAll();
+    })()`); };
+
+    const auditButtons=(rootSel)=>{
+      const root=rootSel?doc.querySelector(rootSel):doc.body; if(!root) return [];
+      const res=[];
+      root.querySelectorAll('button').forEach(b=>{
+        const r=b.getBoundingClientRect(); if(r.width<4||r.height<4) return;
+        const c=win.getComputedStyle(b);
+        if(c.visibility==='hidden'||c.display==='none'||Number(c.opacity)===0) return;
+        if(c.pointerEvents==='none') return;
+        const bg=c.backgroundColor||''; const bi=c.backgroundImage||'';
+        const transparent=bg==='rgba(0, 0, 0, 0)'&&bi==='none';
+        const bw=parseFloat(c.borderTopWidth)||0;
+        const transparentBorder=bw===0||c.borderTopColor==='rgba(0, 0, 0, 0)'||c.borderTopColor==='transparent';
+        if(transparent) return;
+        if(transparentBorder) res.push({txt:(b.textContent||'').replace(/\s+/g,' ').trim().slice(0,22),id:b.id||'',cls:(b.className||'').toString().slice(0,40),bg:bg,bi:bi.slice(0,40),bw:bw});
+      });
+      return res.slice(0,40);
+    };
+
+    if(shot==='home'){
+      seedBase();
+      await sleep(500);
+      try{ await win.v39ApplyProjectFolders(); }catch(_){ }
+      await waitFor(()=>doc.querySelector('#projectFolderArea .projectFolderBlock'));
+      await sleep(400);
+      const folder=doc.querySelector('#projectFolderArea .projectFolderBlock');
+      const dot=folder?folder.querySelector('.projectFolderName'):null;
+      const fav=doc.querySelector('#studioHome .studioFavBadge');
+      out.rep={...overflow(),
+        folder:rectOf(folder), folderCs:folder?cs(folder,['borderRadius','overflow','backgroundColor']):null,
+        folderBefore: folder?{h:win.getComputedStyle(folder,'::before').height,bg:win.getComputedStyle(folder,'::before').backgroundImage.slice(0,80)}:null,
+        dot:rectOf(dot), dotBefore: dot?{w:win.getComputedStyle(dot,'::before').width,h:win.getComputedStyle(dot,'::before').height,bg:win.getComputedStyle(dot,'::before').backgroundImage.slice(0,120),shadow:win.getComputedStyle(dot,'::before').boxShadow,borderRadius:win.getComputedStyle(dot,'::before').borderRadius}:null,
+        favBadge:fav?{rect:rectOf(fav),bg:win.getComputedStyle(fav).backgroundColor,bi:win.getComputedStyle(fav).backgroundImage.slice(0,90),color:win.getComputedStyle(fav).color,border:win.getComputedStyle(fav).borderTopColor}:null,
+        audit:auditButtons('#studioHome'),
+      };
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='music'){
+      seedBase();
+      await sleep(300);
+      win.eval("studioSwitchPage('music')");
+      const mstate={playing:false};
+      win.Android={hasMusicPermission:()=>true,hasMusicNotificationPermission:()=>true,requestMusicNotificationPermission:()=>{},setMusicMode:()=>{},getMusicState:()=>JSON.stringify({playing:mstate.playing}),playMusic:()=>{mstate.playing=true;},pauseMusic:()=>{mstate.playing=false;},resumeMusic:()=>{mstate.playing=true;},stopMusic:()=>{mstate.playing=false;},isMusicServiceRunning:()=>mstate.playing,getMusicPosition:()=>0,getMusicDuration:()=>0,
+        getMusicLibrary:()=>JSON.stringify(Array.from({length:12},(_,i)=>({uri:'content://media/external/audio/media/'+(i+1),title:['별이 내리는 밤에 우리는 아주 긴 노래를 들었다','Night Drive','Moonlight Sonata','Rainy Window','창작소 테마','Curtain Call','위장 그림자','이실없는 세상은 너를 위해있어 _ A24','임금님 랭킹 2기 오프닝 _ 벌거벗은 용사','임금님 랭킹 오프닝 _ BOY','울보로봇 _ 10인 합창','겨울 숲의 노래'][i],artist:'Various Artists',duration:120000+i*11000,dateAdded:1700000000000-i*1000000})))};
+      try{ win.refreshMusicLibrary(true); }catch(_){ }
+      await waitFor(()=>doc.querySelectorAll('#musicList .musicTrack').length>=8,9000);
+      await sleep(400);
+      if(qs.get('playing')==='1'){ const b=doc.querySelector('#musicList .musicRowPlay'); if(b) b.click(); await sleep(600); }
+      const page=doc.querySelector('#music .musicPage');
+      const list=doc.getElementById('musicList');
+      const player=doc.getElementById('musicPlayerCard');
+      const listRect=rectOf(list), playerRect=rectOf(player);
+      const rows=[...doc.querySelectorAll('#musicList .musicTrack')];
+      const firstRow=rectOf(rows[0]);
+      // scroll to bottom and check last row reveals above card
+      list.scrollTop=list.scrollHeight;
+      await sleep(200);
+      const lastRect=rectOf(rows[rows.length-1]);
+      const afterScroll={lastBottom:lastRect.bottom,playerTop:playerRect.top,visibleAboveCard:lastRect.bottom<=playerRect.top+1};
+      list.scrollTop=0;
+      await sleep(150);
+      out.rep={...overflow(),
+        page:rectOf(page), pageCs:cs(page,['height','paddingBottom','overflow']),
+        list:listRect, listCs:cs(list,['paddingBottom','overflowY','maskImage','webkitMaskImage']),
+        player:playerRect, playerCs:cs(player,['height','bottom','borderRadius']),
+        firstRow, rows:rows.length, gapBelowList:r2(playerRect.top-listRect.bottom),
+        afterScroll,
+      };
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='more'){
+      seedBase();
+      await sleep(300);
+      win.eval("studioSwitchPage('more')");
+      await waitFor(()=>doc.querySelectorAll('#studioMore .studioMoreGroup').length===5);
+      await sleep(400);
+      const groups=[...doc.querySelectorAll('#studioMore .studioMoreGroup')];
+      out.rep={...overflow(),
+        groups:groups.map(g=>{ const rb=g.getBoundingClientRect(); const pb=win.getComputedStyle(g,'::before'); return {rect:rectOf(g),overflow:win.getComputedStyle(g).overflow,borderRadius:win.getComputedStyle(g).borderRadius,beforeH:pb.height,beforeLeft:pb.left,beforeRight:pb.right,beforeRadius:pb.borderRadius}; }),
+        audit:auditButtons('#studioMore'),
+      };
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='overview'||shot==='workspace'){
+      seedBase();
+      await sleep(300);
+      await win.openProject('p1');
+      await waitFor(()=>doc.querySelector('#studioHub .studioHubTitle'),8000);
+      await sleep(400);
+      if(shot==='workspace'){ const t=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(t) t.click(); await sleep(500); }
+      out.rep={...overflow(),
+        hub:rectOf(doc.getElementById('studioHub')),
+        title:rectOf(doc.querySelector('#studioHub .studioHubTitle')),
+        editBtn:rectOf(doc.querySelector('#studioHub [data-hub-edit]')),
+        editBtnCs:cs(doc.querySelector('#studioHub [data-hub-edit]'),['backgroundColor','borderTopColor','borderTopWidth','color','borderRadius','fontWeight']),
+        alarmBtn:rectOf(doc.querySelector('.studioHubAlarmBtn')),
+        alarmBtnCs:cs(doc.querySelector('.studioHubAlarmBtn'),['backgroundColor','borderTopColor','borderTopWidth']),
+        recentBtns:[...doc.querySelectorAll('#studioHub .studioHubRecentActions button, #studioHub .studioHubWorkspaceBtn')].map(b=>({txt:b.textContent.trim(),rect:rectOf(b),cs:cs(b,['backgroundColor','borderTopColor','borderTopWidth','borderRadius'])})),
+        audit:auditButtons('#projectView'),
+      };
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='calendar'){
+      seedBase(); seedCalendar();
+      await sleep(300);
+      try{ win.studioSwitchPage('memo'); }catch(_){ }
+      await sleep(200);
+      try{ await win.studioOpenCalendar('2027-01-01'); }catch(e){ out.openErr=String(e); }
+      await waitFor(()=>doc.querySelector('#studioStandaloneCalendar .calendarDay'));
+      await sleep(500);
+      const day=doc.querySelector('.calendarDay.selected');
+      const quick=[...doc.querySelectorAll('.calendarQuickActions button')];
+      out.rep={...overflow(),
+        header:rectOf(doc.querySelector('.studioCalendarHeader')),
+        h2Cs:cs(doc.querySelector('.studioCalendarHeader h2'),['fontSize','fontWeight']),
+        modeBtn:rectOf(doc.getElementById('studioLedgerMode')), modeBtnCs:cs(doc.getElementById('studioLedgerMode'),['height','borderRadius','borderTopColor','backgroundColor','fontWeight']),
+        backBtn:rectOf(doc.getElementById('studioCalendarBack')),
+        calNav:[...doc.querySelectorAll('.calendarNav button')].map(b=>({rect:rectOf(b),fs:win.getComputedStyle(b).fontSize,border:win.getComputedStyle(b).borderTopColor})),
+        title:rectOf(doc.querySelector('.calendarHeadTitle')), titleCs:cs(doc.querySelector('.calendarHeadTitle'),['fontSize','fontWeight']),
+        legend:rectOf(doc.querySelector('.calendarLegend')),
+        grid:rectOf(doc.querySelector('.calendarGrid')),
+        day:day?{rect:rectOf(day),cs:cs(day,['borderRadius','backgroundColor','borderTopColor','backgroundImage'])}:null,
+        selected:rectOf(doc.querySelector('.calendarSelected')),
+        selectedCs:cs(doc.querySelector('.calendarSelected'),['borderRadius','backgroundColor','padding']),
+        selectedBefore:pse('.calendarSelected')?{h:pse('.calendarSelected').height,bg:pse('.calendarSelected').backgroundImage.slice(0,60)}:null,
+        quick:quick.map(b=>({txt:b.textContent.trim(),rect:rectOf(b),cs:cs(b,['height','borderRadius','borderTopColor','backgroundColor'])})),
+        filters:[...doc.querySelectorAll('.diaryFilters button')].map(b=>({txt:b.textContent.trim(),active:b.classList.contains('active'),rect:rectOf(b),cs:cs(b,['height','borderRadius','backgroundColor','color'])})),
+        entries:[...doc.querySelectorAll('.calendarEntry')].length,
+        entry0:rectOf(doc.querySelector('.calendarEntry')),
+        audit:auditButtons('#studioStandaloneCalendar'),
+      };
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='ledger'||shot==='ledger-day'||shot==='calc'){
+      seedBase(); seedCalendar();
+      await sleep(300);
+      try{ win.studioSwitchPage('memo'); }catch(_){ }
+      await sleep(200);
+      try{ await win.studioOpenCalendar('2027-01-01'); }catch(e){ }
+      await waitFor(()=>doc.querySelector('#studioStandaloneCalendar .calendarDay'));
+      await sleep(200);
+      doc.getElementById('studioLedgerMode').click();
+      await waitFor(()=>doc.querySelector('#studioLedgerCalendar .ledgerCalDay'),8000);
+      await sleep(500);
+      let auditRoot='#studioLedgerCalendar', main='#studioLedgerCalendar';
+      if(shot==='ledger-day'){
+        const b=[...doc.querySelectorAll('#studioLedgerCalendar .studioLedgerActions button')].find(x=>x.textContent.trim()==='하루내역'); if(b) b.click();
+        await waitFor(()=>doc.querySelector('#studioLedgerDay .ledgerExtForm'),8000); await sleep(500);
+        auditRoot='#studioStandaloneCalendar .studioCalendarHeader, #studioLedgerDay'; main='#studioLedgerDay';
+      } else if(shot==='calc'){
+        const b=[...doc.querySelectorAll('#studioLedgerCalendar .studioLedgerActions button')].find(x=>x.textContent.trim()==='계산기'); if(b) b.click();
+        await waitFor(()=>doc.querySelector('#studioLedgerCalculator .ledgerCalcKeys'),8000); await sleep(500);
+        auditRoot='#projectSettings, #studioLedgerCalculator'; main='#studioLedgerCalculator';
+      }
+      const root=doc.querySelector(main);
+      const lead=doc.querySelector('#studioLedgerSlot>.studioLedgerViewBack');
+      const cards=[...doc.querySelectorAll('#studioStandaloneCalendar .ledgerSumCard')];
+      out.rep={...overflow(),
+        main:rectOf(root),
+        viewBack:lead?{rect:rectOf(lead),cs:cs(lead,['height','borderRadius','borderTopColor','backgroundColor'])}:null,
+        sumCards:cards.map(c=>({rect:rectOf(c),cs:cs(c,['borderRadius','borderTopColor','backgroundColor','backgroundImage']),before:pse('#studioStandaloneCalendar .ledgerSumCard')?win.getComputedStyle(c,'::before').height:null,b:pse('#studioStandaloneCalendar .ledgerSumCard')?win.getComputedStyle(c,'::before').backgroundImage.slice(0,60):null})),
+        ledgerNav:[...doc.querySelectorAll('.ledgerCalendarWrap>.toolbar>button')].map(b=>({rect:rectOf(b),fs:win.getComputedStyle(b).fontSize})),
+        ledgerTitleCs:cs(doc.querySelector('.ledgerCalendarWrap>.toolbar>b'),['fontSize','fontWeight']),
+        legend:rectOf(doc.querySelector('.studioLedgerLegend')),
+        calDay:(()=>{const d=doc.querySelector('.ledgerCalDay'); return d?{rect:rectOf(d),cs:cs(d,['borderRadius','borderTopColor','backgroundColor'])}:null;})(),
+        activeDay:(()=>{const d=doc.querySelector('.ledgerCalDay.active'); return d?{rect:rectOf(d),cs:cs(d,['borderRadius','borderTopColor','backgroundColor','backgroundImage'])}:null;})(),
+        actions:[...doc.querySelectorAll('.studioLedgerActions button')].map(b=>({txt:b.textContent.trim(),rect:rectOf(b),cs:cs(b,['height','borderRadius','borderTopColor','backgroundColor'])})),
+        detail:rectOf(doc.querySelector('.ledgerCalendarDetail')),
+        entries:[...doc.querySelectorAll('.ledgerEntry')].length,
+        entry0:rectOf(doc.querySelector('.ledgerEntry')),
+        card:(()=>{const c=doc.querySelector('.ledgerExtEntryCard'); return c?{rect:rectOf(c),cs:cs(c,['borderRadius','padding'])}:null;})(),
+        formInput:(()=>{const i=doc.querySelector('.ledgerExtForm input'); return i?{rect:rectOf(i),cs:cs(i,['height','borderRadius','borderTopColor'])}:null;})(),
+        calcDisplay:(()=>{const d=doc.querySelector('#ledgerCalcDisplay'); return d?{rect:rectOf(d),cs:cs(d,['fontSize','fontWeight','borderRadius','backgroundColor'])}:null;})(),
+        calcKeys:[...doc.querySelectorAll('.ledgerCalcKeys button')].slice(0,6).map(b=>({txt:b.textContent.trim(),rect:rectOf(b),cs:cs(b,['height','borderRadius','borderTopColor','backgroundColor','fontSize'])})),
+        calcRecord:(()=>{const d=doc.querySelector('.ledgerCalcRecordButton'); return d?{rect:rectOf(d),cs:cs(d,['height','minHeight','borderRadius'])}:null;})(),
+        audit:[...auditButtons('#studioLedgerSlot')],
+      };
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='skill'){
+      seedBase();
+      await sleep(300);
+      win.eval(`(function(){
+        var now=${now};
+        db.skillAttrCustom=['독','마력','화염'];
+        db.settings=[{id:'sk1',project:'p1',title:'화염구',type:'스킬',body:'불덩이를 던진다.',bodyHtml:'',tags:[],status:'확정',favorite:false,linkedIds:[],skillKind:'스킬',skillKindCustom:'',skillLevel:'Lv.3',skillGrade:'A급',skillAttr:'화염',key:'skill_1'}];
+        db.characters=[{id:'c1',project:'p1',name:'가온',alias:'',commonSkills:['sk1'],individualSkills:[{id:'isk1',name:'헌팅 스킬',skillKind:'스킬',skillKindCustom:'',skillLevel:'Lv.2',skillGrade:'B급',skillAttr:'독',description:'표적을 추적한다.'}],branchProfiles:[]}];
+        persist(); renderAll();
+      })()`);
+      await sleep(300);
+      await win.viewDoc('characters','c1');
+      await waitFor(()=>doc.querySelector('[data-character-skill-section]'),8000);
+      await sleep(500);
+      if(qs.get('editor')==='1'){
+        try{ win.openIndividualSkillEditor('c1','isk1'); }catch(e){ out.editorErr=String(e); }
+        await waitFor(()=>doc.querySelector('#modalCard [data-skill-attr-field]'),6000);
+        await sleep(400);
+      }
+      const sec=doc.querySelector('[data-character-skill-section]');
+      const badge=doc.querySelector('[data-character-skill-section] [data-skill-attr-badge]');
+      const field=doc.querySelector('#modalCard [data-skill-attr-field]');
+      out.rep={...overflow(),
+        skillSection:rectOf(sec),
+        badges:[...doc.querySelectorAll('[data-character-skill-section] .characterSkillRail')].map(r=>({rect:rectOf(r),html:r.innerHTML.slice(0,160)})),
+        badge:badge?{txt:badge.textContent,rect:rectOf(badge),cs:cs(badge,['fontSize','borderRadius','borderTopColor','backgroundColor'])}:null,
+        editorField:field?{rect:rectOf(field),cs:cs(field,['display','gap']) } : null,
+        chips:[...doc.querySelectorAll('#modalCard [data-skill-attr-chip]')].map(c=>({txt:c.textContent,rect:rectOf(c),cs:cs(c,['height','fontSize','borderTopColor','backgroundColor'])})),
+        chipWrap:(()=>{const c=doc.querySelector('#modalCard .skillAttrChipWrap'); return c?{rect:rectOf(c),cs:cs(c,['height','borderRadius','backgroundColor'])}:null;})(),
+        label:(()=>{const l=doc.querySelector('#modalCard .skillAttrLabel'); return l?{txt:l.textContent,rect:rectOf(l),cs:cs(l,['fontSize','fontWeight'])}:null;})(),
+        input:(()=>{const i=doc.querySelector('#modalCard [data-skill-attr-input]'); return i?{value:i.value,placeholder:i.placeholder,rect:rectOf(i),cs:cs(i,['height','borderRadius'])}:null;})(),
+        modal:rectOf(doc.getElementById('modalCard')),
+        presetInText:/불\s*물\s*빛|무속성/.test((field||doc.body).textContent||''),
+      };
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='audit'){
+      seedBase(); seedCalendar();
+      await sleep(400);
+      const page=qs.get('page')||'projects';
+      const results={};
+      if(page==='settings'||page==='graph'||page==='overview'){
+        await win.openProject('p1'); await sleep(500);
+        if(page==='overview') results.overview=auditButtons('#projectView');
+        if(page==='settings'){
+          const ws=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(ws) ws.click(); await sleep(400);
+          const b=doc.querySelector('#studioHub [data-hub-open="settings"]'); if(b){ b.click(); await sleep(700); }
+          results.settings=auditButtons('#projectView');
+        }
+        if(page==='graph'){
+          const ws=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(ws) ws.click(); await sleep(400);
+          const b=doc.querySelector('#studioHub [data-hub-open="graph"]')||doc.querySelector('#studioHub [data-hub-open="relations"]'); if(b){ b.click(); await sleep(700); }
+          results.graph=auditButtons('#projectView');
+        }
+      } else {
+        win.eval("studioSwitchPage('"+page.replace(/[^a-z]/g,'')+"')");
+        await sleep(600);
+        results[page]=auditButtons('body');
+      }
+      out.rep={page,...overflow(),results};
+      out.status='done'; setRep(out); return;
+    }
+
+    out.rep={...overflow()}; out.status='done'; setRep(out); return;
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>

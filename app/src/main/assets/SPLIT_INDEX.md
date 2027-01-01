@@ -726,3 +726,18 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **버전 표기**: `app/build.gradle` 137/4.7.1 · `scripts/119-…js` '창작소 · v4.7.1'(2곳) · `index.html` v4.7.1 주석(스크립트 190 · 스타일 201 그대로) · `CHANGELOG_KO.txt` v4.7.1 · 이 문서. 신규 테스트 `tests/v471-skill-attribute.test.cjs`.
 - **스킬 속성 · PC/PDF 반영(v4.7.1 · versionCode 137 · 137/4.7.1)**: `scripts/291-character-skill-system20261222.js`, `scripts/293-character-branch-profiles20261222.js`, `styles/290-character-skill-styles20261222.css`, `scripts/320-creative-export20261226.js`, `extras/creative-import.js`, `docs/app.js`, `docs/style.css`, `index.html`
 
+
+
+### v4.8.0 (versionCode 138) — 음악·더보기 수정 + 캘린더·가계부 개편 + 라이트 모드 3건 + 스킬 속성 칩 정리
+- **스타일 추가**: `styles/348-v480-calendar-ledger-light.css` (347 뒤 · 307 앞 · 스타일 202 · 스크립트 190)
+- **음악 목록 페이드**: `#music .musicPage` 여백 예약 제거 · `#music #musicList` 가로 페이드 마스크(카드 위 146~186px 구간) · `padding-bottom:166px`(선택 모드 312px)
+- **더보기 클립**: `#studioMore .studioMoreGroup{overflow:hidden}` — 상단 3.5px 띠/워시를 16px 라운드 안에 가둠
+- **홈 폴더 점**: `.projectFolderName::before` 18px 방사형 그라데이션 점+할로(overflow:hidden 클립 해소 · padding-left 24px)
+- **즐겨찾기 ☆ 배지**: 라이트(`:root:not([data-mode="dark"])`) 흰 프로스티드 유리 + 딥골드 #8a6413 + 헤어라인
+- **라이트 버튼 헤어라인**: `:where(html[data-mode="light"]) button, .btn{border-color:color-mix(line 68%, muted)}` + 하단 내비 예외
+- **캘린더 모드**: `#studioStandaloneCalendar` — 헤더 20px/800·[가계부 모드][메모 가기] 34px · 월 이동 ‹오늘› · 범례 · 7×6 격자(오늘/선택일 강조) · 선택일 상세 카드(페이드 띠/워시) · +일기/+타임라인/+스케줄 36px · 필터 칩 · 빈 상태 점선 박스 · 기록 카드
+- **가계부 모드**: 요약 카드 5장(16px·의미별 --lg-* 색조) · 월 이동 ‹ › · 범례 · 격자(도트) · 선택일 상세/하루내역/계산기 카드 · 계산기 둥근 키 48px · 모달 · `extras/standalone-memos.js` 뒤로가기 문구 정리
+- **스킬 속성 칩(v4.7.1 보완)**: `scripts/291-character-skill-system20261222.js` 기본 카드(SKILL_ATTRS) 제거 · `db.skillAttrCustom` 만 칩 · 기존 스킬 skillAttr 자동 수집 `collectExistingSkillAttrs()` · `styles/290` 컴팩트 편집 필드(라벨 · 한 줄 가로 스크롤 28px 칩 · 38px 입력) · `scripts/293` 분기 편집 공유 · `extras/creative-import.js` 기본 속성 제외 필터 제거 · `docs/app.js`·`docs/style.css` PC 동일(cs_skill_attr_custom_v1 · `pcCollectExistingSkillAttrs`)
+- **버전 표기**: `app/build.gradle` 138/4.8.0 · `scripts/119-…js` '창작소 · v4.8.0'(2곳) · `index.html` v4.8.0 주석/348 링크 · `CHANGELOG_KO.txt` v4.8.0 · 이 문서.
+
+---
