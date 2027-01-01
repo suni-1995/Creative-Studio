@@ -376,7 +376,8 @@ body.studioProjectMusicContext #musicPlayerCard.musicPlayerCard{--v470-accent:va
 /* =====================================================================
    ③ 더보기 탭 (#studioMore) — 한 화면 유지 · 카드 5개 · 단색 외곽선 아이콘
    ===================================================================== */
-#studioMore>h2{margin:4px 2px 10px!important;padding:0!important;font-size:20px!important;font-weight:800!important;line-height:1.24!important;letter-spacing:-.02em!important;color:var(--studio-ink,#353247)!important}
+#studioMore:not(.hidden){padding-left:0!important;padding-right:0!important}
+#studioMore>h2{margin:4px 0 10px!important;padding:0!important;font-size:20px!important;font-weight:800!important;line-height:1.24!important;letter-spacing:-.02em!important;color:var(--studio-ink,#353247)!important}
 #studioMore .studioMoreGroup{
   position:relative!important;box-sizing:border-box!important;margin:0!important;
   padding:clamp(4px,.95dvh,8px) clamp(11px,3.2vw,16px) clamp(4px,.9dvh,7px)!important;
