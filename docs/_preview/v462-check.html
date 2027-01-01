@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v462 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'35426b2';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'list';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    let docHtml=await r.text();
+    docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><style>html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}</style><script>try{localStorage.clear();}<\/script><script>(function(){var B=${JSON.stringify(base)};function fix(el){try{var s=el.getAttribute&&el.getAttribute('src');if(s&&s.indexOf('/extras/')===0){el.setAttribute('src',B+s.slice(1));}}catch(_){}}var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(!n||n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix);});});});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('img').forEach(fix);});window.__pvFixImg=fix;})();<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<900;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof window.csProjectMemos==='object' && typeof window.csBlogTools==='object' && typeof window.csOverlayDismiss==='object' && typeof studioSwitchPage==='function' && typeof window.StudioMatch3Engine==='object'" ); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof window.csProjectMemos==='object'");
+    for(let k=0;k<4;k++){
+      try{
+        if(typeof win.csProjectGlobalSearch!=='undefined') break;
+        const sc=win.document.createElement('script'); sc.src=base+'scripts/309-project-global-search20261225.js'+(k?('?retry='+k):''); win.document.head.appendChild(sc);
+        for(let i=0;i<60;i++){ if(typeof win.csProjectGlobalSearch!=='undefined') break; await sleep(100); }
+      }catch(_){ }
+    }
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await win.csDbStorage.init(); } }catch(_){}
+    await sleep(500);
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>true;
+    const el=id=>doc.getElementById(id);
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1});
+    const waitFor=async(fn,limit=12000,step=40)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
+    const cs=(node,keys)=>{ const c=win.getComputedStyle(node); const o={}; keys.forEach(k=>{ o[k]=c[k]; }); return o; };
+
+    let coverData='';
+    try{
+      const ir=await fetch(base+'extras/bg-dict/images/darklord.webp');
+      if(ir.ok){ const blob=await ir.blob(); coverData=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result||'')); fr.onerror=()=>res(''); fr.readAsDataURL(blob); }); }
+    }catch(_){}
+    if(coverData){ try{ win.__pvCover=coverData; await Promise.race([Promise.resolve(win.putFile('pvcover462', coverData)), sleep(1800)]); }catch(_){ } }
+    try{ win.__pvCover=coverData; }catch(_){ }
+
+    const now=Date.now();
+    win.eval(`(function(){
+      var now=${now};
+      db.projects=[];
+      db.projects.push({id:'p1',name:'Devil Breaker _ 데빌 브레이커',desc:'악마가 지배하는 세계, 그곳에 처음으로 평화를 가져온 존재는 마왕이었다. 악육강식이 지배하던 혼돈의 시대. 압도적인 힘으로 태초의 악마들을 굴복시킨 마왕은 법과 질서를 세우고 마계에 평화를 가져왔다.',color:'#7b61a8',projectType:'advanced',projectTypeVersion:8,created:now-300000000,updated:now-1000,timelineCategories:[],alarm:{enabled:false}});
+      db.projects.push({id:'p2',name:'잠들지 않는 도시',desc:'밤이 오지 않는 도시의 기록',color:'#3f6f95',projectType:'general',projectTypeVersion:8,created:now-200000000,updated:now-2000,favorite:true});
+      db.projects.push({id:'p3',name:'마지막 겨울의 기사',desc:'눈이 녹지 않는 왕국에서 기사가 떠나는 이야기',color:'#4f7a6a',projectType:'short',projectTypeVersion:8,created:now-100000000,updated:now-3000});
+      db.characters=[]; for(var i=0;i<88;i++)db.characters.push({id:'c'+i,project:'p1',name:'캐릭터'+(i+1),alias:'',created:now,updated:now});
+      db.settings=[]; for(var i=0;i<182;i++)db.settings.push({id:'s'+i,project:'p1',title:'설정'+(i+1),type:'세계관',body:'',created:now,updated:now});
+      db.stories=[]; for(var i=0;i<2;i++)db.stories.push({id:'st'+i,project:'p1',title:'장문'+(i+1),body:'x'});
+      db.serials=[]; for(var i=0;i<7;i++)db.serials.push({id:'se'+i,project:'p1',title:'연재'+(i+1),body:'x'});
+      db.sseol=[]; for(var i=0;i<94;i++)db.sseol.push({id:'ss'+i,project:'p1',title:'썰'+(i+1),body:'x'});
+      db.relations=[]; for(var i=0;i<17;i++)db.relations.push({id:'r'+i,project:'p1',a:'c'+i,b:'c'+(i+1),label:'관계'});
+      db.characterTimelines=[]; for(var i=0;i<3;i++)db.characterTimelines.push({id:'ct'+i,project:'p1',character:'c'+i,title:'기록'});
+      db.quickMemos=[
+        {id:'q1',project:'p1',text:'마왕이 사라진 밤 — 성문 앞에서 본 붉은 달 묘사 나중에 3화에 쓸 것',created:now-500000,updated:now-300000},
+        {id:'q2',project:'p1',text:'황도 13관주 이름 후보: 아스라엘 · 카밀라 · 베른하르트',created:now-400000,updated:now-200000}
+      ];
+      db.projectMemos=[]; db.secretMemos=[]; db.standaloneMemos=[]; db.trash=[];
+      db.proofreaderRules=[]; db.proofreaderIgnore=[];
+      db.standaloneBlogs=[{id:'standalone_blog_b1',projectType:'blog',projectTypeVersion:5,name:'나만의 블로그',desc:'',color:'#555',created:now,updated:now,blog:{posts:[],categories:[]}}];
+      var p1=db.projects[0];
+      if(window.__pvCover){ p1.coverImageId='pvcover462'; }
+      currentProjectId=null;
+      persist();
+      persist(); renderAll();
+    })()`);
+    await sleep(300);
+
+    if(shot==='list'){
+      await waitFor(()=>doc.querySelectorAll('#projectList .projectCard').length>=3,9000);
+      await sleep(500);
+      try{ win.scrollTo(0, Math.max(0, doc.getElementById('projectHome').getBoundingClientRect().top + win.scrollY - 6)); }catch(_){ }
+      await sleep(600);
+      out.scrollY=r2(win.scrollY);
+      out.listMode=el('projectList').className;
+      out.cards=[...doc.querySelectorAll('#projectList .projectCard')].map(c=>{
+        const head=c.querySelector('.projectHead'), badge=c.querySelector('.typeBadge'), tw=c.querySelector('.projectTitleWrap'), cov=c.querySelector('.fix27ProjectGridCover');
+        return {
+          cls:c.className, rect:rectOf(c), cover:rectOf(cov), head:rectOf(head), titleWrap:rectOf(tw), badge:rectOf(badge),
+          headCS:head?cs(head,['display','flexDirection','flexWrap','alignItems','justifyContent','gap','gridArea','gridColumn','gridRow','alignSelf','height','position','padding','margin']):null,
+          badgeCS:badge?cs(badge,['display','position','margin','padding','gridColumn','gridRow','alignSelf','order','flex','fontSize','lineHeight']):null,
+          beforeCS:(()=>{try{const b=win.getComputedStyle(c,'::before');return {content:b.content,height:b.height,background:b.backgroundImage||b.background.slice(0,80),top:b.top,position:b.position}}catch(_){return null}})(),
+          bg:win.getComputedStyle(c).background.slice(0,80),
+          title:(c.querySelector('.projectTitleWrap h3')||{}).textContent,
+          pills:[...c.querySelectorAll('.projectStats .statPill')].map(x=>x.textContent)
+        };
+      });
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+
+    if(shot==='overview'||shot==='workspace'){
+      win.eval("window.openProject('p1')");
+      await waitFor(()=>doc.querySelector('#studioHubTabs [data-hub="workspace"]'),9000);
+      await sleep(700);
+      if(shot==='overview'){
+        const box=doc.querySelector('#studioHub .studioOverviewStats');
+        const inner=doc.querySelector('#studioHub .studioOverviewStats .projectStats');
+        out.statsBox={rect:rectOf(box), scrollW:box&&box.scrollWidth, clientW:box&&box.clientWidth, cs:box?cs(box,['display','overflowX','overflowY','flexWrap','touchAction','webkitOverflowScrolling','scrollbarWidth','width','maxWidth','minWidth']):null};
+        out.statsInner={rect:rectOf(inner), scrollW:inner&&inner.scrollWidth, clientW:inner&&inner.clientWidth, cs:inner?cs(inner,['display','overflowX','overflowY','flexWrap','touchAction','width','minWidth','flex']):null};
+        out.pills=[...doc.querySelectorAll('#studioHub .studioOverviewStats .statPill')].map(p=>p.textContent);
+        /* 실제 가로 스와이프 터치 시뮬레이션: pill 위에서 왼쪽으로 90px 드래그 */
+        const pill=doc.querySelector('#studioHub .studioOverviewStats .statPill');
+        const pr=pill.getBoundingClientRect(); const sx=pr.left+pr.width/2, sy=pr.top+pr.height/2;
+        const mkTouch=(x,y,target)=>new win.Touch({identifier:1,target:target,clientX:x,clientY:y,pageX:x,pageY:y,screenX:x,screenY:y});
+        const fire=(type,x,y,target)=>{ const t=mkTouch(x,y,target); const ev=new win.TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],targetTouches:type==='touchend'?[]:[t],changedTouches:[t]}); target.dispatchEvent(ev); return ev; };
+        try{
+          fire('touchstart',sx,sy,pill);
+          for(let k=1;k<=6;k++){ fire('touchmove',sx-15*k,sy+1,pill); await sleep(16); }
+          out.swipeDuring={start:win.csProjectNavSwipe._start, dragging:doc.body.classList.contains('csProjNavDragging')};
+          fire('touchend',sx-90,sy+1,pill);
+          await sleep(60);
+          out.swipeAfter={start:win.csProjectNavSwipe._start, lastEnd:win.csProjectNavSwipe.lastEnd, dragging:doc.body.classList.contains('csProjNavDragging')};
+        }catch(e){ out.swipeError=String(e&&e.message||e); }
+        /* scrollLeft 실측 */
+        try{ if(box){ box.scrollLeft=40; out.boxScrollLeft=box.scrollLeft; box.scrollLeft=0; } if(inner){ inner.scrollLeft=40; out.innerScrollLeft=inner.scrollLeft; inner.scrollLeft=0; } }catch(e){ out.scrollError=String(e&&e.message||e); }
+        out.overflow=overflow();
+        out.status='done'; setRep(out); return;
+      }
+      doc.querySelector('#studioHubTabs [data-hub="workspace"]').click();
+      await waitFor(()=>doc.querySelector('#studioHubEmbeddedSlot #quickMemoInput'),7000);
+      await sleep(500);
+      const ta=doc.querySelector('#studioHubEmbeddedSlot #quickMemoInput');
+      const btn=doc.querySelector('#studioHubEmbeddedSlot .quickMemoComposer button');
+      const comp=doc.querySelector('#studioHubEmbeddedSlot .quickMemoComposer');
+      out.composer={rect:rectOf(comp), cs:comp?cs(comp,['display','gridTemplateColumns','alignItems','gap']):null};
+      out.textarea={rect:rectOf(ta), cs:ta?cs(ta,['height','minHeight','maxHeight','padding','lineHeight','fontSize','borderRadius','boxSizing','resize']):null};
+      out.button={rect:rectOf(btn), cs:btn?cs(btn,['height','minHeight','padding','fontSize','borderRadius','lineHeight','boxSizing']):null};
+      /* 멀티라인 입력 시 성장 확인 */
+      try{
+        ta.value='첫째 줄\n둘째 줄\n셋째 줄'; ta.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(80);
+        out.textareaGrown={rect:rectOf(ta), height:r2(ta.getBoundingClientRect().height)};
+        ta.value=''; ta.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(80);
+        out.textareaReset={rect:rectOf(ta), height:r2(ta.getBoundingClientRect().height)};
+      }catch(e){ out.growError=String(e&&e.message||e); }
+      out.overflow=overflow();
+      out.status='done'; setRep(out); return;
+    }
+    out.status='unknown shot'; setRep(out);
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>
