@@ -1163,8 +1163,9 @@
     try {
       for (const it of (items || [])) {
         const d = it && it.data; if (!d) continue;
-        if (it.kind === 'settings' && d.type === '스킬') vals.push(d.skillAttr);
-        else if (it.kind === 'characters') {
+        const kind = d.kind || it.kind;
+        if (kind === 'settings' && d.type === '스킬') vals.push(d.skillAttr);
+        else if (kind === 'characters') {
           (Array.isArray(d.individualSkills) ? d.individualSkills : []).forEach(sk => { if (sk && typeof sk === 'object') vals.push(sk.skillAttr); });
           (Array.isArray(d.branchProfiles) ? d.branchProfiles : []).forEach(bp => {
             if (bp && Array.isArray(bp.individualSkills)) bp.individualSkills.forEach(sk => { if (sk && typeof sk === 'object') vals.push(sk.skillAttr); });
