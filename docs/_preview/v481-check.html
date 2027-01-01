@@ -148,7 +148,7 @@ setRep(out);
     }
 
     if(shot==='overview'||shot==='workspace'){
-      seedBase();
+      seedBase(qs.get('pcolor')||'#9a27c5');
       await sleep(300);
       await win.openProject('p1');
       await waitFor(()=>doc.querySelector('#studioHub .studioHubTitle'),8000);
@@ -162,7 +162,7 @@ setRep(out);
     }
 
     if(shot==='settings'){
-      seedBase();
+      seedBase(qs.get('pcolor')||'#9a27c5');
       await sleep(300);
       await win.openProject('p1');
       await waitFor(()=>doc.querySelector('#studioHub .studioHubTitle'),8000);
@@ -193,6 +193,22 @@ setRep(out);
         navCtx:doc.getElementById('studioBottomNav')?.getAttribute('data-project-context'),
         bodyCls:doc.body.className,
         audit:auditBtns('body')};
+      return finish();
+    }
+
+    if(shot==='sub'){
+      seedBase(qs.get('pcolor')||'#9a27c5');
+      await sleep(300);
+      await win.openProject('p1');
+      await waitFor(()=>doc.querySelector('#studioHub .studioHubTitle'),8000);
+      await sleep(300);
+      const t=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(t) t.click();
+      await sleep(500);
+      const sub=qs.get('sub')||'relations';
+      const b=doc.querySelector('#studioHub [data-hub-open="'+sub+'"]'); if(b){ b.click(); }
+      await sleep(1000);
+      out.rep={...overflow(), theme:win.getComputedStyle(doc.documentElement).getPropertyValue('--theme').trim(), sub,
+        audit:auditBtns('#projectView')};
       return finish();
     }
 
