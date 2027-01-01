@@ -38,6 +38,12 @@ setRep(out);
     const win=f.contentWindow, doc=f.contentDocument;
     for(let i=0;i<900;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof window.csProjectMemos==='object' && typeof window.csBlogTools==='object' && typeof window.csOverlayDismiss==='object' && typeof studioSwitchPage==='function' && typeof window.StudioMatch3Engine==='object'" ); }catch(_){ } if(ready) break; await sleep(100); }
     out.appReady=!!win.eval("typeof db==='object' && typeof window.csProjectMemos==='object'");
+    try{
+      if(typeof win.csProjectGlobalSearch==='undefined'){
+        const sc=win.document.createElement('script'); sc.src=base+'scripts/309-project-global-search20261225.js'; win.document.head.appendChild(sc);
+        for(let i=0;i<80;i++){ if(typeof win.csProjectGlobalSearch!=='undefined') break; await sleep(100); }
+      }
+    }catch(_){ }
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     try{ doc.documentElement.dataset.mode=mode; }catch(_){}
     try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
