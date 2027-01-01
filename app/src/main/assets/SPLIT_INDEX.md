@@ -741,3 +741,14 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **버전 표기**: `app/build.gradle` 138/4.8.0 · `scripts/119-…js` '창작소 · v4.8.0'(2곳) · `index.html` v4.8.0 주석/348 링크 · `CHANGELOG_KO.txt` v4.8.0 · 이 문서.
 
 ---
+
+### v4.8.1 (versionCode 139) — 음악 선택모드·라이트 ☆·홈 폴더 띠 + 프로젝트 안 색 버튼 공통 그라데이션
+- **스타일 추가**: `styles/349-v481-music-select-star-folder-gradient.css` (348 뒤 · 307 앞 · 스타일 203 · 스크립트 190)
+- **음악 선택모드**: `#music #musicList .musicSelectionMark{display:none}` · 선택 행 왼쪽 강조선(inset 3px)+테두리+옅은 색 워시 · padding-left 12px 유지
+- **라이트 ☆ 배지**: 별 `#d9a520` · 아이콘 `#e0b03a` + 웜 글로우(다크 그대로)
+- **홈 카드 상단 띠 · 워시**: 즐겨찾기·최근 행·목록/격자 카드·시크릿·폴더 카드·폴더 안 카드의 `::before`/`::after` 양끝 페이드(라운드 모서리 클립 해소) · 띠 70/41/8%→60/35/7% · 워시 라이트 8%·다크 13%(폴더 카드 7%·12%)
+- **폴더 점 할로**: `.projectFolderName::before` 원형 18px · 9px 반지름 방사형 페이드
+- **프로젝트 색 버튼 그라데이션**: `body.studioDetail, body:has(#studioBottomNav[data-project-context="yes"])` 토큰 `--v481-grad`(88%+흰 → 84%+검, 모달 primary 와 같은 공식) · primary 버튼·색 활성 탭/칩/세그먼트·기존 그라데이션 버튼(메모 저장·음악 재생·가계부 기록)에 적용 · danger/중립/프로젝트 밖 제외
+- **버전 표기**: `app/build.gradle` 139/4.8.1 · `scripts/119-…js` '창작소 · v4.8.1'(2곳) · `index.html` v4.8.1 주석/349 링크 · `CHANGELOG_KO.txt` v4.8.1 · 이 문서. 신규 테스트 `tests/v481-music-select-star-folder-gradient.test.cjs`.
+
+---
