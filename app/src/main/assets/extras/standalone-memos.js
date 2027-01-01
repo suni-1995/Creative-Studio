@@ -112,7 +112,7 @@ function buildPalette(container,opts){
  syncPalette(container,opts.value());
  return {sync:()=>syncPalette(container,opts.value()),input};
 }
-host.innerHTML='<div class="standaloneMemoHeader"><h2>메모</h2><input id="standaloneMemoSearch" type="search" placeholder="메모 검색..." aria-label="메모 검색"><button type="button" id="standaloneCalendarOpen">캘린더 가기</button></div><div id="standaloneMemoList"></div><div class="standaloneMemoComposer"><div class="standaloneMemoSelectionBar hidden" id="standaloneMemoSelectionBar"><button type="button" id="standaloneMemoSelectionClose">닫기</button><button type="button" id="standaloneMemoSelectAll">모두선택</button><button type="button" class="danger" id="standaloneMemoDeleteSelected">전체삭제</button></div><div id="standaloneMemoPalette" class="standaloneMemoPalette" role="group" aria-label="메모 색상"></div><div class="standaloneMemoInputRow"><textarea id="standaloneMemoInput" rows="2" placeholder="간단한 메모를 작성하세요..." aria-label="메모 내용"></textarea><button type="button" class="primary" id="standaloneMemoSave">저장</button></div></div>';
+host.innerHTML='<div class="standaloneMemoHeader"><h2>메모</h2><label class="standaloneMemoSearchField"><svg class="smmIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m15.8 15.8 4.2 4.2"/></svg><input id="standaloneMemoSearch" type="search" placeholder="메모 검색..." aria-label="메모 검색"></label><button type="button" id="standaloneCalendarOpen"><svg class="smmIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>캘린더 가기</span></button></div><div id="standaloneMemoList"></div><div class="standaloneMemoComposer"><div class="standaloneMemoSelectionBar hidden" id="standaloneMemoSelectionBar"><button type="button" id="standaloneMemoSelectionClose">닫기</button><button type="button" id="standaloneMemoSelectAll">모두선택</button><button type="button" class="danger" id="standaloneMemoDeleteSelected">전체삭제</button></div><div id="standaloneMemoPalette" class="standaloneMemoPalette" role="group" aria-label="메모 색상"></div><div class="standaloneMemoInputRow"><textarea id="standaloneMemoInput" rows="2" placeholder="간단한 메모를 작성하세요..." aria-label="메모 내용"></textarea><button type="button" class="primary" id="standaloneMemoSave">저장</button></div></div>';
 const list=host.querySelector('#standaloneMemoList'),search=host.querySelector('#standaloneMemoSearch'),input=host.querySelector('#standaloneMemoInput');
 const paletteHost=host.querySelector('#standaloneMemoPalette');
 buildPalette(paletteHost,{value:()=>selectedColor,onChange:v=>{selectedColor=v;}});
@@ -183,13 +183,17 @@ deleteSelectedButton.onclick=async()=>{
    selectionMode=false;selectedIds.clear();render();
  }finally{selectionBusy=false;updateSelection();}
 };
+/* v4.7.0: 카드 날짜는 짧게(월·일·시:분) — 2열 좁은 카드에서도 한 줄에 들어간다 */
+function memoCardDate(t){try{return new Date(t||Date.now()).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(_){return fmt(t)}}
 function makeCard(m){
  const card=document.createElement('article');card.className='standaloneMemoCard card';card.dataset.memoId=m.id;paint(card,m.color);
- const content=document.createElement('button');content.type='button';content.className='standaloneMemoBody';const excerpt=document.createElement('span');excerpt.className='standaloneMemoExcerpt';excerpt.textContent=hiddenMemo(m)?'🔒 잠긴 메모':m.text||'';content.append(excerpt);content.onclick=()=>preview(m.id);
+ const content=document.createElement('button');content.type='button';content.className='standaloneMemoBody';const excerpt=document.createElement('span');excerpt.className='standaloneMemoExcerpt';
+ if(hiddenMemo(m)){excerpt.innerHTML='<span class="standaloneMemoLockIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>잠긴 메모';}else excerpt.textContent=m.text||'';
+ content.append(excerpt);content.onclick=()=>preview(m.id);
  const foot=document.createElement('div');foot.className='standaloneMemoFoot';
- const date=document.createElement('span');date.className='meta';date.textContent=fmt(m.created||m.updated);
+ const date=document.createElement('span');date.className='meta';date.textContent=memoCardDate(m.created||m.updated);
  const actions=document.createElement('div');actions.className='standaloneMemoCardActions';
- const editButton=document.createElement('button');editButton.type='button';editButton.textContent='수정';editButton.onclick=()=>edit(m.id);
+ const editButton=document.createElement('button');editButton.type='button';editButton.className='standaloneMemoEditBtn';editButton.setAttribute('aria-label','메모 수정');editButton.title='수정';editButton.innerHTML='<svg class="smmEditIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 19.5l.9-4 10.2-10.2a1.8 1.8 0 0 1 2.6 0l.5.5a1.8 1.8 0 0 1 0 2.6L8.5 18.6l-4 .9z"/><path d="M13.8 7l3.2 3.2"/></svg>';editButton.onclick=()=>edit(m.id);
  actions.append(editButton);foot.append(date,actions);card.append(content,foot);card.addEventListener('click',e=>{if(!e.target.closest('button'))preview(m.id);});return card;
 }
 let lastFitBottom='',lastFitHeight='';

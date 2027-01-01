@@ -711,3 +711,11 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **하단 메뉴 중앙 + 버튼**: `styles/346-v461-hub-redesign.css` — 앱 기본색 은은한 그라데이션 + 헤어라인 림 하이라이트 + 부드러운 그림자(라이트/다크 대칭).
 - **버전 표기**: `app/build.gradle` 135/4.6.4 · `scripts/119-…js` '창작소 · v4.6.4'(2곳) · `index.html` v4.6.4 주석(스크립트 190 · 스타일 200 그대로) · `CHANGELOG_KO.txt` v4.6.4 · 이 문서. 신규 테스트 `tests/v464-home-top-polish.test.cjs`.
 - **홈 상단 디자인 통일(v4.6.4 · versionCode 135 · 135/4.6.4)**: `styles/346-v461-hub-redesign.css`, `scripts/119-studio-main-redesign2026-script.js`
+
+### v4.7.0 (versionCode 136) — 메모 · 음악 · 더보기 3탭 전체 디자인 통일
+- **공통 언어**: `styles/347-v470-memo-music-more-unify.css`(신규 · 346 뒤 · 307 앞) — 16px 라운드 카드 · 1px 헤어라인(라이트/다크 대칭) · 앱 기본 보랏빛 `--v470-accent(#7b61a8)` 70%-soft 상단 3.5px 페이드 띠(::before) + 은은한 상단 색 워시(라이트 10% · 다크 15%) · 단색 외곽선 SVG 아이콘 · 32~40px/10~11px 라운드/700 버튼 · 360px 가로 넘침 0.
+- **메모 탭**: `extras/standalone-memos.js` · `styles/347` — 헤더 20px/800 · 헤어라인 검색칸(돋보기 SVG) · [캘린더 가기] 34px·라운드 10px·달력 SVG. 메모 카드 16px/헤어라인/보랏빛 페이드 띠+색 워시, 색 메모는 색 채움 유지 + 톤온톤 띠, 날짜는 월·일·시:분으로 짧게, 연필 SVG [수정] 28px 버튼. 작성 바 유리 패널(반투명+블러), 팔레트 24px 스와치 + 보랏빛 선택 링, [저장] 보랏빛 그라데이션, [시크릿 메모]·잠긴 메모 🔒 → 단색 자물쇠 SVG.
+- **음악 탭**: `scripts/113-mp3-experiment-round1-script.js` · `index.html` · `styles/347` — 헤더 20px/800 · 곡 수 알약 · [새로고침] SVG. 재생 카드 16px/헤어라인/보랏빛 띠·워시 · 라벨 도트 · ⏮ ▶ ⏭ → 단색 SVG(재생↔일시정지 두 갱신 지점 모두) · 메인 재생 보랏빛 그라데이션 · 셔플/반복 켜짐 은은한 강조. 정렬·[숨긴 음악 관리]·검색칸 40px 통일. 곡 행 14px 카드/3px 띠·워시 · 재생 중 보랏빛 그라데이션 · ▶ ■ → 단색 SVG 34px 버튼. 위치·숨김(342)·스크롤 복원(343)·5분 쿨타임·BGM 양보(v4.0.1) 그대로.
+- **더보기 탭**: `scripts/119-studio-main-redesign2026-script.js` · `extras/toolbox/toolbox.js` · `styles/347` — 한 화면 5카드 배치 유지, 카드 16px/헤어라인/보랏빛 띠·워시, h3 800 + 보랏빛 막대, 행은 단색 SVG 아이콘 칩(24px) + 라벨 + 쉐브론 SVG. ◐ ☀ ☾ ▣ ♧ ▷ ▤ ⓘ · 🧰 🎮 → 전부 단색 외곽선 SVG. 앱 가이드 모달 카드 16px. 도구함(#studioToolbox) 카드 16px/띠·워시·44px 아이콘 칩 + 8개 도구 아이콘 모두 1.65 선 굵기 SVG · 뒤로가기 SVG.
+- **버전 표기**: `app/build.gradle` 136/4.7.0 · `scripts/119-…js` '창작소 · v4.7.0'(2곳) · `index.html` v4.7.0 주석/링크(스크립트 190 · 스타일 201) · `CHANGELOG_KO.txt` v4.7.0 · 이 문서. 신규 테스트 `tests/v470-memo-music-more-unify.test.cjs`.
+- **3탭 디자인 통일(v4.7.0 · versionCode 136 · 136/4.7.0)**: `styles/347-v470-memo-music-more-unify.css`, `extras/standalone-memos.js`, `scripts/113-mp3-experiment-round1-script.js`, `scripts/119-studio-main-redesign2026-script.js`, `extras/toolbox/toolbox.js`, `index.html`

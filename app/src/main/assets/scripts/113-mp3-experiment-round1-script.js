@@ -162,6 +162,7 @@
 
 
   function nativeMusicAvailable(){return !!(window.Android&&typeof Android.getMusicLibrary==='function')}
+const MUSIC_ICON_PLAY='<svg class="musicIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 5.5 18.5 12l-10 6.5z"/></svg>',MUSIC_ICON_PAUSE='<svg class="musicIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.2 5.5v13M14.8 5.5v13"/></svg>',MUSIC_ICON_STOP='<svg class="musicIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="7" width="10" height="10" rx="1.8"/></svg>';
   function fmtMusicTime(ms){
     ms=Math.max(0,Number(ms)||0);const s=Math.floor(ms/1000),m=Math.floor(s/60),r=s%60;
     return `${m}:${String(r).padStart(2,'0')}`;
@@ -244,7 +245,7 @@
       const uri=String(t.uri||'');
       const selected=selectedMusicUris.has(uri);
       const keyAction=selectionMode?`toggleMusicSelection(${i},false)`:`playMusicAt(${i})`;
-      rows.push(`<div class="musicTrack ${i===musicCurrentIndex?'playing':''} ${selected?'musicSelected':''} ${selectionMode?'musicSelectionActive':''}" onclick="return musicTrackClick(${i},event)" onpointerdown="musicTrackPressStart(event,${i})" onpointermove="musicTrackPressMove(event)" onpointerup="musicTrackPressEnd()" onpointercancel="musicTrackPressCancel()" onpointerleave="musicTrackPressCancel()" role="${selectionMode?'checkbox':'button'}" tabindex="0" aria-checked="${selectionMode?String(selected):'false'}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${keyAction}}"><span class="musicSelectionMark" aria-hidden="true">${selected?'✓':''}</span><div class="musicTrackInfo"><div class="musicTrackTitle ${selected||(i===musicCurrentIndex&&musicPlaying&&!musicExternalTrack)?'musicTitleActive':''}" title="${esc(t.title||'제목 없음')}">${selected||(i===musicCurrentIndex&&musicPlaying&&!musicExternalTrack)?`<span class="musicTrackTitleInner">${esc(t.title||'제목 없음')}</span>`:esc(t.title||'제목 없음')}</div><div class="musicTrackMeta">${esc(t.artist||'아티스트 정보 없음')}</div></div><div class="musicTrackTail"><div class="musicTrackDuration">${fmtMusicTime(t.duration)}</div><button type="button" class="musicRowPlay" aria-label="${esc(t.title||'음악')} 재생" onclick="event.stopPropagation();playMusicAt(${i})">▶</button><button type="button" class="musicRowStop" aria-label="${esc(t.title||'음악')} 정지" ${(i===musicCurrentIndex&&!musicExternalTrack&&musicPlaying)?'':'disabled'} onclick="event.stopPropagation();stopMusicAt(${i})">■</button></div></div>`);
+      rows.push(`<div class="musicTrack ${i===musicCurrentIndex?'playing':''} ${selected?'musicSelected':''} ${selectionMode?'musicSelectionActive':''}" onclick="return musicTrackClick(${i},event)" onpointerdown="musicTrackPressStart(event,${i})" onpointermove="musicTrackPressMove(event)" onpointerup="musicTrackPressEnd()" onpointercancel="musicTrackPressCancel()" onpointerleave="musicTrackPressCancel()" role="${selectionMode?'checkbox':'button'}" tabindex="0" aria-checked="${selectionMode?String(selected):'false'}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${keyAction}}"><span class="musicSelectionMark" aria-hidden="true">${selected?'✓':''}</span><div class="musicTrackInfo"><div class="musicTrackTitle ${selected||(i===musicCurrentIndex&&musicPlaying&&!musicExternalTrack)?'musicTitleActive':''}" title="${esc(t.title||'제목 없음')}">${selected||(i===musicCurrentIndex&&musicPlaying&&!musicExternalTrack)?`<span class="musicTrackTitleInner">${esc(t.title||'제목 없음')}</span>`:esc(t.title||'제목 없음')}</div><div class="musicTrackMeta">${esc(t.artist||'아티스트 정보 없음')}</div></div><div class="musicTrackTail"><div class="musicTrackDuration">${fmtMusicTime(t.duration)}</div><button type="button" class="musicRowPlay" aria-label="${esc(t.title||'음악')} 재생" onclick="event.stopPropagation();playMusicAt(${i})">${MUSIC_ICON_PLAY}</button><button type="button" class="musicRowStop" aria-label="${esc(t.title||'음악')} 정지" ${(i===musicCurrentIndex&&!musicExternalTrack&&musicPlaying)?'':'disabled'} onclick="event.stopPropagation();stopMusicAt(${i})">${MUSIC_ICON_STOP}</button></div></div>`);
     });
     host.innerHTML=rows.join('');
     if(dock&&selectionMode&&panelHtml){dock.innerHTML=panelHtml;document.querySelector('#music .musicPage')?.classList.add('musicSelectionOpen');}
@@ -268,7 +269,7 @@
     if(total)total.textContent=fmtMusicTime(t?.duration||0);
     const cur=document.getElementById('musicCurrentTime');
     if(cur&&!musicPlaying&&musicRestoredPosition>0)cur.textContent=fmtMusicTime(musicRestoredPosition);
-    if(play){play.textContent=musicPlaying?'■':'▶';play.setAttribute('aria-label',musicPlaying?'일시정지':'재생')}
+    if(play){play.innerHTML=musicPlaying?MUSIC_ICON_PAUSE:MUSIC_ICON_PLAY;play.setAttribute('aria-label',musicPlaying?'일시정지':'재생')}
     const sh=document.getElementById('musicShuffleBtn');if(sh){sh.textContent=musicShuffle?'셔플 켜짐':'셔플 꺼짐';sh.classList.toggle('primary',musicShuffle)}
     const rp=document.getElementById('musicRepeatBtn');if(rp){rp.textContent=musicRepeat==='all'?'전체 반복':musicRepeat==='one'?'한 곡 반복':'반복 꺼짐';rp.classList.toggle('primary',musicRepeat!=='off')}
     renderMusicList();
@@ -407,7 +408,7 @@
       musicRestoredPosition=pos;
       const seek=document.getElementById('musicSeek'),cur=document.getElementById('musicCurrentTime'),tot=document.getElementById('musicTotalTime');
       if(seek)seek.value=String(Math.min(1000,Math.round(pos/dur*1000)));if(cur)cur.textContent=fmtMusicTime(pos);if(tot)tot.textContent=fmtMusicTime(dur);
-      const b=document.getElementById('musicPlayBtn');if(b){b.textContent=musicPlaying?'■':'▶';b.setAttribute('aria-label',musicPlaying?'일시정지':'재생')}
+      const b=document.getElementById('musicPlayBtn');if(b){b.innerHTML=musicPlaying?MUSIC_ICON_PAUSE:MUSIC_ICON_PLAY;b.setAttribute('aria-label',musicPlaying?'일시정지':'재생')}
       // 500ms 상태 갱신에서는 전체 목록 DOM을 다시 그리지 않는다. 선택 상태와 스크롤을 보존한다.
     }catch(_){ }
   },500);
