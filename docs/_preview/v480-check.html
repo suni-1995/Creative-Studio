@@ -38,13 +38,14 @@ setRep(out);
     f.srcdoc=docHtml;
     await loaded;
     const win=f.contentWindow, doc=f.contentDocument;
-    for(let i=0;i<900;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.renderStandaloneMemos==='function' && typeof window.refreshMusicLibrary==='function' && typeof window.csOverlayDismiss==='object' && typeof window.openProject==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
+    for(let i=0;i<250;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.renderStandaloneMemos==='function' && typeof window.refreshMusicLibrary==='function' && typeof window.csOverlayDismiss==='object' && typeof window.openProject==='function'"); }catch(_){ } if(ready) break; await sleep(100); }
     out.appReady=!!win.eval("typeof db==='object' && typeof studioSwitchPage==='function'");
     try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
     try{ doc.documentElement.dataset.mode=mode; }catch(_){}
     try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
     try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
-    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await win.csDbStorage.init(); } }catch(_){}
+    const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr).catch(()=>null),sleep(ms)]);
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await withTimeout(win.csDbStorage.init(),2500); } }catch(_){}
     await sleep(500);
     win.alert=(m)=>{ out.lastAlert=String(m); };
     win.confirm=()=>true;
@@ -190,7 +191,7 @@ setRep(out);
     if(shot==='overview'||shot==='workspace'){
       seedBase();
       await sleep(300);
-      await win.openProject('p1');
+      await withTimeout(win.openProject('p1'),5000);
       await waitFor(()=>doc.querySelector('#studioHub .studioHubTitle'),8000);
       await sleep(400);
       if(shot==='workspace'){ const t=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(t) t.click(); await sleep(500); }
@@ -212,7 +213,7 @@ setRep(out);
       await sleep(300);
       try{ win.studioSwitchPage('memo'); }catch(_){ }
       await sleep(200);
-      try{ await win.studioOpenCalendar('2027-01-01'); }catch(e){ out.openErr=String(e); }
+      try{ await withTimeout(win.studioOpenCalendar('2027-01-01'),5000); }catch(e){ out.openErr=String(e); }
       await waitFor(()=>doc.querySelector('#studioStandaloneCalendar .calendarDay'));
       await sleep(500);
       const day=doc.querySelector('.calendarDay.selected');
@@ -244,7 +245,7 @@ setRep(out);
       await sleep(300);
       try{ win.studioSwitchPage('memo'); }catch(_){ }
       await sleep(200);
-      try{ await win.studioOpenCalendar('2027-01-01'); }catch(e){ }
+      try{ await withTimeout(win.studioOpenCalendar('2027-01-01'),5000); }catch(e){ }
       await waitFor(()=>doc.querySelector('#studioStandaloneCalendar .calendarDay'));
       await sleep(200);
       doc.getElementById('studioLedgerMode').click();
@@ -297,7 +298,7 @@ setRep(out);
         persist(); renderAll();
       })()`);
       await sleep(300);
-      await win.viewDoc('characters','c1');
+      await withTimeout(win.viewDoc('characters','c1'),5000);
       await waitFor(()=>doc.querySelector('[data-character-skill-section]'),8000);
       await sleep(500);
       if(qs.get('editor')==='1'){
@@ -329,7 +330,7 @@ setRep(out);
       const page=qs.get('page')||'projects';
       const results={};
       if(page==='settings'||page==='graph'||page==='overview'){
-        await win.openProject('p1'); await sleep(500);
+        await withTimeout(win.openProject('p1'),5000); await sleep(500);
         if(page==='overview') results.overview=auditButtons('#projectView');
         if(page==='settings'){
           const ws=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(ws) ws.click(); await sleep(400);
