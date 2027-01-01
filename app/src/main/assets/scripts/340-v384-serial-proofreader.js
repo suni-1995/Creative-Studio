@@ -24,13 +24,22 @@
    - v4.5.2: ① 내장 오타 사전 766 → 1,018쌍(+252쌍: 낱말 맞춤법 · -되/-돼 · -ㄹ게/-ㄹ께 · -ㄹ 거/-ㄹ꺼 · -(으)려 · -이/-히 · 률/율 · 외래어 · 사이시옷 · 동사 활용).
      ② 표기 규칙 보강 — 4개 이상 이어진 마침표(....·.....)를 말줄임표(…)로 잡는다(format:overdot).
         문서에 …를 이미 쓰면 …로, ...만 쓰는 문서면 ...로 맞춰 혼용을 만들지 않는다. 점 두 개(.., format:dupdot)도 같은 자리에서 잡되
-        URL·파일 경로·확장자·버전 표기(영숫자/슬래시/콜론에 붙은 점)는 건드리지 않는다. */
+        URL·파일 경로·확장자·버전 표기(영숫자/슬래시/콜론에 붙은 점)는 건드리지 않는다.
+   - v4.6.0 (versionCode 131): ① 새 감지 층 ‘자판 의심’(cat:'typo' · 전용 칩 ‘자판 의심 N’) — 연재본·블로그 공통.
+       - 희귀 음절: KS X 1001 상용 2,350음절(+ 렜) 밖의 음절(싥·갂·뷁 …). 프로젝트 캐릭터·별칭·설정·프로젝트 이름에 쓰인 음절은 제외.
+         겹받침이 잘못 눌린 경우(싥→실 · 갂→간)에는 보정 음절을 제안(개별 적용 가능 · 일괄 제외).
+       - 낱자 자모: ㅎㅐㅆ · ㄴㅏ 처럼 합쳐지지 않은 자모 — 가능하면 한 글자로 합쳐 제안(ㅎㅐㅆ→했 · ㄴㅏ→나).
+         ㅋㅋㅋ·ㅎㅎ·ㅠㅠ·ㅜㅜ·ㅇㅇ·ㄴㄴ·ㄱㄱ·ㄷㄷ·ㅂㅂ·ㅉㅉ·ㅍㅍ·ㅊㅋ·ㅇㅋ 등 웃음·울음·초성 슬랭은 제외.
+       - 두벌식 자판 오타(앞 글자 한글 경계 보호): 랬다→했다(그랬다·바랬다·이랬다·저랬다·어땠다 0오탐) · 힘게→힘들게 · 할수잇→할 수 있 등 114개.
+       - 안전장치: ‘자판 의심’은 ‘일괄 적용’에서 기본 제외(이름 후보처럼 체크박스로 직접 켤 때만 포함) · [무시]로 프로젝트/블로그별 영구 제외.
+     ② 내장 오타 사전 1,018 → 1,425쌍(+407쌍: 햇/갓/왓/봣/됏/됫/줫/썻/냇/떳/졋/켯 · 엇/앗/겟/갰/랏 받침 slip · 습니다/됩니다/입니다 · 낱말·부사·외래어).
+        기존 1,018쌍·STOP2·Tier3 이름 규칙은 손대지 않음. */
 (function(){
 'use strict';
 if(window.csSerialProofreader) return;
 
-const CAT_LABELS={spelling:'맞춤법', custom:'내 사전', name:'이름', format:'표기'};
-const CATS=['all','spelling','custom','name','format'];
+const CAT_LABELS={spelling:'맞춤법', custom:'내 사전', name:'이름', format:'표기', typo:'자판 의심'};
+const CATS=['all','spelling','custom','name','format','typo'];
 const SCOPE_LABELS={global:'전체 공통', project:'이 프로젝트만'};
 /* v4.5.1: 블로그 전용 범위 키 — 실제 프로젝트 id(uid)와 절대 겹치지 않는 예약값 */
 const BLOG_PID='__blog__';
@@ -586,6 +595,59 @@ const BUILTIN_PAIRS=[
   ['받아드리','받아들이'], ['받아드렸','받아들였'], ['받아드려','받아들여'], ['잠구다','잠그다'], ['잠궈','잠가'], ['잠궜','잠갔'], ['갖히다','갖추다'], ['갖혔','갖췄'], ['갖혀','갖춰'], ['닫쳐','닫혀'],
   ['닫쳤','닫혔'], ['건들이다','건드리다'], ['건들였','건드렸'], ['건들여','건드려'], ['할려고','하려고'], ['설레여','설레'], ['설레였','설렜'], ['뭐던지','뭐든지'], ['어쨋','어쨌'], ['어쨋거나','어쨌거나'],
   ['했어여','했어요'], ['오랫만에','오랜만에'],
+  /* 11. v4.6.0 자판오타·받침 slip 대확장 (+407쌍 — 기존 1,018쌍 뒤에 추가, 기존 원문·순서 그대로)
+     햇/갓/왓/봣/됏/됫/줫/썻/냇/떳/졋/켯 · 엇/앗/겟/갰/랏 받침 slip · 습니다/됩니다/입니다 · 낱말 맞춤법 · 자주 틀리는 활용 */
+  ['햇어','했어'], ['햇어요','했어요'], ['햇습니다','했습니다'], ['햇는데','했는데'], ['햇는데요','했는데요'], ['햇지만','했지만'], ['햇지','했지'], ['햇고','했고'],
+  ['햇던','했던'], ['햇네','했네'], ['햇을까','했을까'], ['햇으면','했으면'], ['햇으니까','했으니까'], ['햇거든','했거든'], ['햇거든요','했거든요'], ['햇음','했음'],
+  ['햇잖아','했잖아'], ['햇잖아요','했잖아요'], ['햇나','했나'], ['햇다면','했다면'], ['햇더라','했더라'], ['햇더니','했더니'], ['햇어서','했어서'], ['갓다','갔다'],
+  ['갓어','갔어'], ['갓어요','갔어요'], ['갓습니다','갔습니다'], ['갓는데','갔는데'], ['갓는데요','갔는데요'], ['갓지만','갔지만'], ['갓지','갔지'], ['갓고','갔고'],
+  ['갓던','갔던'], ['갓네','갔네'], ['갓을까','갔을까'], ['갓으면','갔으면'], ['갓으니까','갔으니까'], ['갓거든','갔거든'], ['갓거든요','갔거든요'], ['갓음','갔음'],
+  ['갓잖아','갔잖아'], ['갓잖아요','갔잖아요'], ['갓나','갔나'], ['갓다면','갔다면'], ['갓더라','갔더라'], ['갓더니','갔더니'], ['갓어서','갔어서'], ['왓다','왔다'],
+  ['왓어','왔어'], ['왓어요','왔어요'], ['왓습니다','왔습니다'], ['왓는데','왔는데'], ['왓는데요','왔는데요'], ['왓지만','왔지만'], ['왓지','왔지'], ['왓고','왔고'],
+  ['왓던','왔던'], ['왓네','왔네'], ['왓을까','왔을까'], ['왓으면','왔으면'], ['왓으니까','왔으니까'], ['왓거든','왔거든'], ['왓거든요','왔거든요'], ['왓음','왔음'],
+  ['왓잖아','왔잖아'], ['왓잖아요','왔잖아요'], ['왓나','왔나'], ['왓다면','왔다면'], ['왓더라','왔더라'], ['왓더니','왔더니'], ['왓어서','왔어서'], ['봣다','봤다'],
+  ['봣어','봤어'], ['봣어요','봤어요'], ['봣습니다','봤습니다'], ['봣는데','봤는데'], ['봣는데요','봤는데요'], ['봣지만','봤지만'], ['봣지','봤지'], ['봣고','봤고'],
+  ['봣던','봤던'], ['봣네','봤네'], ['봣을까','봤을까'], ['봣으면','봤으면'], ['봣으니까','봤으니까'], ['봣거든','봤거든'], ['봣거든요','봤거든요'], ['봣음','봤음'],
+  ['봣잖아','봤잖아'], ['봣잖아요','봤잖아요'], ['봣나','봤나'], ['봣다면','봤다면'], ['봣더라','봤더라'], ['봣더니','봤더니'], ['봣어서','봤어서'], ['됏다','됐다'],
+  ['됏어','됐어'], ['됏어요','됐어요'], ['됏습니다','됐습니다'], ['됏는데','됐는데'], ['됏는데요','됐는데요'], ['됏지만','됐지만'], ['됏지','됐지'], ['됏고','됐고'],
+  ['됏던','됐던'], ['됏네','됐네'], ['됏을까','됐을까'], ['됏으면','됐으면'], ['됏으니까','됐으니까'], ['됏거든','됐거든'], ['됏거든요','됐거든요'], ['됏음','됐음'],
+  ['됏잖아','됐잖아'], ['됏잖아요','됐잖아요'], ['됏나','됐나'], ['됏다면','됐다면'], ['됏더라','됐더라'], ['됏더니','됐더니'], ['됏어서','됐어서'], ['됫다','됐다'],
+  ['됫어','됐어'], ['됫어요','됐어요'], ['됫습니다','됐습니다'], ['됫는데','됐는데'], ['됫지만','됐지만'], ['됫지','됐지'], ['됫고','됐고'], ['됫던','됐던'],
+  ['됫네','됐네'], ['줫다','줬다'], ['줫어','줬어'], ['줫어요','줬어요'], ['줫는데','줬는데'], ['줫지','줬지'], ['줫고','줬고'], ['줫지만','줬지만'],
+  ['줫습니다','줬습니다'], ['줫던','줬던'], ['줫네','줬네'], ['썻다','썼다'], ['썻어','썼어'], ['썻어요','썼어요'], ['썻습니다','썼습니다'], ['썻는데','썼는데'],
+  ['썻지만','썼지만'], ['썻지','썼지'], ['썻고','썼고'], ['썻던','썼던'], ['썻네','썼네'], ['냇다','냈다'], ['냇어','냈어'], ['냇어요','냈어요'],
+  ['냇는데','냈는데'], ['냇지만','냈지만'], ['냇지','냈지'], ['냇고','냈고'], ['떳다','떴다'], ['떳어','떴어'], ['떳어요','떴어요'], ['떳는데','떴는데'],
+  ['떳지만','떴지만'], ['떳지','떴지'], ['떳고','떴고'], ['떳던','떴던'], ['떳네','떴네'], ['졋다','졌다'], ['졋어','졌어'], ['졋어요','졌어요'],
+  ['졋는데','졌는데'], ['졋지만','졌지만'], ['졋지','졌지'], ['졋고','졌고'], ['졋던','졌던'], ['켯다','켰다'], ['켯어','켰어'], ['켯어요','켰어요'],
+  ['켯는데','켰는데'], ['켯지만','켰지만'], ['켯지','켰지'], ['켯고','켰고'], ['엇다','었다'], ['엇어','었어'], ['엇어요','었어요'], ['엇습니다','었습니다'],
+  ['엇는데','었는데'], ['엇는데요','었는데요'], ['엇지만','었지만'], ['엇지','었지'], ['엇고','었고'], ['엇던','었던'], ['엇네','었네'], ['엇을까','었을까'],
+  ['엇으면','었으면'], ['엇으니까','었으니까'], ['엇거든','었거든'], ['엇음','었음'], ['엇잖아','었잖아'], ['엇다면','었다면'], ['엇더라','었더라'], ['엇더니','었더니'],
+  ['엇어서','었어서'], ['앗다','았다'], ['앗어','았어'], ['앗어요','았어요'], ['앗습니다','았습니다'], ['앗는데','았는데'], ['앗는데요','았는데요'], ['앗지만','았지만'],
+  ['앗지','았지'], ['앗고','았고'], ['앗던','았던'], ['앗네','았네'], ['앗을까','았을까'], ['앗으면','았으면'], ['앗으니까','았으니까'], ['앗거든','았거든'],
+  ['앗음','았음'], ['앗잖아','았잖아'], ['앗다면','았다면'], ['앗더라','았더라'], ['앗더니','았더니'], ['앗어서','았어서'], ['겟다','겠다'], ['겟어','겠어'],
+  ['겟어요','겠어요'], ['겟습니다','겠습니다'], ['겟는데','겠는데'], ['겟는데요','겠는데요'], ['겟지만','겠지만'], ['겟지','겠지'], ['겟고','겠고'], ['겟던','겠던'],
+  ['겟네','겠네'], ['겟을까','겠을까'], ['겟으면','겠으면'], ['겟으니까','겠으니까'], ['겟거든','겠거든'], ['겟음','겠음'], ['겟잖아','겠잖아'], ['겟다면','겠다면'],
+  ['겟더라','겠더라'], ['겟더니','겠더니'], ['겟어서','겠어서'], ['갰다','겠다'], ['갰어','겠어'], ['갰어요','겠어요'], ['갰습니다','겠습니다'], ['갰는데','겠는데'],
+  ['갰는데요','겠는데요'], ['갰지만','겠지만'], ['갰지','겠지'], ['갰고','겠고'], ['갰던','겠던'], ['갰네','겠네'], ['갰을까','겠을까'], ['갰으면','겠으면'],
+  ['갰으니까','겠으니까'], ['갰거든','겠거든'], ['갰음','겠음'], ['갰잖아','겠잖아'], ['갰다면','겠다면'], ['갰더라','겠더라'], ['갰더니','겠더니'], ['갰어서','겠어서'],
+  ['랏다','랐다'], ['랏어','랐어'], ['랏어요','랐어요'], ['랏습니다','랐습니다'], ['랏는데','랐는데'], ['랏지만','랐지만'], ['랏지','랐지'], ['랏고','랐고'],
+  ['랏던','랐던'], ['랏네','랐네'], ['랏으면','랐으면'], ['랏을까','랐을까'], ['랏어서','랐어서'], ['슴니까','습니까'], ['함니까','합니까'], ['됨니다','됩니다'],
+  ['됨니까','됩니까'], ['임니다','입니다'], ['임니까','입니까'], ['하새요','하세요'], ['계새요','계세요'], ['괜찬','괜찮'], ['귀찬','귀찮'], ['그져','그저'],
+  ['넘무','너무'], ['가끔식','가끔씩'], ['어느세','어느새'], ['무지게','무지개'], ['노울','노을'], ['꼭데기','꼭대기'], ['팔굼치','팔꿈치'], ['찌뿌리','찌푸리'],
+  ['기달리','기다리'], ['헤메','헤매'], ['해메','헤매'], ['해어지','헤어지'], ['헤여지','헤어지'], ['쩔쩔메','쩔쩔매'], ['오이려','오히려'], ['어지간이','어지간히'],
+  ['나직히','나직이'], ['천천이','천천히'], ['돌맹이','돌멩이'], ['생체기','생채기'], ['딸국질','딸꾹질'], ['빨레','빨래'], ['냄세','냄새'], ['배개','베개'],
+  ['싫워','싫어'], ['바꺼','바꿔'], ['가저','가져'], ['들러나','드러나'], ['골란하','곤란하'], ['낭떨어지','낭떠러지'], ['거에요','거예요'], ['됌','됨'],
+  ['십시요','십시오'], ['하시요','하시오'], ['봬어','봬'], ['아니였','아니었'], ['뭐할러','뭐하러'], ['왜이레','왜이래'], ['터밭','텃밭'], ['터세','텃세'],
+  ['터새','텃새'], ['주추돌','주춧돌'], ['빨래줄','빨랫줄'], ['빨래대','빨랫대'], ['빨래감','빨랫감'], ['빨래비누','빨랫비누'], ['빨래돌','빨랫돌'], ['빨래방망이','빨랫방망이'],
+  ['빨래바가지','빨랫바가지'], ['하루강아지','하룻강아지'], ['배사공','뱃사공'], ['배노래','뱃노래'], ['해질녁','해질녘'], ['해뜰녁','해뜰녘'], ['동틀녁','동틀녘'], ['아침녁','아침녘'],
+  ['새벽녁','새벽녘'], ['황혼녁','황혼녘'], ['저녁녁','저녁녘'], ['리더쉽','리더십'], ['멤버쉽','멤버십'], ['오너쉽','오너십'], ['파트너쉽','파트너십'], ['스테미너','스태미나'],
+  ['레서피','레시피'], ['매세지','메시지'], ['가엽다','가엾다'], ['가엽게','가엾게'], ['할껄','할 걸'], ['될껄','될 걸'], ['갈껄','갈 걸'], ['올껄','올 걸'],
+  ['볼껄','볼 걸'], ['먹을껄','먹을 걸'], ['잇으면','있으면'], ['잇으니','있으니'], ['잇으니까','있으니까'], ['잇으려면','있으려면'], ['잇으려고','있으려고'], ['잇으면서','있으면서'],
+  ['잇음','있음'], ['잇네','있네'], ['잇던','있던'], ['잇지만','있지만'], ['고게','고개'], ['계시판','게시판'], ['게좌','계좌'], ['게산','계산'],
+  ['게속','계속'], ['게절','계절'], ['게단','계단'], ['게란','계란'], ['게획','계획'], ['게약','계약'], ['계으르','게으르'], ['배란다','베란다'],
+  ['샴프','샴푸'], ['비자루','빗자루'], ['쓰래기','쓰레기'], ['스레기','쓰레기'], ['제활용','재활용'], ['영수중','영수증'], ['큐폰','쿠폰'], ['끝없히','끝없이'],
+  ['정신없히','정신없이'], ['한결같히','한결같이'], ['너나없히','너나없이'], ['틈없히','틈없이'], ['빈틈없히','빈틈없이'], ['쓸모없히','쓸모없이'], ['가뿐이','가뿐히'], ['제빨리','재빨리'],
+  ['헤갈리','헷갈리'], ['햇갈리','헷갈리'], ['해깔려','헷갈려'], ['헤깔려','헷갈려'], ['헛갈려','헷갈려'], ['헤깔렸','헷갈렸'], ['헛갈렸','헷갈렸'],
 ];
 const BUILTIN=[];
 (function(){
@@ -596,6 +658,113 @@ const BUILTIN=[];
     BUILTIN.push({word:p[0], right:p[1], reason:'바른 표기는 ‘'+p[1]+'’이에요'});
   }
 })();
+
+/* ------------------------------------------------------------------ *
+ *  v4.6.0 — 자판 의심(Tier 4) 도우미 (100% 오프라인)
+ *   ① 희귀 음절: KS X 1001 상용 2,350음절(+ 렜) 밖의 음절 — 프로젝트 캐릭터·별칭·설정·프로젝트 이름에 쓰인 음절은 제외
+ *   ② 낱자 자모: ㅎㅐㅆ · ㄴㅏ 처럼 합쳐지지 않은 자모(ㅋㅋㅋ·ㅎㅎ·ㅠㅠ·ㅜㅜ·ㅇㅇ·ㄴㄴ·ㄱㄱ·ㄷㄷ·ㅊㅋ·ㅇㅋ·초성 슬랭 제외)
+ *   ③ 두벌식 자판 오타(단어 경계 보호): 랬다→했다 · 힘게→힘들게 · 할수잇→할 수 있 …
+ *   모두 일괄 적용에서 기본 제외(opt-in) · [무시]로 프로젝트/블로그별 영구 제외 가능 */
+const SLIP_PAIRS=[
+  ['랬다','했다'], ['랬어','했어'], ['랬어요','했어요'], ['랬습니다','했습니다'], ['랬는데','했는데'], ['랬는데요','했는데요'], ['랬지만','했지만'], ['랬지','했지'],
+  ['랬고','했고'], ['랬던','했던'], ['랬다는','했다는'], ['랬다고','했다고'], ['랬네','했네'], ['랬을까','했을까'], ['랬으면','했으면'], ['랬으니까','했으니까'],
+  ['랬거든','했거든'], ['랬거든요','했거든요'], ['랬음','했음'], ['랬잖아','했잖아'], ['랬잖아요','했잖아요'], ['랬나','했나'], ['랬다면','했다면'], ['랬더라','했더라'],
+  ['랬더니','했더니'], ['힘게','힘들게'], ['않햇','안 했'], ['못햇','못 했'], ['안햇','안 했'], ['못잇','못 있'], ['할수잇','할 수 있'], ['할수업','할 수 없'],
+  ['알수잇','알 수 있'], ['알수업','알 수 없'], ['볼수잇','볼 수 있'], ['볼수업','볼 수 없'], ['갈수잇','갈 수 있'], ['갈수업','갈 수 없'], ['올수잇','올 수 있'], ['올수업','올 수 없'],
+  ['될수잇','될 수 있'], ['될수업','될 수 없'], ['줄수잇','줄 수 있'], ['줄수업','줄 수 없'], ['먹을수잇','먹을 수 있'], ['먹을수업','먹을 수 없'], ['어쩔수잇','어쩔 수 있'], ['어쩔수업','어쩔 수 없'],
+  ['할수도잇','할 수도 있'], ['할수도업','할 수도 없'], ['알수도잇','알 수도 있'], ['알수도업','알 수도 없'], ['볼수도잇','볼 수도 있'], ['볼수도업','볼 수도 없'], ['갈수도잇','갈 수도 있'], ['갈수도업','갈 수도 없'],
+  ['될수도잇','될 수도 있'], ['될수도업','될 수도 없'], ['할수밖에업','할 수밖에 없'], ['그레서','그래서'], ['그레도','그래도'], ['그레야','그래야'], ['그레요','그래요'], ['그레봤자','그래봤자'],
+  ['이레서','이래서'], ['이레도','이래도'], ['이레야','이래야'], ['이레요','이래요'], ['이레봤자','이래봤자'], ['저레서','저래서'], ['저레도','저래도'], ['저레야','저래야'],
+  ['저레요','저래요'], ['저레봤자','저래봤자'], ['그레가지고','그래가지고'], ['그레놓고','그래놓고'], ['그렇케','그렇게'], ['그렇개','그렇게'], ['그렇께','그렇게'], ['이렇케','이렇게'],
+  ['이렇개','이렇게'], ['이렇께','이렇게'], ['저렇케','저렇게'], ['저렇개','저렇게'], ['저렇께','저렇게'], ['어떻개','어떻게'], ['어떡개','어떻게'], ['어떠케','어떻게'],
+  ['그러니깐','그러니까'], ['이러니깐','이러니까'], ['저러니깐','저러니까'], ['어째든','어쨌든'], ['어째거나','어쨌거나'], ['아무던지','아무든지'], ['아무렇치','아무렇지'], ['제멋데로','제멋대로'],
+  ['마음데로','마음대로'], ['뜻데로','뜻대로'], ['별루','별로'], ['원레','원래'], ['도데체','도대체'], ['도저이','도저히'], ['분명코','분명히'], ['기꺼히','기꺼이'],
+  ['흔쾌이','흔쾌히'], ['선듯','선뜻'], ['재미업다','재미없다'], ['재미업어','재미없어'], ['재미업음','재미없음'], ['맛업다','맛없다'], ['맛업어','맛없어'], ['멋업다','멋없다'],
+  ['힘업다','힘없다'], ['소용업다','소용없다'],
+];
+const SLIP_RULES=(function(){
+  const seen=new Set(); const out=[];
+  for(const p of SLIP_PAIRS){
+    if(!p||!p[0]||!p[1]||p[0]===p[1]||seen.has(p[0])) continue;
+    seen.add(p[0]);
+    out.push({ruleKey:'typo:slip:'+p[0], word:p[0], right:p[1], reason:'자판이 잘못 눌린 단어 같아요 — 바른 표기는 ‘'+p[1]+'’이에요'});
+  }
+  /* 긴 단어를 먼저 — 랬어요·랬는데요·랬다는 같은 긴 형태가 자기 규칙으로 잡히게 */
+  out.sort((a,b)=> (b.word.length-a.word.length) || (a.word<b.word?-1:a.word>b.word?1:0));
+  return out;
+})();
+/* KS X 1001 한글 2,350음절 (EUC-KR 상용 음절) + 현대 활용에 쓰이는 ‘렜’(설렜다) */
+const COMMON_SYLLABLES=
+  '가각간갇갈갉갊감갑값갓갔강갖갗같갚갛개객갠갤갬갭갯갰갱갸갹갼걀걋걍걔걘걜거걱건걷걸걺검겁것겄겅겆겉겊겋게겐겔겜겝겟겠겡겨격겪견겯결겸겹겻겼경곁계곈곌곕곗고곡곤곧골곪곬곯곰곱곳공곶과곽관괄괆괌괍괏광괘괜괠괩괬괭괴괵괸괼굄굅굇굉교굔굘굡굣구국군굳굴굵굶굻굼굽굿궁궂궈궉권궐궜궝궤궷귀귁귄귈귐귑귓규균귤그극근귿글긁금급긋긍긔기긱긴긷길긺김깁깃깅깆깊까깍깎깐깔깖깜깝깟깠깡깥깨깩깬깰깸깹깻깼깽꺄꺅꺌꺼꺽꺾껀껄껌껍껏껐껑께껙껜껨껫껭껴껸껼꼇꼈꼍꼐꼬꼭꼰꼲꼴꼼꼽꼿꽁꽂꽃꽈꽉꽐꽜꽝꽤' +
+  '꽥꽹꾀꾄꾈꾐꾑꾕꾜꾸꾹꾼꿀꿇꿈꿉꿋꿍꿎꿔꿜꿨꿩꿰꿱꿴꿸뀀뀁뀄뀌뀐뀔뀜뀝뀨끄끅끈끊끌끎끓끔끕끗끙끝끼끽낀낄낌낍낏낑나낙낚난낟날낡낢남납낫났낭낮낯낱낳내낵낸낼냄냅냇냈냉냐냑냔냘냠냥너넉넋넌널넒넓넘넙넛넜넝넣네넥넨넬넴넵넷넸넹녀녁년녈념녑녔녕녘녜녠노녹논놀놂놈놉놋농높놓놔놘놜놨뇌뇐뇔뇜뇝뇟뇨뇩뇬뇰뇹뇻뇽누눅눈눋눌눔눕눗눙눠눴눼뉘뉜뉠뉨뉩뉴뉵뉼늄늅늉느늑는늘늙늚늠늡늣능늦늪늬늰늴니닉닌닐닒님닙닛닝닢다닥닦단닫달닭닮닯닳담답닷닸당닺닻닿대댁댄댈댐댑댓댔댕댜더덕덖던덛덜덞덟덤덥' +
+  '덧덩덫덮데덱덴델뎀뎁뎃뎄뎅뎌뎐뎔뎠뎡뎨뎬도독돈돋돌돎돐돔돕돗동돛돝돠돤돨돼됐되된될됨됩됫됴두둑둔둘둠둡둣둥둬뒀뒈뒝뒤뒨뒬뒵뒷뒹듀듄듈듐듕드득든듣들듦듬듭듯등듸디딕딘딛딜딤딥딧딨딩딪따딱딴딸땀땁땃땄땅땋때땍땐땔땜땝땟땠땡떠떡떤떨떪떫떰떱떳떴떵떻떼떽뗀뗄뗌뗍뗏뗐뗑뗘뗬또똑똔똘똥똬똴뙈뙤뙨뚜뚝뚠뚤뚫뚬뚱뛔뛰뛴뛸뜀뜁뜅뜨뜩뜬뜯뜰뜸뜹뜻띄띈띌띔띕띠띤띨띰띱띳띵라락란랄람랍랏랐랑랒랖랗래랙랜랠램랩랫랬랭랴략랸럇량러럭런럴럼럽럿렀렁렇레렉렌렐렘렙렛렝려력련렬렴렵렷렸령례롄롑롓로록' +
+  '론롤롬롭롯롱롸롼뢍뢨뢰뢴뢸룀룁룃룅료룐룔룝룟룡루룩룬룰룸룹룻룽뤄뤘뤠뤼뤽륀륄륌륏륑류륙륜률륨륩륫륭르륵른를름릅릇릉릊릍릎리릭린릴림립릿링마막만많맏말맑맒맘맙맛망맞맡맣매맥맨맬맴맵맷맸맹맺먀먁먈먕머먹먼멀멂멈멉멋멍멎멓메멕멘멜멤멥멧멨멩며멱면멸몃몄명몇몌모목몫몬몰몲몸몹못몽뫄뫈뫘뫙뫼묀묄묍묏묑묘묜묠묩묫무묵묶문묻물묽묾뭄뭅뭇뭉뭍뭏뭐뭔뭘뭡뭣뭬뮈뮌뮐뮤뮨뮬뮴뮷므믄믈믐믓미믹민믿밀밂밈밉밋밌밍및밑바박밖밗반받발밝밞밟밤밥밧방밭배백밴밸뱀뱁뱃뱄뱅뱉뱌뱍뱐뱝버벅번벋벌벎범법벗' +
+  '벙벚베벡벤벧벨벰벱벳벴벵벼벽변별볍볏볐병볕볘볜보복볶본볼봄봅봇봉봐봔봤봬뵀뵈뵉뵌뵐뵘뵙뵤뵨부북분붇불붉붊붐붑붓붕붙붚붜붤붰붸뷔뷕뷘뷜뷩뷰뷴뷸븀븃븅브븍븐블븜븝븟비빅빈빌빎빔빕빗빙빚빛빠빡빤빨빪빰빱빳빴빵빻빼빽뺀뺄뺌뺍뺏뺐뺑뺘뺙뺨뻐뻑뻔뻗뻘뻠뻣뻤뻥뻬뼁뼈뼉뼘뼙뼛뼜뼝뽀뽁뽄뽈뽐뽑뽕뾔뾰뿅뿌뿍뿐뿔뿜뿟뿡쀼쁑쁘쁜쁠쁨쁩삐삑삔삘삠삡삣삥사삭삯산삳살삵삶삼삽삿샀상샅새색샌샐샘샙샛샜생샤샥샨샬샴샵샷샹섀섄섈섐섕서석섞섟선섣설섦섧섬섭섯섰성섶세섹센셀셈셉셋셌셍셔셕션셜셤셥셧셨셩셰셴' +
+  '셸솅소속솎손솔솖솜솝솟송솥솨솩솬솰솽쇄쇈쇌쇔쇗쇘쇠쇤쇨쇰쇱쇳쇼쇽숀숄숌숍숏숑수숙순숟술숨숩숫숭숯숱숲숴쉈쉐쉑쉔쉘쉠쉥쉬쉭쉰쉴쉼쉽쉿슁슈슉슐슘슛슝스슥슨슬슭슴습슷승시식신싣실싫심십싯싱싶싸싹싻싼쌀쌈쌉쌌쌍쌓쌔쌕쌘쌜쌤쌥쌨쌩썅써썩썬썰썲썸썹썼썽쎄쎈쎌쏀쏘쏙쏜쏟쏠쏢쏨쏩쏭쏴쏵쏸쐈쐐쐤쐬쐰쐴쐼쐽쑈쑤쑥쑨쑬쑴쑵쑹쒀쒔쒜쒸쒼쓩쓰쓱쓴쓸쓺쓿씀씁씌씐씔씜씨씩씬씰씸씹씻씽아악안앉않알앍앎앓암압앗았앙앝앞애액앤앨앰앱앳앴앵야약얀얄얇얌얍얏양얕얗얘얜얠얩어억언얹얻얼얽얾엄업없엇었엉엊엌엎' +
+  '에엑엔엘엠엡엣엥여역엮연열엶엷염엽엾엿였영옅옆옇예옌옐옘옙옛옜오옥온올옭옮옰옳옴옵옷옹옻와왁완왈왐왑왓왔왕왜왝왠왬왯왱외왹왼욀욈욉욋욍요욕욘욜욤욥욧용우욱운울욹욺움웁웃웅워웍원월웜웝웠웡웨웩웬웰웸웹웽위윅윈윌윔윕윗윙유육윤율윰윱윳융윷으윽은을읊음읍읏응읒읓읔읕읖읗의읜읠읨읫이익인일읽읾잃임입잇있잉잊잎자작잔잖잗잘잚잠잡잣잤장잦재잭잰잴잼잽잿쟀쟁쟈쟉쟌쟎쟐쟘쟝쟤쟨쟬저적전절젊점접젓정젖제젝젠젤젬젭젯젱져젼졀졈졉졌졍졔조족존졸졺좀좁좃종좆좇좋좌좍좔좝좟좡좨좼좽죄죈죌죔죕' +
+  '죗죙죠죡죤죵주죽준줄줅줆줌줍줏중줘줬줴쥐쥑쥔쥘쥠쥡쥣쥬쥰쥴쥼즈즉즌즐즘즙즛증지직진짇질짊짐집짓징짖짙짚짜짝짠짢짤짧짬짭짯짰짱째짹짼쨀쨈쨉쨋쨌쨍쨔쨘쨩쩌쩍쩐쩔쩜쩝쩟쩠쩡쩨쩽쪄쪘쪼쪽쫀쫄쫌쫍쫏쫑쫓쫘쫙쫠쫬쫴쬈쬐쬔쬘쬠쬡쭁쭈쭉쭌쭐쭘쭙쭝쭤쭸쭹쮜쮸쯔쯤쯧쯩찌찍찐찔찜찝찡찢찧차착찬찮찰참찹찻찼창찾채책챈챌챔챕챗챘챙챠챤챦챨챰챵처척천철첨첩첫첬청체첵첸첼쳄쳅쳇쳉쳐쳔쳤쳬쳰촁초촉촌촐촘촙촛총촤촨촬촹최쵠쵤쵬쵭쵯쵱쵸춈추축춘출춤춥춧충춰췄췌췐취췬췰췸췹췻췽츄츈츌츔츙츠측츤츨츰츱츳층' +
+  '치칙친칟칠칡침칩칫칭카칵칸칼캄캅캇캉캐캑캔캘캠캡캣캤캥캬캭컁커컥컨컫컬컴컵컷컸컹케켁켄켈켐켑켓켕켜켠켤켬켭켯켰켱켸코콕콘콜콤콥콧콩콰콱콴콸쾀쾅쾌쾡쾨쾰쿄쿠쿡쿤쿨쿰쿱쿳쿵쿼퀀퀄퀑퀘퀭퀴퀵퀸퀼큄큅큇큉큐큔큘큠크큭큰클큼큽킁키킥킨킬킴킵킷킹타탁탄탈탉탐탑탓탔탕태택탠탤탬탭탯탰탱탸턍터턱턴털턺텀텁텃텄텅테텍텐텔템텝텟텡텨텬텼톄톈토톡톤톨톰톱톳통톺톼퇀퇘퇴퇸툇툉툐투툭툰툴툼툽툿퉁퉈퉜퉤튀튁튄튈튐튑튕튜튠튤튬튱트특튼튿틀틂틈틉틋틔틘틜틤틥티틱틴틸팀팁팃팅파팍팎판팔팖팜팝팟팠팡팥' +
+  '패팩팬팰팸팹팻팼팽퍄퍅퍼퍽펀펄펌펍펏펐펑페펙펜펠펨펩펫펭펴편펼폄폅폈평폐폘폡폣포폭폰폴폼폽폿퐁퐈퐝푀푄표푠푤푭푯푸푹푼푿풀풂품풉풋풍풔풩퓌퓐퓔퓜퓟퓨퓬퓰퓸퓻퓽프픈플픔픕픗피픽핀필핌핍핏핑하학한할핥함합핫항해핵핸핼햄햅햇했행햐향허헉헌헐헒험헙헛헝헤헥헨헬헴헵헷헹혀혁현혈혐협혓혔형혜혠혤혭호혹혼홀홅홈홉홋홍홑화확환활홧황홰홱홴횃횅회획횐횔횝횟횡효횬횰횹횻후훅훈훌훑훔훗훙훠훤훨훰훵훼훽휀휄휑휘휙휜휠휨휩휫휭휴휵휸휼흄흇흉흐흑흔흖흗흘흙흠흡흣흥흩희흰흴흼흽힁히힉힌힐힘힙힛힝';
+const RARE_EXTRA_SYLLABLES='렜';
+const COMMON_SYLLABLE_SET=new Set((COMMON_SYLLABLES+RARE_EXTRA_SYLLABLES).split(''));
+const CHO_LIST=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const JUNG_LIST=['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+const JONG_LIST=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+/* 겹받침 → 앞 자음만 남기면 되는 대표 보정: 싥(ㄺ)→실(ㄹ) · 갂(ㄵ)→간(ㄴ) */
+const COMPOUND_JONG_FIX={3:1,5:4,6:4,9:8,10:16,11:8,12:8,13:8,14:8,15:8,18:17};
+function composeHangul(choIdx,jungIdx,jongIdx){ return String.fromCharCode(0xAC00+choIdx*588+jungIdx*28+jongIdx); }
+function rareSyllableHint(ch){
+  const parts=decomposeHangul(ch); if(!parts) return null;
+  const fixJong=COMPOUND_JONG_FIX[parts[2]];
+  if(fixJong!=null){
+    const fixed=composeHangul(parts[0],parts[1],fixJong);
+    if(COMMON_SYLLABLE_SET.has(fixed)) return {syl:fixed, why:'겹받침이 잘못 눌렸어요'};
+  }
+  return null;
+}
+function combineJamoRun(run){
+  if(!/^[\u3131-\u3163]+$/.test(run)) return '';
+  let i=0, out='';
+  while(i<run.length){
+    const l=CHO_LIST.indexOf(run[i]);
+    const v=(i+1<run.length)?JUNG_LIST.indexOf(run[i+1]):-1;
+    if(l<0||v<0) return '';
+    let t=0, step=2;
+    if(i+2<run.length){
+      const tIdx=JONG_LIST.indexOf(run[i+2]);
+      const nextIsVowel=(i+3<run.length)&&JUNG_LIST.indexOf(run[i+3])>=0;
+      if(tIdx>0&&!nextIsVowel){ t=tIdx; step=3; }
+    }
+    out+=composeHangul(l,v,t); i+=step;
+  }
+  return out;
+}
+const JAMO_RUN_RE=/[\u3131-\u3163]+/g;
+const JAMO_VOWEL_RE=/^[ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ]$/;
+const JAMO_CONSONANT_ONLY_RE=/^[ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ]+$/;
+const JAMO_LAUGH_ONLY_RE=/^[ㅋㅎㅠㅜ]+$/;
+const JAMO_SLANG=new Set(['ㅗㅜㅑ','ㅠㅅㅠ','ㅜㅅㅜ','ㅇㅅㅇ','ㅇㅂㅇ','ㅇㅁㅇ','ㅎㅅㅎ','ㅋㅅㅋ','ㅠㅇㅠ','ㅊㅋ','ㅇㅋ','ㅅㄱ','ㅎㅇ','ㅂㅇ','ㄱㅅ','ㅈㅅ','ㅇㅈ','ㅌㅌ','ㄹㅇ','ㅁㅊ','ㅈㄴ','ㅄ','ㅅㅂ','ㅂㅅ','ㄲㅂ','ㅆㅂ','ㅈㄹ','ㄴㅇ','ㅇㄴ','ㅅㄹ','ㅈㅈ','ㅊㅈ']);
+const JAMO_SINGLE_STRAY=new Set(['ㅏ','ㅑ','ㅓ','ㅕ','ㅛ','ㅣ']);
+function isStrayJamoRun(run){
+  if(!run) return false;
+  if(run.length===1) return JAMO_SINGLE_STRAY.has(run);
+  if(JAMO_SLANG.has(run)) return false;
+  if(JAMO_CONSONANT_ONLY_RE.test(run)) return false;
+  if(JAMO_LAUGH_ONLY_RE.test(run)) return false;
+  const allSame=[...run].every(c=>c===run[0]);
+  if(allSame) return false;
+  return [...run].some(c=>JAMO_VOWEL_RE.test(c));
+}
+function rareExcludedSyllables(pid){
+  const out=new Set();
+  function addText(v){ for(const ch of String(v||'')) if(isHangulSyllable(ch)) out.add(ch); }
+  try{
+    const proj=(db.projects||[]).find(p=>p&&p.id===pid); if(proj) addText(proj.name);
+    for(const kn of knownNames(pid)) addText(kn.name);
+  }catch(_){ }
+  return out;
+}
+function isLeftWordBoundary(T,idx){ if(idx<=0) return true; const c=T.charAt(idx-1); return !isHangulSyllable(c) && !/[A-Za-z0-9]/.test(c); }
 
 /* ------------------------------------------------------------------ *
  *  Tier 3 — 이름 후보 감지 도우미
@@ -865,6 +1034,50 @@ function analyzeContent(content, pid){
     }
   }
 
+  /* Tier 4 (v4.6.0): 자판 의심 — ① 희귀 음절 ② 낱자 자모 ③ 앞 글자 한글 경계를 지키는 두벌식 자판 오타 */
+  const typoExcluded=rareExcludedSyllables(pid);
+  for(let si=0; si<segments.length; si++){
+    const T=segments[si].text; if(!T) continue;
+    /* 4-① 희귀 음절 — 상용 2,350음절(+렜) 밖. 음절 하나(word=음절)로 잡아 [무시]하면 그 음절을 이 프로젝트/블로그에서 영구 제외 */
+    for(let i=0;i<T.length;i++){
+      const ch=T.charAt(i);
+      if(!isHangulSyllable(ch)) continue;
+      if(COMMON_SYLLABLE_SET.has(ch)) continue;
+      if(typoExcluded.has(ch)) continue;
+      if(overlaps(si,i,i+1)) continue;
+      const hint=rareSyllableHint(ch);
+      const reason=hint
+        ? '한국어에서 거의 쓰지 않는 음절 ‘'+ch+'’이에요 — 혹시 ‘'+hint.syl+'’(으)로 자판이 눌렸나요? ('+hint.why+')'
+        : '한국어에서 거의 쓰지 않는 음절 ‘'+ch+'’이에요 — 자판이 잘못 눌렸는지 확인해 보세요.';
+      addPos({cat:'typo', ruleKey:'typo:rare:'+ch, word:ch, suggestion:hint?hint.syl:'', reason:reason, sub:'rare', canApply:!!hint, batchSafe:false}, si, i, i+1);
+    }
+    /* 4-② 낱자 자모 — ㅎㅐㅆ · ㄴㅏ처럼 합쳐지지 않은 자모. 웃음/울음/초성 슬랭은 isStrayJamoRun 에서 제외 */
+    JAMO_RUN_RE.lastIndex=0;
+    let jm;
+    while((jm=JAMO_RUN_RE.exec(T))){
+      const run=jm[0], at=jm.index;
+      if(!isStrayJamoRun(run)) continue;
+      if(overlaps(si,at,at+run.length)) continue;
+      const joined=combineJamoRun(run);
+      const okJoin=!!joined && [...joined].every(c=>isHangulSyllable(c) && COMMON_SYLLABLE_SET.has(c));
+      const reason=okJoin
+        ? '낱자 자모 ‘'+run+'’가 한 글자로 합쳐지지 않았어요 — 혹시 ‘'+joined+'’(으)로 자판이 눌렸나요?'
+        : '낱자 자모 ‘'+run+'’가 글자로 합쳐지지 않았어요 — 자판이 잘못 눌렸는지 확인해 보세요.';
+      addPos({cat:'typo', ruleKey:'typo:jamo:'+run, word:run, suggestion:okJoin?joined:'', reason:reason, sub:'jamo', canApply:okJoin, batchSafe:false}, si, at, at+run.length);
+    }
+    /* 4-③ 두벌식 자판 오타 — 앞 글자가 한글/영숫자가 아닌 단어 시작일 때만(그랬다·바랬다·이랬다·어땠다 보호) */
+    for(const r of SLIP_RULES){
+      const w=r.word; let from=0;
+      while(from<=T.length-w.length){
+        const idx=T.indexOf(w, from);
+        if(idx<0) break;
+        from=idx+Math.max(1,w.length);
+        if(!isLeftWordBoundary(T, idx)) continue;
+        addPos({cat:'typo', ruleKey:r.ruleKey, word:w, suggestion:r.right, reason:r.reason, sub:'slip', canApply:true, batchSafe:false}, si, idx, idx+w.length);
+      }
+    }
+  }
+
   /* 정렬 + 무시 목록 제외 + 인덱스 부여 */
   pending.sort((a,b)=> a.gStart-b.gStart || (a.cat<b.cat?-1:a.cat>b.cat?1:0));
   const ignore=(db.proofreaderIgnore||[]).filter(x=>x&&x.project===pid);
@@ -890,7 +1103,7 @@ const state={
   tab:'results', filter:'all',
   dictFilter:'all', dictQuery:'', dictScope:'project', dictEditId:null, dictMsg:'', dictMsgType:'',
   dictDraftWrong:'', dictDraftRight:'', dictDraftNote:'',
-  includeNames:false, ignoreOpen:false,
+  includeNames:false, includeTypos:false, ignoreOpen:false,
   findings:[], fullText:'', lastSnapshot:null, applyMsg:''
 };
 function byId(id){ return document.getElementById(id); }
@@ -917,7 +1130,7 @@ function metaLine(){
   return parts.join(' · ');
 }
 function catCounts(){
-  const c={all:0, spelling:0, custom:0, name:0, format:0};
+  const c={all:0, spelling:0, custom:0, name:0, format:0, typo:0};
   for(const f of state.findings){ c.all++; if(c[f.cat]!=null) c[f.cat]++; }
   return c;
 }
@@ -1081,7 +1294,7 @@ function findingContextHtml(f, disp){
 function findingCardHtml(f, i){
   const disp=displayWord(f.word);
   const canApply=f.canApply!==false;
-  const extra=f.cat==='custom'?`<span class="csProofMini">${f.sub==='project'?'이 프로젝트':'전체 공통'}</span>`:(f.cat==='name'?`<span class="csProofMini">${f.sub==='character'?'캐릭터':'설정'}</span>`:'');
+  const extra=f.cat==='custom'?`<span class="csProofMini">${f.sub==='project'?'이 프로젝트':'전체 공통'}</span>`:(f.cat==='name'?`<span class="csProofMini">${f.sub==='character'?'캐릭터':'설정'}</span>`:(f.cat==='typo'?`<span class="csProofMini">${f.sub==='rare'?'희귀 음절':(f.sub==='jamo'?'낱자 자모':'자판 오타')}</span>`:''));
   const btns=[];
   if(canApply){
     btns.push(`<button type="button" class="csProofBtn primary" onclick="csProofApply(${i})">적용</button>`);
@@ -1099,12 +1312,12 @@ function findingCardHtml(f, i){
 }
 function resultsHtml(){
   const c=catCounts();
-  const chipItems=[['all','전체',c.all],['spelling','맞춤법',c.spelling],['custom','내 사전',c.custom],['name','이름',c.name],['format','표기',c.format]];
-  let head=`<div class="csProofSummary"><div class="csProofSummaryMain">${c.all?`발견 <b>${c.all}건</b>`:'이상 없음'}</div><div class="csProofSummarySub">맞춤법 ${c.spelling} · 내 사전 ${c.custom} · 이름 ${c.name} · 표기 ${c.format}</div></div>
+  const chipItems=[['all','전체',c.all],['spelling','맞춤법',c.spelling],['custom','내 사전',c.custom],['name','이름',c.name],['format','표기',c.format],['typo','자판 의심',c.typo]];
+  let head=`<div class="csProofSummary"><div class="csProofSummaryMain">${c.all?`발견 <b>${c.all}건</b>`:'이상 없음'}</div><div class="csProofSummarySub">맞춤법 ${c.spelling} · 내 사전 ${c.custom} · 이름 ${c.name} · 표기 ${c.format} · 자판 의심 ${c.typo}</div></div>
     <div class="csProofChips" role="tablist" aria-label="분류 필터">${chipsHtml(chipItems, state.filter, 'csProofSetFilter')}</div>`;
   if(state.applyMsg) head+=`<div class="csProofApplyMsg" id="csProofApplyMsg">${esc(state.applyMsg)}</div>`;
   if(!state.findings.length){
-    return head+`<div class="csProofEmpty"><div class="csProofEmptyIcon">✓</div><b>발견된 오타·표기 이슈가 없어요!</b><div class="csProofEmptySub">맞춤법 · 내 교정 사전 · 이름 · 표기를 모두 통과했어요.</div></div>`;
+    return head+`<div class="csProofEmpty"><div class="csProofEmptyIcon">✓</div><b>발견된 오타·표기 이슈가 없어요!</b><div class="csProofEmptySub">맞춤법 · 내 교정 사전 · 이름 · 표기 · 자판 의심을 모두 통과했어요.</div></div>`;
   }
   const list=state.findings.map((f,i)=>({f,i})).filter(o=>state.filter==='all'||o.f.cat===state.filter);
   if(!list.length) return head+`<div class="csProofEmpty"><b>이 분류에는 이슈가 없어요.</b></div>`;
@@ -1113,9 +1326,11 @@ function resultsHtml(){
 function resultsFootHtml(){
   const safe=state.findings.filter(f=>f.canApply!==false&&f.batchSafe).length;
   const names=state.findings.filter(f=>f.canApply!==false&&f.cat==='name').length;
-  const total=safe+(state.includeNames?names:0);
+  const typos=state.findings.filter(f=>f.canApply!==false&&f.cat==='typo').length;
+  const total=safe+(state.includeNames?names:0)+(state.includeTypos?typos:0);
   return `<div class="csProofFoot" id="csProofFoot">
     <label class="csProofNameOpt${names?'':' disabled'}"><input type="checkbox" id="csProofIncludeNames" ${state.includeNames?'checked':''} ${names?'':'disabled'} onchange="csProofToggleNames(this.checked)"><span>이름 후보도 일괄 적용에 포함 <b>${names}</b></span></label>
+    <label class="csProofNameOpt csProofTypoOpt${typos?'':' disabled'}"><input type="checkbox" id="csProofIncludeTypos" ${state.includeTypos?'checked':''} ${typos?'':'disabled'} onchange="csProofToggleTypos(this.checked)"><span>자판 의심도 일괄 적용에 포함 <b>${typos}</b></span></label>
     <div class="csProofFootBtns">
       <button type="button" class="csProofBtn primary csProofBatchBtn" ${total?'':'disabled'} onclick="csProofBatchApply()">일괄 적용${total?'('+total+')':''}</button>
       <button type="button" class="csProofBtn csProofUndoBtn" ${state.lastSnapshot?'':'disabled'} onclick="csProofUndo()">방금 적용 되돌리기</button>
@@ -1254,7 +1469,7 @@ function openProof(opts){
   state.tab='results'; state.filter='all';
   state.dictFilter='all'; state.dictQuery=''; state.dictScope='project'; state.dictEditId=null;
   state.dictMsg=''; state.dictMsgType=''; state.dictDraftWrong=''; state.dictDraftRight=''; state.dictDraftNote='';
-  state.includeNames=false; state.ignoreOpen=false; state.lastSnapshot=null; state.applyMsg='';
+  state.includeNames=false; state.includeTypos=false; state.ignoreOpen=false; state.lastSnapshot=null; state.applyMsg='';
   normalizeProofreaderStorage(db);
   recompute();
   const layer=document.createElement('div');
@@ -1287,6 +1502,7 @@ window.csProofDictSearch=function(q){
 };
 window.csProofSetIgnoreOpen=function(open){ state.ignoreOpen=!!open; };
 window.csProofToggleNames=function(checked){ state.includeNames=!!checked; const body=byId('csProofBody'); const sc=body?body.scrollTop:0; renderAllProof(); const b2=byId('csProofBody'); if(b2) b2.scrollTop=sc; };
+window.csProofToggleTypos=function(checked){ state.includeTypos=!!checked; const body=byId('csProofBody'); const sc=body?body.scrollTop:0; renderAllProof(); const b2=byId('csProofBody'); if(b2) b2.scrollTop=sc; };
 window.csProofDraftChanged=function(){ captureDictDraft(); if(state.dictMsg){ setDictMsg('',''); } };
 window.csProofSetScope=function(scope){ captureDictDraft(); state.dictScope=scope==='global'?'global':'project'; renderAllProof(); };
 
@@ -1365,7 +1581,7 @@ window.csProofApplySame=function(i){
 };
 window.csProofBatchApply=function(){
   const idx=[];
-  state.findings.forEach((g,j)=>{ if(g.canApply===false) return; if(g.batchSafe||(state.includeNames&&g.cat==='name')) idx.push(j); });
+  state.findings.forEach((g,j)=>{ if(g.canApply===false) return; if(g.batchSafe||(state.includeNames&&g.cat==='name')||(state.includeTypos&&g.cat==='typo')) idx.push(j); });
   if(!idx.length){ state.applyMsg='일괄 적용할 수 있는 항목이 없어요.'; renderAllProof(); return 0; }
   return applyList(idx);
 };
@@ -1451,9 +1667,13 @@ window.viewSerial=function(id){
  *  공개 API (테스트 · 내보내기/가져오기 연동)
  * ------------------------------------------------------------------ */
 window.csSerialProofreader={
-  version:'4.5.2',
+  version:'4.6.0',
   BLOG_PID:BLOG_PID,
   BUILTIN:BUILTIN,
+  SLIP_RULES:SLIP_RULES,
+  COMMON_SYLLABLE_COUNT:COMMON_SYLLABLE_SET.size,
+  rareSyllableHint:rareSyllableHint,
+  combineJamoRun:combineJamoRun,
   CAT_LABELS:CAT_LABELS,
   knownNames:knownNames,
   analyzeText:analyzeRawText,

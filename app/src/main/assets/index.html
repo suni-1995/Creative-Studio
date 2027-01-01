@@ -1333,6 +1333,16 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
      ② scripts/119-studio-main-redesign2026-script.js: 작업 공간 허브 [프로젝트 메모] 버튼을 [다른 프로젝트 인용]과 같은 독립형 그라데이션 카드(.studioSnsEntrance.studioHubPMemoBtn · 바깥 감싸개 .studioHubGroup 제거 · 왼쪽 단색 아이콘 · 오른쪽 › )로 변경 · '창작소 · v4.5.2'(2곳).
      ③ styles/344-v451-project-memo.css: [프로젝트 메모] 카드의 하단 여백(하단 내비 가림 방지)과 아이콘·라벨 정리 — 그라데이션·테두리·모서리는 160 의 .studioSnsEntrance 스타일을 그대로 공유. -->
 
+<!-- ===== v4.6.0 (versionCode 131): 자판 의심(희귀 음절·낱자 자모·단어 경계 두벌식 자판 오타) + 내장 오타 사전 1,425쌍 (+407쌍) — 연재본·블로그 공통 (새 스크립트/스타일 파일 없음) =====
+     ① scripts/340-v384-serial-proofreader.js:
+        새 감지 층 '자판 의심'(cat:'typo' · 전용 칩 '자판 의심 N') — 희귀 음절(KS X 1001 상용 2,350음절 밖: 싥·갂·뷁 … 겹받침 보정 힌트 싥→실) ·
+        낱자 자모(ㅎㅐㅆ→했 · ㄴㅏ→나 · ㅋㅋㅋ/ㅎㅎ/ㅠㅠ/ㅜㅜ/ㅇㅇ/ㄴㄴ/ㄱㄱ/ㄷㄷ/ㅊㅋ/ㅇㅋ 제외) ·
+        단어 경계 보호 자판 오타(랬다→했다 · 힘게→힘들게 · 할수잇→할 수 있 등 114개 · 그랬다/바랬다/이랬다/저랬다/어땠다 0오탐).
+        '자판 의심'은 일괄 적용에서 기본 제외(체크박스 opt-in) · [무시] 프로젝트/블로그별 영구 제외.
+        내장 오타 사전 1,018 → 1,425쌍(+407쌍: 햇/갓/왓/봣/됏/됫/줫/썻/냇/떳/졋/켯 · 엇/앗/겟/갰/랏 받침 slip · 습니다/됩니다/입니다 · 낱말·부사·외래어). 기존 1,018쌍·STOP2·Tier3 그대로.
+     ② styles/338-v384-serial-proofreader.css: 자판 의심 배지(.csProofBadge-typo)·카드 테두리·체크박스 행(.csProofTypoOpt) — 라이트/다크 대칭.
+     ③ scripts/119-studio-main-redesign2026-script.js: 버전 라벨 '창작소 · v4.6.0'(2곳) · scripts/348-v451-blog-tools.js 헤더 주석 내장 사전 1,425쌍. -->
+
 
 <script id="projectMemoV451Script" src="scripts/347-v451-project-memo.js"></script>
 <script id="blogToolsV451Script" src="scripts/348-v451-blog-tools.js"></script>

@@ -4,7 +4,7 @@
         블로그는 프로젝트와 완전히 별도 범위(projectId='__blog__')를 쓴다:
           · 내 사전의 '이 블로그만' 규칙 = db.proofreaderRules 의 scope:'project', project:'__blog__'
           · 무시 목록 = db.proofreaderIgnore 의 project:'__blog__'
-          · 내장 1,018쌍 · 전체 공통 규칙만 프로젝트와 공유한다(프로젝트 캐릭터·설정 이름은 블로그에서 쓰지 않음).
+          · 내장 1,425쌍 · 전체 공통 규칙만 프로젝트와 공유한다(프로젝트 캐릭터·설정 이름은 블로그에서 쓰지 않음).
         [적용]·[모두 적용]·[일괄 적용]은 #blogBody 의 실제 텍스트 노드를 고치고 input·blogchange 이벤트를 보내
         블로그 편집기의 자동 저장(2분) 이 그대로 이어진다. [방금 적용 되돌리기]는 직전 #blogBody HTML 을 복원한다.
    - ② [잠금(비밀글)]: 글마다 선택적으로 4자리 PIN + 힌트를 붙인다(글 필드 lockEnabled·lockSalt·lockHash·lockHint).

@@ -137,10 +137,15 @@
 .csProofBadge-custom{background:rgba(46,132,178,.15);color:#1f6f99;border-color:rgba(46,132,178,.28)}
 .csProofBadge-name{background:rgba(212,148,44,.18);color:#8d5c0c;border-color:rgba(212,148,44,.32)}
 .csProofBadge-format{background:rgba(54,146,104,.16);color:#246d4b;border-color:rgba(54,146,104,.28)}
+/* v4.6.0: 자판 의심(typo) 배지 — 분홍·장미 계열(맞춤법 보라 · 표기 초록과 구분) */
+.csProofBadge-typo{background:rgba(198,84,126,.15);color:#a53a66;border-color:rgba(198,84,126,.30)}
 :root[data-mode="dark"] .csProofBadge-spelling{background:rgba(150,134,230,.2);color:#cfc5ff}
 :root[data-mode="dark"] .csProofBadge-custom{background:rgba(86,172,220,.2);color:#a9dcfa}
 :root[data-mode="dark"] .csProofBadge-name{background:rgba(232,170,70,.2);color:#ffd796}
 :root[data-mode="dark"] .csProofBadge-format{background:rgba(90,186,140,.2);color:#a8ecc9}
+:root[data-mode="dark"] .csProofBadge-typo{background:rgba(230,116,158,.2);color:#ffc0d6}
+.csProofCard-typo{border-color:rgba(198,84,126,.22)}
+:root[data-mode="dark"] .csProofCard-typo{border-color:rgba(230,116,158,.24)}
 .csProofMini{
   flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--md325-sub,#7d778c);
   padding:2px 6px;border-radius:8px;background:var(--soft,#e2dce9);
@@ -195,6 +200,7 @@
 .csProofNameOpt input{width:16px;height:16px;margin:0;accent-color:var(--theme,#5d5870)}
 .csProofNameOpt.disabled{opacity:.55}
 .csProofNameOpt b{font-weight:800}
+.csProofTypoOpt{margin-top:-3px}
 .csProofFootBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .csProofFootBtns .csProofBtn{min-height:44px;font-size:13px;padding:8px 6px;width:100%;min-width:0}
 

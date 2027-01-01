@@ -610,6 +610,22 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **블로그 오타 검수 표기 보강 · 내장 오타 사전 1,018쌍(v4.5.2 · versionCode 130 · 130/4.5.2)**: `scripts/340-v384-serial-proofreader.js`
 - **프로젝트 메모 허브 버튼 그라데이션 카드(v4.5.2 · versionCode 130 · 130/4.5.2)**: `scripts/119-studio-main-redesign2026-script.js`, `styles/344-v451-project-memo.css`
 
+### v4.6.0 (versionCode 131) — 오프라인 자판오타·희귀음절 대확장 ('자판 의심' 감지 · 내장 오타 사전 1,425쌍)
+
+- **`scripts/340-v384-serial-proofreader.js`**
+  - 새 감지 층 `자판 의심`(cat:`typo`, 전용 칩 `자판 의심 N`) — 연재본·블로그 공통.
+    - 희귀 음절: KS X 1001 상용 2,350음절 + `렜` 밖의 음절(싥·갂·뷁 …). 캐릭터·별칭·설정·프로젝트 이름에 쓰인 음절 제외, 겹받침 보정 제안(싥→실).
+    - 낱자 자모: `ㅎㅐㅆ`→했 · `ㄴㅏ`→나처럼 합쳐지지 않은 자모. `ㅋㅋㅋ`·`ㅎㅎ`·`ㅠㅠ`·`ㅜㅜ`·`ㅇㅇ`·`ㄴㄴ`·`ㄱㄱ`·`ㄷㄷ`·`ㅊㅋ`·`ㅇㅋ` 등 웃음·울음·초성 슬랭 제외.
+    - 단어 경계 보호 두벌식 자판 오타 114개(`SLIP_RULES`): `랬다→했다`(`그랬다`/`바랬다`/`이랬다`/`저랬다`/`어땠다` 0오탐) · `힘게→힘들게` · `할수잇→할 수 있` 등.
+    - 자판 의심은 `batchSafe:false` — 일괄 적용에서 기본 제외(`csProofIncludeTypos` 체크박스 opt-in) · [무시]는 프로젝트/블로그별 `proofreaderIgnore`(`typo:rare:<음절>` / `typo:jamo:<자모>` / `typo:slip:<단어>`).
+  - Tier 1 내장 오타 사전 1,018 → **1,425쌍**(+407쌍: 받침 slip · 낱말·부사·외래어·사이시옷). 기존 1,018쌍·`STOP2`·Tier3 그대로.
+  - 헤더 주석 갱신, `window.csSerialProofreader.version` → `4.6.0` · `SLIP_RULES`·`COMMON_SYLLABLE_COUNT`·`rareSyllableHint`·`combineJamoRun` 공개.
+- **`styles/338-v384-serial-proofreader.css`**: `.csProofBadge-typo`(라이트/다크) · `.csProofCard-typo` 테두리 · `.csProofTypoOpt` 체크박스 행.
+- **`scripts/348-v451-blog-tools.js`**: 헤더 주석 내장 사전 1,425쌍.
+- **버전 표기**: `app/build.gradle` 131/4.6.0 · `scripts/119-…js` '창작소 · v4.6.0'(2곳) · `index.html` v4.6.0 주석 · `CHANGELOG_KO.txt` v4.6.0 · 이 문서. 신규 테스트 `tests/v460-keyboard-typo-expansion.test.cjs`. 새 스크립트/스타일 파일 없음(스크립트 190 · 스타일 199 참조 유지).
+
+- **자판 의심 · 희귀음절 · 자판 오타 대확장(v4.6.0 · versionCode 131 · 131/4.6.0)**: `scripts/340-v384-serial-proofreader.js`, `styles/338-v384-serial-proofreader.css`, `scripts/119-studio-main-redesign2026-script.js`
+
 ## 기능별 파일 찾기 (파일명 키워드)
 
 - **소재 보관함(v4.4.0 · versionCode 125 · 125/4.4.0 · 4탭: 보관함·룰렛·미션·묘사 사전 · 프로젝트로 보내기 · 내 대사/묘사 기록)**: `extras/idea-vault/idea-vault-data.js`, `scripts/344-v440-idea-vault.js`, `styles/341-v440-idea-vault.css`, `extras/toolbox/toolbox.js`, `scripts/337-v381-overlay-dismiss.js`(레이어 4개)
