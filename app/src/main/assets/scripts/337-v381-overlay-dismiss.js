@@ -125,7 +125,11 @@ const LAYERS=[
   /* 블로그 비밀글 PIN 잠금 해제 창(v4.5.1 · 348) — z-index 1300 으로 읽기 화면 위, 뒤로가기 1회에 먼저 닫힘 */
   { name:'블로그 비밀글 PIN', sel:'#csBlogPostPromptLayer', close:function(el){ return callFn('csBlogPostPromptClose')||removeEl(el); } },
   /* 60초 팡팡 게임 방법 창(v4.5.1 · match3.js) — 닫기 = m3HelpClose(도움말만 닫히고 게임은 이어짐) */
-  { name:'60초 팡팡 게임 방법', sel:'#m3HelpLayer', close:function(el){ return callFn('m3HelpClose')||removeEl(el); } }
+  { name:'60초 팡팡 게임 방법', sel:'#m3HelpLayer', close:function(el){ return callFn('m3HelpClose')||removeEl(el); } },
+  /* 커스텀 계산기 만들기·수정 창(v4.9.0 · 351) — 닫기 = csCalcFormClose(저장하지 않고 닫기) */
+  { name:'커스텀 계산기 만들기·수정', sel:'#csCalcFormLayer', close:function(el){ return callFn('csCalcFormClose')||removeEl(el); } },
+  /* 커스텀 계산기 삭제·기록 확인 창(v4.9.0 · 351) — z-index 1320 으로 위 → 뒤로가기 1회에 먼저 닫힘(실행 안 함) */
+  { name:'커스텀 계산기 삭제·기록 확인', sel:'#csCalcConfirmLayer', close:function(el){ return callFn('csCalcConfirmClose')||removeEl(el); } }
 ];
 
 /* ---------- 열림 판정(숨김 클래스/표시 스타일) ---------- */

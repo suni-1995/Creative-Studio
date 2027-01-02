@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v490 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'toolbox';
+const cb=qs.get('cb')||'';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    let docHtml=await r.text();
+    docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><style>html{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important}</style><script>try{localStorage.clear();}<\/script><script>(function(){var B=${JSON.stringify(base)};function fix(el){try{var s=el.getAttribute&&el.getAttribute('src');if(s&&s.indexOf('/extras/')===0){el.setAttribute('src',B+s.slice(1));}}catch(_){}}var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(!n||n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix);});});});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('img').forEach(fix);});window.__pvFixImg=fix;})();<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    if(cb){ docHtml=docHtml.replace(/href="(styles\/[^"]+\.css)"/g, 'href="$1?cb='+encodeURIComponent(cb)+'"'); docHtml=docHtml.replace(/src="(scripts\/[^"]+\.js)"/g, 'src="$1?cb='+encodeURIComponent(cb)+'"'); }
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<250;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && !!document.getElementById('projectHome')"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.StudioCustomCalc==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
+    const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr).catch(()=>null),sleep(ms)]);
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await withTimeout(win.csDbStorage.init(),2500); } }catch(_){}
+    await sleep(500);
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>{ out.usedWindowConfirm=true; return false; };
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,bodyScrollW:doc.body.scrollWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1});
+    const waitFor=async(fn,limit=12000,step=40)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
+    const cs=(node,keys)=>{ if(!node) return null; const c=win.getComputedStyle(node); const o={}; keys.forEach(k=>{ o[k]=c[k]; }); return o; };
+    const copied=[];
+    try{ Object.defineProperty(win.navigator,'clipboard',{configurable:true,value:{writeText:t=>{ copied.push(String(t)); return Promise.resolve(); }}}); }catch(_){}
+    const finish=async()=>{ out.status='done'; setRep(out); };
+
+    const root=()=>doc.getElementById('studioToolbox');
+    const openToolbox=async()=>{
+      win.eval("studioSwitchPage('more')"); await sleep(220);
+      const b=doc.querySelector('#studioMore [data-studio-action="toolbox"]');
+      if(!b) throw new Error('toolbox button not found');
+      b.click(); await sleep(220);
+    };
+    const openList=async()=>{
+      await openToolbox();
+      const c=root().querySelector('[data-stx-tool="calc"]');
+      if(!c) throw new Error('calc tool card not found');
+      c.click();
+      await waitFor(()=>root().querySelectorAll('.ccCard').length===5,8000,50);
+      await sleep(200);
+    };
+    const openCalc=async(id)=>{
+      root().querySelector('.ccCard[data-id="'+id+'"]').click();
+      await waitFor(()=>doc.getElementById('ccInput'),8000,50);
+      await sleep(200);
+    };
+    const setInput=async(v)=>{ const i=doc.getElementById('ccInput'); i.value=v; i.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(140); };
+    const pickUnit=async(u)=>{ doc.getElementById('ccUnitBtn').click(); await sleep(140); const o=root().querySelector('.ccPickerOpt[data-unit="'+u+'"]'); if(!o) throw new Error('unit option not found: '+u); o.click(); await sleep(160); };
+    const results=()=>[...root().querySelectorAll('.ccResultRow')].map(r=>({name:r.querySelector('.ccResultName').textContent, value:r.querySelector('.ccResultValue').textContent, active:r.classList.contains('active')}));
+    const navInfo=()=>{ const n=doc.getElementById('studioBottomNav'); const nr=n?n.getBoundingClientRect():null; return n?{display:win.getComputedStyle(n).display, rect:rectOf(n), visible:win.getComputedStyle(n).display!=='none'&&nr.height>0}:null; };
+    const toolboxMetrics=()=>{
+      const tt=root();
+      const cards=[...tt.querySelectorAll('.stxCard')];
+      const calcCard=tt.querySelector('[data-stx-tool="calc"]');
+      return { ...overflow(), nav:navInfo(), bodyClass:doc.body.className,
+        cardCount:cards.length, names:cards.map(c=>c.querySelector('b').textContent),
+        calcCard:rectOf(calcCard), calcIconSvg:!!(calcCard&&calcCard.querySelector('svg.stxIconSvg')),
+        calcSub:calcCard?calcCard.querySelector('small').textContent:null,
+        wrapPadBottom:win.getComputedStyle(doc.querySelector('.wrap')).paddingBottom,
+        scrollY:win.scrollY, scrollH:doc.documentElement.scrollHeight, innerH:win.innerHeight };
+    };
+    const listMetrics=()=>{
+      const tt=root();
+      const cards=[...tt.querySelectorAll('.ccCard')];
+      const createBtn=tt.querySelector('.ccCreateBtn');
+      const nav=doc.getElementById('studioBottomNav'); const nr=nav?nav.getBoundingClientRect():null;
+      return { ...overflow(), nav:navInfo(),
+        create:createBtn?{text:createBtn.textContent.trim(), rect:rectOf(createBtn), cs:cs(createBtn,['backgroundImage','borderTopColor','color','borderRadius','minHeight','fontSize','fontWeight','boxShadow'])}:null,
+        chipCount:tt.querySelectorAll('.ccChip').length,
+        chipActive:tt.querySelector('.ccChip.active')?tt.querySelector('.ccChip.active').textContent.replace(/\s+/g,' ').trim():null,
+        cards:cards.map(c=>({id:c.getAttribute('data-id'), name:c.querySelector('b').textContent, desc:c.querySelector('small')?c.querySelector('small').textContent:'', pills:[...c.querySelectorAll('.ccPill')].map(p=>p.textContent), rect:rectOf(c), cs:cs(c,['borderRadius','borderTopWidth','borderTopColor','backgroundImage'])})),
+        firstCard:rectOf(cards[0]), lastCard:rectOf(cards[cards.length-1]),
+        lastCardAboveNav: !!(cards.length&&nr&&cards[cards.length-1].getBoundingClientRect().bottom<=nr.top+1),
+        head:tt.querySelector('.stxHead h2')?tt.querySelector('.stxHead h2').textContent:null,
+        sub:tt.querySelector('.stxHead p')?tt.querySelector('.stxHead p').textContent:null,
+        backRect:rectOf(tt.querySelector('.stxHead button')),
+        navTop:nr?r2(nr.top):null,
+        scrollY:win.scrollY, scrollH:doc.documentElement.scrollHeight, innerH:win.innerHeight };
+    };
+    const detailMetrics=()=>{
+      const tt=root(); const inp=doc.getElementById('ccInput'); const ub=doc.getElementById('ccUnitBtn');
+      const rem=doc.getElementById('ccRemainder');
+      const rows=results();
+      return { ...overflow(), nav:navInfo(), head:tt.querySelector('.ccDetailHead h2')?tt.querySelector('.ccDetailHead h2').textContent:null,
+        desc:tt.querySelector('.ccDetailHead p')?tt.querySelector('.ccDetailHead p').textContent:null,
+        headBtnCount:tt.querySelectorAll('.ccDetailHead button').length,
+        input:{rect:rectOf(inp), value:inp?inp.value:null, inputmode:inp?inp.getAttribute('inputmode'):null, cs:cs(inp,['fontSize','height','borderRadius'])},
+        unitBtn:{text:ub?ub.textContent.trim():null, rect:rectOf(ub), cs:cs(ub,['height','borderRadius','backgroundColor','borderTopColor'])},
+        sameRow: !!(inp&&ub&&Math.abs(inp.getBoundingClientRect().top-ub.getBoundingClientRect().top)<2),
+        inputGap: (inp&&ub)?r2(ub.getBoundingClientRect().left-inp.getBoundingClientRect().right):null,
+        pickerOpen: doc.getElementById('ccPicker')?doc.getElementById('ccPicker').classList.contains('open'):null,
+        pickerOptions:[...tt.querySelectorAll('.ccPickerOpt')].map(o=>o.textContent.replace(/\s+/g,' ').trim()),
+        resultsCard:rectOf(tt.querySelector('.ccResultsCard')),
+        rows, rowsText:rows.map(r=>r.name+'='+r.value),
+        copyBtnCount:tt.querySelectorAll('.ccCopyBtn').length,
+        copyAllText:doc.getElementById('ccCopyAll')?doc.getElementById('ccCopyAll').textContent.trim():null,
+        copyAllRect:rectOf(doc.getElementById('ccCopyAll')),
+        remainder: rem?rem.textContent.replace(/\s+/g,' ').trim():null,
+        remainderRect:rectOf(rem),
+        histRows:tt.querySelectorAll('.ccHistRow').length,
+        histTexts:[...tt.querySelectorAll('.ccHistVal')].map(x=>x.textContent),
+        histCard:rectOf(doc.getElementById('ccHistoryCard')),
+        scrollY:win.scrollY, scrollH:doc.documentElement.scrollHeight, innerH:win.innerHeight };
+    };
+
+    if(shot==='toolbox'){
+      await openToolbox();
+      win.scrollTo(0, doc.documentElement.scrollHeight);
+      await sleep(350);
+      out.rep=toolboxMetrics();
+      return finish();
+    }
+    if(shot==='list'||shot==='list-light'){
+      await openList();
+      win.scrollTo(0,0); await sleep(200);
+      out.rep=listMetrics();
+      return finish();
+    }
+    if(shot==='currency'){
+      await openList();
+      await openCalc('cc_seed_fantasy_currency');
+      await setInput('15');
+      await pickUnit('금화');
+      win.scrollTo(0,0); await sleep(200);
+      const before=results();
+      doc.querySelector('.ccCopyBtn[data-unit="백금화"]').click(); await sleep(80);
+      doc.getElementById('ccCopyAll').click(); await sleep(120);
+      out.rep={ ...detailMetrics(), picked:before, copied:copied.slice(), toast:doc.getElementById('ccToast')?doc.getElementById('ccToast').textContent:null, toastShown:doc.getElementById('ccToast')?doc.getElementById('ccToast').classList.contains('show'):null };
+      return finish();
+    }
+    if(shot==='era'){
+      await openList();
+      await openCalc('cc_seed_era');
+      await setInput('334');
+      win.scrollTo(0,0); await sleep(200);
+      out.rep=detailMetrics();
+      return finish();
+    }
+    if(shot==='edit'){
+      await openList();
+      root().querySelector('.ccCard[data-id="cc_seed_era"] [data-cc-act="edit"]').click();
+      await waitFor(()=>doc.getElementById('csCalcFormLayer'),4000,40);
+      await sleep(300);
+      const layer=doc.getElementById('csCalcFormLayer'); const card=layer?layer.querySelector('.ccFormCard'):null;
+      out.rep={ ...overflow(), layerZ:layer?win.getComputedStyle(layer).zIndex:null, title:card?card.querySelector('h3').textContent:null,
+        name:layer.querySelector('#ccfName')?layer.querySelector('#ccfName').value:null,
+        desc:layer.querySelector('#ccfDesc')?layer.querySelector('#ccfDesc').value:null,
+        color:layer.querySelector('#ccfColorHex')?layer.querySelector('#ccfColorHex').value:null,
+        base:layer.querySelector('#ccfBase')?layer.querySelector('#ccfBase').value:null,
+        suffix:layer.querySelector('#ccfSuffix')?layer.querySelector('#ccfSuffix').value:null,
+        decimalsActive:layer.querySelector('.ccChoiceChip.active')?layer.querySelector('.ccChoiceChip.active').textContent:null,
+        remainderOn:layer.querySelector('#ccfRemainder')?layer.querySelector('#ccfRemainder').classList.contains('on'):null,
+        unitRows:[...layer.querySelectorAll('.ccUnitRow')].map(r=>({name:r.querySelector('[data-ccf="uname"]').value, ratio:r.querySelector('[data-ccf="uratio"]').value})),
+        swatchCount:layer.querySelectorAll('.ccSwatch').length,
+        cardRect:rectOf(card), cardScroll:card?{scrollH:card.scrollHeight, clientH:card.clientHeight, overflowY:win.getComputedStyle(card).overflowY}:null,
+        saveVisible: (()=>{ const s=layer.querySelector('[data-ccf-act="save"]'); if(!s) return null; const rr=s.getBoundingClientRect(); return rr.top>=0&&rr.bottom<=h; })() };
+      return finish();
+    }
+    if(shot==='interact'){
+      const rep={};
+      rep.initial={count:win.eval('db.customCalculators.length'), seeded:win.eval('db.customCalcSeeded'), names:win.eval('db.customCalculators.map(c=>c.name)')};
+      await openToolbox();
+      rep.toolbox=toolboxMetrics();
+      win.scrollTo(0, doc.documentElement.scrollHeight); await sleep(200);
+      rep.toolboxScrolled={calcCard:rectOf(root().querySelector('[data-stx-tool="calc"]')), nav:navInfo(), calcAboveNav:(()=>{ const c=root().querySelector('[data-stx-tool="calc"]'); const n=doc.getElementById('studioBottomNav'); if(!c||!n) return null; return c.getBoundingClientRect().bottom<=n.getBoundingClientRect().top+1; })()};
+      win.scrollTo(0,0);
+      root().querySelector('[data-stx-tool="calc"]').click();
+      await waitFor(()=>root().querySelectorAll('.ccCard').length===5,8000,50); await sleep(200);
+      rep.list=listMetrics();
+      // currency flow
+      await openCalc('cc_seed_fantasy_currency');
+      await setInput('15'); await pickUnit('금화');
+      rep.currency={rows:results().map(r=>r.name+'='+r.value), rem:null};
+      copied.length=0; root().querySelector('.ccCopyBtn[data-unit="백금화"]').click(); await sleep(80);
+      rep.copyRow={copied:copied.slice(), toast:doc.getElementById('ccToast').textContent, shown:doc.getElementById('ccToast').classList.contains('show')};
+      copied.length=0; doc.getElementById('ccCopyAll').click(); await sleep(120);
+      rep.copyAll=copied.slice();
+      root().querySelector('[data-cc-act="save-history"]').click(); await sleep(120);
+      rep.history1=[...root().querySelectorAll('.ccHistVal')].map(x=>x.textContent);
+      const inp=doc.getElementById('ccInput');
+      inp.value='7'; inp.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(100);
+      await pickUnit('은화');
+      root().querySelector('[data-cc-act="save-history"]').click(); await sleep(120);
+      rep.history2=[...root().querySelectorAll('.ccHistVal')].map(x=>x.textContent);
+      root().querySelectorAll('.ccHistMain')[1].click(); await sleep(200);
+      rep.historyRestore={input:doc.getElementById('ccInput').value, unit:doc.querySelector('.ccUnitLabel').textContent};
+      root().querySelectorAll('.ccHistDel')[0].click(); await sleep(120);
+      rep.historyAfterDel=[...root().querySelectorAll('.ccHistVal')].map(x=>x.textContent);
+      // clear history confirm (cancel then ok)
+      root().querySelector('[data-cc-act="clear-history"]').click(); await sleep(150);
+      rep.clearConfirmOpen=!!doc.getElementById('csCalcConfirmLayer');
+      doc.querySelector('#csCalcConfirmLayer [data-cc-confirm="cancel"]').click(); await sleep(100);
+      rep.clearCancelKeeps=win.eval('db.customCalculators.find(c=>c.id==="cc_seed_fantasy_currency").history.length');
+      root().querySelector('[data-cc-act="clear-history"]').click(); await sleep(150);
+      doc.querySelector('#csCalcConfirmLayer [data-cc-confirm="ok"]').click(); await sleep(150);
+      rep.clearOkCount=win.eval('db.customCalculators.find(c=>c.id==="cc_seed_fantasy_currency").history.length');
+      // favorite on detail
+      root().querySelector('.ccHeadActions .ccStarBtn').click(); await sleep(150);
+      rep.favOn=win.eval('db.customCalculators.find(c=>c.id==="cc_seed_fantasy_currency").favorite');
+      // back: detail -> list via Android back
+      rep.backDetail=win.handleNativeBack(); await sleep(200);
+      rep.viewAfterBack=win.eval('StudioCustomCalc.state.view');
+      rep.listAfterBack={cards:root().querySelectorAll('.ccCard').length, first:root().querySelector('.ccCard b').textContent};
+      // era
+      await openCalc('cc_seed_era'); await setInput('334');
+      rep.era={rows:results().map(r=>r.name+'='+r.value), rem:doc.getElementById('ccRemainder').textContent.replace(/\s+/g,' ').trim(), remCS:cs(doc.getElementById('ccRemainder'),['fontSize','fontWeight','borderTopStyle']), scrollH:doc.documentElement.scrollHeight};
+      // form validation flow
+      win.handleNativeBack(); await sleep(150); // era detail -> list
+      root().querySelector('.ccCreateBtn').click(); await waitFor(()=>doc.getElementById('csCalcFormLayer'),4000,40); await sleep(120);
+      const L=()=>doc.getElementById('csCalcFormLayer');
+      const err=()=>L().querySelector('#ccfError').textContent;
+      L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errEmptyName=err();
+      L().querySelector('#ccfName').value='테스트 계산기'; L().querySelector('#ccfName').dispatchEvent(new win.Event('input',{bubbles:true}));
+      L().querySelector('#ccfBase').value='개'; L().querySelector('#ccfBase').dispatchEvent(new win.Event('input',{bubbles:true}));
+      L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errEmptyUnitName=err();
+      const setU=(idx,v)=>{ const e=L().querySelector('#ccfUnitName_'+idx); e.value=v; e.dispatchEvent(new win.Event('input',{bubbles:true})); };
+      const setR=(idx,v)=>{ const e=L().querySelector('#ccfUnitRatio_'+idx); e.value=v; e.dispatchEvent(new win.Event('input',{bubbles:true})); };
+      setU(0,'박스');
+      setR(0,'0'); L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errZero=err();
+      setR(0,'abc'); L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errNaN=err();
+      setR(0,'Infinity'); L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errInf=err();
+      setR(0,'-5'); L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errNeg=err();
+      setR(0,'10'); setU(0,'개'); L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errDupBase=err();
+      setU(0,'Box'); L().querySelector('[data-ccf-act="add-unit"]').click(); await sleep(80);
+      setU(1,' box '); setR(1,'10'); L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errDupCI=err();
+      setU(1,'큰박스'); L().querySelector('#ccfColorHex').value='zzz'; L().querySelector('#ccfColorHex').dispatchEvent(new win.Event('input',{bubbles:true}));
+      L().querySelector('[data-ccf-act="save"]').click(); await sleep(60); rep.errColor=err();
+      L().querySelector('.ccSwatch[data-color="#2f9a7a"]').click(); await sleep(40);
+      rep.swatchHex=L().querySelector('#ccfColorHex').value;
+      L().querySelector('[data-ccf-act="decimals"][data-value="2"]').click(); await sleep(30);
+      L().querySelector('#ccfRemainder').click(); await sleep(30);
+      L().querySelector('#ccfSuffix').value='개'; L().querySelector('#ccfSuffix').dispatchEvent(new win.Event('input',{bubbles:true}));
+      rep.formBeforeBack={color:L().querySelector('#ccfColorHex').value, decimalsActive:L().querySelector('.ccChoiceChip.active').textContent, remOn:L().querySelector('#ccfRemainder').classList.contains('on')};
+      rep.backForm=win.handleNativeBack(); await sleep(150);
+      rep.formClosedByBack=!doc.getElementById('csCalcFormLayer');
+      rep.countAfterCancel=win.eval('db.customCalculators.length');
+      // create for real
+      root().querySelector('.ccCreateBtn').click(); await waitFor(()=>doc.getElementById('csCalcFormLayer'),4000,40); await sleep(120);
+      L().querySelector('#ccfName').value='테스트 계산기'; L().querySelector('#ccfName').dispatchEvent(new win.Event('input',{bubbles:true}));
+      L().querySelector('#ccfDesc').value='테스트용'; L().querySelector('#ccfDesc').dispatchEvent(new win.Event('input',{bubbles:true}));
+      L().querySelector('#ccfBase').value='개'; L().querySelector('#ccfBase').dispatchEvent(new win.Event('input',{bubbles:true}));
+      L().querySelector('#ccfSuffix').value='개'; L().querySelector('#ccfSuffix').dispatchEvent(new win.Event('input',{bubbles:true}));
+      setU(0,'박스'); setR(0,'10');
+      L().querySelector('[data-ccf-act="add-unit"]').click(); await sleep(80);
+      setU(1,'큰박스'); setR(1,'100');
+      L().querySelector('.ccSwatch[data-color="#2f9a7a"]').click(); await sleep(30);
+      L().querySelector('[data-ccf-act="decimals"][data-value="2"]').click(); await sleep(30);
+      L().querySelector('#ccfRemainder').click(); await sleep(30);
+      L().querySelector('[data-ccf-act="save"]').click(); await waitFor(()=>!doc.getElementById('csCalcFormLayer'),4000,40); await sleep(200);
+      rep.created={count:win.eval('db.customCalculators.length'), cardCount:root().querySelectorAll('.ccCard').length, obj:win.eval('JSON.stringify(db.customCalculators.find(c=>c.name==="테스트 계산기"))')};
+      // duplicate
+      const newId=win.eval('db.customCalculators.find(c=>c.name==="테스트 계산기").id');
+      root().querySelector('.ccCard[data-id="'+newId+'"] [data-cc-act="dup"]').click(); await sleep(150);
+      rep.dupCount=win.eval('db.customCalculators.length');
+      rep.dupNames=win.eval('db.customCalculators.map(c=>c.name)');
+      // delete confirm cancel then ok
+      const dupId=win.eval('db.customCalculators.find(c=>c.name==="테스트 계산기 복사본").id');
+      root().querySelector('.ccCard[data-id="'+dupId+'"] [data-cc-act="del"]').click(); await sleep(150);
+      rep.delConfirm=doc.getElementById('csCalcConfirmLayer')?doc.getElementById('csCalcConfirmLayer').textContent.replace(/\s+/g,' ').trim():null;
+      rep.usedConfirm=!!out.usedWindowConfirm;
+      doc.querySelector('#csCalcConfirmLayer [data-cc-confirm="cancel"]').click(); await sleep(120);
+      rep.afterCancelDelete={count:win.eval('db.customCalculators.length'), layerGone:!doc.getElementById('csCalcConfirmLayer')};
+      root().querySelector('.ccCard[data-id="'+dupId+'"] [data-cc-act="del"]').click(); await sleep(150);
+      doc.querySelector('#csCalcConfirmLayer [data-cc-confirm="ok"]').click(); await sleep(150);
+      rep.afterOkDelete={count:win.eval('db.customCalculators.length'), layerGone:!doc.getElementById('csCalcConfirmLayer')};
+      // delete every remaining calc -> empty, seeded remains true, persist -> normalized keeps empty
+      let guard=0;
+      while(win.eval('db.customCalculators.length')>0 && guard++<20){
+        const id=win.eval('db.customCalculators[0].id');
+        root().querySelector('.ccCard[data-id="'+id+'"] [data-cc-act="del"]').click(); await sleep(100);
+        doc.querySelector('#csCalcConfirmLayer [data-cc-confirm="ok"]').click(); await sleep(100);
+      }
+      rep.afterDeleteAll={count:win.eval('db.customCalculators.length'), seeded:win.eval('db.customCalcSeeded'), emptyShown:!!root().querySelector('.ccEmpty'), emptyText:root().querySelector('.ccEmpty')?root().querySelector('.ccEmpty').textContent:null};
+      win.eval('persist()');
+      rep.persistedRawLen=win.eval('JSON.parse(localStorage.getItem("creative_studio_storyhand_v1")).customCalculators.length');
+      rep.normalizeAfterEmpty=win.eval('(function(){var d=StudioCustomCalc.normalize(JSON.parse(JSON.stringify(db))); return {n:d.customCalculators.length, seeded:d.customCalcSeeded};})()');
+      // legacy normalize + seed
+      rep.legacyNormalized=win.eval('(function(){var d=StudioCustomCalc.normalize({projects:[],settings:[]}); return {isArr:Array.isArray(d.customCalculators), n:d.customCalculators.length, seeded:d.customCalcSeeded};})()');
+      rep.legacySeed=win.eval('(function(){db.customCalculators=[];db.customCalcSeeded=false;StudioCustomCalc.ensureSeeded();return {n:db.customCalculators.length, seeded:db.customCalcSeeded};})()');
+      // backup round-trip with fields
+      rep.backupRoundTrip=win.eval(`(function(){
+        db.customCalculators=[{id:'cc_bt',name:'백업 계산',color:'#2f8fb8',baseUnit:'개',units:[{name:'묶음',ratio:12}],suffix:'개',decimals:3,remainder:true,favorite:true,history:[{id:'h1',input:'24',unit:'개',at:123}],createdAt:1,updatedAt:2}];
+        db.customCalcSeeded=true; persist();
+        var raw=JSON.parse(JSON.stringify(studioGeneralBackupData(db)));
+        var restored=StudioCustomCalc.normalize(studioMergeGeneralRestore(raw));
+        var c=restored.customCalculators[0];
+        return {n:restored.customCalculators.length, name:c.name, ratio:c.units[0].ratio, fav:c.favorite, hist:c.history.length, rem:c.remainder, dec:c.decimals,
+          compute:StudioCustomCalc.computeResults(c,'24','개').rows.map(function(r){return r.name+':'+r.text}).join(' / '), breakdown:StudioCustomCalc.computeResults(c,'24','개').breakdown};
+      })()`);
+      // re-seed for clean end state then back-chain checks
+      win.eval("db.customCalculators=[]; db.customCalcSeeded=false; StudioCustomCalc.ensureSeeded();");
+      // back flow from toolbox home: list -> toolbox -> more
+      root().querySelector('[data-stx-tool="calc"]').click(); await sleep(200);
+      const eraCard=root().querySelector('.ccCard[data-id="cc_seed_era"]');
+      eraCard.click(); await sleep(200);
+      rep.backChain=[];
+      rep.backChain.push({step:'detail->list', ret:win.handleNativeBack(), view:win.eval('StudioCustomCalc.state.view')}); await sleep(180);
+      rep.backChain.push({step:'list->toolbox', ret:win.handleNativeBack(), toolboxHidden:root().classList.contains('hidden'), toolboxCards:root().querySelectorAll('.stxCard').length}); await sleep(180);
+      rep.backChain.push({step:'toolbox->more', ret:win.handleNativeBack(), toolboxHidden:root().classList.contains('hidden'), moreVisible:!doc.getElementById('studioMore').classList.contains('hidden')}); await sleep(180);
+      rep.navEnd=navInfo();
+      rep.errors=(win.__errs||[]).slice(0,5);
+      out.rep=rep;
+      return finish();
+    }
+
+    out.rep={...overflow()}; return finish();
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>

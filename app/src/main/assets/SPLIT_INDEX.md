@@ -794,3 +794,16 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **검색**: `> #projectSearch` — `order:1` · `flex:1 1 0` · `width:0` · `min-width:0` · 높이 40px · 12px 라운드 · placeholder `프로젝트 검색...` 유지
 - **보기 전환**: `> .fix27ProjectViewToggle > .projectViewToggleBtn` — 40×40px · 12px 라운드 · 현재 모드 SVG 아이콘(목록/2×2 격자) · `aria-label`/`title` `보기 전환 (현재: 목록형|카드형)` · 클릭 시 기존 `setProjectViewMode` 로 `list`↔`cards` 토글(localStorage `storyhand_project_view_mode_v1` 그대로)
 - **버전 표기**: `app/build.gradle` 143/4.8.5 · `scripts/119-…js` '창작소 · v4.8.5'(2곳) · `index.html` v4.8.5 주석 + `styles/353` 링크 + `scripts/350` 링크 · `CHANGELOG_KO.txt` v4.8.5 · 이 문서. 신규 테스트 `tests/v485-home-project-toolbar.test.cjs`.
+
+
+---
+
+### v4.9.0 (versionCode 144) — 도구함 9번째 커스텀 계산기 신설
+- **스타일 추가**: `styles/354-v490-custom-calculator.css` (353 뒤 · 307 앞 · 스타일 208 · 스크립트 193)
+- **스크립트 추가**: `scripts/351-v490-custom-calculator.js` (마지막 스크립트)
+- **도구함 카드**: `extras/toolbox/toolbox.js` — `CALC_SVG`(단색 외곽선 계산기 · currentColor · stroke-width 1.65 · 24px) · 9번째 카드 `['calc','커스텀 계산기',CALC_SVG,'나만의 단위와 환산 기준을 설정해 계산하기']` · `openTool('calc')` → `window.StudioCustomCalc.open(root)` · 뒤로가기 체인은 도구함 안에서 유지
+- **화면 구성**: 목록(`.ccPage` · `.ccCreateBtn` [+ 계산기 만들기] · `.ccFilterRow` 전체/즐겨찾기 · `.ccCard` 색 띠 3.5px(60/35/7% 페이드)+색 워시(라이트 8%·다크 13%) · `단위 N개`/`나머지 병기` 알약 · 별/수정/복제/삭제) → 계산 화면(`#ccInput` inputmode=decimal · `#ccUnitBtn` + `#ccPicker` 인라인 피커 · `#ccResults` 실시간 환산 행 + 개별 복사 · `#ccCopyAll` 전체 복사 · `#ccRemainder` 나머지 병기 · `#ccHistoryCard` 최근 기록 15개)
+- **기본 5종**: 판타지 화폐(동화 1 · 은화 100 · 금화 10,000 · 백금화 1,000,000 · 접미사 '개') · 세계관 연대(년 1 · 주기 6 · 나머지 병기 ON → 334년 = 55주기 4년) · 마력 환산(MP 1 · 하급 마석 100 · 중급 500 · 상급 2,500 · 최상급 10,000) · 거리 및 길이(mm 1 · cm 10 · m 1,000 · km 1,000,000) · 무게(mg 1 · g 1,000 · kg 1,000,000 · t 1,000,000,000) — `db.customCalcSeeded`로 1회만 시드
+- **저장 데이터**: `db.customCalculators[]` `{ id, name, desc, color, baseUnit, units[{name,ratio}], suffix, decimals, remainder, favorite, history[{id,input,unit,at}], createdAt, updatedAt }` + `db.customCalcSeeded` — `normalize`/`emptyDB`/`persist` 래퍼 · 전체 백업 자동 포함 · 구버전 백업 호환
+- **모달·레이어**: `#csCalcFormLayer`(z 1300) 만들기·수정(이름·설명·색상 스와치+hex·기준 단위·자릿수 0~6·나머지 병기·값 뒤 표기·환산 단위 편집·인라인 검증) · `#csCalcConfirmLayer`(z 1320) 삭제/기록 전체 삭제 확인 · 337 레이어 표 등록(`csCalcFormClose`/`csCalcConfirmClose`) · `#ccToast` 복사/저장/삭제 알림
+- **버전 표기**: `app/build.gradle` 144/4.9.0 · `scripts/119-…js` '창작소 · v4.9.0'(2곳) + 앱 가이드 도구함 문구 · `index.html` v4.9.0 주석 + `styles/354` 링크 + `scripts/351` 링크 · `CHANGELOG_KO.txt` v4.9.0 · 이 문서. 신규 테스트 `tests/v490-custom-calculator.test.cjs`.
