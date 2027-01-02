@@ -3526,3 +3526,8 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ⑤ 수명주기: 네 게임 모두 5초/10초 힌트 타이머를 게임 종료·나가기(휴게실 이탈)·일시정지·도움말 창·탭 숨김(document.hidden)에서 해제한다. PC 웹(docs/app.js · docs/style.css)은 변경하지 않았고 다크/라이트 테마 변수만 쓴다.
 - ⑥ 버전 표기: app/build.gradle versionCode 146 · versionName 4.9.2 · scripts/119-…js '창작소 · v4.9.2'(2곳) + 앱 가이드 휴게실 힌트 문구 · index.html v4.9.2 주석 · SPLIT_INDEX.md 갱신 · tests/v492-minigame-hints.test.cjs 신규.
 - versionCode 146, versionName 4.9.2로 업데이트
+[v4.9.3 연결 퍼즐·60초 팡팡 힌트 글자 흔들림 제거 (versionCode 147)]
+- ① 연결 퍼즐(extras/lounge/linkblast/linkblast.css): 보드 아래 힌트 글자 자리(#lbHintCue)를 항상 22px 고정 높이로 예약하고, 힌트 표시·해제·'가능한 짝이 없어요 · 섞기를 눌러 주세요' 전환은 opacity·visibility(.on)로만 바꾼다(:empty display:none 제거). 힌트가 뜨거나 사라져도 보드·[＋ 한 줄 추가] 버튼이 세로로 흔들리지 않는다(보드 top 변화 0px). 상단 [🔀 섞기]와 [⏸ 정지] 버튼을 같은 32px 높이 · inline-flex 중앙 정렬로 맞춘다.
+- ② 60초 팡팡(extras/lounge/match3/match3.js · match3.css): 보드 아래 힌트 줄(#m3HintRow)을 항상 36px 고정 높이 · flex-wrap:nowrap 으로 유지하고 display:none 토글을 없앴다. 힌트 글자(#m3HintCue)는 22px 고정 높이에 opacity·visibility(.on)로만 표시·숨김하며, 이동 불가 시 [🔀 섞기] 버튼이 나타나도 줄 높이가 그대로라 보드가 세로로 흔들리지 않는다(보드 top 변화 0px).
+- ③ 버전 표기: app/build.gradle versionCode 147 · versionName 4.9.3 · scripts/119-…js '창작소 · v4.9.3'(2곳) · index.html v4.9.3 주석 · SPLIT_INDEX.md 갱신. tests/v492-minigame-hints.test.cjs 버전 기대값 147/4.9.3 + 레이아웃 고정(고정 높이·opacity·display:none 제거) 단언 추가. PC 웹(docs/app.js · docs/style.css) 무변경.
+- versionCode 147, versionName 4.9.3로 업데이트

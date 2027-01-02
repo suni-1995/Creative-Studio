@@ -553,10 +553,9 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  function applyHintUI(){
   const grid=root.querySelector('#m3Board');
   if(grid)grid.querySelectorAll('.m3-cell').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('m3-hint',!!(hint&&hint.kind==='pair'&&(i===hint.a||i===hint.b)))});
-  const row=root.querySelector('#m3HintRow'),cue=root.querySelector('#m3HintCue'),sh=root.querySelector('#m3Shuffle');
-  if(cue)cue.textContent=hint?(hint.kind==='shuffle'?'가능한 이동이 없어요 · 섞기를 눌러 주세요':'힌트 · 반짝이는 두 과일을 바꿔 보세요'):'';
+  const cue=root.querySelector('#m3HintCue'),sh=root.querySelector('#m3Shuffle');
+  if(cue){cue.textContent=hint?(hint.kind==='shuffle'?'가능한 이동이 없어요 · 섞기를 눌러 주세요':'힌트 · 반짝이는 두 과일을 바꿔 보세요'):'';cue.classList.toggle('on',!!hint)}
   if(sh)sh.classList.toggle('m3-hidden',!(hint&&hint.kind==='shuffle'));
-  if(row)row.classList.toggle('m3-hidden',!hint);
   if(sh)sh.classList.toggle('m3-attn',!!(hint&&hint.kind==='shuffle'));
  }
  function clearHint(){clearIdle();if(hint){hint=null;applyHintUI()}}
@@ -605,7 +604,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
     <div class="m3-overlay m3-hidden" id="m3PauseOver"><div class="m3-overlayCard"><b>일시정지</b><small>잠시 멈췄어요 · 타이머가 멈춥니다</small><button type="button" class="primary" id="m3Resume">계속하기</button><button type="button" id="m3Restart">다시 시작</button><button type="button" id="m3Exit">나가기</button></div></div>
     <div class="m3-overlay m3-hidden" id="m3Over"><div class="m3-overlayCard"><b>시간 종료!</b><small id="m3Final"></small><button type="button" class="primary" id="m3Again">다시 하기</button></div></div>
    </div>
-   <div class="m3-hintRow m3-hidden" id="m3HintRow" role="status"><span class="m3-hintCue" id="m3HintCue"></span><button type="button" class="m3-shuffle m3-hidden" id="m3Shuffle">🔀 섞기</button></div>
+   <div class="m3-hintRow" id="m3HintRow" role="status"><span class="m3-hintCue" id="m3HintCue"></span><button type="button" class="m3-shuffle m3-hidden" id="m3Shuffle">🔀 섞기</button></div>
   </div>`;
   const grid=root.querySelector('#m3Board');
   grid.addEventListener('pointerdown',onPointerDown);

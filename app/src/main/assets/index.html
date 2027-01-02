@@ -929,6 +929,11 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
         이기는 수 → 상대 이기는 수 막기 → 기존 AI 점수. AI 생각 중·일시정지·숨김·종료 시 숨김.
      ④ 체스(extras/lounge/chess/chess.js · .css): 10초 무동작 시 사람 차례에만 합법 추천 수 from→to 칸 표시(hintMove 빠른 2수 탐색).
      ⑤ 모든 타이머는 게임 종료·나가기·일시정지·도움말·탭 숨김에서 해제. PC 웹(docs/app.js · docs/style.css) 무변경. ===== -->
+<!-- ===== v4.9.3 (versionCode 147): 연결 퍼즐·60초 팡팡 힌트 글자 흔들림 제거 =====
+     ① 연결 퍼즐(extras/lounge/linkblast/linkblast.css): 하단 힌트 자리(#lbHintCue)를 항상 22px 고정 높이로 예약하고 opacity·visibility 로만 표시/숨김(:empty display:none 제거).
+        [🔀 섞기]·[⏸ 정지] 버튼을 같은 높이(32px · inline-flex center)로 정렬.
+     ② 60초 팡팡(extras/lounge/match3/match3.js · .css): 하단 힌트 줄(#m3HintRow)을 항상 36px 고정 높이로 유지(display:none 토글 제거 · nowrap)
+        하고 힌트 글자는 #m3HintCue.on(opacity·visibility)으로만 바꿔 힌트·섞기 안내가 뜨고 사라져도 보드가 세로로 흔들리지 않는다. ===== -->
 
 <!-- uiux1v41: isolated extras/toolbox modules -->
 <link rel="stylesheet" href="/extras/toolbox/toolbox.css">

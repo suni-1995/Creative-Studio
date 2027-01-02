@@ -10,12 +10,16 @@
 #studioBreakroom .lb-tools{display:flex;gap:7px;align-items:center}
 #studioBreakroom .lb-shuffle,#studioBreakroom .lb-sound{font-size:12px;padding:8px 10px;white-space:nowrap}
 #studioBreakroom .lb-shuffle:disabled{opacity:.45}
+/* v4.9.3: [🔀 섞기] 와 [⏸ 정지] 버튼 높이를 똑같이 맞춘다(이모지 글자 높이 차이 제거) */
+#studioBreakroom .lb-tools{align-items:center}
+#studioBreakroom .lb-tools button.lb-shuffle,#studioBreakroom .lb-tools button.brPauseBtn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;max-height:32px;padding:0 12px;line-height:1;font-size:12px;white-space:nowrap}
 
 /* v4.9.2: 5초 무동작 힌트 — 연결 가능한 구슬 반짝임 · 이동 불가 시 섞기 강조 · 섞기 무제한 */
 #studioBreakroom .lb-orb.hint{animation:lbHintPulse 1.15s ease-in-out infinite;z-index:3;outline:2px solid var(--theme,#5d5870);outline-offset:1px;filter:brightness(1.18);box-shadow:0 0 10px color-mix(in srgb,var(--theme,#5d5870) 65%,transparent),inset 0 -5px 10px rgba(0,0,0,.12),inset 0 3px 6px rgba(255,255,255,.3)}
 @keyframes lbHintPulse{0%,100%{transform:scale(.84);filter:brightness(1.1)}50%{transform:scale(.98);filter:brightness(1.35)}}
-#studioBreakroom .lb-hintCue{min-height:18px;font-size:12px;font-weight:700;letter-spacing:-.01em;text-align:center;color:var(--muted);line-height:1.4}
-#studioBreakroom .lb-hintCue:empty{display:none}
+/* v4.9.3: 힌트 글자 자리는 항상 같은 높이(22px)로 예약 — 표시/숨김은 opacity·visibility 로만 바꿔 보드 흔들림 0 */
+#studioBreakroom .lb-hintCue{height:22px;min-height:22px;max-height:22px;line-height:22px;font-size:12px;font-weight:700;letter-spacing:-.01em;text-align:center;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;visibility:hidden;transition:opacity .15s ease}
+#studioBreakroom .lb-hintCue.on{opacity:1;visibility:visible}
 #studioBreakroom .lb-hintCue.warn{color:color-mix(in srgb,var(--theme,#5d5870) 78%,var(--ink))}
 #studioBreakroom .lb-shuffle.hintPulse{animation:lbShufflePulse 1.1s ease-in-out infinite;border-color:var(--theme,#5d5870);background:var(--theme,#5d5870);color:var(--themeInk,#fff);font-weight:800;box-shadow:0 0 0 3px color-mix(in srgb,var(--theme,#5d5870) 45%,transparent),0 4px 12px color-mix(in srgb,var(--theme,#5d5870) 35%,transparent)}
 @keyframes lbShufflePulse{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--theme,#5d5870) 45%,transparent),0 4px 12px color-mix(in srgb,var(--theme,#5d5870) 35%,transparent);transform:scale(1)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--theme,#5d5870) 18%,transparent),0 6px 18px color-mix(in srgb,var(--theme,#5d5870) 50%,transparent);transform:scale(1.06)}}
