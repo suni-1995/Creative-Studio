@@ -131,7 +131,7 @@ setRep(out);
     if(shot==='chain-dark'||shot==='chain-light'){
       await openList();
       const made=await createChain();
-      root().querySelector('.ccCard[data-id="'+made.id+'"] [data-ccf-act="edit"]').click();
+      root().querySelector('.ccCard[data-id="'+made.id+'"] [data-cc-act="edit"]').click();
       await waitFor(()=>formEl(),4000,40); await sleep(420);
       win.scrollTo(0,0);
       const snap=formSnapshot();
@@ -169,7 +169,7 @@ setRep(out);
       rep.chainStored=win.eval("JSON.stringify(db.customCalculators.find(c=>c.name==='화폐 환산').units)");
       rep.listCount=root().querySelectorAll('.ccCard').length;
       // edit modal metrics (overflow check 360px)
-      root().querySelector('.ccCard[data-id="'+made.id+'"] [data-ccf-act="edit"]').click();
+      root().querySelector('.ccCard[data-id="'+made.id+'"] [data-cc-act="edit"]').click();
       await waitFor(()=>formEl(),4000,40); await sleep(320);
       const fs=formSnapshot();
       rep.form=fs; rep.overflowForm=fs.overflowForm; rep.overflowDoc=fs.doc; rep.formScrollWidth=fs.cardScrollW;
