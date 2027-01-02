@@ -783,3 +783,14 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **칩 내용**: 36×36 썸네일 위 · 제목 한 줄(11.5px/600 · 말줄임) 아래 · `small`(날짜/비공개 부제) 숨김 · 폴더 점 `.homeFolderMark` 6px 유지 · 시크릿은 '시크릿 모드 중' + 프로젝트 색 썸네일
 - **스크립트 보강**: `scripts/119-…js` renderHome — 페이지 배열·점 렌더·스크롤 점 리스너 제거, 최근 항목을 스트립에 바로 나열 · `scripts/336-v371-home-tab-swipe.js` — onStart 에서 `#studioRecentProjects,.studioRecentStrip` 제외
 - **버전 표기**: `app/build.gradle` 142/4.8.4 · `scripts/119-…js` '창작소 · v4.8.4'(2곳) · `index.html` v4.8.4 주석 + `styles/352` 링크 · `CHANGELOG_KO.txt` v4.8.4 · 이 문서. 신규 테스트 `tests/v484-home-recent-chips.test.cjs`.
+
+---
+
+### v4.8.5 (versionCode 143) — 홈 프로젝트 툴바 한 줄 압축
+- **스타일 추가**: `styles/353-v485-home-project-toolbar.css` (352 뒤 · 307 앞 · 스타일 207 · 스크립트 192)
+- **스크립트 추가**: `scripts/350-v485-home-project-toolbar.js` (349 뒤 · 마지막 스크립트)
+- **한 줄 구성**: `#projectHome .fix27ProjectControls` — `flex-wrap:nowrap` · `align-items:center` · `column-gap:7px` · 높이 40px (346 의 `@media(max-width:420px)` 2줄 규칙 덮어씀)
+- **정렬**: `> .appSelectButton` — `flex:0 0 90px` · 높이 40px · 12px 라운드 · 13px/650 · chevron `::after` 12px
+- **검색**: `> #projectSearch` — `order:1` · `flex:1 1 0` · `width:0` · `min-width:0` · 높이 40px · 12px 라운드 · placeholder `프로젝트 검색...` 유지
+- **보기 전환**: `> .fix27ProjectViewToggle > .projectViewToggleBtn` — 40×40px · 12px 라운드 · 현재 모드 SVG 아이콘(목록/2×2 격자) · `aria-label`/`title` `보기 전환 (현재: 목록형|카드형)` · 클릭 시 기존 `setProjectViewMode` 로 `list`↔`cards` 토글(localStorage `storyhand_project_view_mode_v1` 그대로)
+- **버전 표기**: `app/build.gradle` 143/4.8.5 · `scripts/119-…js` '창작소 · v4.8.5'(2곳) · `index.html` v4.8.5 주석 + `styles/353` 링크 + `scripts/350` 링크 · `CHANGELOG_KO.txt` v4.8.5 · 이 문서. 신규 테스트 `tests/v485-home-project-toolbar.test.cjs`.
