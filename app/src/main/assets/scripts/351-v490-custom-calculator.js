@@ -928,7 +928,7 @@ function refreshUnitSelects(){
     if(!sel) return;
     const cur=String(u.refUnit==null?'':u.refUnit).trim()||base;
     const curKey=unitKey(cur);
-    const opts=['<option value="'+escp(base)+'">'+escp(base||'가장 작은 단위')+' (기준)</option>'];
+    const opts=['<option value="'+escp(base)+'">'+escp(base||'기준 단위')+'</option>'];
     let found=(curKey===baseKey);
     names.forEach(n=>{
       if(n.i===i || !n.name) return;

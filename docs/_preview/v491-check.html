@@ -47,6 +47,9 @@ setRep(out);
     const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr).catch(()=>null),sleep(ms)]);
     try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await withTimeout(win.csDbStorage.init(),2500); } }catch(_){}
     await sleep(500);
+    // 이전 미리보기 실행이 남긴 계산기 기록을 지우고 기본 5종으로 깨끗하게 시작
+    try{ win.eval("try{if(typeof db==='object'&&db){db.customCalculators=[];db.customCalcSeeded=false;if(window.StudioCustomCalc){StudioCustomCalc.ensureSeeded();}if(typeof persist==='function')persist();}}catch(_){}"); }catch(_){}
+    await sleep(150);
     win.alert=(m)=>{ out.lastAlert=String(m); };
     win.confirm=()=>{ out.usedWindowConfirm=true; return false; };
     const r2=n=>Math.round(n*100)/100;
