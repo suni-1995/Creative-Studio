@@ -773,3 +773,13 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **하단 메뉴 표시**: `body.studioBreakroomActive.studioBreakroomList #studioBottomNav{display:grid!important;z-index:330!important}` · `+` 버튼 z 345 · `.studioPlus` z 350 — 게임 진행 중(`body.studioBreakroomInGame`)은 150 스타일대로 숨김(전체 화면 유지)
 - **목록 스크롤 여백**: `body.studioBreakroomActive.studioBreakroomList .wrap{padding-bottom:calc(var(--studio-bottom-nav-clearance,75px) + 44px + env(safe-area-inset-bottom,0px))!important}` — 9번째 카드(60초 팡팡)까지 하단 메뉴·중앙 + 버튼 위로 온전히 스크롤 · 헤더·카드 여백은 도구함과 동일
 - **버전 표기**: `app/build.gradle` 141/4.8.3 · `scripts/119-…js` '창작소 · v4.8.3'(2곳) · `index.html` v4.8.3 주석 + `styles/351` 링크 + `scripts/349` 링크 · `CHANGELOG_KO.txt` v4.8.3 · 이 문서. 신규 테스트 `tests/v483-lounge-bottom-nav.test.cjs`.
+
+---
+
+### v4.8.4 (versionCode 142) — 홈 최근 프로젝트 3열 컴팩트 스트립
+- **스타일 추가**: `styles/352-v484-home-recent-chips.css` (351 뒤 · 307 앞 · 스타일 206 · 스크립트 191)
+- **한 줄 가로 스트립**: `#studioHome #studioRecentProjects` — `display:flex; flex-wrap:nowrap; overflow-x:auto; gap:8px; padding:2px 2px 4px; -webkit-overflow-scrolling:touch; scrollbar-width:none; touch-action:pan-x pan-y` · 페이지 묶음(`.studioRecentPage`)·페이지 점(`#studioRecentPages`, `.studioPagerDots`) 제거
+- **3.1열 칩**: `> .studioCompactRow` — 폭 `calc((100% - 24px) / 3.1)` (360px 기기 약 99~101px · 3개 + 4개째 ~10px) · 높이 약 75px · 14px 라운드 · `var(--card)` + 옅은 프로젝트 색 1px 헤어라인 · 상단 3px 띠 제거
+- **칩 내용**: 36×36 썸네일 위 · 제목 한 줄(11.5px/600 · 말줄임) 아래 · `small`(날짜/비공개 부제) 숨김 · 폴더 점 `.homeFolderMark` 6px 유지 · 시크릿은 '시크릿 모드 중' + 프로젝트 색 썸네일
+- **스크립트 보강**: `scripts/119-…js` renderHome — 페이지 배열·점 렌더·스크롤 점 리스너 제거, 최근 항목을 스트립에 바로 나열 · `scripts/336-v371-home-tab-swipe.js` — onStart 에서 `#studioRecentProjects,.studioRecentStrip` 제외
+- **버전 표기**: `app/build.gradle` 142/4.8.4 · `scripts/119-…js` '창작소 · v4.8.4'(2곳) · `index.html` v4.8.4 주석 + `styles/352` 링크 · `CHANGELOG_KO.txt` v4.8.4 · 이 문서. 신규 테스트 `tests/v484-home-recent-chips.test.cjs`.

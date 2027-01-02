@@ -655,6 +655,7 @@ function onStart(e){
   const target=(e.target&&e.target.nodeType===1)?e.target:(e.target&&e.target.parentElement)||null;
   if(!target) return;
   if(isEditableTarget(target)) return;
+  if(target.closest&&target.closest('#studioRecentProjects,.studioRecentStrip')) return; // v4.8.4: 홈 최근 프로젝트 3열 가로 스트립 — 가로 스와이프는 스트립이 먼저 받는다
   if(hasHorizontalScroller(target)) return;
   if(draggingOrSorting()) return;
   start={x:p.x,y:p.y,t:Date.now(),tab:tab,locked:false,points:[{x:p.x,t:Date.now()}]};

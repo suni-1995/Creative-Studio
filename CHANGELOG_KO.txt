@@ -3485,3 +3485,11 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ③ 하단 메뉴·뒤로가기 정리: 119 switchTo 가 휴게실을 숨기면 351·151·349 스크립트가 body 클래스와 인라인 display 를 정리한다. 349 스크립트가 handleNativeBack 체인(337 → 215/217 → 휴게실 뒤로 버튼) 뒤 상태를 동기화해 유령 레이어를 남기지 않는다. 게임 로직·점수·오디오·이어하기는 무변경.
 - ④ 버전 표기: app/build.gradle versionCode 141 · versionName 4.8.3 · scripts/119-…js '창작소 · v4.8.3'(2곳) · index.html v4.8.3 주석 + styles/351 링크 + scripts/349 링크 · SPLIT_INDEX.md 갱신.
 - versionCode 141, versionName 4.8.3로 업데이트
+
+[v4.8.4 홈 최근 프로젝트 3열 컴팩트 스트립 (versionCode 142)]
+- ① 최근 프로젝트 3열 컴팩트 칩(styles/352-v484-home-recent-chips.css · scripts/119-studio-main-redesign2026-script.js): 홈의 최근 프로젝트를 세로 3행 페이지(.studioRecentPage) + 페이지 점(#studioRecentPages) 대신 한 줄 가로 스트립으로 개편했다. 한 화면에 3개가 나란히 보이고 4개째가 오른쪽에 살짝 걸쳐 이어 스크롤된다(칩 폭 calc((100% - 24px) / 3.1) — 360px 기기에서 약 99~101px). 페이지 묶음·빈 2페이지·페이지 점은 없앴고, 모든 최근 프로젝트가 한 줄에 끊김 없이 이어진다.
+- ② 칩 구성: 위 36×36px 둥근 썸네일(표지 이미지 또는 프로젝트 색/초승달 타일 · 시크릿 프로젝트는 프로젝트 색 썸네일) + 아래 제목 한 줄(11.5px/600 · 말줄임 · 날짜·'비공개 프로젝트' 부제 없음 · 폴더에 든 프로젝트는 제목 옆 작은 폴더 색 점 ● · 시크릿은 '시크릿 모드 중'). 높이 약 75px · 14px 라운드.
+- ③ SUNI,E 블로그 배너와 확실히 구분: 최근 프로젝트 칩은 var(--card) 바탕 + 프로젝트 색을 아주 옅게 섞은 1px 헤어라인 테두리만 두고, 상단 3px 색 띠·강한 색 워시·글로우를 뺐다. 보라 별가루 그라데이션 배너가 한눈에 위계의 중심으로 보인다.
+- ④ 가로 스와이프 보호(scripts/336-v371-home-tab-swipe.js): 홈 4탭 스와이프 onStart 에서 #studioRecentProjects/.studioRecentStrip 영역을 제외하고, 스트립에 touch-action:pan-x pan-y · overflow-x:auto 를 두어 가로 스크롤을 스트립이 먼저 받는다. 칩 탭 → 프로젝트 열기([data-studio-project] 위임 클릭) · 섹션 헤더 [전체보기 ›] 는 그대로.
+- ⑤ 버전 표기: app/build.gradle versionCode 142 · versionName 4.8.4 · scripts/119-…js '창작소 · v4.8.4'(2곳) · index.html v4.8.4 주석 + styles/352 링크(스타일 206 · 스크립트 191) · SPLIT_INDEX.md 갱신.
+- versionCode 142, versionName 4.8.4로 업데이트
