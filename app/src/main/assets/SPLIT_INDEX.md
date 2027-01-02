@@ -807,3 +807,14 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **저장 데이터**: `db.customCalculators[]` `{ id, name, desc, color, baseUnit, units[{name,ratio}], suffix, decimals, remainder, favorite, history[{id,input,unit,at}], createdAt, updatedAt }` + `db.customCalcSeeded` — `normalize`/`emptyDB`/`persist` 래퍼 · 전체 백업 자동 포함 · 구버전 백업 호환
 - **모달·레이어**: `#csCalcFormLayer`(z 1300) 만들기·수정(이름·설명·색상 스와치+hex·기준 단위·자릿수 0~6·나머지 병기·값 뒤 표기·환산 단위 편집·인라인 검증) · `#csCalcConfirmLayer`(z 1320) 삭제/기록 전체 삭제 확인 · 337 레이어 표 등록(`csCalcFormClose`/`csCalcConfirmClose`) · `#ccToast` 복사/저장/삭제 알림
 - **버전 표기**: `app/build.gradle` 144/4.9.0 · `scripts/119-…js` '창작소 · v4.9.0'(2곳) + 앱 가이드 도구함 문구 · `index.html` v4.9.0 주석 + `styles/354` 링크 + `scripts/351` 링크 · `CHANGELOG_KO.txt` v4.9.0 · 이 문서. 신규 테스트 `tests/v490-custom-calculator.test.cjs`.
+
+
+---
+
+### v4.9.1 (versionCode 145) — 커스텀 계산기 직관적 체인 입력 개편
+- **파일 변경 없음(기존 351 스크립트 · 354 스타일 개편)**: `scripts/351-v490-custom-calculator.js` · `styles/354-v490-custom-calculator.css` · `index.html` v4.9.1 주석 · `scripts/119-…js` '창작소 · v4.9.1'(2곳) · `CHANGELOG_KO.txt` v4.9.1 · 이 문서. 신규 테스트 `tests/v491-custom-calc-chain.test.cjs`.
+- **체인 환산 모델**: 단위 `{name, ratio, refUnit, refFactor}` — `refUnit`(기준 단위 이름) · `refFactor`(1단위 = 숫자 × refUnit)로 연결하고 `ratio` 는 `resolveUnitGraph()` 가 사슬을 따라 자동 계산(12자리 정규화 · 순환 참조/없는 단위 감지). v4.9.0 데이터·옛 백업(`refUnit`/`refFactor` 없음)은 `refUnit=baseUnit · refFactor=ratio` 로 자동 이어 받음.
+- **기본 5종 체인 메타**: 판타지 화폐(은화=100 동화 · 금화=100 은화 · 백금화=100 금화) · 세계관 연대(주기=6 년) · 마력 환산(하급=100 MP · 중급=5 하급 · 상급=5 중급 · 최상급=4 상급) · 거리 및 길이(cm=10 mm · m=100 cm · km=1000 m) · 무게(g=1000 mg · kg=1000 g · t=1000 kg) — ratio 값은 기존과 동일.
+- **만들기·수정 창**: `가장 작은 단위 (기준)` + 안내 문구 `제일 작은 단위 하나만 적어 주세요. (예: 동화, 년, mm)` · 각 행 `.ccUnitRow` = `.ccUnitEq`(`1` `[단위명]` `=` `[숫자]` `[기준 단위 select ▾]` `[삭제]`) + `.ccUnitHint` 실시간 미리보기(`→ 동화 120`, 순환 참조는 `.bad` `→ 잘못된 연결(순환 참조)`) · `+ 단위 추가`는 바로 앞 단위를 자동 선택 · 이름/기준/숫자 변경 시 연결 행 자동 갱신 · 인라인 검증(빈 이름 · 중복 · 0 이하/NaN · 순환 참조).
+- **계산 화면 공식 요약**: 입력 카드 안 `.ccFormula`(`#ccFormula`) — `1 은화 = 12 동화 · 1 금화 = 10 은화 (= 동화 120)` 형태 한 줄 요약.
+- **버전 표기**: `app/build.gradle` 145/4.9.1 · `scripts/119-…js` '창작소 · v4.9.1'(2곳) · `index.html` v4.9.1 주석 · `CHANGELOG_KO.txt` v4.9.1 · 이 문서. PC 웹(docs/app.js·docs/style.css) 무변경.

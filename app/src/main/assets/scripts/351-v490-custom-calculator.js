@@ -1,6 +1,12 @@
-/* ===== v4.9.0 (351 script): 커스텀 계산기 — 더보기 → 도구함 → 커스텀 계산기 =====
-   - 사용자 요청(보드 카드 bb74c33954e1): 나만의 단위와 환산 기준을 설정해 계산하기.
-     도구함 아홉 번째 기능 · 100% 오프라인 · 다크/라이트 지원 · PC 웹(docs/) 미적용.
+/* ===== v4.9.1 (351 script): 커스텀 계산기 — 더보기 → 도구함 → 커스텀 계산기 =====
+   - v4.9.0(보드 카드 bb74c33954e1) + v4.9.1(#16966·#16977·#16992) 직관적 체인 입력 개편:
+     '1 은화 = 12 동화', '1 금화 = 10 은화'처럼 이웃한 단위를 골라 차례대로 연결한다.
+     각 단위는 refUnit(기준이 되는 단위 이름) · refFactor(1단위 = 숫자 × refUnit)를 저장하고
+     ratio(기준 단위 대비 값)는 연결 사슬을 따라 자동 계산한다(순환 참조는 인라인 오류로 차단).
+     v4.9.0 저장 데이터·옛 백업(refUnit/refFactor 없음)은 refUnit=baseUnit, refFactor=ratio로 자연스럽게 이어 받는다.
+     만들기·수정 창: '1 [단위] = [숫자] [기준 단위 ▾]' 문장형 행 + 실시간 '→ 동화 120' 미리보기,
+     [+ 단위 추가]는 바로 앞 단위를 자동 선택 · 계산 화면에는 공식 한 줄 요약(1 은화 = 12 동화 · 1 금화 = 10 은화 (= 동화 120)).
+     100% 오프라인 · 다크/라이트 지원 · PC 웹(docs/) 미적용.
    - 화면: 도구함(#studioToolbox) 안에서 다른 도구들처럼 동작한다(하단 메뉴 유지 · 스크롤 여백은 기존 도구함 규칙).
        ① 목록: [+ 계산기 만들기] · 전체/즐겨찾기 필터 · 계산기 카드(색 띠/색 워시 · 단위 수 · 별 · 수정/복제/삭제)
        ② 계산: 헤더(뒤로 · 이름/설명 · 별 · 수정 · 복제) · 숫자 입력란(inputmode=decimal) + 단위 선택 버튼(인라인 피커)
@@ -9,7 +15,7 @@
    - 만들기·수정 창 #csCalcFormLayer(z 1300) · 삭제/기록 확인 창 #csCalcConfirmLayer(z 1320) — 337 레이어 표에 등록.
      → Android 뒤로가기: 확인 창 → 만들기·수정 창 → 계산 화면 → 계산기 목록 → 도구함 → 더보기.
    - 데이터(db · 전체 백업/복원 자동 포함 · 구버전 백업 호환):
-       db.customCalculators[] { id, name, desc, color, baseUnit, units[{name,ratio}], suffix, decimals(0~6),
+       db.customCalculators[] { id, name, desc, color, baseUnit, units[{name,ratio,refUnit,refFactor}], suffix, decimals(0~6),
                                 remainder, favorite, history[{id,input,unit,at}], createdAt, updatedAt }
        db.customCalcSeeded   기본 5종을 한 번이라도 채웠는지(사용자가 모두 지워도 다시 채우지 않음)
      normalize/emptyDB/persist 래퍼로 구버전 백업도 안전하게 보정 · 처음 열 때만 기본 5종 시드.
@@ -58,6 +64,12 @@ function clampInt(v,min,max,def){
   return Math.max(min,Math.min(max,n));
 }
 function isHexColor(s){ return /^#[0-9a-fA-F]{6}$/.test(String(s||'')); }
+function unitKey(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim().toLowerCase(); }
+function cleanRatio(n){
+  if(typeof n!=='number' || !isFinite(n) || n<=0) return NaN;
+  const r=Number(n.toPrecision(12));
+  return isFinite(r) && r>0 ? r : NaN;
+}
 function normalizeHex(raw){
   let s=String(raw==null?'':raw).trim();
   if(!s) return null;
@@ -127,6 +139,71 @@ function allUnits(calc){
   for(const u of (calc.units||[])) list.push({name:u.name, ratio:u.ratio, base:false});
   return list.sort((a,b)=>b.ratio-a.ratio);
 }
+/* 단위 연결(refUnit/refFactor)을 기준 단위까지 따라가 ratio 를 구한다.
+   defs: [{name, refUnit, refFactor}] · 반환: [{ok:true, ratio} | {ok:false, code:'cycle'|'missing'|'factor', path?}] */
+function resolveUnitGraph(baseName, defs){
+  const baseKey=unitKey(baseName);
+  const byKey=new Map();
+  defs.forEach((d,i)=>{ const k=unitKey(d.name); if(k && !byKey.has(k)) byKey.set(k,i); });
+  const out=new Array(defs.length), state=new Array(defs.length).fill(0), stack=[];
+  function visit(i){
+    if(state[i]===2) return out[i];
+    if(state[i]===1){
+      const at=stack.indexOf(i);
+      const cyc=stack.slice(at>=0?at:0).concat(i).map(idx=>defs[idx].name);
+      return {ok:false, code:'cycle', path:cyc};
+    }
+    state[i]=1; stack.push(i);
+    const d=defs[i];
+    const f=Number(d.refFactor);
+    let res;
+    if(!isFinite(f) || f<=0){
+      res={ok:false, code:'factor'};
+    }else{
+      let refKey=unitKey(d.refUnit)||baseKey;
+      if(refKey===baseKey){
+        const ratio=cleanRatio(f);
+        res=isFinite(ratio)?{ok:true, ratio:ratio}:{ok:false, code:'factor'};
+      }else if(!byKey.has(refKey)){
+        res={ok:false, code:'missing', refUnit:d.refUnit};
+      }else{
+        const j=byKey.get(refKey);
+        const dep=visit(j);
+        if(!dep.ok) res={ok:false, code:dep.code, path:dep.path, refUnit:d.refUnit, refIndex:j};
+        else{
+          const ratio=cleanRatio(f*dep.ratio);
+          res=isFinite(ratio)?{ok:true, ratio:ratio}:{ok:false, code:'factor'};
+        }
+      }
+    }
+    stack.pop(); state[i]=2; out[i]=res;
+    return res;
+  }
+  for(let i=0;i<defs.length;i++) visit(i);
+  return out;
+}
+function canonicalRefName(baseName, defs, refUnit){
+  const rk=unitKey(refUnit);
+  if(!rk || rk===unitKey(baseName)) return baseName;
+  const hit=defs.find(d=>unitKey(d.name)===rk);
+  return hit?hit.name:String(refUnit||baseName);
+}
+function unitRelationText(baseName, u){
+  if(!u) return '';
+  const base=String(baseName||'').trim();
+  const ref=String(u.refUnit==null?'':u.refUnit).trim()||base;
+  const f=Number(u.refFactor!=null?u.refFactor:u.ratio);
+  let s='1 '+u.name+' = '+formatNumber(f,6)+' '+ref;
+  const ratio=Number(u.ratio);
+  if(unitKey(ref)!==unitKey(base) && isFinite(ratio)) s+=' (= '+base+' '+formatNumber(ratio,6)+')';
+  return s;
+}
+function formulaSummary(calc){
+  if(!calc) return '';
+  const base=String(calc.baseUnit||'').trim();
+  const list=Array.isArray(calc.units)?calc.units:[];
+  return list.map(u=>unitRelationText(base,u)).join(' · ');
+}
 function breakdownUnits(base, units, decimals){
   let rem=Math.abs(Number(base)||0);
   const neg=Number(base)<0;
@@ -194,21 +271,41 @@ function saveDb(){
 function normalizeUnitList(rawUnits, baseName){
   const out=[];
   const seen=new Set();
-  const bkey=String(baseName==null?'':baseName).trim().toLowerCase();
+  const bkey=unitKey(baseName);
   if(bkey) seen.add(bkey);
   const arr=Array.isArray(rawUnits)?rawUnits:[];
+  const defs=[];
   for(const u of arr){
     if(!u || typeof u!=='object') continue;
     const name=String(u.name==null?'':u.name).replace(/\s+/g,' ').trim().slice(0,MAX_UNIT_NAME);
     if(!name) continue;
-    const key=name.toLowerCase();
+    const key=unitKey(name);
     if(seen.has(key)) continue;
-    const ratio=Number(u.ratio);
-    if(!isFinite(ratio) || ratio<=0) continue;
     seen.add(key);
-    out.push({name:name, ratio:ratio});
-    if(out.length>=MAX_UNITS-1) break;
+    const rawRatio=cleanRatio(Number(u.ratio));
+    const hasRef=(u.refFactor!==undefined && u.refFactor!==null && String(u.refFactor).trim()!=='');
+    let refFactor=hasRef?Number(u.refFactor):rawRatio;
+    let refUnit=hasRef?String(u.refUnit==null?'':u.refUnit).replace(/\s+/g,' ').trim().slice(0,MAX_UNIT_NAME):String(baseName);
+    if(!isFinite(refFactor) || refFactor<=0) refFactor=rawRatio;
+    defs.push({name:name, refUnit:refUnit||String(baseName), refFactor:refFactor, legacyRatio:rawRatio});
+    if(defs.length>=MAX_UNITS-1) break;
   }
+  let res=resolveUnitGraph(baseName, defs);
+  let changed=false;
+  defs.forEach((d,i)=>{
+    if(!res[i].ok && isFinite(d.legacyRatio)){
+      d.refUnit=String(baseName); d.refFactor=d.legacyRatio; changed=true;
+    }
+  });
+  if(changed) res=resolveUnitGraph(baseName, defs);
+  defs.forEach((d,i)=>{
+    const r=res[i];
+    if(r && r.ok){
+      out.push({name:d.name, ratio:r.ratio, refUnit:canonicalRefName(baseName,defs,d.refUnit), refFactor:d.refFactor});
+    }else if(isFinite(d.legacyRatio)){
+      out.push({name:d.name, ratio:d.legacyRatio, refUnit:String(baseName), refFactor:d.legacyRatio});
+    }
+  });
   return out;
 }
 function normalizeHistory(raw){
@@ -272,19 +369,19 @@ function normalizeCustomCalc(d){
 function seedDefs(){
   return [
     { id:'cc_seed_fantasy_currency', name:'판타지 화폐', desc:'동화·은화·금화·백금화 환산', color:'#c8922c', baseUnit:'동화',
-      units:[{name:'은화',ratio:100},{name:'금화',ratio:10000},{name:'백금화',ratio:1000000}],
+      units:[{name:'은화',ratio:100,refUnit:'동화',refFactor:100},{name:'금화',ratio:10000,refUnit:'은화',refFactor:100},{name:'백금화',ratio:1000000,refUnit:'금화',refFactor:100}],
       suffix:'개', decimals:4, remainder:false, favorite:false, seedKey:'fantasy_currency' },
     { id:'cc_seed_era', name:'세계관 연대', desc:'년·주기(6년)로 긴 시간 세기', color:'#6f5bd2', baseUnit:'년',
-      units:[{name:'주기',ratio:6}],
+      units:[{name:'주기',ratio:6,refUnit:'년',refFactor:6}],
       suffix:'', decimals:4, remainder:true, favorite:false, seedKey:'era' },
     { id:'cc_seed_mana', name:'마력 환산', desc:'MP와 마석 등급 환산', color:'#2f8fb8', baseUnit:'MP',
-      units:[{name:'하급 마석',ratio:100},{name:'중급 마석',ratio:500},{name:'상급 마석',ratio:2500},{name:'최상급 마석',ratio:10000}],
+      units:[{name:'하급 마석',ratio:100,refUnit:'MP',refFactor:100},{name:'중급 마석',ratio:500,refUnit:'하급 마석',refFactor:5},{name:'상급 마석',ratio:2500,refUnit:'중급 마석',refFactor:5},{name:'최상급 마석',ratio:10000,refUnit:'상급 마석',refFactor:4}],
       suffix:'', decimals:4, remainder:false, favorite:false, seedKey:'mana' },
     { id:'cc_seed_length', name:'거리 및 길이', desc:'mm·cm·m·km 단위 환산', color:'#2f9a7a', baseUnit:'mm',
-      units:[{name:'cm',ratio:10},{name:'m',ratio:1000},{name:'km',ratio:1000000}],
+      units:[{name:'cm',ratio:10,refUnit:'mm',refFactor:10},{name:'m',ratio:1000,refUnit:'cm',refFactor:100},{name:'km',ratio:1000000,refUnit:'m',refFactor:1000}],
       suffix:'', decimals:4, remainder:false, favorite:false, seedKey:'length' },
     { id:'cc_seed_weight', name:'무게', desc:'mg·g·kg·t 단위 환산', color:'#b85a7a', baseUnit:'mg',
-      units:[{name:'g',ratio:1000},{name:'kg',ratio:1000000},{name:'t',ratio:1000000000}],
+      units:[{name:'g',ratio:1000,refUnit:'mg',refFactor:1000},{name:'kg',ratio:1000000,refUnit:'g',refFactor:1000},{name:'t',ratio:1000000000,refUnit:'kg',refFactor:1000}],
       suffix:'', decimals:4, remainder:false, favorite:false, seedKey:'weight' }
   ];
 }
@@ -453,6 +550,7 @@ function renderDetail(rootEl){
     +       '<button type="button" class="ccBtnNeutral" data-cc-act="save-history">'+IC.save+'<span>기록 저장</span></button>'
     +       '<button type="button" class="ccPrimary" id="ccCopyAll" data-cc-act="copy-all">'+IC.copy+'<span>전체 복사</span></button>'
     +     '</div>'
+    +     formulaHtml(c)
     +     '<div class="ccPicker" id="ccPicker">'
     +       '<div class="ccPickerGrid" role="listbox" aria-label="단위 선택">'
     +         units.map(u=>'<button type="button" class="ccPickerOpt'+(u.name===state.unit?' active':'')+'" data-cc-act="pick-unit" data-unit="'+escp(u.name)+'" role="option" aria-selected="'+(u.name===state.unit)+'"><span>'+escp(u.name)+'</span><small>'+(u.base?'기준 1':'× '+formatNumber(u.ratio,6))+'</small></button>').join('')
@@ -467,6 +565,13 @@ function renderDetail(rootEl){
     +   '<div class="ccCardBox ccHistoryCard" id="ccHistoryCard">'+historyCardHtml(c)+'</div>'
     + '</div>';
   updateResults();
+}
+function formulaHtml(c){
+  const items=(c && Array.isArray(c.units)?c.units:[]).map(u=>unitRelationText(c.baseUnit,u)).filter(Boolean);
+  if(!items.length) return '';
+  return '<div class="ccFormula" id="ccFormula" aria-label="단위 환산 공식">'
+    + items.map(s=>'<span class="ccFormulaItem">'+escp(s)+'</span>').join('<span class="ccFormulaSep"> · </span>')
+    + '</div>';
 }
 function updateResults(){
   if(!hostEl || state.view!=='detail') return;
@@ -632,7 +737,7 @@ function duplicateCalc(id){
   const clone=normalizeCalc(Object.assign({},src,{
     id:'cc_'+uidSafe(),
     name:uniqueName(src.name+' 복사본'),
-    units:(src.units||[]).map(u=>({name:u.name, ratio:u.ratio})),
+    units:(src.units||[]).map(u=>({name:u.name, ratio:u.ratio, refUnit:u.refUnit, refFactor:u.refFactor})),
     history:[], favorite:false, createdAt:now, updatedAt:now
   }),new Set(),0);
   if(!clone) return;
@@ -727,17 +832,23 @@ function askClearHistory(){
  * ------------------------------------------------------------------ */
 function openForm(id){
   const editing=id?findCalc(id):null;
+  const editBase=editing?String(editing.baseUnit||''):'';
   formState={
     mode: editing?'edit':'create',
     id: editing?editing.id:null,
     name: editing?editing.name:'',
     desc: editing?editing.desc:'',
-    baseUnit: editing?editing.baseUnit:'',
+    baseUnit: editBase,
     suffix: editing?editing.suffix:'',
     color: editing&&isHexColor(editing.color)?editing.color:DEFAULT_COLOR,
     decimals: editing?clampInt(editing.decimals,0,6,DEFAULT_DECIMALS):DEFAULT_DECIMALS,
     remainder: editing?!!editing.remainder:false,
-    units: editing?(editing.units||[]).map(u=>({name:u.name, ratio:String(u.ratio)})):[{name:'',ratio:''}]
+    units: editing
+      ? (editing.units||[]).map(u=>{
+          const f=(u.refFactor!=null && isFinite(Number(u.refFactor)) && Number(u.refFactor)>0) ? Number(u.refFactor) : u.ratio;
+          return {name:u.name, factor:String(f), refUnit:String(u.refUnit||editBase)};
+        })
+      : [{name:'', factor:'', refUnit:''}]
   };
   buildFormLayer();
 }
@@ -760,39 +871,105 @@ function buildFormLayer(){
     + '<h3>'+(fs.mode==='edit'?'계산기 수정':'계산기 만들기')+'</h3>'
     + '<label class="ccField"><span>계산기 이름 <b>*</b></span><input id="ccfName" type="text" maxlength="'+MAX_NAME+'" value="'+escp(fs.name)+'" placeholder="예: 판타지 화폐" autocomplete="off"></label>'
     + '<label class="ccField"><span>설명 <small>(선택)</small></span><input id="ccfDesc" type="text" maxlength="'+MAX_DESC+'" value="'+escp(fs.desc)+'" placeholder="어떤 계산에 쓰는지 짧게" autocomplete="off"></label>'
+    + '<label class="ccField"><span>가장 작은 단위 (기준) <b>*</b></span><input id="ccfBase" type="text" maxlength="'+MAX_UNIT_NAME+'" value="'+escp(fs.baseUnit)+'" placeholder="예: 동화" autocomplete="off"><small class="ccFieldNote">제일 작은 단위 하나만 적어 주세요. (예: 동화, 년, mm)</small></label>'
+    + '<div class="ccUnitEditor">'
+    +   '<div class="ccUnitEditorHead"><span>단위와 환산</span><small>1 [단위] = [숫자] [기준 단위]</small></div>'
+    +   '<div id="ccfUnits" class="ccUnitRows"></div>'
+    +   '<button type="button" class="ccAddUnitBtn" id="ccfAddUnit" data-ccf-act="add-unit">'+IC.plus+'<span>단위 추가</span></button>'
+    + '</div>'
     + '<div class="ccField"><span>대표 색상</span>'
     +   '<div class="ccSwatches" id="ccfSwatches">'+COLOR_PRESETS.map(c=>'<button type="button" class="ccSwatch'+(c===fs.color?' active':'')+'" style="--sw:'+c+'" data-ccf-act="swatch" data-color="'+c+'" aria-label="색상 '+c+'" title="'+c+'"></button>').join('')+'</div>'
     +   '<div class="ccColorHexRow"><span class="ccColorPreview" id="ccfColorPreview" style="background:'+fs.color+'"></span><input id="ccfColorHex" type="text" class="ccHexInput" value="'+escp(fs.color)+'" maxlength="7" spellcheck="false" autocomplete="off" aria-label="대표 색상 16진수 코드"><small>#RRGGBB</small></div>'
     + '</div>'
-    + '<label class="ccField"><span>기준 단위 명칭 <b>*</b></span><input id="ccfBase" type="text" maxlength="'+MAX_UNIT_NAME+'" value="'+escp(fs.baseUnit)+'" placeholder="예: 동화" autocomplete="off"><small class="ccFieldNote">비율 1의 기준이 되는 단위예요. 환산 결과와 단위 선택에 함께 나와요.</small></label>'
     + '<div class="ccField"><span>소수점 표시 자릿수</span>'
     +   '<div class="ccChipRow" id="ccfDecimals" role="group" aria-label="소수점 표시 자릿수">'+[0,1,2,3,4,5,6].map(n=>'<button type="button" class="ccChoiceChip'+(n===fs.decimals?' active':'')+'" data-ccf-act="decimals" data-value="'+n+'" aria-pressed="'+(n===fs.decimals)+'">'+n+'</button>').join('')+'</div>'
     + '</div>'
     + '<button type="button" class="ccToggleRow'+(fs.remainder?' on':'')+'" id="ccfRemainder" data-ccf-act="toggle-remainder" role="switch" aria-checked="'+(fs.remainder?'true':'false')+'"><span class="ccToggleText"><b>나머지 단위 병기</b><small>예: 334년 = 55주기 4년</small></span><span class="ccSwitch"><i></i></span></button>'
     + '<label class="ccField"><span>값 뒤 표기 <small>(선택)</small></span><input id="ccfSuffix" type="text" maxlength="'+MAX_SUFFIX+'" value="'+escp(fs.suffix)+'" placeholder="예: 개 (비워 두면 숫자만)" autocomplete="off"></label>'
-    + '<div class="ccUnitEditor">'
-    +   '<div class="ccUnitEditorHead"><span>환산 단위</span><small>기준 단위(1)에 대한 비율 · 예) 금화는 동화 10,000개</small></div>'
-    +   '<div id="ccfUnits" class="ccUnitRows"></div>'
-    +   '<button type="button" class="ccAddUnitBtn" id="ccfAddUnit" data-ccf-act="add-unit">'+IC.plus+'<span>환산 단위 추가</span></button>'
-    + '</div>'
     + '<div class="ccFormMsg" id="ccfError" role="alert" aria-live="polite"></div>'
     + '<div class="ccFormActions"><button type="button" data-ccf-act="cancel">취소</button><button type="button" class="ccPrimary" data-ccf-act="save">저장</button></div>'
     + '</div>';
   el.addEventListener('click', onFormClick);
   el.addEventListener('input', onFormInput);
+  el.addEventListener('change', onFormInput);
   document.body.appendChild(el);
   formLayer=el;
   renderFormUnits();
+}
+function formUnitDefs(){
+  if(!formState) return [];
+  const base=String(formState.baseUnit==null?'':formState.baseUnit).replace(/\s+/g,' ').trim();
+  return formState.units.map(u=>({
+    name:String(u.name==null?'':u.name).replace(/\s+/g,' ').trim(),
+    refUnit:String(u.refUnit==null?'':u.refUnit).replace(/\s+/g,' ').trim()||base,
+    refFactor:Number(String(u.factor==null?'':u.factor).trim().replace(/[,\s]/g,''))
+  }));
+}
+function formUnitHints(){
+  if(!formState) return [];
+  const base=String(formState.baseUnit==null?'':formState.baseUnit).replace(/\s+/g,' ').trim();
+  const defs=formUnitDefs();
+  const res=resolveUnitGraph(base, defs);
+  return res.map((r,i)=>{
+    if(!defs[i].name) return {ok:false, text:'→ 단위 이름을 적어 주세요'};
+    if(r && r.ok) return {ok:true, text:'→ '+(base||'기준')+' '+formatNumber(r.ratio,6)};
+    if(r && r.code==='cycle') return {ok:false, text:'→ 잘못된 연결(순환 참조)'};
+    if(r && r.code==='missing') return {ok:false, text:'→ 연결한 단위를 찾을 수 없어요'};
+    return {ok:false, text:'→ 숫자를 확인해 주세요'};
+  });
+}
+function refreshUnitSelects(){
+  if(!formLayer || !formState) return;
+  const base=String(formState.baseUnit==null?'':formState.baseUnit).replace(/\s+/g,' ').trim();
+  const baseKey=unitKey(base);
+  const names=formState.units.map((u,i)=>({i:i, name:String(u.name==null?'':u.name).replace(/\s+/g,' ').trim()}));
+  formState.units.forEach((u,i)=>{
+    const sel=formLayer.querySelector('#ccfUnitRef_'+i);
+    if(!sel) return;
+    const cur=String(u.refUnit==null?'':u.refUnit).trim()||base;
+    const curKey=unitKey(cur);
+    const opts=['<option value="'+escp(base)+'">'+escp(base||'가장 작은 단위')+' (기준)</option>'];
+    let found=(curKey===baseKey);
+    names.forEach(n=>{
+      if(n.i===i || !n.name) return;
+      const k=unitKey(n.name);
+      if(k===baseKey) return;
+      if(k===curKey) found=true;
+      opts.push('<option value="'+escp(n.name)+'">'+escp(n.name)+'</option>');
+    });
+    if(!found && cur) opts.push('<option value="'+escp(cur)+'">'+escp(cur)+'</option>');
+    sel.innerHTML=opts.join('');
+    sel.value=cur;
+  });
+}
+function updateUnitHints(){
+  if(!formLayer || !formState) return;
+  const hints=formUnitHints();
+  formLayer.querySelectorAll('[data-ccf-hint]').forEach(el=>{
+    const i=parseInt(el.getAttribute('data-ccf-hint'),10);
+    const h=hints[i];
+    if(!h) return;
+    el.textContent=h.text;
+    el.classList.toggle('bad', !h.ok);
+  });
 }
 function renderFormUnits(){
   if(!formLayer || !formState) return;
   const host=formLayer.querySelector('#ccfUnits');
   if(!host) return;
   host.innerHTML=formState.units.map((u,i)=>'<div class="ccUnitRow" data-ccf-row="'+i+'">'
-    + '<input id="ccfUnitName_'+i+'" data-ccf="uname" data-ccf-i="'+i+'" type="text" maxlength="'+MAX_UNIT_NAME+'" value="'+escp(u.name)+'" placeholder="단위 이름 (예: 금화)" autocomplete="off" aria-label="환산 단위 '+(i+1)+' 이름">'
-    + '<input id="ccfUnitRatio_'+i+'" data-ccf="uratio" data-ccf-i="'+i+'" type="text" inputmode="decimal" value="'+escp(u.ratio)+'" placeholder="비율 (예: 10000)" autocomplete="off" aria-label="환산 단위 '+(i+1)+' 비율">'
-    + '<button type="button" class="ccIconBtn ccDangerBtnIcon" data-ccf-act="del-unit" data-ccf-i="'+i+'" aria-label="환산 단위 '+(i+1)+' 삭제" title="단위 삭제">'+IC.trash+'</button>'
+    + '<div class="ccUnitEq">'
+    +   '<span class="ccEqOne" aria-hidden="true">1</span>'
+    +   '<input class="ccEqName" id="ccfUnitName_'+i+'" data-ccf="uname" data-ccf-i="'+i+'" type="text" maxlength="'+MAX_UNIT_NAME+'" value="'+escp(u.name)+'" placeholder="단위 이름 (예: 은화)" autocomplete="off" aria-label="환산 단위 '+(i+1)+' 이름">'
+    +   '<span class="ccEqSign" aria-hidden="true">=</span>'
+    +   '<input class="ccEqFactor" id="ccfUnitRatio_'+i+'" data-ccf="ufactor" data-ccf-i="'+i+'" type="text" inputmode="decimal" value="'+escp(u.factor)+'" placeholder="숫자" autocomplete="off" aria-label="환산 단위 '+(i+1)+' 숫자">'
+    +   '<select class="ccEqRef" id="ccfUnitRef_'+i+'" data-ccf="uref" data-ccf-i="'+i+'" aria-label="환산 단위 '+(i+1)+' 기준 단위"></select>'
+    +   '<button type="button" class="ccIconBtn ccDangerBtnIcon" data-ccf-act="del-unit" data-ccf-i="'+i+'" aria-label="환산 단위 '+(i+1)+' 삭제" title="단위 삭제">'+IC.trash+'</button>'
+    + '</div>'
+    + '<div class="ccUnitHint" data-ccf-hint="'+i+'" aria-live="polite"></div>'
     + '</div>').join('');
+  refreshUnitSelects();
+  updateUnitHints();
   const add=formLayer.querySelector('#ccfAddUnit');
   if(add) add.disabled=formState.units.length>=MAX_UNITS-1;
 }
@@ -853,27 +1030,39 @@ function validateForm(){
   if(name.length>MAX_NAME) return setFormError('계산기 이름은 '+MAX_NAME+'자까지 입력할 수 있어요.','#ccfName');
   if(desc.length>MAX_DESC) return setFormError('설명은 '+MAX_DESC+'자까지 입력할 수 있어요.','#ccfDesc');
   if(!color) return setFormError('대표 색상은 #RRGGBB 형식으로 입력해 주세요.','#ccfColorHex');
-  if(!baseUnit) return setFormError('기준 단위 명칭을 입력해 주세요.','#ccfBase');
+  if(!baseUnit) return setFormError('가장 작은 단위를 적어 주세요.','#ccfBase');
   if(suffix.length>MAX_SUFFIX) return setFormError('값 뒤 표기는 '+MAX_SUFFIX+'자까지 입력할 수 있어요.','#ccfSuffix');
-  if(!formState.units.length) return setFormError('환산 단위를 하나 이상 추가해 주세요.','#ccfAddUnit');
-  if(formState.units.length>MAX_UNITS-1) return setFormError('환산 단위는 최대 '+(MAX_UNITS-1)+'개까지 추가할 수 있어요.', null);
-  const seen=new Set([baseUnit.toLowerCase()]);
-  const units=[];
+  if(!formState.units.length) return setFormError('단위를 하나 이상 추가해 주세요.','#ccfAddUnit');
+  if(formState.units.length>MAX_UNITS-1) return setFormError('단위는 최대 '+(MAX_UNITS-1)+'개까지 추가할 수 있어요.', null);
+  const seen=new Set([unitKey(baseUnit)]);
+  const defs=[];
   for(let i=0;i<formState.units.length;i++){
     const uname=String(formState.units[i].name==null?'':formState.units[i].name).replace(/\s+/g,' ').trim();
-    const rawRatio=String(formState.units[i].ratio==null?'':formState.units[i].ratio).trim().replace(/[,\s]/g,'');
-    const nameSel='#ccfUnitName_'+i, ratioSel='#ccfUnitRatio_'+i;
+    const rawFactor=String(formState.units[i].factor==null?'':formState.units[i].factor).trim().replace(/[,\s]/g,'');
+    const nameSel='#ccfUnitName_'+i, factorSel='#ccfUnitRatio_'+i, refSel='#ccfUnitRef_'+i;
     if(!uname) return setFormError('환산 단위 '+(i+1)+'번째 이름을 입력해 주세요.', nameSel);
     if(uname.length>MAX_UNIT_NAME) return setFormError('단위 이름은 '+MAX_UNIT_NAME+'자까지 입력할 수 있어요.', nameSel);
-    const key=uname.toLowerCase();
+    const key=unitKey(uname);
     if(seen.has(key)) return setFormError('같은 이름의 단위가 두 번 들어 있어요: '+uname, nameSel);
-    if(!rawRatio) return setFormError("'"+uname+"'의 환산 비율을 입력해 주세요.", ratioSel);
-    const ratio=Number(rawRatio);
-    if(!isFinite(ratio)) return setFormError("'"+uname+"'의 환산 비율은 숫자로만 입력해 주세요.", ratioSel);
-    if(ratio<=0) return setFormError("'"+uname+"'의 환산 비율은 0보다 큰 값이어야 해요.", ratioSel);
+    if(!rawFactor) return setFormError("'"+uname+"'에 곱할 숫자를 입력해 주세요.", factorSel);
+    const factor=Number(rawFactor);
+    if(!isFinite(factor)) return setFormError("'"+uname+"'의 숫자는 숫자로만 입력해 주세요.", factorSel);
+    if(factor<=0) return setFormError("'"+uname+"'의 숫자는 0보다 큰 값이어야 해요.", factorSel);
     seen.add(key);
-    units.push({name:uname, ratio:ratio});
+    defs.push({name:uname, refUnit:String(formState.units[i].refUnit||'').trim()||baseUnit, refFactor:factor});
   }
+  const res=resolveUnitGraph(baseUnit, defs);
+  for(let i=0;i<defs.length;i++){
+    const r=res[i];
+    if(r && r.ok) continue;
+    if(r && r.code==='cycle') return setFormError('단위 연결이 동그랗게 이어져 계산할 수 없어요(순환 참조): '+(r.path||[defs[i].name]).join(' → '), '#ccfUnitRef_'+i);
+    if(r && r.code==='missing') return setFormError("'"+defs[i].name+"'가 가리키는 단위를 찾을 수 없어요. 기준 단위를 다시 골라 주세요.", '#ccfUnitRef_'+i);
+    return setFormError("'"+defs[i].name+"'의 숫자를 다시 확인해 주세요.", '#ccfUnitRatio_'+i);
+  }
+  const units=defs.map((d,i)=>({
+    name:d.name, ratio:res[i].ratio,
+    refUnit:canonicalRefName(baseUnit, defs, d.refUnit), refFactor:d.refFactor
+  }));
   return {ok:true, data:{name:name, desc:desc, baseUnit:baseUnit, suffix:suffix, color:color, decimals:formState.decimals, remainder:formState.remainder, units:units}};
 }
 function submitForm(){
@@ -918,8 +1107,10 @@ function onFormClick(ev){
     if(act==='decimals'){ formState.decimals=clampInt(t.getAttribute('data-value'),0,6,DEFAULT_DECIMALS); syncFormDecimals(); return; }
     if(act==='toggle-remainder'){ formState.remainder=!formState.remainder; syncFormRemainder(); return; }
     if(act==='add-unit'){
-      if(formState.units.length>=MAX_UNITS-1){ setFormError('환산 단위는 최대 '+(MAX_UNITS-1)+'개까지 추가할 수 있어요.', null); return; }
-      formState.units.push({name:'',ratio:''});
+      if(formState.units.length>=MAX_UNITS-1){ setFormError('단위는 최대 '+(MAX_UNITS-1)+'개까지 추가할 수 있어요.', null); return; }
+      const base=String(formState.baseUnit||'').trim();
+      const prev=formState.units.length?String(formState.units[formState.units.length-1].name||'').replace(/\s+/g,' ').trim():'';
+      formState.units.push({name:'', factor:'', refUnit:prev||base});
       renderFormUnits();
       const inp=formLayer.querySelector('#ccfUnitName_'+(formState.units.length-1));
       if(inp){ try{ inp.focus(); }catch(_){ } }
@@ -938,12 +1129,42 @@ function onFormInput(ev){
   const t=ev.target;
   if(!t || !t.getAttribute || !formState) return;
   const f=t.getAttribute('data-ccf');
-  if(f==='uname' || f==='uratio'){
+  if(f==='uname'){
     const i=parseInt(t.getAttribute('data-ccf-i'),10);
-    if(formState.units[i]){
-      if(f==='uname') formState.units[i].name=t.value; else formState.units[i].ratio=t.value;
+    const u=formState.units[i];
+    if(u){
+      const oldKey=unitKey(u.name);
+      const newTrim=String(t.value==null?'':t.value).replace(/\s+/g,' ').trim();
+      u.name=t.value;
+      if(oldKey && newTrim){
+        formState.units.forEach((x,j)=>{ if(j!==i && unitKey(x.refUnit)===oldKey) x.refUnit=newTrim; });
+      }
       clearFormError();
+      refreshUnitSelects();
+      updateUnitHints();
     }
+    return;
+  }
+  if(f==='ufactor'){
+    const i=parseInt(t.getAttribute('data-ccf-i'),10);
+    if(formState.units[i]){ formState.units[i].factor=t.value; clearFormError(); updateUnitHints(); }
+    return;
+  }
+  if(f==='uref'){
+    const i=parseInt(t.getAttribute('data-ccf-i'),10);
+    if(formState.units[i]){ formState.units[i].refUnit=t.value; clearFormError(); updateUnitHints(); }
+    return;
+  }
+  if(t.id==='ccfBase'){
+    const oldKey=unitKey(formState.baseUnit);
+    const newTrim=String(t.value==null?'':t.value).replace(/\s+/g,' ').trim();
+    formState.baseUnit=t.value;
+    if(newTrim){
+      formState.units.forEach(u=>{ if(!u.refUnit || unitKey(u.refUnit)===oldKey) u.refUnit=newTrim; });
+    }
+    clearFormError();
+    refreshUnitSelects();
+    updateUnitHints();
     return;
   }
   if(t.id==='ccfColorHex'){
@@ -951,7 +1172,7 @@ function onFormInput(ev){
     if(v){ formState.color=v; applyFormColor(v); clearFormError(); }
     return;
   }
-  if(t.id==='ccfName' || t.id==='ccfBase' || t.id==='ccfSuffix' || t.id==='ccfDesc') clearFormError();
+  if(t.id==='ccfName' || t.id==='ccfSuffix' || t.id==='ccfDesc') clearFormError();
 }
 
 /* ------------------------------------------------------------------ *
@@ -1077,7 +1298,7 @@ window.handleNativeBack=function(){
 };
 
 window.StudioCustomCalc={
-  version:'4.9.0',
+  version:'4.9.1',
   open:open,
   isOpen:isOpen,
   state:state,
@@ -1089,6 +1310,9 @@ window.StudioCustomCalc={
   parseAmount:parseAmount,
   normalizeHex:normalizeHex,
   allUnits:allUnits,
+  resolveUnitGraph:resolveUnitGraph,
+  formulaSummary:formulaSummary,
+  unitRelationText:unitRelationText,
   seedDefs:seedDefs,
   ensureSeeded:ensureSeeded,
   calcs:calcs,

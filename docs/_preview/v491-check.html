@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v491 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'chain-dark';
+const cb=qs.get('cb')||'';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    let docHtml=await r.text();
+    docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><style>html{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important}</style><script>try{localStorage.clear();}<\/script><script>(function(){var B=${JSON.stringify(base)};function fix(el){try{var s=el.getAttribute&&el.getAttribute('src');if(s&&s.indexOf('/extras/')===0){el.setAttribute('src',B+s.slice(1));}}catch(_){}}var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(!n||n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix);});});});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('img').forEach(fix);});window.__pvFixImg=fix;})();<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    if(cb){ docHtml=docHtml.replace(/href="(styles\/[^"]+\.css)"/g, 'href="$1?cb='+encodeURIComponent(cb)+'"'); docHtml=docHtml.replace(/src="(scripts\/[^"]+\.js)"/g, 'src="$1?cb='+encodeURIComponent(cb)+'"'); }
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<250;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && !!document.getElementById('projectHome')"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.StudioCustomCalc==='object'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
+    const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr).catch(()=>null),sleep(ms)]);
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await withTimeout(win.csDbStorage.init(),2500); } }catch(_){}
+    await sleep(500);
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>{ out.usedWindowConfirm=true; return false; };
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,bodyScrollW:doc.body.scrollWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1});
+    const waitFor=async(fn,limit=12000,step=40)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
+    const copied=[];
+    try{ Object.defineProperty(win.navigator,'clipboard',{configurable:true,value:{writeText:t=>{ copied.push(String(t)); return Promise.resolve(); }}}); }catch(_){}
+    const finish=async()=>{ out.status='done'; setRep(out); };
+
+    const root=()=>doc.getElementById('studioToolbox');
+    const openToolbox=async()=>{
+      win.eval("studioSwitchPage('more')"); await sleep(220);
+      const b=doc.querySelector('#studioMore [data-studio-action="toolbox"]');
+      if(!b) throw new Error('toolbox button not found');
+      b.click(); await sleep(220);
+    };
+    const openList=async()=>{
+      await openToolbox();
+      const c=root().querySelector('[data-stx-tool="calc"]');
+      if(!c) throw new Error('calc tool card not found');
+      c.click();
+      await waitFor(()=>root().querySelectorAll('.ccCard').length===5,10000,50);
+      await sleep(200);
+    };
+    const openCalc=async(id)=>{
+      root().querySelector('.ccCard[data-id="'+id+'"]').click();
+      await waitFor(()=>doc.getElementById('ccInput'),8000,50);
+      await sleep(180);
+    };
+    const setInput=async(v)=>{ const i=doc.getElementById('ccInput'); i.value=v; i.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(140); };
+    const pickUnit=async(u)=>{ doc.getElementById('ccUnitBtn').click(); await sleep(140); const o=root().querySelector('.ccPickerOpt[data-unit="'+u+'"]'); if(!o) throw new Error('unit option not found: '+u); o.click(); await sleep(160); };
+    const results=()=>[...root().querySelectorAll('.ccResultRow')].map(r=>({name:r.querySelector('.ccResultName').textContent, value:r.querySelector('.ccResultValue').textContent, active:r.classList.contains('active')}));
+    const formEl=()=>doc.getElementById('csCalcFormLayer');
+    const setFormVal=async(sel,v)=>{ const e=formEl().querySelector(sel); e.value=v; e.dispatchEvent(new win.Event('input',{bubbles:true})); await sleep(60); };
+    const formSnapshot=()=>{
+      const L=formEl(); if(!L) return null;
+      const card=L.querySelector('.ccFormCard');
+      const rows=[...L.querySelectorAll('.ccUnitRow')];
+      return {
+        title:L.querySelector('h3')?L.querySelector('h3').textContent:null,
+        base:L.querySelector('#ccfBase')?L.querySelector('#ccfBase').value:null,
+        hints:rows.map(r=>r.querySelector('.ccUnitHint').textContent),
+        hintBad:rows.map(r=>r.querySelector('.ccUnitHint').classList.contains('bad')),
+        refs:rows.map(r=>r.querySelector('select.ccEqRef').value),
+        refTexts:rows.map(r=>{ const s=r.querySelector('select.ccEqRef'); return s.options[s.selectedIndex]?s.options[s.selectedIndex].textContent:''; }),
+        names:rows.map(r=>r.querySelector('[data-ccf="uname"]').value),
+        factors:rows.map(r=>r.querySelector('[data-ccf="ufactor"]').value),
+        rowRects:rows.map(r=>rectOf(r)),
+        eqRects:rows.map(r=>rectOf(r.querySelector('.ccUnitEq'))),
+        lastChildRight:rows.map(r=>{ const c=r.querySelector('.ccUnitEq'); const kids=c?[...c.children]:[]; const last=kids[kids.length-1]; return last?r2(last.getBoundingClientRect().right):null; }),
+        cardRect:rectOf(card),
+        cardScrollW:card?card.scrollWidth:null, cardClientW:card?card.clientWidth:null,
+        cardScrollH:card?card.scrollHeight:null, cardClientH:card?card.clientHeight:null,
+        overflowForm:card?{scrollW:card.scrollWidth,clientW:card.clientWidth,ok:card.scrollWidth<=card.clientWidth+1}:null,
+        doc:overflow(),
+        saveVisible:(()=>{ const s=L.querySelector('[data-ccf-act="save"]'); if(!s) return null; const rr=s.getBoundingClientRect(); return rr.top>=0&&rr.bottom<=h; })()
+      };
+    };
+    const createChain=async()=>{
+      root().querySelector('.ccCreateBtn').click();
+      await waitFor(()=>formEl(),4000,40); await sleep(220);
+      await setFormVal('#ccfName','화폐 환산');
+      await setFormVal('#ccfDesc','은화 1개 = 동화 12개 · 금화 1개 = 은화 10개');
+      await setFormVal('#ccfBase','동화');
+      const firstRefDefault=formEl().querySelector('#ccfUnitRef_0').value;
+      await setFormVal('#ccfUnitName_0','은화');
+      await setFormVal('#ccfUnitRatio_0','12');
+      const hint0=formEl().querySelector('[data-ccf-hint="0"]').textContent;
+      formEl().querySelector('[data-ccf-act="add-unit"]').click(); await sleep(160);
+      const autoRef=formEl().querySelector('#ccfUnitRef_1').value;
+      await setFormVal('#ccfUnitName_1','금화');
+      await setFormVal('#ccfUnitRatio_1','10');
+      const hint1=formEl().querySelector('[data-ccf-hint="1"]').textContent;
+      const snap=formSnapshot();
+      formEl().querySelector('[data-ccf-act="save"]').click();
+      await waitFor(()=>!formEl(),4000,40); await sleep(260);
+      const id=win.eval("db.customCalculators.find(c=>c.name==='화폐 환산').id");
+      return {id, firstRefDefault, autoRef, hint0, hint1, snap};
+    };
+
+    if(shot==='chain-dark'||shot==='chain-light'){
+      await openList();
+      const made=await createChain();
+      root().querySelector('.ccCard[data-id="'+made.id+'"] [data-ccf-act="edit"]').click();
+      await waitFor(()=>formEl(),4000,40); await sleep(420);
+      win.scrollTo(0,0);
+      const snap=formSnapshot();
+      out.rep={created:made.id, form:snap, cardCount:root().querySelectorAll('.ccCard').length};
+      return finish();
+    }
+    if(shot==='detail-dark'){
+      await openList();
+      const made=await createChain();
+      await openCalc(made.id);
+      await setInput('1'); await pickUnit('금화');
+      win.scrollTo(0,0); await sleep(260);
+      const formula=doc.getElementById('ccFormula');
+      const rows=results();
+      copied.length=0; doc.getElementById('ccCopyAll').click(); await sleep(120);
+      out.rep={created:made.id, formula:formula?formula.textContent.replace(/\s+/g,' ').trim():null,
+        formulaRect:rectOf(formula), formulaCS:formula?(()=>{const c=win.getComputedStyle(formula);return {fontSize:c.fontSize,color:c.color,backgroundColor:c.backgroundColor,borderRadius:c.borderRadius};})():null,
+        rows:rows.map(r=>r.name+'='+r.value), rowsOneGold:rows.map(r=>r.name+'='+r.value), rowsText:rows.map(r=>r.name+'='+r.value),
+        inputRect:rectOf(doc.getElementById('ccInput')), resultsRect:rectOf(root().querySelector('.ccResultsCard')),
+        copyAll:copied.slice(), toast:doc.getElementById('ccToast')?doc.getElementById('ccToast').textContent:null,
+        ...overflow(), scrollH:doc.documentElement.scrollHeight, innerH:win.innerHeight};
+      return finish();
+    }
+    if(shot==='interact'){
+      const rep={};
+      rep.initial={count:win.eval('db.customCalculators.length'), seeded:win.eval('db.customCalcSeeded'), names:win.eval('db.customCalculators.map(c=>c.name)')};
+      rep.defaults=win.eval("JSON.stringify(db.customCalculators.map(c=>({name:c.name,base:c.baseUnit,units:c.units.map(u=>[u.name,u.refUnit,u.refFactor,u.ratio])})))");
+      rep.fantasyFormula=win.eval("StudioCustomCalc.formulaSummary(StudioCustomCalc.findCalc('cc_seed_fantasy_currency'))");
+      rep.manaFormula=win.eval("StudioCustomCalc.formulaSummary(StudioCustomCalc.findCalc('cc_seed_mana'))");
+      await openList();
+      const made=await createChain();
+      rep.chain={firstRefDefault:made.firstRefDefault, autoRef:made.autoRef, hint0:made.hint0, hint1:made.hint1, created:made.id};
+      rep.chainHints=[made.hint0, made.hint1];
+      rep.chainRefs=[made.snap.refs[0], made.snap.refs[1]];
+      rep.chainStored=win.eval("JSON.stringify(db.customCalculators.find(c=>c.name==='화폐 환산').units)");
+      rep.listCount=root().querySelectorAll('.ccCard').length;
+      // edit modal metrics (overflow check 360px)
+      root().querySelector('.ccCard[data-id="'+made.id+'"] [data-ccf-act="edit"]').click();
+      await waitFor(()=>formEl(),4000,40); await sleep(320);
+      const fs=formSnapshot();
+      rep.form=fs; rep.overflowForm=fs.overflowForm; rep.overflowDoc=fs.doc; rep.formScrollWidth=fs.cardScrollW;
+      rep.editHints=fs.hints; rep.editRefs=fs.refs; rep.editNames=fs.names; rep.editFactors=fs.factors;
+      // rename 은화 -> 은전 → dependent select & hint update
+      await setFormVal('#ccfUnitName_0','은전');
+      rep.renameDependentRef=formEl().querySelector('#ccfUnitRef_1').value;
+      rep.renameHint1=formEl().querySelector('[data-ccf-hint="1"]').textContent;
+      await setFormVal('#ccfUnitName_0','은화');
+      // create cycle: 은화 ref -> 금화 (금화 ref 은화) => cycle
+      const sel0=formEl().querySelector('#ccfUnitRef_0');
+      sel0.value='금화'; sel0.dispatchEvent(new win.Event('change',{bubbles:true})); await sleep(160);
+      rep.cycleHints=[...formEl().querySelectorAll('[data-ccf-hint]')].map(e=>e.textContent);
+      rep.cycleBad=[...formEl().querySelectorAll('[data-ccf-hint]')].map(e=>e.classList.contains('bad'));
+      const beforeSave=win.eval('db.customCalculators.length');
+      formEl().querySelector('[data-ccf-act="save"]').click(); await sleep(160);
+      rep.cycleError=formEl().querySelector('#ccfError').textContent;
+      rep.cycleSaved=false;
+      rep.cycleStaysOpen=!!formEl();
+      rep.countAfterCycle=win.eval('db.customCalculators.length');
+      rep.cycleCountSame=(win.eval('db.customCalculators.length')===beforeSave);
+      sel0.value='동화'; sel0.dispatchEvent(new win.Event('change',{bubbles:true})); await sleep(120);
+      rep.fixedHints=[...formEl().querySelectorAll('[data-ccf-hint]')].map(e=>e.textContent);
+      formEl().querySelector('[data-ccf-act="cancel"]').click(); await sleep(200);
+      // detail: formula + results
+      await openCalc(made.id);
+      const formula=doc.getElementById('ccFormula');
+      rep.chainFormula=formula?formula.textContent.replace(/\s+/g,' ').trim():null;
+      await setInput('1'); await pickUnit('금화');
+      let rows=results(); rep.rowsOneGold=rows.map(r=>r.name+'='+r.value);
+      copied.length=0; doc.getElementById('ccCopyAll').click(); await sleep(100);
+      rep.copyOneGold=copied.slice();
+      await pickUnit('동화'); await setInput('120'); await sleep(100);
+      rows=results(); rep.rows120Dong=rows.map(r=>r.name+'='+r.value);
+      copied.length=0; doc.getElementById('ccCopyAll').click(); await sleep(100);
+      rep.copy120Dong=copied.slice();
+      rep.exact120=win.eval("(function(){var c=StudioCustomCalc.findCalc(db.customCalculators.find(x=>x.name==='화폐 환산').id);var r=StudioCustomCalc.computeResults(c,'120','동화');return r.rows.map(x=>x.name+':'+x.text).join('/');})()");
+      // default fantasy & era
+      win.handleNativeBack(); await sleep(180);
+      await openCalc('cc_seed_era'); await setInput('334');
+      rep.eraRemainder=doc.getElementById('ccRemainder').textContent.replace(/\s+/g,' ').trim();
+      rep.eraFormula=doc.getElementById('ccFormula').textContent.replace(/\s+/g,' ').trim();
+      rep.eraRows=results().map(r=>r.name+'='+r.value);
+      // legacy migration
+      rep.legacyMigrated=win.eval("(function(){var c=StudioCustomCalc.normalizeCalc({id:'cc_old',name:'옛 계산기',baseUnit:'동화',units:[{name:'은화',ratio:12},{name:'금화',ratio:120}]},new Set(),0);var r=StudioCustomCalc.computeResults(c,'1','금화');return {units:c.units.map(u=>[u.name,u.ratio,u.refUnit,u.refFactor]), formula:StudioCustomCalc.formulaSummary(c), rows:r.rows.map(x=>x.name+':'+x.text)};})()");
+      rep.backupRoundTrip=win.eval("(function(){var d=StudioCustomCalc.normalize(JSON.parse(JSON.stringify(db)));var c=d.customCalculators.find(x=>x.name==='화폐 환산');return {n:d.customCalculators.length, units:c.units.map(u=>[u.name,u.ratio,u.refUnit,u.refFactor]), formula:StudioCustomCalc.formulaSummary(c)};})()");
+      rep.errors=(win.__errs||[]).slice(0,5);
+      rep.docOverflow=overflow();
+      out.rep=rep;
+      return finish();
+    }
+    out.rep={...overflow()}; return finish();
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>

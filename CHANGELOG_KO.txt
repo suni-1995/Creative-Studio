@@ -3510,3 +3510,11 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ⑤ 저장·백업·뒤로가기: db.customCalculators[] (id·name·desc·color·baseUnit·units[]·suffix·decimals·remainder·favorite·history[]·createdAt·updatedAt) + db.customCalcSeeded. 전체 백업/복원에 그대로 포함되고, normalize/emptyDB/persist 래퍼로 구버전 백업(필드 없음)도 안전하게 보정하며 처음 상태면 기본 5종을 채운다. Android 뒤로가기: 확인 창 → 만들기·수정 창 → 계산 화면 → 계산기 목록 → 도구함 → 더보기 순서(351 뒤로가기 래퍼 + 337 레이어 표 + toolbox 기존 체인).
 - ⑥ 버전 표기: app/build.gradle versionCode 144 · versionName 4.9.0 · scripts/119-…js '창작소 · v4.9.0'(2곳) + 앱 가이드 도구함 문구에 커스텀 계산기 추가 · index.html v4.9.0 주석 + styles/354 링크(스타일 208) + scripts/351 링크(스크립트 193) · SPLIT_INDEX.md 갱신.
 - versionCode 144, versionName 4.9.0로 업데이트
+
+[v4.9.1 커스텀 계산기 직관적 체인 입력 개편 (versionCode 145)]
+- ① 단위 연결(체인) 규칙(scripts/351-v490-custom-calculator.js): 각 환산 단위에 refUnit(기준이 되는 단위 이름) · refFactor(1단위 = 숫자 × 기준 단위)를 저장하고, ratio(가장 작은 단위 대비 값)는 연결 사슬을 따라 자동 계산한다. '1 은화 = 12 동화', '1 금화 = 10 은화'처럼 적으면 금화 ratio 는 120으로 풀린다. 순환 참조(A→B→A)·없는 단위 연결은 인라인 오류로 막고, 저장 데이터·옛 백업에 refUnit/refFactor 가 없으면 refUnit=baseUnit · refFactor=ratio 로 자연스럽게 이어 받는다(v4.9.0 호환 100%).
+- ② 기본 5종 체인 메타: 판타지 화폐(1 은화=100 동화 · 1 금화=100 은화 · 1 백금화=100 금화) · 세계관 연대(1 주기=6 년) · 마력 환산(하급 마석=100 MP · 중급=5 하급 · 상급=5 중급 · 최상급=4 상급) · 거리 및 길이(cm=10 mm · m=100 cm · km=1000 m) · 무게(g=1000 mg · kg=1000 g · t=1000 kg). 기존 ratio 숫자는 그대로 유지.
+- ③ 만들기·수정 창 개편: '가장 작은 단위 (기준)' + 안내 '제일 작은 단위 하나만 적어 주세요. (예: 동화, 년, mm)'. 각 단위 행은 '1 [단위명] = [숫자] [기준 단위 ▾] [삭제]' 문장형(360px 가로 넘침 없음) + 행 아래 실시간 미리보기 '→ 동화 120'(순환 참조는 빨간 '→ 잘못된 연결(순환 참조)'). [+ 단위 추가]는 바로 앞 단위를 기준 단위로 자동 선택한다. 이름·기준 단위·숫자를 바꾸면 연결된 다른 행의 선택과 미리보기도 즉시 따라온다. 빈 이름·중복 이름·0 이하/숫자 아님·순환 참조를 인라인 검증.
+- ④ 계산 화면 공식 한 줄 요약: 입력 카드 안에 '1 은화 = 12 동화 · 1 금화 = 10 은화 (= 동화 120)'처럼 실제 연결 관계를 조용히 보여 준다. 1 금화 = 10 은화 = 120 동화가 소수점 오차 없이 정확히 계산된다(ratio 12자리 정규화).
+- ⑤ 검증·버전: jsdom + Chromium 360×840에서 사용자 예시(기준 동화 · 1 은화=12 동화 · 1 금화=10 은화 → 1 금화/120 동화 모두 금화 1 · 은화 10 · 동화 120) 확인. app/build.gradle versionCode 145 · versionName 4.9.1 · scripts/119 '창작소 · v4.9.1'(2곳) · index.html v4.9.1 주석 · SPLIT_INDEX.md · tests/v491-custom-calc-chain.test.cjs. PC 웹(docs/)·가계부 계산기 무변경.
+- versionCode 145, versionName 4.9.1로 업데이트
