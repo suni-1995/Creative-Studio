@@ -73,6 +73,8 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
   // 창작소 전체 선택모드 통일(v2.6.4/v2.9.0): ✓ 배지 없이 테마 2px 테두리 + 옅은 테마 배경.
   int blend(int base,int over,float ratio){int r=Math.round(Color.red(base)*(1f-ratio)+Color.red(over)*ratio),g=Math.round(Color.green(base)*(1f-ratio)+Color.green(over)*ratio),b=Math.round(Color.blue(base)*(1f-ratio)+Color.blue(over)*ratio);return Color.rgb(r,g,b);}
   GradientDrawable selectedShape(int radius){GradientDrawable chosen=rounded(blend(surface,accent,0.07f),accent,radius);chosen.setStroke(dp(2),accent);return chosen;}
+  // v4.8.2: 더보기 하위 메뉴 색 버튼 공통 그라데이션 — 웹(--v482-grad)과 같은 180도 두 톤(위 88%+흰 → 아래 84%+검).
+  GradientDrawable gradient(int base,int radius){GradientDrawable d=new GradientDrawable();d.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);int top=blend(base,0xFFFFFFFF,dark?0.18f:0.12f),bottom=blend(base,0xFF000000,dark?0.10f:0.16f);d.setColors(new int[]{top,bottom});d.setCornerRadius(dp(radius));d.setStroke(dp(1),bottom);return d;}
   // ⋮ 점 세 개를 버튼 정중앙에 놓는다(기본 Button 여백·글꼴 패딩으로 아래로 치우치던 문제 수정).
   TextView moreDots(){TextView more=new TextView(this);more.setText("⋮");more.setTextSize(22);more.setTextColor(ink);more.setTypeface(Typeface.DEFAULT,Typeface.BOLD);more.setGravity(Gravity.CENTER);more.setIncludeFontPadding(false);more.setPadding(0,0,0,0);more.setMinWidth(0);more.setMinimumWidth(0);more.setMinHeight(0);more.setMinimumHeight(0);more.setContentDescription("문서 더보기");return more;}
   TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
@@ -96,7 +98,7 @@ public class DocumentLibraryActivity extends ViewerFontActivity {
     LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(8);root.addView(screenTitle,hp);
     // 상단 버튼: [+ ZIP 등록](테마 채움) | [전체 다운로드](표면+테두리) — 동영상 플레이어와 같은 규격(48dp · radius 14).
     topActions=new LinearLayout(this);topActions.setOrientation(LinearLayout.HORIZONTAL);
-    addButton=new Button(this);addButton.setText("＋  ZIP 등록");addButton.setAllCaps(false);addButton.setTextSize(14);addButton.setPadding(dp(8),0,dp(8),0);addButton.setTextColor(Color.WHITE);addButton.setBackground(rounded(accent,Color.TRANSPARENT,14));addButton.setOnClickListener(v->pick());
+    addButton=new Button(this);addButton.setText("＋  ZIP 등록");addButton.setAllCaps(false);addButton.setTextSize(14);addButton.setPadding(dp(8),0,dp(8),0);addButton.setTextColor(Color.WHITE);addButton.setBackground(gradient(accent,14));addButton.setOnClickListener(v->pick());
     LinearLayout.LayoutParams addParams=new LinearLayout.LayoutParams(0,dp(48),1);topActions.addView(addButton,addParams);
     exportAllButton=new Button(this);exportAllButton.setText("전체 다운로드");exportAllButton.setAllCaps(false);exportAllButton.setTextSize(14);exportAllButton.setPadding(dp(8),0,dp(8),0);exportAllButton.setTextColor(ink);exportAllButton.setBackground(rounded(surface,line,14));exportAllButton.setOnClickListener(v->exportAll());
     LinearLayout.LayoutParams allParams=new LinearLayout.LayoutParams(0,dp(48),1);allParams.leftMargin=dp(8);topActions.addView(exportAllButton,allParams);

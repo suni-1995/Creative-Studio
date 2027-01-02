@@ -1,0 +1,208 @@
+/* =====================================================================
+   v4.8.2 (350 style) — 휴게실 테마 통일(도구함과 같은 카드 언어) +
+   음악 선택모드 페이드/여백을 곡 선택 독 바로 위까지 + 더보기 하위 메뉴(도구함·동영상·문서·
+   백업·휴지통) 색 버튼 공통 그라데이션 + 프로젝트 개요 5버튼 · 타임라인 모드 탭 그라데이션
+   - 349 뒤 · 307 선택모드 마지막 <link> 앞에 링크한다.
+   ===================================================================== */
+
+/* =====================================================================
+   ① 휴게실 (#studioBreakroom) — v4.7.0 도구함(.stx*)과 같은 카드 언어
+   - 16px 라운드 · 1px 헤어라인 · 앱 보랏빛 3.5px 페이드 띠 + 상단 색 워시
+   - 44px 소프트 아이콘 타일 + 단색 외곽선 SVG · 34px 라운드 뒤로 버튼
+   - 게임 로직·점수·이동은 건드리지 않는다(표현만 통일).
+   ===================================================================== */
+#studioBreakroom{--v470-accent:#7b61a8}
+#studioBreakroom .brHead{align-items:center!important;gap:10px!important;margin:4px 0 14px!important}
+#studioBreakroom .brHead>button[data-br-back]{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 auto!important;
+  width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;margin:0!important;
+  border:1px solid var(--line,#d9d3e0)!important;border-radius:10px!important;background:var(--soft,#e2dce9)!important;color:var(--ink,#302d39)!important;
+  box-shadow:none!important;line-height:0!important;font-size:0!important;
+}
+#studioBreakroom .brHead>button[data-br-back] svg{display:block;width:16px;height:16px}
+#studioBreakroom .brHead h2{margin:0!important;font-size:20px!important;font-weight:800!important;line-height:1.24!important;letter-spacing:-.02em!important;color:var(--studio-ink,#353247)!important}
+#studioBreakroom .brHead p{margin:2px 0 0!important;font-size:11.5px!important;line-height:1.4!important;letter-spacing:-.005em;color:var(--muted,#716b7b)!important}
+#studioBreakroom .brCards{gap:10px!important}
+#studioBreakroom .brCard{
+  position:relative!important;box-sizing:border-box!important;overflow:hidden!important;
+  grid-template-columns:44px minmax(0,1fr) auto!important;gap:11px!important;padding:13px 12px!important;
+  border:1px solid var(--line,#d9d3e0)!important;border-radius:16px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v470-accent,#7b61a8) 9%,var(--card,#fff)) 0,var(--card,#fff) 34px)!important;
+  box-shadow:0 2px 10px rgba(20,16,34,.05)!important;transition:transform .16s ease,box-shadow .16s ease;
+}
+#studioBreakroom .brCard::before{
+  content:""!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:3.5px;pointer-events:none;z-index:2;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--v470-accent,#7b61a8) 70%,transparent) 0%,color-mix(in srgb,var(--v470-accent,#7b61a8) 41%,transparent) 62%,color-mix(in srgb,var(--v470-accent,#7b61a8) 8%,transparent) 100%)!important;
+}
+:root[data-mode="dark"] #studioBreakroom .brCard{
+  border-color:var(--line,#34323a)!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--v470-accent,#7b61a8) 15%,var(--card,#1e1e23)) 0,var(--card,#1e1e23) 36px)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.28)!important;
+}
+#studioBreakroom .brCard:active{transform:translateY(1px)}
+#studioBreakroom .brIcon{
+  display:grid!important;place-items:center!important;width:44px!important;height:44px!important;border-radius:12px!important;
+  background:color-mix(in srgb,var(--v470-accent,#7b61a8) 11%,var(--soft,#e2dce9))!important;
+  color:color-mix(in srgb,var(--v470-accent,#7b61a8) 76%,var(--ink,#302d39))!important;font-size:0!important;line-height:0!important;
+}
+#studioBreakroom .brIcon .brIconSvg{display:block!important;width:24px!important;height:24px!important;color:currentColor!important}
+:root[data-mode="dark"] #studioBreakroom .brIcon{background:color-mix(in srgb,var(--v470-accent,#7b61a8) 22%,#26252d)!important;color:color-mix(in srgb,var(--v470-accent,#7b61a8) 40%,var(--ink,#f2f1f5))!important}
+#studioBreakroom .brCard b{display:block!important;font-size:14.5px!important;font-weight:800!important;line-height:1.32!important;letter-spacing:-.015em!important;color:var(--ink,#302d39)!important}
+#studioBreakroom .brCard small{display:block!important;margin-top:2px!important;font-size:11px!important;line-height:1.45!important;letter-spacing:-.005em!important;color:var(--muted,#716b7b)!important}
+#studioBreakroom .brChev{display:inline-flex!important;align-items:center!important;justify-content:center!important;color:var(--muted,#716b7b)!important;opacity:.8}
+#studioBreakroom .brChev svg{display:block!important;width:15px!important;height:15px!important}
+:root[data-mode="dark"] #studioBreakroom .brHead>button[data-br-back]{background:#26252d!important;border-color:#3c3a45!important;color:#ece8f4!important}
+
+/* =====================================================================
+   ② 음악 선택모드 — 목록이 "곡 선택" 독 바로 위에서 부드럽게 사라지도록
+   - v4.8.0/349 의 선택모드 페이드·여백은 목록 바닥 기준 292px 위에서 끝나
+     독 윗선(≈241px)과 사이에 검은 빈 띠가 생겼다.
+   - 선택 모드에서 목록의 아래 여백(margin-bottom)을 독 높이만큼 들어올려
+     목록 바닥 = 독 윗선으로 맞추고, 페이드는 목록 마지막 36px 구간에서만
+     부드럽게 사라지게 한다. 마지막 행은 padding-bottom 36px 로 페이드 위까지
+     온전히 스크롤된다. (독 높이는 scripts/113 이 --musicSelDockH 로 실측)
+   - 일반 모드(normal)는 348 그대로 유지.
+   ===================================================================== */
+#music .musicPage.musicSelectionOpen #musicList{
+  margin-bottom:calc(146px + var(--musicSelDockH,94px))!important;
+  padding-bottom:44px!important;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 48px),rgba(0,0,0,.55) calc(100% - 28px),transparent calc(100% - 6px),transparent 100%)!important;
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 48px),rgba(0,0,0,.55) calc(100% - 28px),transparent calc(100% - 6px),transparent 100%)!important;
+}
+#music .musicPage.musicSelectionOpen #musicList>.empty{-webkit-mask-image:none!important;mask-image:none!important}
+
+/* =====================================================================
+   ③ 더보기 하위 메뉴(도구함·동영상플레이·문서뷰어·백업·휴지통) 색 버튼 그라데이션
+   - v4.8.1 프로젝트 색 버튼과 같은 공식: 위 88%+흰 → 아래 84%+검 · 글자 --themeInk
+   - 앱 기본(--theme #5d5870) 기준 · 색 없는 중립/외곽선 · 삭제(danger) · 비활성은 제외
+   ===================================================================== */
+:root{
+  --v482-grad:linear-gradient(180deg,color-mix(in srgb,var(--theme,#5d5870) 88%,#ffffff) 0%,color-mix(in srgb,var(--theme,#5d5870) 84%,#000000) 100%);
+  --v482-grad-border:color-mix(in srgb,var(--theme,#5d5870) 76%,#000000);
+  --v482-grad-ink:var(--themeInk,#ffffff);
+  --v482-grad-shadow:0 5px 14px color-mix(in srgb,var(--theme,#5d5870) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.24);
+}
+/* ③-1 도구함 (#studioToolbox) — 기본(primary) 버튼 · 잠금 활성 토글 */
+#studioToolbox button.primary:not([disabled]):not(.danger),
+#studioToolbox .stxLock.locked{
+  background:var(--v482-grad)!important;
+  border-color:var(--v482-grad-border)!important;
+  color:var(--v482-grad-ink)!important;
+  box-shadow:var(--v482-grad-shadow)!important;
+}
+/* ③-2 판타지 사전 (#studioFantasyDict) — primary(랜덤 뽑기 등) · 활성 분류 칩 */
+#studioFantasyDict button.primary:not([disabled]):not(.danger),
+#studioFantasyDict .fdChip.active{
+  background:var(--v482-grad)!important;
+  border-color:var(--v482-grad-border)!important;
+  color:var(--v482-grad-ink)!important;
+  box-shadow:var(--v482-grad-shadow)!important;
+}
+/* ③-3 이름 및 명칭 생성기 (#studioNameGen) — 다시 뽑기(primary) · 찜 토글 · 활성 칩/분위기 */
+#studioNameGen button.primary:not([disabled]):not(.danger),
+#studioNameGen .nqFavToggle.active,
+#studioNameGen .nqChip.active,
+#studioNameGen .nqMood.active{
+  background:var(--v482-grad)!important;
+  border-color:var(--v482-grad-border)!important;
+  color:var(--v482-grad-ink)!important;
+  box-shadow:var(--v482-grad-shadow)!important;
+}
+#studioNameGen .nqFavToggle.active .nqFavCount{background:color-mix(in srgb,var(--themeInk,#fff) 24%,transparent)!important;color:var(--themeInk,#fff)!important}
+/* ③-4 배경 명칭 사전 (#csBgDictLayer) — 활성 탭 · 저장(primary) */
+#csBgDictLayer .csBgDictTab.active,
+#csBgDictLayer .csBgDictFormActions #csBgDictFormSave:not([disabled]),
+#csBgDictLayer #csBgDictFormSave:not([disabled]){
+  background:var(--v482-grad)!important;
+  border-color:var(--v482-grad-border)!important;
+  color:var(--v482-grad-ink)!important;
+  box-shadow:var(--v482-grad-shadow)!important;
+}
+/* ③-5 소재 보관함 (#csIdeaVaultLayer) — 활성 탭/상태·필터·감정·선택 칩 · 추가/보내기/주요 버튼 · 폼/시트 확인 버튼 */
+#csIdeaVaultLayer .csIvTab.active,
+#csIdeaVaultLayer .csIvStatusChip.active,
+#csIdeaVaultLayer .csIvFilterChip.active,
+#csIdeaVaultLayer .csIvEmotionChip.active,
+#csIdeaVaultLayer .csIvEmoPickChip.active,
+#csIdeaVaultLayer .csIvChoiceChip.active,
+#csIdeaVaultLayer .csIvAddBtn:not([disabled]),
+#csIdeaVaultLayer .csIvSendBtn:not([disabled]),
+#csIdeaVaultLayer .csIvPrimary:not([disabled]),
+#csIdeaVaultLayer .csIvFormActions button:last-child:not([disabled]),
+#csIdeaVaultLayer .csIvSheetActions button:last-child:not([disabled]){
+  background:var(--v482-grad)!important;
+  border-color:var(--v482-grad-border)!important;
+  color:var(--v482-grad-ink)!important;
+  box-shadow:var(--v482-grad-shadow)!important;
+}
+/* 03-6 백업 (#backupTrash · 백업/복원 카드) — 활성 탭 · 내보내기(primary) · 백업하기(primary) */
+#backupTrash .backupTrashNav button.active,
+#backupTrash .exportRow button.primary:not([disabled]):not(.danger),
+#backupTrash .backupMainCard .sbActionBtn.primary:not([disabled]):not(.danger),
+.backupMainCard .sbActionBtn.primary:not([disabled]):not(.danger){
+  background:var(--v482-grad)!important;
+  border-color:var(--v482-grad-border)!important;
+  color:var(--v482-grad-ink)!important;
+  box-shadow:var(--v482-grad-shadow)!important;
+}
+
+/* =====================================================================
+   ④ 프로젝트 개요(허브) — v4.8.1 에서 빠졌던 5개 색 버튼도 같은 프로젝트 색 그라데이션
+   - 프로젝트 편집([data-hub-edit]) · 알람 설정(.studioHubAlarmBtn) ·
+     창작 데이터 내보내기/가져오기(.studioHubRecentActions>button) · 작업 공간으로 이동(.studioHubWorkspaceBtn)
+   - ← 프로젝트 목록 · 작품 배지 · 개수 알약은 그대로.
+   ===================================================================== */
+body.studioDetail #studioHub .studioHubTitle [data-hub-edit]:not([disabled]),
+body:has(#studioBottomNav[data-project-context="yes"]) #studioHub .studioHubTitle [data-hub-edit]:not([disabled]),
+body.studioDetail #studioHub .studioHubAlarmBtn:not([disabled]),
+body:has(#studioBottomNav[data-project-context="yes"]) #studioHub .studioHubAlarmBtn:not([disabled]),
+body.studioDetail #studioHub .studioHubRecentActions>button:not([disabled]),
+body:has(#studioBottomNav[data-project-context="yes"]) #studioHub .studioHubRecentActions>button:not([disabled]),
+body.studioDetail #studioHub .studioHubWorkspaceBtn:not([disabled]),
+body:has(#studioBottomNav[data-project-context="yes"]) #studioHub .studioHubWorkspaceBtn:not([disabled]){
+  background:var(--v481-grad,var(--v482-grad))!important;
+  border-color:var(--v481-grad-border,var(--v482-grad-border))!important;
+  color:var(--v481-grad-ink,var(--v482-grad-ink))!important;
+  box-shadow:var(--v481-grad-shadow,var(--v482-grad-shadow))!important;
+}
+
+/* =====================================================================
+   ⑤ 가계부 달력 · 캘린더 점(●) — 어떤 칸에서도 눌리지 않는 정원(flex-shrink 0 + aspect-ratio)
+   - 4개가 한 칸에 있을 때(29일 등) 칸 폭이 모자라 점이 가로로 눌려 타원이 됐다.
+   - 점은 6px 정원 고정 · 최소 폭 6px · 줄바꿈 허용으로 항상 같은 크기의 원을 유지한다.
+   ===================================================================== */
+#studioStandaloneCalendar .studioLedgerDots{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:2px 3px!important;
+  margin-top:3px!important;min-height:6px!important;min-width:0!important;overflow:visible!important;
+}
+#studioStandaloneCalendar .studioLedgerDot,
+#studioStandaloneCalendar .studioLedgerLegend .studioLedgerDot{
+  display:block!important;flex:0 0 6px!important;flex-shrink:0!important;
+  box-sizing:border-box!important;width:6px!important;min-width:6px!important;max-width:6px!important;
+  height:6px!important;min-height:6px!important;max-height:6px!important;aspect-ratio:1/1!important;
+  border-radius:50%!important;background:currentColor!important;box-shadow:none!important;
+}
+#studioStandaloneCalendar .studioLedgerLegend .studioLedgerDot{flex-basis:7px!important;width:7px!important;min-width:7px!important;max-width:7px!important;height:7px!important;min-height:7px!important;max-height:7px!important}
+#studioStandaloneCalendar .calendarMarks{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:2px 3px!important;
+  margin-top:5px!important;min-height:6px!important;min-width:0!important;
+}
+#studioStandaloneCalendar .calendarMark,
+#studioStandaloneCalendar .calendarLegend i{
+  display:block!important;flex:0 0 6px!important;flex-shrink:0!important;
+  box-sizing:border-box!important;width:6px!important;min-width:6px!important;max-width:6px!important;
+  height:6px!important;min-height:6px!important;max-height:6px!important;aspect-ratio:1/1!important;
+  border-radius:50%!important;
+}
+#studioStandaloneCalendar .calendarLegend i{flex-basis:7px!important;width:7px!important;min-width:7px!important;max-width:7px!important;height:7px!important;min-height:7px!important;max-height:7px!important}
+
+/* =====================================================================
+   ⑥ 작업 공간 → 타임라인 — 활성 모드 탭(전체 타임라인 / 개별 타임라인) 그라데이션
+   ===================================================================== */
+body.studioDetail #projectTimeline .ctModeTabs .ctModeTab.active:not([disabled]),
+body:has(#studioBottomNav[data-project-context="yes"]) #projectTimeline .ctModeTabs .ctModeTab.active:not([disabled]){
+  background:var(--v481-grad,var(--v482-grad))!important;
+  border-color:var(--v481-grad-border,var(--v482-grad-border))!important;
+  color:var(--v481-grad-ink,var(--v482-grad-ink))!important;
+  box-shadow:var(--v481-grad-shadow,var(--v482-grad-shadow))!important;
+}

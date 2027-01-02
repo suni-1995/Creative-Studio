@@ -78,6 +78,17 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         int b = Math.round(Color.blue(base) * (1f - ratio) + Color.blue(over) * ratio);
         return Color.rgb(r, g, b);
     }
+    // v4.8.2: 더보기 하위 메뉴 색 버튼 공통 그라데이션 — 웹(--v482-grad)과 같은 180도 두 톤(위 88%+흰 → 아래 84%+검).
+    private GradientDrawable gradient(int base, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+        int top = blend(base, 0xFFFFFFFF, dark ? 0.18f : 0.12f);
+        int bottom = blend(base, 0xFF000000, dark ? 0.10f : 0.16f);
+        shape.setColors(new int[]{top, bottom});
+        shape.setCornerRadius(dp(radius));
+        shape.setStroke(dp(1), bottom);
+        return shape;
+    }
     private GradientDrawable selectedShape(int radius) {
         GradientDrawable chosen = rounded(blend(surface, accent, 0.07f), accent, radius);
         chosen.setStroke(dp(2), accent);
@@ -151,7 +162,7 @@ public class VideoLibraryActivity extends ViewerFontActivity {
         addButton.setTextSize(14);
         addButton.setPadding(dp(8),0,dp(8),0);
         addButton.setTextColor(Color.WHITE);
-        addButton.setBackground(rounded(accent, Color.TRANSPARENT, 14));
+        addButton.setBackground(gradient(accent, 14));
         addButton.setOnClickListener(v -> chooseVideo());
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(0, dp(48), 1);
         topActions.addView(addButton, addParams);

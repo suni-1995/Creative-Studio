@@ -752,3 +752,15 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **버전 표기**: `app/build.gradle` 139/4.8.1 · `scripts/119-…js` '창작소 · v4.8.1'(2곳) · `index.html` v4.8.1 주석/349 링크 · `CHANGELOG_KO.txt` v4.8.1 · 이 문서. 신규 테스트 `tests/v481-music-select-star-folder-gradient.test.cjs`.
 
 ---
+
+---
+
+### v4.8.2 (versionCode 140) — 휴게실 테마 통일 · 음악 선택모드 여백 · 더보기 하위 메뉴 그라데이션 · 달력 점 원형
+- **스타일 추가**: `styles/350-v482-lounge-theme-music-selection-more-gradient.css` (349 뒤 · 307 앞 · 스타일 204 · 스크립트 190)
+- **휴게실 테마 통일**: `#studioBreakroom .brCard` 16px·헤어라인·3.5px 페이드 띠·색 워시(라이트 9%/다크 15%) · `.brIcon` 44px 소프트 타일 · `.brHead` 34px 라운드 뒤로 버튼 — `index.html` 인라인 스크립트의 `BR_GAME_ICONS`(외곽선 SVG 9종) · `BR_BACK_SVG` · `BR_CHEV_SVG` 로 글리프 아이콘 교체(게임 로직 무변경)
+- **음악 선택모드 여백**: `#music .musicPage.musicSelectionOpen #musicList{margin-bottom:calc(146px + var(--musicSelDockH,94px));padding-bottom:44px;mask …calc(100% - 48px)→calc(100% - 6px)}` · `scripts/113` 이 독 높이를 `--musicSelDockH` 로 실측
+- **더보기 하위 메뉴 그라데이션**: `--v482-grad`(88%+흰 → 84%+검) 토큰 · 도구함 primary/잠금 · 판타지 사전 · 이름 생성기 · 배경 명칭 사전 · 소재 보관함 · 백업/휴지통 활성 탭·primary · 네이티브 `VideoLibraryActivity`/`DocumentLibraryActivity` `gradient()` 헬퍼(TOP_BOTTOM 두 톤)
+- **프로젝트 개요 5버튼**: `[data-hub-edit]` · `.studioHubAlarmBtn` · `.studioHubRecentActions>button` · `.studioHubWorkspaceBtn` 에 `--v481-grad` 그라데이션
+- **타임라인 모드 탭**: `#projectTimeline .ctModeTabs .ctModeTab.active` 그라데이션
+- **가계부 달력 점**: `#studioStandaloneCalendar .studioLedgerDot`/`.calendarMark` 6px 정원 고정(`flex:0 0 6px`·`aspect-ratio:1/1`·`min-width`) · `.studioLedgerDots`/`.calendarMarks` `flex-wrap:wrap` — 4개 점도 타원으로 눌리지 않음
+- **버전 표기**: `app/build.gradle` 140/4.8.2 · `scripts/119-…js` '창작소 · v4.8.2'(2곳) · `index.html` v4.8.2 주석/350 링크 · `CHANGELOG_KO.txt` v4.8.2 · 이 문서.
