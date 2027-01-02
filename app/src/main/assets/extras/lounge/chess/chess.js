@@ -215,7 +215,32 @@ function chooseAIMove(st,level='normal'){
  }
  return picks[Math.floor(Math.random()*picks.length)];
 }
-window.StudioChessEngine={initialState,initialBoard,legalMoves,generatePseudo,applyMove,isAttacked,inCheck,insufficient,computeStatus,posKey,findKing,colorOf,glyph,pieceName,chooseAIMove,squareName:sq=>FILES[sq%8]+(8-Math.floor(sq/8)),glyphs:GLYPH,names:NAMES};
+/* v4.9.2: 10초 무동작 힌트 — 합법 수 중 상대의 최선 응수를 정적 평가하는 빠른 2수 탐색 */
+function hintMove(st){
+ const moves=legalMoves(st,st.turn);
+ if(!moves.length)return null;
+ let best=-Infinity,picks=[];
+ for(const mv of moves){
+  const ns=applyMove(st,mv);
+  const opp=legalMoves(ns,ns.turn);
+  let sc;
+  if(!opp.length){
+   if(inCheck(ns,ns.turn))return mv;
+   sc=-50000;
+  }else{
+   let worst=Infinity;
+   for(const r of opp){
+    const v=evaluate(applyMove(ns,r));
+    if(v<worst)worst=v;
+    if(worst<best)break;
+   }
+   sc=worst;
+  }
+  if(sc>best){best=sc;picks=[mv]}else if(sc===best)picks.push(mv);
+ }
+ return picks[Math.floor(Math.random()*picks.length)]||null;
+}
+window.StudioChessEngine={initialState,initialBoard,legalMoves,generatePseudo,applyMove,isAttacked,inCheck,insufficient,computeStatus,posKey,findKing,colorOf,glyph,pieceName,chooseAIMove,hintMove,HINT_MS:10000,squareName:sq=>FILES[sq%8]+(8-Math.floor(sq/8)),glyphs:GLYPH,names:NAMES};
 
 /* ============================================================
    UI
@@ -226,7 +251,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
  const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  const AI_DELAY=240;
- let mode='normal',st=null,stStatus='PLAYING',paused=false,over=false,result=null,sel=null,targets=[],promo=null,lastMove=null,history=[],posCounts=new Map(),aiTimer=0,aiGen=0,rulesOpen=false,disposed=false;
+ let mode='normal',st=null,stStatus='PLAYING',paused=false,over=false,result=null,sel=null,targets=[],promo=null,lastMove=null,history=[],posCounts=new Map(),aiTimer=0,aiGen=0,rulesOpen=false,disposed=false,hintTimer=0,hint=null;
  /* v3.6.0: 자동 저장·이어하기 */
  let awaiting=false,unbindResume=null;
  const GR=()=>window.StudioGameResume;
@@ -263,6 +288,28 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
  const moveTimers=new Set();
  const onVis=()=>{if(document.hidden&&!paused&&!over&&!disposed)pause()};
  document.addEventListener('visibilitychange',onVis);
+ /* v4.9.2: 10초 무동작 힌트 — 사람 차례에 추천 수의 from→to 칸을 은은하게 표시 */
+ const HINT_MS=()=>{try{const v=Number(E.HINT_MS);return v>0?v:10000}catch(_){return 10000}};
+ function clearHintTimer(){if(hintTimer){clearTimeout(hintTimer);hintTimer=0}}
+ function applyHintUI(){
+  const boardEl=root.querySelector('#chBoard');if(!boardEl)return;
+  boardEl.querySelectorAll('.ch-sq').forEach(el=>{const sq=+el.dataset.sq;el.classList.toggle('ch-hintFrom',!!(hint&&sq===hint.from));el.classList.toggle('ch-hintTo',!!(hint&&sq===hint.to))});
+ }
+ function clearHint(){clearHintTimer();if(hint){hint=null;applyHintUI()}}
+ function canHint(){return !disposed&&!awaiting&&!paused&&!over&&!promo&&!rulesOpen&&!document.hidden&&(stStatus==='PLAYING'||stStatus==='CHECK')&&(mode==='2p'||st.turn==='w')}
+ function scheduleHint(){
+  clearHint();
+  if(!canHint())return;
+  hintTimer=setTimeout(()=>{
+   hintTimer=0;
+   if(!canHint())return;
+   let mv=null;
+   try{mv=E.hintMove(st)}catch(_){mv=null}
+   if(!mv)return;
+   hint={from:mv.from,to:mv.to};
+   applyHintUI();
+  },HINT_MS());
+ }
 
  function cancelAI(){if(aiTimer){clearTimeout(aiTimer);aiTimer=0}aiGen++}
  function clearMoveTimers(){moveTimers.forEach(t=>clearTimeout(t));moveTimers.clear()}
@@ -558,6 +605,7 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
    if(rt)rt.textContent=result.title;if(rd)rd.textContent=result.detail;
   }
   const pb=root.querySelector('#chPause');if(pb)pb.classList.toggle('ch-hidden',paused||over);
+  scheduleHint();
  }
  const saved=GR()?.load('chess');
  if(saved&&validSaved(saved.state)){
@@ -565,6 +613,6 @@ api.registerGame({id:'chess',title:'체스',icon:'♞',summary:r=>`AI 승리 ${N
   GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{awaiting=false;beginFromSaved()},onNew:()=>{awaiting=false;clearSave();newGame(mode)}});
  }else{if(saved)clearSave();newGame('normal')}
  unbindResume=GR()?.attach('chess',{canSave:isProgress,onHide:()=>pause(),snapshot:()=>({summary:summary(),state:saveObj()})})||null;
- return()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;cancelAI();clearMoveTimers();document.removeEventListener('visibilitychange',onVis);S()?.bgmStop?.();S()?.stopWavs?.()};
+ return()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;clearHint();cancelAI();clearMoveTimers();document.removeEventListener('visibilitychange',onVis);S()?.bgmStop?.();S()?.stopWavs?.()};
 }});
 })();

@@ -95,3 +95,13 @@
 .m3HelpCloseBig{width:100%;min-height:44px;border-radius:12px;font-size:13.5px;font-weight:800;border:1px solid var(--theme,#5d5870);background:var(--theme,#5d5870);color:var(--themeInk,#fff);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.m3HelpCard{animation:none}#studioBreakroom .m3-burstBanner{animation:none}}
 @media (max-width:380px){.m3HelpHead{padding:12px 12px 9px}.m3HelpBody{padding:10px 11px 4px}.m3HelpFoot{padding:9px 12px 12px}.m3HelpSec{padding:9px 10px}.m3HelpSec li{font-size:12px}}
+
+/* ===== v4.9.2: 5초 무동작 힌트(바꿀 두 과일 반짝임) + 이동 불가 시 섞기 버튼 ===== */
+#studioBreakroom .m3-cell.m3-hint{z-index:1;animation:m3HintPulse 1.1s ease-in-out infinite;box-shadow:inset 0 0 0 3px var(--theme,#5d5870),0 0 12px color-mix(in srgb,var(--theme,#5d5870) 60%,transparent)}
+@keyframes m3HintPulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.08);filter:brightness(1.24)}}
+#studioBreakroom .m3-hintRow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:34px;width:100%}
+#studioBreakroom .m3-hintCue{font-size:12px;font-weight:700;letter-spacing:-.01em;color:var(--muted);text-align:center;line-height:1.4}
+#studioBreakroom .m3-shuffle{padding:8px 15px;min-height:36px;border-radius:999px;border:1px solid var(--theme,#5d5870);background:var(--theme,#5d5870);color:var(--themeInk,#fff);font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer}
+#studioBreakroom .m3-shuffle.m3-attn{animation:m3ShufflePulse 1.1s ease-in-out infinite}
+@keyframes m3ShufflePulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--theme,#5d5870) 55%,transparent);transform:scale(1)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--theme,#5d5870) 0%,transparent);transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#studioBreakroom .m3-cell.m3-hint,#studioBreakroom .m3-shuffle.m3-attn{animation:none}}

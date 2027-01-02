@@ -818,3 +818,14 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **만들기·수정 창**: `가장 작은 단위 (기준)` + 안내 문구 `제일 작은 단위 하나만 적어 주세요. (예: 동화, 년, mm)` · 각 행 `.ccUnitRow` = `.ccUnitEq`(`1` `[단위명]` `=` `[숫자]` `[기준 단위 select ▾]` `[삭제]`) + `.ccUnitHint` 실시간 미리보기(`→ 동화 120`, 순환 참조는 `.bad` `→ 잘못된 연결(순환 참조)`) · `+ 단위 추가`는 바로 앞 단위를 자동 선택 · 이름/기준/숫자 변경 시 연결 행 자동 갱신 · 인라인 검증(빈 이름 · 중복 · 0 이하/NaN · 순환 참조).
 - **계산 화면 공식 요약**: 입력 카드 안 `.ccFormula`(`#ccFormula`) — `1 은화 = 12 동화 · 1 금화 = 10 은화 (= 동화 120)` 형태 한 줄 요약.
 - **버전 표기**: `app/build.gradle` 145/4.9.1 · `scripts/119-…js` '창작소 · v4.9.1'(2곳) · `index.html` v4.9.1 주석 · `CHANGELOG_KO.txt` v4.9.1 · 이 문서. PC 웹(docs/app.js·docs/style.css) 무변경.
+
+---
+
+### v4.9.2 (versionCode 146) — 휴게실 미니게임 4종 무동작 힌트 + 연결 퍼즐 무제한 섞기
+- **파일 변경 없음(기존 휴게실 파일 개편)**: `extras/lounge/linkblast/linkblast.js`(`StudioLinkBlastEngine` · `hasPlayable` · `findHintGroup` · `HINT_MS:5000`) · `linkblast.css`(`.lb-orb.hint` · `.lb-hintCue` · `.lb-shuffle.hintPulse`) · `extras/lounge/match3/match3.js`(`findHintMove` · `HINT_MS:5000` · `#m3Shuffle`) · `match3.css`(`.m3-cell.m3-hint` · `.m3-hintRow` · `.m3-shuffle.m3-attn`) · `index.html` `GomokuEngine.hintMove`(`HINT_MS:10000`) · gomoku UI `#gHintMark` · `styles/229-uiux1v51-more-gomoku.css`(`.gHintMark`) · `extras/lounge/chess/chess.js`(`hintMove` · `HINT_MS:10000`) · `chess.css`(`.ch-sq.ch-hintFrom`/`.ch-hintTo`) · `scripts/119-…js` '창작소 · v4.9.2'(2곳) · `CHANGELOG_KO.txt` v4.9.2 · 이 문서. 신규 테스트 `tests/v492-minigame-hints.test.cjs`.
+- **연결 퍼즐**: 섞기 3회 제한 제거(무제한 · `🔀 섞기`) · 5초 무동작 → 연결 가능한 구슬(3개 이상) 반짝임 · 짝이 없으면 섞기 버튼 강조 + `가능한 짝이 없어요 · 섞기를 눌러 주세요`.
+- **60초 팡팡**: 5초 무동작 → 바꿀 수 있는 두 과일 반짝임(`findHintMove`) · 이동 불가 → `#m3Shuffle` + `가능한 이동이 없어요 · 섞기를 눌러 주세요`(reshuffle 특수 아이템 보존).
+- **오목**: 10초 무동작 → 사람 차례에만 추천 수 링(`#gHintMark`) — 이기는 수 → 막기 → 기존 AI 점수(`chooseMove`), 흑 금수 제외.
+- **체스**: 10초 무동작 → 사람 차례에만 합법 추천 수 from→to(`.ch-hintFrom`/`.ch-hintTo`) — `hintMove` 빠른 2수 탐색.
+- **수명주기**: 게임 종료·나가기·일시정지·도움말·탭 숨김에서 모든 힌트 타이머 해제. PC 웹(docs/app.js·docs/style.css) 무변경.
+- **버전 표기**: `app/build.gradle` 146/4.9.2 · `scripts/119-…js` '창작소 · v4.9.2'(2곳) · `index.html` v4.9.2 주석 · `CHANGELOG_KO.txt` v4.9.2 · 이 문서. PC 웹(docs/app.js·docs/style.css) 무변경.

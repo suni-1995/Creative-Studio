@@ -13,3 +13,9 @@
 #studioBreakroom .gModes button.active,#studioBreakroom .gDiffs button.active{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 1px 4px rgba(20,16,30,.12)}
 #studioBreakroom .gTurnPill{font-weight:800}
 @media(max-width:390px){#studioBreakroom .gModes button,#studioBreakroom .gDiffs button{padding:8px 8px;font-size:11.5px}}
+
+/* v4.9.2: 오목 10초 무동작 힌트 — 추천 칸에 은은하게 맥동하는 링 */
+#studioBreakroom .gHintMark{position:absolute;width:6.8%;aspect-ratio:1/1;border-radius:50%;border:2.5px solid var(--theme,#5d5870);box-shadow:0 0 10px color-mix(in srgb,var(--theme,#5d5870) 60%,transparent),inset 0 0 8px color-mix(in srgb,var(--theme,#5d5870) 28%,transparent);transform:translate(-50%,-50%);pointer-events:none;display:none;z-index:3;box-sizing:border-box}
+#studioBreakroom .gHintMark.on{display:block;animation:gHintPulse 1.2s ease-in-out infinite}
+@keyframes gHintPulse{0%,100%{transform:translate(-50%,-50%) scale(.92);opacity:.72}50%{transform:translate(-50%,-50%) scale(1.12);opacity:1}}
+@media (prefers-reduced-motion:reduce){#studioBreakroom .gHintMark.on{animation:none}}

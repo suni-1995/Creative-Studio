@@ -3518,3 +3518,11 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ④ 계산 화면 공식 한 줄 요약: 입력 카드 안에 '1 은화 = 12 동화 · 1 금화 = 10 은화 (= 동화 120)'처럼 실제 연결 관계를 조용히 보여 준다. 1 금화 = 10 은화 = 120 동화가 소수점 오차 없이 정확히 계산된다(ratio 12자리 정규화).
 - ⑤ 검증·버전: jsdom + Chromium 360×840에서 사용자 예시(기준 동화 · 1 은화=12 동화 · 1 금화=10 은화 → 1 금화/120 동화 모두 금화 1 · 은화 10 · 동화 120) 확인. app/build.gradle versionCode 145 · versionName 4.9.1 · scripts/119 '창작소 · v4.9.1'(2곳) · index.html v4.9.1 주석 · SPLIT_INDEX.md · tests/v491-custom-calc-chain.test.cjs. PC 웹(docs/)·가계부 계산기 무변경.
 - versionCode 145, versionName 4.9.1로 업데이트
+[v4.9.2 휴게실 미니게임 4종 무동작 힌트 + 연결 퍼즐 무제한 섞기 (versionCode 146)]
+- ① 연결 퍼즐(extras/lounge/linkblast/linkblast.js · linkblast.css): 섞기 3회 제한을 없애 무제한으로 바꿨다(버튼 '🔀 섞기' · 남은 횟수 표시 제거 · 저장 요약에서도 섞기 횟수 제거, 구버전 저장 데이터의 shuffleLeft는 무시). 5초 동안 동작이 없으면 연결 가능한 같은 색 구슬 묶음(3개 이상)을 은은하게 맥동시켜 보여 준다. 연결 가능한 짝이 없으면 [🔀 섞기] 버튼을 강조하고 '가능한 짝이 없어요 · 섞기를 눌러 주세요' 안내를 띄운다. 탭·드래그·섞기·한 줄 추가·일시정지·재개마다 타이머가 초기화되고 힌트가 지워진다.
+- ② 60초 팡팡(extras/lounge/match3/match3.js · match3.css): 5초 동안 동작이 없으면 점수가 나는 교체(또는 특수 아이템 조합) 두 칸을 반짝인다(findHintMove). 이동이 하나도 없으면 보드 아래 [🔀 섞기] 버튼(#m3Shuffle)과 '가능한 이동이 없어요 · 섞기를 눌러 주세요' 안내를 보여 주고, 누르면 기존 reshuffle(특수 아이템 보존)로 섞은 뒤 바로 이어서 할 수 있다. 탭·드래그·교체·일시정지·도움말·애니메이션마다 초기화.
+- ③ 오목(index.html GomokuEngine.hintMove · gomoku UI · styles/229-uiux1v51-more-gomoku.css): 10초 동안 동작이 없으면 사람 차례에만(2인 대전은 현재 차례 · AI 대전은 내 차례) 추천 수를 은은하게 맥동하는 링(#gHintMark)으로 표시한다. 이기는 수 → 상대 이기는 수 막기 → 기존 AI 점수(chooseMove) 순으로 고르고 흑 금수를 피한다. 수 놓기·칸 선택·새 게임·모드/난이도 변경·탭 숨김·종료·나가기에서 즉시 지워지고, AI 생각 중에는 뜨지 않는다.
+- ④ 체스(extras/lounge/chess/chess.js · chess.css): 10초 동안 동작이 없으면 사람 차례에만(AI 대전은 백 차례 · 2인 대전은 현재 차례 · AI 생각 중·프로모션·설명 창·일시정지·종료 시 제외) 합법적인 추천 수의 출발 칸(from)과 도착 칸(to)을 은은하게 맥동시켜 표시한다. hintMove는 상대의 최선 응수를 정적 평가하는 빠른 2수 탐색(즉시 체크메이트 우선)으로 UI를 멈추지 않는다.
+- ⑤ 수명주기: 네 게임 모두 5초/10초 힌트 타이머를 게임 종료·나가기(휴게실 이탈)·일시정지·도움말 창·탭 숨김(document.hidden)에서 해제한다. PC 웹(docs/app.js · docs/style.css)은 변경하지 않았고 다크/라이트 테마 변수만 쓴다.
+- ⑥ 버전 표기: app/build.gradle versionCode 146 · versionName 4.9.2 · scripts/119-…js '창작소 · v4.9.2'(2곳) + 앱 가이드 휴게실 힌트 문구 · index.html v4.9.2 주석 · SPLIT_INDEX.md 갱신 · tests/v492-minigame-hints.test.cjs 신규.
+- versionCode 146, versionName 4.9.2로 업데이트

@@ -54,3 +54,10 @@
 #studioBreakroom .ch-rulesBody p{margin:0 0 6px}
 #studioBreakroom .ch-rulesIntro{color:var(--muted)}
 @media(max-width:390px){#studioBreakroom .ch-actions button{padding:8px 9px;font-size:11.5px}#studioBreakroom .ch-modes button{padding:8px 8px;font-size:11.5px}}
+
+/* v4.9.2: 10초 무동작 힌트 — 추천 수의 from(출발) · to(도착) 칸에 은은하게 맥동하는 표시 */
+#studioBreakroom .ch-sq.ch-hintFrom::before,#studioBreakroom .ch-sq.ch-hintTo::before{content:'';position:absolute;inset:7%;border-radius:10px;border:2.5px solid var(--theme,#5d5870);box-shadow:0 0 8px color-mix(in srgb,var(--theme,#5d5870) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--theme,#5d5870) 30%,transparent);pointer-events:none;animation:chHintPulse 1.15s ease-in-out infinite}
+#studioBreakroom .ch-sq.ch-hintTo::after{content:'';position:absolute;width:22%;height:22%;border-radius:50%;background:var(--theme,#5d5870);box-shadow:0 0 8px color-mix(in srgb,var(--theme,#5d5870) 70%,transparent);pointer-events:none;animation:chHintPulse 1.15s ease-in-out infinite}
+#studioBreakroom .ch-sq.ch-hintFrom::before{opacity:.82}
+@keyframes chHintPulse{0%,100%{transform:scale(.94);opacity:.65}50%{transform:scale(1.06);opacity:1}}
+@media (prefers-reduced-motion:reduce){#studioBreakroom .ch-sq.ch-hintFrom::before,#studioBreakroom .ch-sq.ch-hintTo::before,#studioBreakroom .ch-sq.ch-hintTo::after{animation:none}}

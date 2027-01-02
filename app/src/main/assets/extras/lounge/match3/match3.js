@@ -134,6 +134,17 @@ function hasPossibleMove(b){
  }
  return false;
 }
+/* v4.9.2: 5초 무동작 힌트 — 점수 내는 유효한 교체(또는 특수 아이템 조합) 한 쌍 */
+function findHintMove(b){
+ if(!Array.isArray(b))return null;
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+  const i=r*C+c;
+  if(!b[i])continue;
+  if(c+1<C&&b[i+1]&&wouldMatch(b,i,i+1))return {a:i,b:i+1};
+  if(r+1<R&&b[i+C]&&wouldMatch(b,i,i+C))return {a:i,b:i+C};
+ }
+ return null;
+}
 function adjacent(a,c){
  const ar=Math.floor(a/C),ac=a%C,cr=Math.floor(c/C),cc=c%C;
  return Math.abs(ar-cr)+Math.abs(ac-cc)===1;
@@ -492,7 +503,7 @@ function resolveBurst(b, combo=1){
  return {board:nb,cleared,spawns,activated,transformed:new Map(),effects,gained,combo,runs:[]};
 }
 
-window.StudioMatch3Engine={R,C,TYPES,DURATION,EMOJI,NAMES,findRuns,findSquares,findBlast33,swapCells,wouldMatch,specialSwapPair,hasPossibleMove,adjacent,randomBoard,detectSpecialSwap,comboTransform,resolveStep,applyGravity,reshuffle,hasSpecial,resolveBurst};
+window.StudioMatch3Engine={R,C,TYPES,DURATION,EMOJI,NAMES,findRuns,findSquares,findBlast33,swapCells,wouldMatch,specialSwapPair,hasPossibleMove,findHintMove,HINT_MS:5000,adjacent,randomBoard,detectSpecialSwap,comboTransform,resolveStep,applyGravity,reshuffle,hasSpecial,resolveBurst};
 
 /* ============================================================
    UI
@@ -503,6 +514,8 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  const sfx=n=>{try{S()?.play(n)}catch(_){}};
  const file=(n,rate=1,vol=.6)=>{try{S()?.file(n,rate,vol)}catch(_){}};
  let board=[],score=0,combo=0,sel=-1,busy=false,paused=false,state='PLAYING',remaining=DURATION,endAt=0,tickTimer=0,runGen=0,lastTickSec=-1,newRecord=false,disposed=false,drag=null,dragHandledAt=-9999;
+ /* v4.9.2: 5초 무동작 힌트 · 이동 불가 시 섞기 버튼 */
+ let idleTimer=0,hint=null;
  /* v4.5.1: 종료 시 남은 특수 아이템 일괄 발동(ending) · 게임 방법 도움말 일시정지(helpAutoPaused) */
  let ending=false,helpAutoPaused=false;
  /* v3.6.0: 자동 저장·이어하기 */
@@ -527,13 +540,45 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  }
  function beginFromSaved(){
   state='PLAYING';paused=false;remaining=pendingRemaining;endAt=Date.now()+remaining;newRecord=false;combo=0;sel=-1;busy=false;drag=null;
-  S()?.bgmStop?.();S()?.bgmStart?.('match3');updateOverlays();renderBoard({});renderHud();startClock();
+  S()?.bgmStop?.();S()?.bgmStart?.('match3');updateOverlays();renderBoard({});renderHud();startClock();touchIdle();
  }
  const timers=new Set(),deferred=[];
  const onVis=()=>{if(document.hidden&&state==='PLAYING'&&!paused&&!disposed&&!ending)pause()};
  document.addEventListener('visibilitychange',onVis);
 
  function clearTimers(){timers.forEach(t=>clearTimeout(t));timers.clear()}
+ /* v4.9.2: 5초 무동작 힌트 — 바꿀 수 있는 두 과일 반짝임, 이동 불가면 섞기 버튼 강조 */
+ const HINT_MS=()=>{try{const v=Number(M.HINT_MS);return v>0?v:5000}catch(_){return 5000}};
+ function clearIdle(){if(idleTimer){clearTimeout(idleTimer);idleTimer=0}}
+ function applyHintUI(){
+  const grid=root.querySelector('#m3Board');
+  if(grid)grid.querySelectorAll('.m3-cell').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('m3-hint',!!(hint&&hint.kind==='pair'&&(i===hint.a||i===hint.b)))});
+  const row=root.querySelector('#m3HintRow'),cue=root.querySelector('#m3HintCue'),sh=root.querySelector('#m3Shuffle');
+  if(cue)cue.textContent=hint?(hint.kind==='shuffle'?'가능한 이동이 없어요 · 섞기를 눌러 주세요':'힌트 · 반짝이는 두 과일을 바꿔 보세요'):'';
+  if(sh)sh.classList.toggle('m3-hidden',!(hint&&hint.kind==='shuffle'));
+  if(row)row.classList.toggle('m3-hidden',!hint);
+  if(sh)sh.classList.toggle('m3-attn',!!(hint&&hint.kind==='shuffle'));
+ }
+ function clearHint(){clearIdle();if(hint){hint=null;applyHintUI()}}
+ function canIdle(){return !disposed&&!awaiting&&state==='PLAYING'&&!paused&&!busy&&!ending&&!document.hidden}
+ function touchIdle(){
+  clearHint();
+  if(!canIdle())return;
+  idleTimer=setTimeout(()=>{
+   idleTimer=0;
+   if(!canIdle())return;
+   const mv=M.findHintMove(board);
+   hint=mv?{a:mv.a,b:mv.b,kind:'pair'}:{kind:'shuffle'};
+   applyHintUI();
+  },HINT_MS());
+ }
+ function doHintShuffle(){
+  if(disposed||awaiting||state!=='PLAYING'||paused||busy||ending)return;
+  clearHint();
+  board=M.reshuffle(board);
+  if(validBoard(board)){stableBoard=cloneBoard(board);stableScore=score}
+  moves++;sfx('land');renderBoard({});renderHud();persist();touchIdle();
+ }
  function wait(ms,gen){
   return new Promise(resolve=>{
    const done=()=>{if(gen!==runGen){resolve();return}if(paused){deferred.push(done);return}resolve()};
@@ -560,6 +605,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
     <div class="m3-overlay m3-hidden" id="m3PauseOver"><div class="m3-overlayCard"><b>일시정지</b><small>잠시 멈췄어요 · 타이머가 멈춥니다</small><button type="button" class="primary" id="m3Resume">계속하기</button><button type="button" id="m3Restart">다시 시작</button><button type="button" id="m3Exit">나가기</button></div></div>
     <div class="m3-overlay m3-hidden" id="m3Over"><div class="m3-overlayCard"><b>시간 종료!</b><small id="m3Final"></small><button type="button" class="primary" id="m3Again">다시 하기</button></div></div>
    </div>
+   <div class="m3-hintRow m3-hidden" id="m3HintRow" role="status"><span class="m3-hintCue" id="m3HintCue"></span><button type="button" class="m3-shuffle m3-hidden" id="m3Shuffle">🔀 섞기</button></div>
   </div>`;
   const grid=root.querySelector('#m3Board');
   grid.addEventListener('pointerdown',onPointerDown);
@@ -571,6 +617,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   root.querySelector('#m3Restart').addEventListener('click',()=>{sfx('select');reset()});
   root.querySelector('#m3Exit').addEventListener('click',exitGame);
   root.querySelector('#m3Again').addEventListener('click',()=>{sfx('select');reset()});
+  root.querySelector('#m3Shuffle').addEventListener('click',doHintShuffle);
   installHelpButton();
  }
  /* v4.5.1: 게임 설명은 보드 아래 긴 문단 대신 [게임 방법] 버튼 + 도움말 창으로 뺀다. */
@@ -623,7 +670,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   if(document.getElementById('m3HelpLayer')) return document.getElementById('m3HelpLayer');
   helpAutoPaused=false;
   if(state==='PLAYING'&&!paused&&!ending){
-   helpAutoPaused=true; paused=true; drag=null;
+   helpAutoPaused=true; paused=true; drag=null; clearHint();
    if(tickTimer){clearInterval(tickTimer);tickTimer=0}
    remaining=Math.max(0,endAt-Date.now());
    S()?.pauseBgm?.(); sfx('pause');
@@ -648,6 +695,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
     S()?.resumeBgm?.(); sfx('resume');
     updateOverlays(); startClock();
     const q=deferred.splice(0); q.forEach(f=>{try{f()}catch(_){ }});
+    touchIdle();
    }
   }
   return true;
@@ -668,7 +716,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   if(sec<=5&&sec>0&&sec!==lastTickSec){lastTickSec=sec;sfx('tick')}
  }
  function reset(){
-  clearSave();
+  clearSave();clearHint();
   runGen++;
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
   clearTimers();
@@ -683,10 +731,11 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   renderBoard({});
   renderHud();
   startClock();
+  touchIdle();
  }
  function pause(){
   if(disposed||state!=='PLAYING'||paused||ending)return;
-  paused=true;drag=null;
+  paused=true;drag=null;clearHint();
   if(tickTimer){clearInterval(tickTimer);tickTimer=0}
   remaining=Math.max(0,endAt-Date.now());
   S()?.pauseBgm?.();sfx('pause');
@@ -701,9 +750,10 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   updateOverlays();
   startClock();
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
+  touchIdle();
  }
  function exitGame(){
-  runGen++;ending=false;helpAutoPaused=false;
+  runGen++;helpAutoPaused=false;clearHint();ending=false;
   const hp=document.getElementById('m3HelpLayer'); if(hp){try{hp.remove()}catch(_){ }}
   const q=deferred.splice(0);q.forEach(f=>{try{f()}catch(_){}});
   disposed=true;state='STOPPED';busy=false;
@@ -716,7 +766,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
     남은 특수 아이템이 없으면 기다림 없이 곧바로 endGame() 으로 끝난다. */
  async function finishGame(){
   if(disposed||state==='OVER'||ending)return;
-  ending=true;paused=false;busy=true;sel=-1;drag=null;
+  ending=true;paused=false;busy=true;sel=-1;drag=null;clearHint();
   if(tickTimer){clearInterval(tickTimer);tickTimer=0}
   remaining=0;renderTime();updateOverlays();
   const gen=runGen;
@@ -775,7 +825,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  }
  function endGame(){
   if(disposed||state==='OVER')return;
-  ending=false;
+  ending=false;clearHint();
   clearSave();
   state='OVER';paused=false;busy=false;sel=-1;drag=null;
   runGen++;
@@ -802,6 +852,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   if(!e.target.closest?.('[data-i]'))return;
   if(state!=='PLAYING'||paused||busy||disposed)return;
   const i=cellFromEvent(e);if(i<0)return;
+  touchIdle();
   drag={i,x:e.clientX||0,y:e.clientY||0};
   try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch(_){}
  }
@@ -827,6 +878,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  }
  function handleTap(i){
   if(state!=='PLAYING'||paused||busy||disposed)return;
+  touchIdle();
   if(i<0||i>=R*C||!board[i])return;
   if(sel===i){sel=-1;sfx('select');renderBoard({});return}
   if(sel<0){sel=i;sfx('select');renderBoard({});return}
@@ -836,12 +888,12 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
  function attemptSwap(a,b){
   if(state!=='PLAYING'||paused||busy||disposed)return;
   if(!M.adjacent(a,b)||!board[a]||!board[b])return;
-  const gen=runGen;
+  const gen=runGen;touchIdle();
   if(!M.wouldMatch(board,a,b)){
    sfx('deny');
    sel=-1;
    renderBoard({shake:[a,b]});
-   const t=setTimeout(()=>{timers.delete(t);if(gen===runGen&&state==='PLAYING')renderBoard({})},230);
+   const t=setTimeout(()=>{timers.delete(t);if(gen===runGen&&state==='PLAYING'){renderBoard({});touchIdle()}},230);
    timers.add(t);
    return;
   }
@@ -903,7 +955,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   busy=false;combo=0;
   if(validBoard(board)){stableBoard=cloneBoard(board);stableScore=score}
   renderBoard({});renderHud();
-  persist();
+  persist();touchIdle();
  }
  function spBadge(sp){return sp==='rainbow'?'<i class="m3-sp">✦</i>':sp==='row'?'<i class="m3-sp">↔</i>':sp==='col'?'<i class="m3-sp">↕</i>':sp==='bomb'?'<i class="m3-sp">💥</i>':sp==='blast4'?'<i class="m3-sp">💣</i>':sp==='lucky'?'<i class="m3-sp">🎲</i>':''}
  function fxHtml(effects){
@@ -974,6 +1026,7 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   }
   grid.innerHTML=html;
   if(fx)fx.innerHTML=fxHtml(opts.fx);
+  applyHintUI();
  }
  function renderTime(){
   const tEl=root.querySelector('#m3Time'),bar=root.querySelector('#m3TimeBar');
@@ -1008,8 +1061,8 @@ const gameDef={id:'match3',title:'60초 팡팡',icon:'◈',summary:r=>`최고 �
   GR().prompt(root,{summary:saved.summary||summary(),onContinue:()=>{awaiting=false;beginFromSaved()},onNew:()=>{awaiting=false;clearSave();reset()}});
  }else{if(saved)clearSave();reset()}
  unbindResume=GR()?.attach('match3',{canSave:isProgress,onHide:()=>pause(),snapshot})||null;
- M.__ui={getBoard:()=>cloneBoard(board),getScore:()=>score,setBoard:(b)=>{ending=false;board=cloneBoard(b);sel=-1;busy=false;combo=0;stableBoard=cloneBoard(b);stableScore=score;renderBoard({});renderHud();}};
- return()=>{persist();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;ending=false;helpAutoPaused=false;state='STOPPED';runGen++;const hl=document.getElementById('m3HelpLayer');if(hl){try{hl.remove()}catch(_){ }}document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);if(M.__ui)delete M.__ui;S()?.bgmStop?.();S()?.stopWavs?.()};
+ M.__ui={getBoard:()=>cloneBoard(board),getScore:()=>score,setBoard:(b)=>{ending=false;board=cloneBoard(b);sel=-1;busy=false;combo=0;stableBoard=cloneBoard(b);stableScore=score;renderBoard({});renderHud();touchIdle();}};
+ return()=>{persist();clearHint();clearIdle();try{unbindResume&&unbindResume()}catch(_){}unbindResume=null;disposed=true;ending=false;helpAutoPaused=false;state='STOPPED';runGen++;const hl=document.getElementById('m3HelpLayer');if(hl){try{hl.remove()}catch(_){ }}document.removeEventListener('visibilitychange',onVis);clearTimers();if(tickTimer){clearInterval(tickTimer);tickTimer=0}deferred.splice(0);if(M.__ui)delete M.__ui;S()?.bgmStop?.();S()?.stopWavs?.()};
 }};
 api.registerGame(gameDef);
 })();

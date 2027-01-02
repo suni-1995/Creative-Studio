@@ -17,8 +17,8 @@ android {
         applicationId 'com.suni.creativestudio.storyhand.v2'
         minSdk 24
         targetSdk 35
-        versionCode 145
-        versionName '4.9.1'
+        versionCode 146
+        versionName '4.9.2'
     }
 
     signingConfigs {

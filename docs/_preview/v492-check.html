@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v492 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'lb';
+const cb=qs.get('cb')||'';
+const cdn=qs.get('cdn')||'jsdelivr';
+const base=cdn==='githack'
+  ? `https://raw.githack.com/suni-1995/Creative-Studio/${SHA}/app/src/main/assets/`
+  : `https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    let docHtml=await r.text();
+    docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><style>html{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important}</style><script>try{localStorage.clear();}<\/script><script>(function(){var B=${JSON.stringify(base)};function fix(el){try{var s=el.getAttribute&&el.getAttribute('src');if(s&&s.indexOf('/extras/')===0){el.setAttribute('src',B+s.slice(1));}}catch(_){}}var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(!n||n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix);});});});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('img').forEach(fix);});window.__pvFixImg=fix;})();<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    if(cb){ docHtml=docHtml.replace(/href="(styles\/[^"]+\.css)"/g, 'href="$1?cb='+encodeURIComponent(cb)+'"'); docHtml=docHtml.replace(/src="(scripts\/[^"]+\.js)"/g, 'src="$1?cb='+encodeURIComponent(cb)+'"'); }
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<250;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && !!document.getElementById('projectHome')"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.StudioBreakroom==='object'");
+    out.minigameEngines=!!win.StudioLinkBlastEngine&&!!win.StudioMatch3Engine&&!!win.StudioGomokuEngine&&!!win.StudioChessEngine;
+    out.hintMs={lb:win.StudioLinkBlastEngine&&win.StudioLinkBlastEngine.HINT_MS,m3:win.StudioMatch3Engine&&win.StudioMatch3Engine.HINT_MS,gm:win.StudioGomokuEngine&&win.StudioGomokuEngine.HINT_MS,ch:win.StudioChessEngine&&win.StudioChessEngine.HINT_MS};
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
+    const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr).catch(()=>null),sleep(ms)]);
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await withTimeout(win.csDbStorage.init(),2500); } }catch(_){}
+    await sleep(500);
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>{ out.usedWindowConfirm=true; return false; };
+    const waitFor=async(fn,limit=15000,step=50)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1});
+    const finish=async()=>{ out.status='done'; setRep(out); };
+    const root=()=>doc.getElementById('studioBreakroom');
+    const enterBreakroom=async()=>{
+      let b=doc.querySelector('[data-studio-action="breakroom"]');
+      if(!b){ try{ win.eval("studioSwitchPage('more')"); }catch(_){} await sleep(250); b=doc.querySelector('[data-studio-action="breakroom"]'); }
+      if(!b) throw new Error('breakroom entry not found');
+      b.click();
+      await waitFor(()=>root() && !root().classList.contains('hidden') && root().querySelector('.brCard'),5000,50);
+      await sleep(160);
+    };
+    const openGame=async(id)=>{
+      const c=root().querySelector('.brCard[data-game="'+id+'"]');
+      if(!c) throw new Error('game card not found '+id);
+      c.click();
+      await waitFor(()=>root().querySelector('#lbStage,#m3Board,.gomokuWrap,#chBoard'),5000,50);
+      await sleep(160);
+    };
+
+    if(shot==='lb'){
+      await enterBreakroom();
+      await openGame('linkblast');
+      out.label=root().querySelector('#lbShuffle').textContent;
+      const shown=await waitFor(()=>root().querySelectorAll('#lbGrid .lb-orb.hint').length>=3,9000,60);
+      out.hintShown=shown;
+      out.hintCount=root().querySelectorAll('#lbGrid .lb-orb.hint').length;
+      out.cue=root().querySelector('#lbHintCue').textContent;
+      out.overflow=overflow();
+      return finish();
+    }
+    if(shot==='lb-dead'){
+      try{ win.StudioLinkBlastEngine.HINT_MS=600; }catch(_){}
+      const board=Array.from({length:9},(_,y)=>Array.from({length:7},(_,x)=>(x+2*y)%5));
+      try{ win.localStorage.setItem('cs_lounge_save_linkblast',JSON.stringify({v:1,game:'linkblast',savedAt:Date.now(),summary:'테스트',state:{board,score:0,bestLink:0,elapsed:1000,pressure:0,moves:2,shuffleLeft:3}})); }catch(_){}
+      await enterBreakroom();
+      await openGame('linkblast');
+      const cont=root().querySelector('[data-gr-continue]');
+      if(cont){ cont.click(); await sleep(120); }
+      const shown=await waitFor(()=>root().querySelector('#lbShuffle').classList.contains('hintPulse'),4000,50);
+      out.hintShown=shown;
+      out.pulse=root().querySelector('#lbShuffle').classList.contains('hintPulse');
+      out.cue=root().querySelector('#lbHintCue').textContent;
+      out.overflow=overflow();
+      return finish();
+    }
+    if(shot==='m3'){
+      await enterBreakroom();
+      await openGame('match3');
+      const shown=await waitFor(()=>root().querySelectorAll('#m3Board .m3-hint').length===2,9000,60);
+      out.hintShown=shown;
+      out.hintCells=root().querySelectorAll('#m3Board .m3-hint').length;
+      out.cue=root().querySelector('#m3HintCue').textContent;
+      out.rowVisible=!root().querySelector('#m3HintRow').classList.contains('m3-hidden');
+      out.shuffleVisible=!root().querySelector('#m3Shuffle').classList.contains('m3-hidden');
+      out.overflow=overflow();
+      return finish();
+    }
+    if(shot==='gm'){
+      await enterBreakroom();
+      await openGame('gomoku');
+      const shown=await waitFor(()=>{ const m=root().querySelector('#gHintMark'); return m&&m.classList.contains('on'); },14000,80);
+      const m=root().querySelector('#gHintMark');
+      out.hintShown=shown;
+      out.mark=m?{left:m.style.left,top:m.style.top,on:m.classList.contains('on')}:null;
+      out.notice=root().querySelector('.gNotice')?root().querySelector('.gNotice').textContent:null;
+      out.overflow=overflow();
+      return finish();
+    }
+    if(shot==='ch'){
+      await enterBreakroom();
+      await openGame('chess');
+      const shown=await waitFor(()=>root().querySelector('.ch-sq.ch-hintFrom')&&root().querySelector('.ch-sq.ch-hintTo'),14000,80);
+      const from=root().querySelector('.ch-sq.ch-hintFrom'),to=root().querySelector('.ch-sq.ch-hintTo');
+      out.hintShown=shown;
+      out.fromSq=from?+from.dataset.sq:null; out.toSq=to?+to.dataset.sq:null;
+      try{ out.fromName=from?win.StudioChessEngine.squareName(+from.dataset.sq):null; out.toName=to?win.StudioChessEngine.squareName(+to.dataset.sq):null; }catch(_){}
+      out.turn=root().querySelector('#chTurn')?root().querySelector('#chTurn').textContent:null;
+      out.overflow=overflow();
+      return finish();
+    }
+    throw new Error('unknown shot '+shot);
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>
