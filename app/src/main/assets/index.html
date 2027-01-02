@@ -933,7 +933,9 @@ const previousBack=window.handleNativeBack;window.handleNativeBack=function(){if
      ① 연결 퍼즐(extras/lounge/linkblast/linkblast.css): 하단 힌트 자리(#lbHintCue)를 항상 22px 고정 높이로 예약하고 opacity·visibility 로만 표시/숨김(:empty display:none 제거).
         [🔀 섞기]·[⏸ 정지] 버튼을 같은 높이(32px · inline-flex center)로 정렬.
      ② 60초 팡팡(extras/lounge/match3/match3.js · .css): 하단 힌트 줄(#m3HintRow)을 항상 36px 고정 높이로 유지(display:none 토글 제거 · nowrap)
-        하고 힌트 글자는 #m3HintCue.on(opacity·visibility)으로만 바꿔 힌트·섞기 안내가 뜨고 사라져도 보드가 세로로 흔들리지 않는다. ===== -->
+        하고 힌트 글자는 #m3HintCue.on(opacity·visibility)으로만 바꿔 힌트·섞기 안내가 뜨고 사라져도 보드가 세로로 흔들리지 않는다.
+     ③ 프로젝트 작업 공간(styles/344-v451-project-memo.css · scripts/347-v451-project-memo.js): #csProjectMemoBar 가 보일 때 공용 선택모드 바(#bulkSelectBar.show · csSvBulkBar·csStoryBulkBar·memoBulkMode 포함)를
+        메모 바 실측 높이(--csProjectMemoH)+내비 높이(--csMemoNavH)+8px 위로 올리고 z-index 340(메모 바 320·내비 330보다 위)으로 배치해 버튼이 가리지 않는다. ===== -->
 
 <!-- uiux1v41: isolated extras/toolbox modules -->
 <link rel="stylesheet" href="/extras/toolbox/toolbox.css">

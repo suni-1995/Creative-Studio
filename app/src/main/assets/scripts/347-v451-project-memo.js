@@ -837,6 +837,11 @@ function updateProjectMemoBar(){
     if(!h||h<30) h=68;
     if(bar.style.getPropertyValue('--csMemoNavH')!==h+'px') bar.style.setProperty('--csMemoNavH',h+'px');
     if(!document.body.classList.contains('csProjectMemoBarOn')) document.body.classList.add('csProjectMemoBarOn');
+    /* v4.9.3: 선택모드 바(#bulkSelectBar)가 메모 바 위로 올라갈 수 있게 내비·메모 바 실측 높이를 body 사용자 변수로 반영 */
+    let bh=0; try{ bh=Math.round(bar.getBoundingClientRect().height); }catch(_){ bh=0; }
+    if(!bh||bh<24) bh=46;
+    if(document.body.style.getPropertyValue('--csMemoNavH')!==h+'px') document.body.style.setProperty('--csMemoNavH',h+'px');
+    if(document.body.style.getPropertyValue('--csProjectMemoH')!==bh+'px') document.body.style.setProperty('--csProjectMemoH',bh+'px');
   }else{
     if(bar.classList.contains('on')) bar.classList.remove('on');
     if(bar.getAttribute('aria-hidden')!=='true') bar.setAttribute('aria-hidden','true');

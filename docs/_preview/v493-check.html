@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v493 check — hint layout stability + project memo bar vs selection bar</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'main';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const base=`https://raw.githack.com/suni-1995/Creative-Studio/${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+const r2=v=>Math.round(v*100)/100;
+(async()=>{
+ try{
+  try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+  const resp=await fetch(base+'index.html');
+  if(!resp.ok) throw new Error('index fetch '+resp.status);
+  let docHtml=await resp.text();
+  docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><style>html{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important}</style><script>try{localStorage.clear();}<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+  f.style.width=w+'px'; f.style.height=h+'px';
+  const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+  f.srcdoc=docHtml;
+  await loaded;
+  const win=f.contentWindow, doc=f.contentDocument;
+  const waitFor=async(fn,limit=15000,step=60)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
+  let appReady=false;
+  for(let i=0;i<600;i++){
+   try{ appReady=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.StudioBreakroom==='object' && !!window.StudioLinkBlastEngine && !!window.StudioMatch3Engine"); }catch(_){ appReady=false; }
+   if(appReady) break;
+   await sleep(100);
+  }
+  out.appReady=appReady;
+  if(!appReady) throw new Error('app not ready');
+  out.engines={lb:!!win.StudioLinkBlastEngine,m3:!!win.StudioMatch3Engine};
+  try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+  try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+  try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+  try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
+  try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await Promise.race([Promise.resolve(win.csDbStorage.init()).catch(()=>null),sleep(2500)]); } }catch(_){}
+  await sleep(400);
+  win.alert=()=>{};
+  win.confirm=()=>true;
+  const root=()=>doc.getElementById('studioBreakroom');
+  const rc=el=>{ if(!el) return null; const b=el.getBoundingClientRect(); return {top:r2(b.top),bottom:r2(b.bottom),height:r2(b.height),width:r2(b.width)}; };
+  const enterBreakroom=async()=>{
+   if(!root() || root().classList.contains('hidden')){
+    let b=doc.querySelector('[data-studio-action="breakroom"]');
+    if(!b){ try{ win.eval("studioSwitchPage('more')"); }catch(_){} await sleep(250); b=doc.querySelector('[data-studio-action="breakroom"]'); }
+    if(!b) throw new Error('breakroom entry not found');
+    b.click();
+   }
+   await waitFor(()=>root() && !root().classList.contains('hidden') && root().querySelector('.brCard'),6000,60);
+   await sleep(120);
+  };
+  const openGame=async(id)=>{
+   const c=root().querySelector('.brCard[data-game="'+id+'"]');
+   if(!c) throw new Error('game card not found '+id);
+   c.click();
+   await waitFor(()=>root().querySelector('#lbStage,#m3Board'),6000,50);
+   await sleep(60);
+  };
+  const backToList=async()=>{
+   const b=root().querySelector('[data-br-back]');
+   if(b) b.click();
+   await sleep(350);
+   if(!root() || root().classList.contains('hidden') || !root().querySelector('.brCard')){ await enterBreakroom(); }
+   await waitFor(()=>root().querySelector('.brCard'),4000,60);
+  };
+
+  /* ========== 1) 연결 퍼즐: 힌트 전 / 힌트 중 / 힌트 해제 후 ========== */
+  out.lb={};
+  try{
+   await enterBreakroom();
+   win.StudioLinkBlastEngine.HINT_MS=1200;
+   out.lb.hintMs=win.StudioLinkBlastEngine.HINT_MS;
+   await openGame('linkblast');
+   const m=()=>{
+    const q=s=>root().querySelector(s);
+    const stage=q('#lbStage'), cue=q('#lbHintCue'), sh=q('#lbShuffle'), pa=q('#lbPause'), add=q('#lbAddRow');
+    const cs=cue?win.getComputedStyle(cue):null;
+    return {stageTop:r2(stage.getBoundingClientRect().top),stageBottom:r2(stage.getBoundingClientRect().bottom),cue:rc(cue),cueText:cue?cue.textContent:null,cueClass:cue?cue.className:null,cueOpacity:cs?cs.opacity:null,cueVisibility:cs?cs.visibility:null,addRowTop:add?r2(add.getBoundingClientRect().top):null,shuffle:rc(sh),pause:rc(pa),shuffleTop:sh?r2(sh.getBoundingClientRect().top):null,pauseTop:pa?r2(pa.getBoundingClientRect().top):null};
+   };
+   out.lb.before=m();
+   out.lb.hintShown=await waitFor(()=>root().querySelectorAll('#lbGrid .lb-orb.hint').length>=3,4000,50);
+   out.lb.during=m();
+   root().querySelector('#lbShuffle').click();
+   await sleep(40);
+   out.lb.afterClear=m();
+   out.lb.hintReturns=await waitFor(()=>root().querySelectorAll('#lbGrid .lb-orb.hint').length>=3,4000,50);
+   out.lb.duringAgain=m();
+   out.lb.delta_before_during=r2(out.lb.during.stageTop-out.lb.before.stageTop);
+   out.lb.delta_during_afterClear=r2(out.lb.afterClear.stageTop-out.lb.during.stageTop);
+   out.lb.delta_before_afterClear=r2(out.lb.afterClear.stageTop-out.lb.before.stageTop);
+   out.lb.delta_before_duringAgain=r2(out.lb.duringAgain.stageTop-out.lb.before.stageTop);
+   out.lb.delta_addRow_during=r2(out.lb.during.addRowTop-out.lb.before.addRowTop);
+   out.lb.buttonHeightsEqual=!!(out.lb.before.shuffle&&out.lb.before.pause&&out.lb.before.shuffle.height===out.lb.before.pause.height&&out.lb.before.shuffleTop===out.lb.before.pauseTop);
+   out.lb.ok=out.lb.delta_before_during===0&&out.lb.delta_during_afterClear===0&&out.lb.delta_before_afterClear===0&&out.lb.delta_before_duringAgain===0&&out.lb.buttonHeightsEqual;
+   await backToList();
+   // 이동 불가 보드 → 섞기 안내(가능한 짝 없음) 상태 측정
+   out.lbDead={};
+   const dead=Array.from({length:9},(_,y)=>Array.from({length:7},(_,x)=>(x+2*y)%5));
+   win.localStorage.setItem('cs_lounge_save_linkblast',JSON.stringify({v:1,game:'linkblast',savedAt:Date.now(),summary:'테스트',state:{board:dead,score:0,bestLink:0,elapsed:1000,pressure:0,moves:2}}));
+   win.StudioLinkBlastEngine.HINT_MS=500;
+   await openGame('linkblast');
+   const cont=root().querySelector('[data-gr-continue]');
+   if(cont){ cont.click(); await sleep(120); }
+   const mD=()=>{
+    const q=s=>root().querySelector(s);
+    const stage=q('#lbStage'), cue=q('#lbHintCue'), sh=q('#lbShuffle'), add=q('#lbAddRow');
+    const cs=cue?win.getComputedStyle(cue):null;
+    return {stageTop:r2(stage.getBoundingClientRect().top),cue:rc(cue),cueText:cue?cue.textContent:null,cueClass:cue?cue.className:null,cueOpacity:cs?cs.opacity:null,cueVisibility:cs?cs.visibility:null,addRowTop:add?r2(add.getBoundingClientRect().top):null,shufflePulse:sh?sh.classList.contains('hintPulse'):false};
+   };
+   out.lbDead.shown=await waitFor(()=>root().querySelector('#lbShuffle')&&root().querySelector('#lbShuffle').classList.contains('hintPulse'),4000,50);
+   out.lbDead.withShuffleCue=mD();
+   root().querySelector('#lbShuffle').click();
+   await sleep(40);
+   out.lbDead.afterShuffle=mD();
+   out.lbDead.delta=r2(out.lbDead.afterShuffle.stageTop-out.lbDead.withShuffleCue.stageTop);
+   out.lbDead.ok=out.lbDead.delta===0;
+   await backToList();
+  }catch(e){ out.lb.error=String(e&&e.message||e)+' | '+String(e&&e.stack||'').slice(0,300); }
+
+  /* ========== 2) 60초 팡팡: 힌트 전 / 힌트 중 / 해제 후 / 이동 불가 섞기 ========== */
+  out.m3={};
+  try{
+   win.StudioMatch3Engine.HINT_MS=1200;
+   out.m3.hintMs=win.StudioMatch3Engine.HINT_MS;
+   await openGame('match3');
+   const m=()=>{
+    const q=s=>root().querySelector(s);
+    const board=q('#m3Board'), cue=q('#m3HintCue'), row=q('#m3HintRow'), sh=q('#m3Shuffle');
+    const rcRow=rc(row), rcs=rc(sh);
+    const cs=cue?win.getComputedStyle(cue):null;
+    return {boardTop:r2(board.getBoundingClientRect().top),boardBottom:r2(board.getBoundingClientRect().bottom),row:rcRow,rowClass:row?row.className:null,cue:rc(cue),cueText:cue?cue.textContent:null,cueClass:cue?cue.className:null,cueOpacity:cs?cs.opacity:null,cueVisibility:cs?cs.visibility:null,shuffleVisible:sh?!sh.classList.contains('m3-hidden'):null,shuffleDisplay:sh?win.getComputedStyle(sh).display:null,shuffle:rcs};
+   };
+   out.m3.before=m();
+   out.m3.hintShown=await waitFor(()=>root().querySelectorAll('#m3Board .m3-hint').length===2,4000,50);
+   out.m3.during=m();
+   const cell=root().querySelector('#m3Board .m3-cell:not(.m3-empty)');
+   if(cell) cell.click();
+   await sleep(40);
+   out.m3.afterClear=m();
+   out.m3.hintReturns=await waitFor(()=>root().querySelectorAll('#m3Board .m3-hint').length===2,4000,50);
+   out.m3.duringAgain=m();
+   out.m3.delta_before_during=r2(out.m3.during.boardTop-out.m3.before.boardTop);
+   out.m3.delta_during_afterClear=r2(out.m3.afterClear.boardTop-out.m3.during.boardTop);
+   out.m3.delta_before_afterClear=r2(out.m3.afterClear.boardTop-out.m3.before.boardTop);
+   out.m3.delta_before_duringAgain=r2(out.m3.duringAgain.boardTop-out.m3.before.boardTop);
+   out.m3.delta_row_during=r2(out.m3.during.row.top-out.m3.before.row.top);
+
+   // 이동 불가 보드 → 섞기 버튼 + 안내
+   out.m3Dead={};
+   const M=win.StudioMatch3Engine;
+   const dead=Array.from({length:49},(_,i)=>({t:(Math.floor(i/7)+(i%7))%6,sp:null}));
+   M.__ui.setBoard(dead);
+   out.m3Dead.shown=await waitFor(()=>{ const sh=root().querySelector('#m3Shuffle'), cue=root().querySelector('#m3HintCue'); return sh&&!sh.classList.contains('m3-hidden')&&cue&&cue.classList.contains('on'); },4000,50);
+   out.m3Dead.withShuffleCue=m();
+   root().querySelector('#m3Shuffle').click();
+   await sleep(40);
+   out.m3Dead.afterShuffle=m();
+   out.m3Dead.delta=r2(out.m3Dead.afterShuffle.boardTop-out.m3Dead.withShuffleCue.boardTop);
+   out.m3.ok=out.m3.delta_before_during===0&&out.m3.delta_during_afterClear===0&&out.m3.delta_before_afterClear===0&&out.m3.delta_before_duringAgain===0&&out.m3Dead.delta===0;
+   await backToList();
+  }catch(e){ out.m3.error=String(e&&e.message||e)+' | '+String(e&&e.stack||'').slice(0,300); }
+
+  /* ========== 3) 프로젝트 메모 바 ↔ 선택모드 바 (모든 작업 공간) ========== */
+  out.memo={results:[]};
+  try{
+   for(let i=0;i<4;i++){ if(root() && !root().classList.contains('hidden')){ const b=root().querySelector('[data-br-back]'); if(b) b.click(); } await sleep(150); }
+   try{ win.eval("if(typeof closeProject==='function') closeProject(); studioSwitchPage('projects');"); }catch(_){}
+   await sleep(300);
+   win.eval(`(function(){
+     const now=Date.now();
+     db.projects=[{id:'p1',name:'안개 항구',projectType:'advanced',projectTypeVersion:8,color:'#7b61a8',created:now-90000,updated:now-1000,timelineCategories:[]}];
+     db.characters=[{id:'c1',project:'p1',name:'가온',alias:''},{id:'c2',project:'p1',name:'세라',alias:''}];
+     db.settings=[{id:'s1',project:'p1',title:'등대',type:'세계관',body:'',tags:''},{id:'s2',project:'p1',title:'항구',type:'세계관',body:'',tags:''}];
+     db.projectMemos=[];
+     if(typeof persist==='function') persist();
+     if(typeof renderAll==='function') renderAll();
+   })()`);
+   win.eval("openProject('p1')");
+   await waitFor(()=>doc.querySelector('#studioHub #studioHubTabs') || doc.querySelector('#studioHub [data-hub-open]'),6000,60);
+   await sleep(200);
+   const wsTab=doc.querySelector('#studioHubTabs [data-hub="workspace"]');
+   if(wsTab){ wsTab.click(); await sleep(350); }
+   await waitFor(()=>doc.querySelector('#studioHub [data-hub-open]'),5000,60);
+   const kinds=[...new Set([...doc.querySelectorAll('#studioHub [data-hub-open]')].map(b=>b.dataset.hubOpen))];
+   out.memo.tiles=kinds;
+   for(const kind of kinds){
+    const res={kind};
+    try{
+     let tile=doc.querySelector('#studioHub [data-hub-open="'+kind+'"]');
+     if(!tile){ const back=doc.querySelector('#studioWorkspaceBack'); if(back){ back.click(); await sleep(400);} tile=doc.querySelector('#studioHub [data-hub-open="'+kind+'"]'); }
+     if(!tile){ res.skipped='no tile'; out.memo.results.push(res); continue; }
+     tile.click();
+     await sleep(500);
+     await waitFor(()=>doc.querySelector('#projectView .subsec.studioWorkspaceActive'),4000,60);
+     await sleep(250);
+     const pm=doc.getElementById('csProjectMemoBar');
+     const pmOn=!!(pm && pm.classList.contains('on') && win.getComputedStyle(pm).display!=='none' && doc.body.classList.contains('csProjectMemoBarOn'));
+     const sub=doc.querySelector('#projectView .subsec.studioWorkspaceActive');
+     res.sub=sub?sub.id:null;
+     res.pmOn=pmOn;
+     if(pm){ res.pmemo=rc(pm); res.zPmemo=win.getComputedStyle(pm).zIndex; }
+     res.bodyMemoH=doc.body.style.getPropertyValue('--csProjectMemoH');
+     res.bodyNavH=doc.body.style.getPropertyValue('--csMemoNavH');
+     const pick=sub && sub.querySelector('[data-bulk-kind][data-bulk-id]');
+     if(pick){ try{ pick.dispatchEvent(new win.MouseEvent('contextmenu',{bubbles:true,cancelable:true})); res.how='contextmenu'; }catch(_){} }
+     let bar=doc.getElementById('bulkSelectBar');
+     if(!bar || !bar.classList.contains('show')){
+      try{ win.ensureBulkBar().classList.add('show'); doc.body.classList.add('bulkSelecting'); res.how=(res.how||'')+'+forced'; }catch(_){}
+      await sleep(40);
+      bar=doc.getElementById('bulkSelectBar');
+     }
+     await sleep(100);
+     if(bar){
+      res.bar=rc(bar); res.barShow=bar.classList.contains('show'); res.zBar=win.getComputedStyle(bar).zIndex;
+      res.barButtons=[...bar.querySelectorAll('button')].map(b=>({t:b.textContent.trim(),r:rc(b)})).filter(b=>b.r.height>0);
+      if(pmOn && pm){
+       const br=bar.getBoundingClientRect(), pr=pm.getBoundingClientRect();
+       res.gapPx=r2(pr.top-br.bottom);
+       res.overlapPx=r2(Math.max(0,br.bottom-pr.top));
+       res.ok=(br.bottom<=pr.top+0.01)&&Number(res.zBar)>Number(res.zPmemo);
+       res.buttonsAbovePmemo=res.barButtons.every(b=>b.r.bottom<=pr.top+0.01);
+      }
+     }
+     try{ if(typeof win.cancelBulkSelection==='function') win.cancelBulkSelection(); }catch(_){}
+    }catch(e){ res.error=String(e&&e.message||e); }
+    out.memo.results.push(res);
+    try{ const back=doc.querySelector('#studioWorkspaceBack'); if(back){ back.click(); await sleep(450);} await waitFor(()=>doc.querySelector('#studioHub [data-hub-open]'),4000,60); }catch(_){}
+   }
+   const measured=out.memo.results.filter(r=>r.pmOn&&r.bar);
+   out.memo.checked=measured.length;
+   out.memo.ok=measured.length>0 && measured.every(r=>r.ok&&r.buttonsAbovePmemo);
+  }catch(e){ out.memo.error=String(e&&e.message||e)+' | '+String(e&&e.stack||'').slice(0,300); }
+
+  out.status='done';
+  setRep(out);
+ }catch(e){
+  out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+ }
+})();
+})();
+</script>
+</body></html>

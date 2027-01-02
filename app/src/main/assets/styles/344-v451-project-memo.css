@@ -35,6 +35,22 @@
 body.csProjectMemoBarOn .wrap{padding-bottom:calc(94px + 48px)!important}
 body.csProjectMemoBarOn.studioDetail #studioBottomNav{z-index:330}
 
+/* ===== v4.9.3: 프로젝트 메모 바가 보일 때 모든 작업 공간의 선택모드/일괄작업 바를 메모 바 위로 올린다 =====
+   - 대상: 캐릭터·설정·썰/장문·연재본·일기·타임라인·메모·휴지통 등 프로젝트 작업 공간 전체가 함께 쓰는 공용 #bulkSelectBar.show
+     (csSvBulkBar·csStoryBulkBar·memoBulkMode 변형 포함 — 같은 요소라 이 규칙 하나로 모두 올라간다).
+   - 높이: 347 스크립트가 body에 반영한 --csMemoNavH(하단 내비 실측) + --csProjectMemoH(메모 바 실측) + 8px 간격.
+   - z-index 340 > 메모 바 320 · 하단 내비 330 → 메모 바에 절대 가리지 않는다. 메모 바가 없을 때(body.csProjectMemoBarOn 없음)는 기존 위치 그대로. */
+body.csProjectMemoBarOn #bulkSelectBar.show{
+  bottom:calc(var(--csMemoNavH,68px) + var(--csProjectMemoH,46px) + 8px)!important;
+  z-index:340!important;
+}
+body.bulkSelecting.csProjectMemoBarOn .wrap,
+body.bulkSelecting.csProjectMemoBarOn #projectView,
+body.bulkSelecting.csProjectMemoBarOn #projectHome,
+body.bulkSelecting.csProjectMemoBarOn .subsec:not(.hidden){
+  padding-bottom:calc(var(--studio-bottom-nav-clearance,88px) + 190px + var(--csProjectMemoH,46px))!important;
+}
+
 /* ---------- 썰 · 다른 프로젝트 인용 · 채팅소설 입력칸 아래 인라인 띠 (100% 불투명) ---------- */
 .csPMemoInline{
   display:flex;align-items:center;gap:8px;width:100%;min-width:0;box-sizing:border-box;
