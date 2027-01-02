@@ -3478,3 +3478,10 @@ fix30 round28 MP3 EXP3 음악 선택모드 UI 추가 수정
 - ⑥ 가계부 달력·캘린더 점(●) 원형 고정(350): 4개가 한 칸에 있을 때(29일 등) 칸 폭이 모자라 가로로 눌리던 점을 6px 정원 고정(flex:0 0 6px · min-width · aspect-ratio 1/1 · box-sizing) · 줄바꿈 허용으로 어떤 칸에서도 타원이 되지 않게 했다. 범례 점(7px)도 동일.
 - ⑦ 버전 표기: app/build.gradle versionCode 140 · versionName 4.8.2 · scripts/119-…js '창작소 · v4.8.2'(2곳) · index.html v4.8.2 주석 + styles/350 링크(스타일 204 · 스크립트 190) · SPLIT_INDEX.md 갱신.
 - versionCode 140, versionName 4.8.2로 업데이트
+
+[v4.8.3 휴게실 하단 메뉴 표시·레이어 정리 (versionCode 141)]
+- ① 휴게실(미니게임 목록)에서 도구함처럼 하단 메뉴 표시(styles/351-v483-lounge-bottom-nav.css · scripts/349-v483-lounge-bottom-nav.js): v3.6.6(150)의 body.studioBreakroomActive #studioBottomNav{display:none!important} 때문에 휴게실에서만 하단 메뉴(홈 | 메모 | + | 음악 | 더보기)가 숨겨져 있던 것을, 목록 화면(body.studioBreakroomList)에서만 도구함과 같은 레이어(내비 z 330 · 중앙 + 버튼 z 345 · + 원 z 350)로 되살렸다. 실제 게임 진행 중(#studioBreakroom .brGame · body.studioBreakroomInGame)에는 기존처럼 전체 화면(하단 메뉴 숨김)을 유지한다.
+- ② 더보기 활성 · 목록 아래 스크롤 여백: 목록 화면에서 '더보기' 탭을 활성으로 유지하고, .wrap padding-bottom = 내비 실측 높이(--studio-bottom-nav-clearance) + 중앙 + 원 돌출 28px + 여유 16px + env(safe-area-inset-bottom) → 9번째 카드(60초 팡팡)까지 하단 메뉴·중앙 + 버튼에 가리지 않고 온전히 스크롤된다. 헤더·카드 여백은 도구함(347·350)과 동일하게 유지.
+- ③ 하단 메뉴·뒤로가기 정리: 119 switchTo 가 휴게실을 숨기면 351·151·349 스크립트가 body 클래스와 인라인 display 를 정리한다. 349 스크립트가 handleNativeBack 체인(337 → 215/217 → 휴게실 뒤로 버튼) 뒤 상태를 동기화해 유령 레이어를 남기지 않는다. 게임 로직·점수·오디오·이어하기는 무변경.
+- ④ 버전 표기: app/build.gradle versionCode 141 · versionName 4.8.3 · scripts/119-…js '창작소 · v4.8.3'(2곳) · index.html v4.8.3 주석 + styles/351 링크 + scripts/349 링크 · SPLIT_INDEX.md 갱신.
+- versionCode 141, versionName 4.8.3로 업데이트

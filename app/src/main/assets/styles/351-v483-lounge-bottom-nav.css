@@ -1,0 +1,56 @@
+/* =====================================================================
+   v4.8.3 (351 style) — 휴게실(미니게임 목록) 하단 메뉴 표시 · 레이어 정리
+   - v3.6.6(150 스타일)의 `body.studioBreakroomActive #studioBottomNav{display:none!important}`
+     때문에 휴게실에서만 하단 메뉴(홈 | 메모 | + | 음악 | 더보기)가 숨겨져 있었다.
+     도구함(#studioToolbox)처럼 '목록 화면'에서는 하단 메뉴를 그대로 보여 주고,
+     실제 게임이 열린 화면(#studioBreakroom .brGame · body.studioBreakroomList 없음)에서는
+     기존처럼 전체 화면(하단 메뉴 숨김)을 유지한다.
+   - 하단 메뉴 레이어는 다른 탭과 같은 #studioBottomNav 규칙(145/214: 내비 z 330,
+     중앙 + 버튼 z 345 · 원 z 350, overflow visible)을 그대로 쓴다 — 별도 stacking context 없음.
+   - 목록 아래 스크롤 여백 = 도구함과 같은 내비 실제 높이(--studio-bottom-nav-clearance)
+     + 중앙 + 원이 내비 위로 솟은 높이(28px) + 여유 16px + safe-area-inset-bottom.
+     → 9번째 카드(60초 팡팡)까지 하단 메뉴·중앙 + 버튼에 가리지 않고 온전히 스크롤된다.
+   - 350 뒤 · 307 선택모드 스타일시트(마지막 <link>) 앞에 링크한다.
+   ===================================================================== */
+
+/* ① 목록 화면에서만 하단 메뉴 표시 (게임 화면은 150 스타일의 숨김 유지) */
+body.studioBreakroomActive.studioBreakroomList #studioBottomNav{
+  display:grid!important;
+  z-index:330!important;
+  overflow:visible!important;
+}
+body.studioBreakroomActive.studioBreakroomList #studioBottomNav>button[data-studio-nav="create"]{
+  z-index:345!important;
+  position:relative!important;
+}
+body.studioBreakroomActive.studioBreakroomList #studioBottomNav>button[data-studio-nav="create"] .studioPlus{
+  z-index:350!important;
+  position:absolute!important;
+}
+
+/* ①-2 실제 게임 진행 중(body.studioBreakroomInGame)에는 하단 메뉴 숨김 — 도구함과 달리 게임은 전체 화면 유지 */
+body.studioBreakroomActive.studioBreakroomInGame #studioBottomNav{
+  display:none!important;
+}
+
+/* ② 더보기 탭 활성 표시 — 휴게실은 더보기 하위 화면이므로 '더보기'가 항상 활성 */
+body.studioBreakroomActive.studioBreakroomList #studioBottomNav [data-studio-nav="more"].active{
+  color:var(--studio-ink);
+  font-weight:800;
+}
+
+/* ③ 목록 화면 아래 스크롤 여백 — 도구함 공식(내비 실측 높이 + 14px)에
+      중앙 + 원 돌출(28px)과 여유(16px)를 더해 + 버튼 위로 마지막 카드가 완전히 올라온다 */
+body.studioBreakroomActive.studioBreakroomList .wrap{
+  padding-bottom:calc(var(--studio-bottom-nav-clearance, 75px) + 44px + env(safe-area-inset-bottom, 0px))!important;
+}
+
+/* ④ 목록 화면의 휴게실 컨테이너 — 도구함 홈처럼 자연스러운 세로 흐름 + 하단 내비 높이만큼 최소 높이 보정 */
+body.studioBreakroomActive.studioBreakroomList #studioBreakroom{
+  min-height:calc(100dvh - 26px - var(--studio-bottom-nav-clearance, 75px) - env(safe-area-inset-bottom, 0px))!important;
+}
+
+/* ⑤ 목록 화면 헤더·카드 여백은 도구함(347 · 350)과 동일하게 유지 — 마지막 카드 아래 0, 여백은 .wrap 이 담당 */
+body.studioBreakroomActive.studioBreakroomList #studioBreakroom .brCards{
+  padding-bottom:0!important;
+}

@@ -764,3 +764,12 @@ v2.4.5에서 **내용·순서를 한 글자도 바꾸지 않고** 아래처럼 �
 - **타임라인 모드 탭**: `#projectTimeline .ctModeTabs .ctModeTab.active` 그라데이션
 - **가계부 달력 점**: `#studioStandaloneCalendar .studioLedgerDot`/`.calendarMark` 6px 정원 고정(`flex:0 0 6px`·`aspect-ratio:1/1`·`min-width`) · `.studioLedgerDots`/`.calendarMarks` `flex-wrap:wrap` — 4개 점도 타원으로 눌리지 않음
 - **버전 표기**: `app/build.gradle` 140/4.8.2 · `scripts/119-…js` '창작소 · v4.8.2'(2곳) · `index.html` v4.8.2 주석/350 링크 · `CHANGELOG_KO.txt` v4.8.2 · 이 문서.
+
+---
+
+### v4.8.3 (versionCode 141) — 휴게실(미니게임 목록) 하단 메뉴 표시·레이어 정리
+- **스타일 추가**: `styles/351-v483-lounge-bottom-nav.css` (350 뒤 · 307 앞 · 스타일 205 · 스크립트 191)
+- **스크립트 추가**: `scripts/349-v483-lounge-bottom-nav.js` (마지막 스크립트) — `#studioBreakroom`/`#studioBottomNav` MutationObserver 로 목록 화면에만 `body.studioBreakroomList`, 게임 화면에 `body.studioBreakroomInGame` 토글 · 목록 화면에서 '더보기' 탭 활성 유지 · 하단 메뉴 클릭/뒤로가기 뒤 상태 동기화(유령 레이어 없음)
+- **하단 메뉴 표시**: `body.studioBreakroomActive.studioBreakroomList #studioBottomNav{display:grid!important;z-index:330!important}` · `+` 버튼 z 345 · `.studioPlus` z 350 — 게임 진행 중(`body.studioBreakroomInGame`)은 150 스타일대로 숨김(전체 화면 유지)
+- **목록 스크롤 여백**: `body.studioBreakroomActive.studioBreakroomList .wrap{padding-bottom:calc(var(--studio-bottom-nav-clearance,75px) + 44px + env(safe-area-inset-bottom,0px))!important}` — 9번째 카드(60초 팡팡)까지 하단 메뉴·중앙 + 버튼 위로 온전히 스크롤 · 헤더·카드 여백은 도구함과 동일
+- **버전 표기**: `app/build.gradle` 141/4.8.3 · `scripts/119-…js` '창작소 · v4.8.3'(2곳) · `index.html` v4.8.3 주석 + `styles/351` 링크 + `scripts/349` 링크 · `CHANGELOG_KO.txt` v4.8.3 · 이 문서. 신규 테스트 `tests/v483-lounge-bottom-nav.test.cjs`.

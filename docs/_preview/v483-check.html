@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v483 check</title>
+<style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#appframe{position:fixed;left:0;top:0;border:0;background:#000;display:block}
+#pv-report{position:fixed;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body>
+<iframe id="appframe"></iframe>
+<pre id="pv-report"></pre>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const SHA=qs.get('sha')||'';
+const w=Number(qs.get('w')||360), h=Number(qs.get('h')||840);
+const mode=qs.get('mode')||'dark';
+const shot=qs.get('shot')||'lounge';
+const cb=qs.get('cb')||'';
+const base=`https://cdn.jsdelivr.net/gh/suni-1995/Creative-Studio@${SHA}/app/src/main/assets/`;
+const f=document.getElementById('appframe');
+const rep=document.getElementById('pv-report');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out={mode,w,h,sha:SHA,shot,status:'fetching'};
+function setRep(o){rep.textContent=JSON.stringify(o);}
+setRep(out);
+(async()=>{
+  try{
+    try{ if(window.indexedDB&&indexedDB.databases){ const list=await indexedDB.databases(); for(const d of list){ if(!d||!d.name) continue; await new Promise(res=>{ try{ const rq=indexedDB.deleteDatabase(d.name); rq.onsuccess=()=>res(); rq.onerror=()=>res(); rq.onblocked=()=>res(); }catch(_){ res(); } }); } } }catch(_){}
+    const r=await fetch(base+'index.html');
+    if(!r.ok) throw new Error('index fetch '+r.status);
+    let docHtml=await r.text();
+    docHtml=docHtml.replace(/<head>/i,`<head><base href="${base}"><style>html{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,#musicList::-webkit-scrollbar,#studioStandaloneMemo ::-webkit-scrollbar{display:none!important;width:0!important}#musicList{scrollbar-width:none!important}</style><script>try{localStorage.clear();localStorage.setItem('suni.breakroom.records.v1',JSON.stringify({'2048Score':3316,2048Tile:256,mineBest:63,gomokuWin:6,shootScore:23600,blockDropScore:340472,linkBlastScore:13970,chessWins:0,match3Best:4560}));}<\/script><script>(function(){var B=${JSON.stringify(base)};function fix(el){try{var s=el.getAttribute&&el.getAttribute('src');if(s&&s.indexOf('/extras/')===0){el.setAttribute('src',B+s.slice(1));}}catch(_){}}var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(!n||n.nodeType!==1)return;if(n.tagName==='IMG')fix(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(fix);});});});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('img').forEach(fix);});window.__pvFixImg=fix;})();<\/script>`).replace(/="\/(extras\/)/g,'="$1');
+    if(cb){ docHtml=docHtml.replace(/href="(styles\/[^"]+\.css)"/g, 'href="$1?cb='+encodeURIComponent(cb)+'"'); docHtml=docHtml.replace(/src="(scripts\/[^"]+\.js)"/g, 'src="$1?cb='+encodeURIComponent(cb)+'"'); }
+    f.style.width=w+'px'; f.style.height=h+'px';
+    const loaded=new Promise(res=>f.addEventListener('load',res,{once:true}));
+    f.srcdoc=docHtml;
+    await loaded;
+    const win=f.contentWindow, doc=f.contentDocument;
+    for(let i=0;i<250;i++){ let ready=false; try{ ready=win.eval("typeof db==='object' && typeof studioSwitchPage==='function' && typeof window.openProject==='function' && !!document.getElementById('studioBreakroom')"); }catch(_){ } if(ready) break; await sleep(100); }
+    out.appReady=!!win.eval("typeof db==='object' && typeof studioSwitchPage==='function'");
+    try{ win.localStorage.setItem('creativeStudioStoryHandMode',mode); }catch(_){}
+    try{ doc.documentElement.dataset.mode=mode; }catch(_){}
+    try{ if(typeof win.setMode==='function') win.setMode(mode); }catch(_){}
+    try{ doc.querySelectorAll('#permOnboarding,.permOnboarding,#splashScreen,#splash,.splash').forEach(el=>{el.style.display='none';el.classList.add('hidden');}); if(typeof win.closePermOnboarding==='function') win.closePermOnboarding(); }catch(_){}
+    const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr).catch(()=>null),sleep(ms)]);
+    try{ if(win.csDbStorage&&typeof win.csDbStorage.init==='function'){ await withTimeout(win.csDbStorage.init(),2500); } }catch(_){}
+    await sleep(500);
+    win.alert=(m)=>{ out.lastAlert=String(m); };
+    win.confirm=()=>true;
+    const r2=n=>Math.round(n*100)/100;
+    const rectOf=node=>{ if(!node) return null; const r=node.getBoundingClientRect(); return {top:r2(r.top),bottom:r2(r.bottom),left:r2(r.left),right:r2(r.right),width:r2(r.width),height:r2(r.height)}; };
+    const overflow=()=>({docScrollW:doc.documentElement.scrollWidth,docClientW:doc.documentElement.clientWidth,bodyScrollW:doc.body.scrollWidth,ok:doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1});
+    const waitFor=async(fn,limit=12000,step=40)=>{ const t0=Date.now(); while(Date.now()-t0<limit){ try{ if(fn()) return true; }catch(_){ } await sleep(step); } return false; };
+    const cs=(node,keys)=>{ if(!node) return null; const c=win.getComputedStyle(node); const o={}; keys.forEach(k=>{ o[k]=c[k]; }); return o; };
+    const finish=async()=>{ const sy=Number(qs.get('scrollY')||0); if(sy){ try{ win.scrollTo(0,sy); }catch(_){ } await sleep(300); } out.status='done'; setRep(out); };
+    const now=Date.now();
+
+    const seedBase=(purple='#9a27c5')=>{ win.eval(`(function(){
+      var now=${now};
+      db.projectFolders=[{id:'f1',name:'SUNI,E',color:'#d94a5a'}];
+      db.projects=[
+        {id:'p1',name:'Devil Breaker _ 데빌 브레이커',projectType:'advanced',projectTypeVersion:8,color:'${purple}',desc:'악마가 지배하는 세계, 그곳에 처음으로 평화를 가져온 존재는 마왕이었다. 악육강식이 지배하던 혼돈의 시대. 압도적인 힘으로 태초의 악마들을 굴복시킨 마왕은 법과 질서를 세우고 마계에 평화를 가져왔다.',created:now-900000,updated:now-1000,timelineCategories:['메인'],alarm:{enabled:false},favorite:true},
+        {id:'p3',name:'2차 창작소',projectType:'general',projectTypeVersion:8,color:'#2f6fc4',desc:'2차 창작 중심 프로젝트',created:now-800000,updated:now-2000,projectFolderId:'f1'},
+        {id:'p4',name:'시크릿 모드 중',projectType:'general',projectTypeVersion:8,color:'#c9485b',desc:'',created:now-700000,updated:now-3000,secretMode:true}
+      ];
+      db.settings=[];
+      for(let i=0;i<6;i++)db.settings.push({id:'s'+i,project:'p1',title:['마탑','세계관 설정','지역 설정','종족 설정','분류 설정','계급 설정'][i]||('설정'+(i+1)),type:'세계관',body:i===0?'마계의 마법을 관리하는 대표기관':'',tags:[],status:'완성',favorite:false,linkedIds:[],group:'마계',created:now,updated:now});
+      db.characters=[{id:'c1',project:'p1',name:'가온',alias:''},{id:'c2',project:'p1',name:'린',alias:''}];
+      db.stories=[]; db.serials=[]; db.sseol=[]; db.relations=[]; db.characterTimelines=[];
+      db.quickMemos=[{id:'qm1',project:'p1',text:'빠른 메모 테스트',created:now,updated:now}]; db.projectMemos=[{id:'pm1',project:'p1',title:'프로젝트 메모',body:'내용',created:now,updated:now}];
+      db.secretMemos=[]; db.standaloneMemos=[]; db.trash=[{id:'tr1',type:'settings',project:'p1',title:'삭제된 설정',deletedAt:now,data:{id:'sx',project:'p1',title:'삭제된 설정',type:'세계관',body:''}}];
+      db.diaries=[]; db.pictureDiaries=[]; db.timeline=[]; db.characterTimelines=[];
+      db.diarySchedules=[]; db.diaryComments=[];
+      db.ledgerEntries=[]; db.ledgerMemos=[]; db.ledgerCategories=[]; db.ledgerCards=[]; db.ledgerSavings=[]; db.ledgerBudgets=[];
+      db.proofreaderRules=[]; db.proofreaderIgnore=[];
+      currentProjectId=null; persist(); renderAll();
+    })()`); };
+
+    /* 가계부 달력 점(●) 검증용 — 1월 여러 날에 4종 내역을 넣어 4점 칸을 만든다 */
+    const seedLedger=()=>{ win.eval(`(function(){
+      var now=${now},y=2027,m=0;
+      function at(d){ return new Date(y,m,d,12,0,0).getTime(); }
+      db.ledgerEntries=[];
+      [2,3,4,9,10,16].forEach(function(d,i){
+        db.ledgerEntries.push({id:'le'+d+'a',project:'__app__',type:'income',amount:100000+d,date:new Date(y,m,d).toISOString().slice(0,10),category:'수입',memo:'수입',created:at(d)});
+        db.ledgerEntries.push({id:'le'+d+'b',project:'__app__',type:'expense',amount:12000+d,date:new Date(y,m,d).toISOString().slice(0,10),category:'지출',memo:'지출',created:at(d)});
+      });
+      [1,2,3].forEach(function(d){
+        var days=[1,2,3,5];
+        days.forEach(function(dd){
+          db.ledgerEntries.push({id:'lx'+d+'-'+dd,project:'__app__',type:(dd===1?'income':dd===2?'expense':dd===3?'saving':'card'),amount:5000+dd,date:new Date(y,m,dd).toISOString().slice(0,10),category:'분류',memo:'4종',created:at(dd)});
+        });
+      });
+      persist(); renderAll();
+    })()`); };
+
+    const openLounge=async()=>{
+      const btn=doc.querySelector('#studioMore [data-studio-action="breakroom"]');
+      if(btn){ btn.click(); } else { win.eval("document.querySelector('#studioMore [data-studio-action=\\\"breakroom\\\"]')?.click()"); }
+      await waitFor(()=>doc.querySelectorAll('#studioBreakroom .brCard').length>=9,9000);
+      await sleep(500);
+    };
+
+    const openMusic=async()=>{
+      win.eval("studioSwitchPage('music')");
+      const mstate={playing:false};
+      win.Android={hasMusicPermission:()=>true,hasMusicNotificationPermission:()=>true,requestMusicNotificationPermission:()=>{},setMusicMode:()=>{},getMusicState:()=>JSON.stringify({playing:mstate.playing}),playMusic:()=>{mstate.playing=true;},pauseMusic:()=>{mstate.playing=false;},resumeMusic:()=>{mstate.playing=true;},stopMusic:()=>{mstate.playing=false;},isMusicServiceRunning:()=>mstate.playing,getMusicPosition:()=>0,getMusicDuration:()=>0,
+        getMusicLibrary:()=>JSON.stringify(Array.from({length:12},(_,i)=>({uri:'content://media/external/audio/media/'+(i+1),title:['BLEACH 사신 OP 06 AQUA TIMEZ - ALONES','Bleach Opening 5 FULL - Rolling Star','Bling-Bang-Bang-Born｜Raon cover','Curtain Call','EXO 엑소 _ 으르렁 (Growl)_ MV (Korean Ver.)','재즈 _ 약자경보','별이 내리는 밤에 우리는 아주 긴 노래를 들었다','Night Drive','Moonlight Sonata','Rainy Window','창작소 테마','위장 그림자'][i],artist:'아티스트 정보 없음',duration:180000+i*11000,dateAdded:1700000000000-i*1000000})))};
+      try{ win.refreshMusicLibrary(true); }catch(_){ }
+      await waitFor(()=>doc.querySelectorAll('#musicList .musicTrack').length>=8,9000);
+      await sleep(400);
+    };
+
+    if(shot==='lounge'){
+      seedBase();
+      await sleep(400);
+      win.eval("studioSwitchPage('more')");
+      await sleep(700);
+      await openLounge();
+      const cards=[...doc.querySelectorAll('#studioBreakroom .brCard')];
+      const first=cards[0], last=cards[cards.length-1];
+      const head=doc.querySelector('#studioBreakroom .brHead');
+      const back=head?head.querySelector('[data-br-back]'):null;
+      const navEl=doc.getElementById('studioBottomNav');
+      const plusEl=navEl?navEl.querySelector('.studioPlus'):null;
+      const createBtn=navEl?navEl.querySelector('[data-studio-nav="create"]'):null;
+      const wrapEl=doc.querySelector('.wrap');
+      const rootEl=doc.getElementById('studioBreakroom');
+      const navRect=rectOf(navEl), plusRect=rectOf(plusEl);
+      const scrollInfo=()=>{
+        const r=doc.documentElement;
+        return {scrollY:Math.round(win.scrollY||0), scrollH:r.scrollHeight, clientH:r.clientHeight, maxScroll:r.scrollHeight-r.clientHeight};
+      };
+      const geom=()=>{
+        const lr=rectOf(last), nr=rectOf(navEl), pr=rectOf(plusEl);
+        return {last:lr, nav:nr, plus:pr,
+          lastAboveNav: !!(lr&&nr&&lr.bottom<=nr.top+0.5),
+          lastAbovePlus: !!(lr&&pr&&lr.bottom<=pr.top+0.5),
+          gapLastToPlus: (lr&&pr)?r2(pr.top-lr.bottom):null,
+          gapLastToNav: (lr&&nr)?r2(nr.top-lr.bottom):null};
+      };
+      out.rep={...overflow(),
+        bodyClass:doc.body.className,
+        cards:cards.length,
+        head:rectOf(head), headCs:cs(head,['margin','padding']),
+        back:rectOf(back),
+        wrapPadBottom:wrapEl?win.getComputedStyle(wrapEl).paddingBottom:null,
+        clearance:win.getComputedStyle(doc.documentElement).getPropertyValue('--studio-bottom-nav-clearance').trim(),
+        root:rectOf(rootEl), rootCs:cs(rootEl,['display','minHeight','paddingBottom']),
+        nav:{rect:navRect, display:navEl?win.getComputedStyle(navEl).display:null, z:navEl?win.getComputedStyle(navEl).zIndex:null,
+          active:[...navEl.querySelectorAll('button[data-studio-nav].active')].map(b=>b.dataset.studioNav),
+          buttons:[...navEl.querySelectorAll('button[data-studio-nav]')].map(b=>({k:b.dataset.studioNav,active:b.classList.contains('active')}))},
+        plus:{rect:plusRect, z:plusEl?win.getComputedStyle(plusEl).zIndex:null, pos:plusEl?win.getComputedStyle(plusEl).position:null},
+        createBtn:rectOf(createBtn),
+        first:first?{rect:rectOf(first),cs:cs(first,['borderRadius','backgroundImage','borderTopWidth'])}:null,
+        cardsAll:cards.map(c=>({t:(c.querySelector('b')||{}).textContent,h:r2(c.getBoundingClientRect().height),r:r2(c.getBoundingClientRect().width)})),
+        scroll:scrollInfo(), geom:geom()
+      };
+      if(qs.get('bottom')==='1'){
+        win.scrollTo(0, doc.documentElement.scrollHeight);
+        await sleep(600);
+        out.rep.afterScroll={...scrollInfo(), geom:geom(),
+          lastText:last?(last.querySelector('b')||{}).textContent:null,
+          navDisplay:navEl?win.getComputedStyle(navEl).display:null};
+      }
+      return finish();
+    }
+
+    if(shot==='loungegame'){
+      seedBase();
+      await sleep(300);
+      win.eval("studioSwitchPage('more')");
+      await sleep(600);
+      await openLounge();
+      const navEl=doc.getElementById('studioBottomNav');
+      const snap=()=>({bodyClass:doc.body.className,
+        navDisplay:navEl?win.getComputedStyle(navEl).display:null,
+        rootHidden:doc.getElementById('studioBreakroom').classList.contains('hidden'),
+        hasGame:!!doc.querySelector('#studioBreakroom .brGame'),
+        hasCards:!!doc.querySelector('#studioBreakroom .brCards'),
+        title:(doc.querySelector('#studioBreakroom .brHead h2')||{}).textContent||null,
+        navActive:[...navEl.querySelectorAll('button[data-studio-nav].active')].map(b=>b.dataset.studioNav)});
+      const before=snap();
+      doc.querySelector('#studioBreakroom .brCard[data-game="2048"]')?.click();
+      await waitFor(()=>doc.querySelector('#studioBreakroom .brGame'),6000);
+      await sleep(600);
+      const inGame=snap();
+      out.rep={...overflow(), before, inGame};
+      doc.querySelector('#studioBreakroom [data-br-back]')?.click();
+      await waitFor(()=>doc.querySelectorAll('#studioBreakroom .brCard').length>=9,6000);
+      await sleep(500);
+      out.rep.afterBack=snap();
+      out.rep.geomAfterBack=(()=>{const cards=[...doc.querySelectorAll('#studioBreakroom .brCard')];const lr=rectOf(cards[cards.length-1]);const nr=rectOf(navEl);const pr=rectOf(navEl.querySelector('.studioPlus'));return {last:lr, navTop:nr?nr.top:null, plusTop:pr?pr.top:null, lastAbovePlus:lr&&pr?lr.bottom<=pr.top+0.5:null};})();
+      return finish();
+    }
+
+    if(shot==='loungenav'){
+      seedBase();
+      await sleep(300);
+      const navEl=doc.getElementById('studioBottomNav');
+      const vis=id=>{const el=doc.getElementById(id);return !!el&&!el.classList.contains('hidden');};
+      const state=()=>({bodyClass:doc.body.className,
+        brHidden:doc.getElementById('studioBreakroom').classList.contains('hidden'),
+        navDisplay:navEl?win.getComputedStyle(navEl).display:null,
+        active:[...navEl.querySelectorAll('button[data-studio-nav].active')].map(b=>b.dataset.studioNav),
+        visible:{home:vis('studioHome'),memo:vis('studioStandaloneMemo'),music:vis('music'),more:vis('studioMore'),toolbox:vis('studioToolbox'),breakroom:vis('studioBreakroom')},
+        overlays:(win.csOverlayDismiss&&win.csOverlayDismiss.anyOpen)?win.csOverlayDismiss.anyOpen():null});
+      const openLoungeFromMore=async()=>{
+        if(doc.getElementById('studioBreakroom').classList.contains('hidden')){
+          if(doc.getElementById('studioMore').classList.contains('hidden')){ win.eval("studioSwitchPage('more')"); await sleep(450); }
+          await openLounge();
+        } else { await sleep(200); }
+      };
+      const results={};
+      for(const tab of ['home','memo','music','more']){
+        await openLoungeFromMore();
+        const before=state();
+        const btn=navEl.querySelector('[data-studio-nav="'+tab+'"]');
+        if(btn) btn.click();
+        await sleep(650);
+        results[tab]={before, after:state()};
+      }
+      /* + (새 프로젝트) — 다른 탭과 같이 새 프로젝트 모달이 위에 열리고, 닫으면 휴게실 목록 유지 */
+      await openLoungeFromMore();
+      const beforeCreate=state();
+      navEl.querySelector('[data-studio-nav="create"]')?.click();
+      await sleep(600);
+      const modal=doc.getElementById('modal');
+      const afterCreate={modalOpen:!!modal&&!modal.classList.contains('hidden'), modalTitle:(doc.querySelector('#modalCard h2')||{}).textContent||null, ...state()};
+      win.eval("closeModal()");
+      await sleep(400);
+      results.create={before:beforeCreate, afterCreate, afterClose:state()};
+
+      /* Android 뒤로가기 체인: 목록 → 더보기 / 게임 → 목록(내비 복귀) → 더보기 */
+      await openLoungeFromMore();
+      const back0=state(); const back0Ret=win.handleNativeBack();
+      await sleep(550);
+      const back1=state();
+      await openLoungeFromMore();
+      doc.querySelector('#studioBreakroom .brCard[data-game="2048"]')?.click();
+      await waitFor(()=>doc.querySelector('#studioBreakroom .brGame'),6000);
+      await sleep(450);
+      const gameState=state();
+      const backInGame=win.handleNativeBack();
+      await sleep(600);
+      const afterGameBack=state();
+      const backFromList=win.handleNativeBack();
+      await sleep(600);
+      const afterListBack=state();
+      results.back={fromList:{ret:back0Ret, before:back0, after:back1}, fromGame:{ret:backInGame, gameState, afterGameBack}, listAgain:{ret:backFromList, afterListBack}};
+      out.rep={...overflow(), results};
+      return finish();
+    }
+
+    if(shot==='music'){
+      seedBase();
+      await sleep(300);
+      await openMusic();
+      if(qs.get('sel')==='1'){
+        win.eval("toggleMusicSelection(2); toggleMusicSelection(3); toggleMusicSelection(4);");
+        await sleep(600);
+      }
+      const rows=[...doc.querySelectorAll('#musicList .musicTrack')];
+      const dock=doc.getElementById('musicSelectionDock');
+      const player=doc.getElementById('musicPlayerCard');
+      const list=doc.getElementById('musicList');
+      const page=doc.querySelector('#music .musicPage');
+      const lr=list?list.getBoundingClientRect():null;
+      const dr=dock?dock.getBoundingClientRect():null;
+      const pr=player?player.getBoundingClientRect():null;
+      out.rep={...overflow(), rows:rows.length,
+        selectionOpen:!!doc.querySelector('#music .musicPage.musicSelectionOpen'),
+        dockH: page?win.getComputedStyle(page).getPropertyValue('--musicSelDockH').trim():null,
+        list:rectOf(list), listStyle:list?{paddingBottom:win.getComputedStyle(list).paddingBottom,marginBottom:win.getComputedStyle(list).marginBottom,mask:win.getComputedStyle(list).maskImage.slice(0,200)}:null,
+        dock:rectOf(dock), player:rectOf(player),
+        gapListBottomToDockTop:(lr&&dr)?r2(dr.top-lr.bottom):null,
+        gapDockToPlayer:(dr&&pr)?r2(pr.top-dr.bottom):null,
+        lastRowRect:rows.length?rectOf(rows[rows.length-1]):null,
+        scroll:list?{top:list.scrollTop,h:list.scrollHeight,c:list.clientHeight}:null,
+        dockText:dock?dock.textContent.replace(/\s+/g,' ').trim().slice(0,60):null
+      };
+      // 마지막 행이 페이드에 잘리지 않고 스크롤되는지
+      if(list){ list.scrollTop=list.scrollHeight; await sleep(350); out.rep.afterScroll={lastRow:rectOf(rows[rows.length-1]),listBottom:r2(list.getBoundingClientRect().bottom),dockTop:dr?r2(dr.top):null}; }
+      return finish();
+    }
+
+    if(shot==='more'){ // 도구함 홈 카드 + 프로젝트 밖 그라데이션 확인
+      seedBase();
+      await sleep(300);
+      win.eval("studioSwitchPage('more')");
+      await sleep(700);
+      const tb=doc.querySelector('#studioMore [data-studio-action="toolbox"]');
+      if(tb) tb.click();
+      await waitFor(()=>doc.querySelectorAll('#studioToolbox .stxCard').length>=8,8000);
+      await sleep(500);
+      out.rep={...overflow(),theme:win.getComputedStyle(doc.documentElement).getPropertyValue('--theme').trim(),
+        toolHeroGrad:win.getComputedStyle(doc.documentElement).getPropertyValue('--v482-grad').trim().slice(0,120),
+        cards:[...doc.querySelectorAll('#studioToolbox .stxCard')].map(c=>({t:(c.querySelector('b')||{}).textContent,h:r2(c.getBoundingClientRect().height)}))};
+      return finish();
+    }
+
+    if(shot==='tooltool'){ // 도구함 하위 도구(사다리) 색 버튼 그라데이션
+      seedBase();
+      await sleep(300);
+      win.eval("studioSwitchPage('more')");
+      await sleep(600);
+      doc.querySelector('#studioMore [data-studio-action="toolbox"]')?.click();
+      await waitFor(()=>doc.querySelector('#studioToolbox .stxCard[data-stx-tool="ladder"]'),8000);
+      doc.querySelector('#studioToolbox .stxCard[data-stx-tool="ladder"]')?.click();
+      await sleep(700);
+      const btn=doc.querySelector('#studioToolbox #stxLadderBuild');
+      out.rep={...overflow(), theme:win.getComputedStyle(doc.documentElement).getPropertyValue('--theme').trim(),
+        btn:btn?{txt:btn.textContent.trim(),rect:rectOf(btn),cs:cs(btn,['backgroundImage','backgroundColor','color','borderTopColor','boxShadow'])}:null,
+        neutral:[...doc.querySelectorAll('#studioToolbox .stxActionBtn, #studioToolbox .stxPanel button')].slice(0,8).map(b=>({t:(b.textContent||'').trim().slice(0,14),bi:win.getComputedStyle(b).backgroundImage.slice(0,70)}))};
+      return finish();
+    }
+
+    if(shot==='backup'||shot==='trash'){
+      seedBase();
+      await sleep(300);
+      win.eval("studioSwitchPage('backup')");
+      await sleep(900);
+      if(shot==='trash'){ const tb=doc.getElementById('backupTrashTrashBtn'); if(tb){ tb.click(); await sleep(700); } }
+      const btns=[...doc.querySelectorAll('#backupTrash button')].filter(b=>{const r=b.getBoundingClientRect();return r.width>4&&r.height>4;});
+      out.rep={...overflow(), theme:win.getComputedStyle(doc.documentElement).getPropertyValue('--theme').trim(),
+        pane:shot,
+        btns:btns.map(b=>({t:(b.textContent||'').trim().slice(0,18),id:b.id,cls:(b.className||'').toString().slice(0,40),bi:win.getComputedStyle(b).backgroundImage.slice(0,90),bg:win.getComputedStyle(b).backgroundColor,color:win.getComputedStyle(b).color}))};
+      return finish();
+    }
+
+    if(shot==='overview'){
+      seedBase();
+      await sleep(300);
+      await win.openProject('p1');
+      await waitFor(()=>doc.querySelector('#studioHub .studioHubTitle'),8000);
+      await sleep(500);
+      const pick=sel=>doc.querySelector(sel);
+      const info=el=>el?{rect:rectOf(el),cs:cs(el,['backgroundImage','backgroundColor','color','borderTopColor'])}:null;
+      out.rep={...overflow(), theme:win.getComputedStyle(doc.documentElement).getPropertyValue('--theme').trim(),
+        edit:info(pick('#studioHub .studioHubTitle [data-hub-edit]')),
+        alarmBtn:info(pick('#studioHub .studioHubAlarmBtn')),
+        exportBtn:info(pick('#studioHub .studioHubRecentActions>button')),
+        importBtn:info((()=>{const a=doc.querySelectorAll('#studioHub .studioHubRecentActions>button');return a[1]||null})()),
+        workspaceBtn:info(pick('#studioHub .studioHubWorkspaceBtn')),
+        crumbBtn:info(pick('#projectView>.crumb>button')),
+        typeBadge:info(pick('#studioHub .studioHubTypeBadge')),
+        statPill:info(pick('#studioHub .studioOverviewStats .statPill'))
+      };
+      return finish();
+    }
+
+    if(shot==='timeline'){
+      seedBase();
+      await sleep(300);
+      await win.openProject('p1');
+      await waitFor(()=>doc.querySelector('#studioHub .studioHubTitle'),8000);
+      await sleep(300);
+      const t=doc.querySelector('#studioHubTabs [data-hub="workspace"]'); if(t) t.click();
+      await sleep(600);
+      const open=doc.querySelector('#studioHub [data-hub-open="timeline"]');
+      if(open){ open.click(); }
+      await waitFor(()=>doc.querySelector('#projectTimeline .ctModeTab'),9000);
+      await sleep(700);
+      const tabs=[...doc.querySelectorAll('#projectTimeline .ctModeTab')];
+      out.rep={...overflow(), theme:win.getComputedStyle(doc.documentElement).getPropertyValue('--theme').trim(),
+        tabs:tabs.map(t=>({t:t.textContent.trim(),active:t.classList.contains('active'),rect:rectOf(t),cs:cs(t,['backgroundImage','backgroundColor','color','borderTopColor','boxShadow'])})),
+        newItem:(()=>{const b=doc.querySelector('#projectTimeline button.primary');return b?{t:b.textContent.trim(),cs:cs(b,['backgroundImage','backgroundColor'])}:null})()
+      };
+      // 개별 타임라인 탭도 확인
+      if(qs.get('which')==='individual'&&tabs[1]){ tabs[1].click(); await sleep(700); out.rep.tabsAfter=[...doc.querySelectorAll('#projectTimeline .ctModeTab')].map(t=>({t:t.textContent.trim(),active:t.classList.contains('active'),cs:cs(t,['backgroundImage','backgroundColor','color'])})); }
+      return finish();
+    }
+
+    if(shot==='ledger'){
+      seedBase();
+      seedLedger();
+      await sleep(400);
+      win.eval("studioSwitchPage('memo')");
+      await sleep(900);
+      const openBtn=doc.getElementById('standaloneCalendarOpen');
+      if(openBtn){ openBtn.click(); await sleep(900); }
+      const modeBtn=doc.getElementById('studioLedgerMode');
+      if(modeBtn){ modeBtn.click(); await sleep(1200); }
+      await waitFor(()=>doc.querySelector('#studioLedgerCalendar .ledgerCalDay'),9000);
+      await sleep(800);
+      const dots=[...doc.querySelectorAll('#studioLedgerCalendar .ledgerCalDay .studioLedgerDot')];
+      const perDay={};
+      dots.forEach(d=>{ const cell=d.closest('.ledgerCalDay'); const k=cell?cell.textContent.trim().slice(0,2):'?'; (perDay[k]=perDay[k]||[]).push(d); });
+      const four=Object.entries(perDay).filter(([k,v])=>v.length>=4)[0];
+      out.rep={...overflow(), mode:'ledger',
+        dotCount:dots.length,
+        sample:dots.slice(0,8).map(d=>({rect:rectOf(d),cs:cs(d,['width','height','borderRadius','flexBasis','minWidth','aspectRatio','boxSizing'])})),
+        fourDay:four?{day:four[0],dots:four[1].map(d=>({rect:rectOf(d),cs:cs(d,['width','height','borderRadius'])})),cell:rectOf(four[1][0].closest('.ledgerCalDay'))}:null,
+        legend:[...doc.querySelectorAll('#studioLedgerCalendar .studioLedgerLegend .studioLedgerDot')].map(d=>({rect:rectOf(d),cs:cs(d,['width','height','borderRadius'])}))
+      };
+      return finish();
+    }
+
+    out.rep={...overflow()}; return finish();
+  }catch(e){
+    out.status='error'; out.error=String(e&&e.message||e); out.stack=String(e&&e.stack||'').slice(0,700); setRep(out);
+  }
+})();
+})();
+</script>
+</body></html>
